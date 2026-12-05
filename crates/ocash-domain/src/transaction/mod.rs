@@ -26,6 +26,8 @@ pub enum TransactionError {
     UnknownCommodity,
     #[error("split {split}: unknown account")]
     UnknownAccount { split: usize },
+    #[error("split {split}: another split has the same id")]
+    DuplicateSplitId { split: usize },
     #[error("split {split}: placeholder account")]
     PlaceholderAccount { split: usize },
     #[error("split {split}: amount differs from value in the transaction currency")]
@@ -54,6 +56,12 @@ pub enum TransactionError {
     IdChanged,
     #[error("an edit can't change the entry time")]
     EnteredAtChanged,
+    #[error("a voided transaction must have zero values and amounts")]
+    VoidedWithValues,
+    #[error("the void record doesn't match the splits or doesn't balance")]
+    InvalidVoidRecord,
+    #[error("voiding and unvoiding go through their own commands")]
+    VoidChanged,
 }
 
 impl TransactionError {
@@ -65,6 +73,7 @@ impl TransactionError {
             TransactionError::CurrencyNotACurrency => "transaction.currency_not_a_currency",
             TransactionError::UnknownCommodity => "transaction.unknown_commodity",
             TransactionError::UnknownAccount { .. } => "transaction.unknown_account",
+            TransactionError::DuplicateSplitId { .. } => "transaction.duplicate_split_id",
             TransactionError::PlaceholderAccount { .. } => "transaction.placeholder_account",
             TransactionError::AmountNotEqualValue { .. } => "transaction.amount_not_equal_value",
             TransactionError::InconsistentSigns { .. } => "transaction.inconsistent_signs",
@@ -79,6 +88,9 @@ impl TransactionError {
             TransactionError::VoidedNotEditable => "transaction.voided_not_editable",
             TransactionError::IdChanged => "transaction.id_changed",
             TransactionError::EnteredAtChanged => "transaction.entered_at_changed",
+            TransactionError::VoidedWithValues => "transaction.voided_with_values",
+            TransactionError::InvalidVoidRecord => "transaction.invalid_void_record",
+            TransactionError::VoidChanged => "transaction.void_changed",
         }
     }
 }
@@ -92,6 +104,7 @@ impl fmt::Debug for TransactionError {
                 f.write_str("Unbalanced { imbalance: [redacted] }")
             }
             TransactionError::UnknownAccount { split }
+            | TransactionError::DuplicateSplitId { split }
             | TransactionError::PlaceholderAccount { split }
             | TransactionError::AmountNotEqualValue { split }
             | TransactionError::InconsistentSigns { split }

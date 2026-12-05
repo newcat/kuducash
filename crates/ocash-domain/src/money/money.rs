@@ -5,11 +5,8 @@ use std::fmt;
 
 use rust_decimal::Decimal;
 
-use super::{Commodity, MoneyError, significant_digits};
+use super::{Commodity, MAX_DIGITS, MoneyError, canonical_digits, significant_digits};
 use crate::ids::CommodityId;
-
-/// The largest number of significant digits an amount may have (DOM-MONEY 7).
-const MAX_DIGITS: u32 = 28;
 
 /// An exact decimal amount of one commodity. Zero never carries a sign.
 #[derive(Clone, PartialEq, Eq)]
@@ -18,15 +15,26 @@ pub struct Money {
     commodity: CommodityId,
 }
 
-/// Adds two decimals exactly, or fails with `Overflow`. rust_decimal rounds instead of
-/// failing when a result needs more than 96 bits at the operands' scale; a result with
-/// fewer decimal places than the operands therefore means digits were lost.
+/// Adds two decimals exactly, or fails with `Overflow`.
+///
+/// The operands are normalised first, so trailing zeros don't count against the limit.
+/// rust_decimal rounds instead of failing when a result needs more than 96 bits at the
+/// operands' scale; a result with fewer decimal places than the normalised operands
+/// therefore means digits were lost. The result keeps the operands' scale where it fits.
 pub(crate) fn exact_add(a: Decimal, b: Decimal) -> Result<Decimal, MoneyError> {
-    let result = a.checked_add(b).ok_or(MoneyError::Overflow)?;
-    if result.scale() < a.scale().max(b.scale()) || significant_digits(result) > MAX_DIGITS {
+    let (na, nb) = (a.normalize(), b.normalize());
+    let result = na.checked_add(nb).ok_or(MoneyError::Overflow)?;
+    if result.scale() < na.scale().max(nb.scale())
+        || significant_digits(result.normalize()) > MAX_DIGITS
+    {
         return Err(MoneyError::Overflow);
     }
-    Ok(unsigned_zero(result))
+    let mut kept = result;
+    kept.rescale(a.scale().max(b.scale()));
+    if kept != result {
+        kept = result;
+    }
+    Ok(unsigned_zero(kept))
 }
 
 fn unsigned_zero(mut value: Decimal) -> Decimal {
@@ -101,7 +109,7 @@ impl Money {
         if self.amount.normalize().scale() > u32::from(scale.get()) {
             return Err(MoneyError::ScaleExceeded { max: scale.get() });
         }
-        if significant_digits(self.amount) > MAX_DIGITS {
+        if canonical_digits(self.amount, scale) > MAX_DIGITS {
             return Err(MoneyError::Overflow);
         }
         Ok(())

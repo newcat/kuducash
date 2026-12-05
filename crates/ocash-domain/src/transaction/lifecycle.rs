@@ -76,6 +76,9 @@ pub fn check_edit(old: &Transaction, new: &Transaction) -> Result<EditOutcome, T
     if old.entered_at != new.entered_at {
         return Err(TransactionError::EnteredAtChanged);
     }
+    if new.void.is_some() {
+        return Err(TransactionError::VoidChanged);
+    }
     let reconciled_split_changed = old
         .splits
         .iter()

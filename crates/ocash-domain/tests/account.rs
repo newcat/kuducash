@@ -80,3 +80,16 @@ fn account_names_are_trimmed_and_validated() {
     }
     assert!(AccountName::parse(&"x".repeat(200)).is_ok());
 }
+
+#[test]
+fn statement_debug_is_redacted() {
+    let s = Statement {
+        date: date(2026, 1, 1),
+        ending_balance: rust_decimal_macros::dec!(1234.56),
+    };
+    let text = format!("{s:?}");
+    assert!(
+        !text.contains("1234") && text.contains("[redacted]"),
+        "{text}"
+    );
+}

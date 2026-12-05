@@ -52,14 +52,34 @@ pub fn parse_amount(text: &str, scale: Scale) -> Result<Decimal, MoneyError> {
     Ok(value)
 }
 
-/// Writes `value` with exactly `scale` fraction digits. Fails if that would lose digits.
+/// The number of digits of `value` written canonically at `scale`: its integer digits
+/// (at least 1) plus `scale` fraction digits. This is what the 28-digit limit counts, so
+/// the limit doesn't depend on how a Decimal happens to be stored.
+pub(crate) fn canonical_digits(value: Decimal, scale: Scale) -> u32 {
+    let integer = value.trunc().abs().mantissa().unsigned_abs();
+    let integer_digits = if integer == 0 {
+        1
+    } else {
+        integer.ilog10() + 1
+    };
+    integer_digits + u32::from(scale.get())
+}
+
+/// Writes `value` with exactly `scale` fraction digits. Fails if that would lose digits
+/// or need more than 28 digits; the fraction is never shortened.
 pub fn format_amount(value: Decimal, scale: Scale) -> Result<String, MoneyError> {
     let places = u32::from(scale.get());
     if value.normalize().scale() > places {
         return Err(MoneyError::ScaleExceeded { max: scale.get() });
     }
+    if canonical_digits(value, scale) > super::MAX_DIGITS {
+        return Err(MoneyError::Overflow);
+    }
     let mut fixed = value;
     fixed.rescale(places);
+    if fixed.scale() != places {
+        return Err(MoneyError::Overflow);
+    }
     if fixed.is_zero() {
         fixed.set_sign_positive(true);
     }

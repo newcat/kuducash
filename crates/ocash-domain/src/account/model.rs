@@ -95,10 +95,19 @@ impl fmt::Debug for AccountName {
 }
 
 /// A statement's date and ending balance (debit-positive, in the account's commodity).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Statement {
     pub date: Date,
     pub ending_balance: Decimal,
+}
+
+impl fmt::Debug for Statement {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Statement")
+            .field("date", &self.date)
+            .field("ending_balance", &format_args!("[redacted]"))
+            .finish()
+    }
 }
 
 /// An account (DOM-ACCOUNT rule 1).

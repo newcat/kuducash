@@ -164,3 +164,41 @@ fn sums_that_would_need_rounding_overflow_instead() {
     let b = Money::new(dec!(0.000000000000000001), acme().id());
     assert_eq!(a.checked_add(&b).unwrap_err().code(), "money.overflow");
 }
+
+fn crypto() -> Commodity {
+    Commodity::security(cid(20), "CRYPTO", "TOK", "Token", 18).unwrap()
+}
+
+#[test]
+fn format_amount_never_shortens_the_fraction() {
+    // 12 integer digits + 18 decimals = 30 canonical digits: not representable.
+    assert_eq!(
+        format_amount(dec!(100000000000), s(18)).unwrap_err().code(),
+        "money.overflow"
+    );
+    assert_eq!(
+        format_amount(dec!(1000000000000000000000000000), s(2))
+            .unwrap_err()
+            .code(),
+        "money.overflow"
+    );
+}
+
+#[test]
+fn digit_limit_counts_canonical_digits_not_representation() {
+    let five = Money::new(dec!(5), acme().id());
+    let five_padded = Money::new(dec!(5.0000000000000000000000000000), acme().id());
+    assert!(five.validate_for(&acme()).is_ok());
+    assert!(five_padded.validate_for(&acme()).is_ok());
+    let big_padded = Money::new(dec!(10000000000.000000000000000000), acme().id());
+    assert!(
+        big_padded
+            .checked_add(&Money::new(dec!(1.0000), acme().id()))
+            .is_ok()
+    );
+    let too_big = Money::new(dec!(100000000000), crypto().id());
+    assert_eq!(
+        too_big.validate_for(&crypto()).unwrap_err().code(),
+        "money.overflow"
+    );
+}

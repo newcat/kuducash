@@ -122,6 +122,21 @@ proptest::proptest! {
         proptest::prop_assert!(validate(&t, &catalog).is_ok());
         let v = void(&t, "r", ts(1)).unwrap();
         proptest::prop_assert!(v.splits.iter().all(|s| s.value.is_zero()));
+        proptest::prop_assert!(validate(&v, &catalog).is_ok());
         proptest::prop_assert_eq!(unvoid(&v).unwrap(), t);
     }
+}
+
+#[test]
+fn voiding_through_an_edit_is_rejected() {
+    let mut sneaky = payment();
+    sneaky.void = Some(VoidRecord {
+        reason: "r".into(),
+        voided_at: ts(1),
+        originals: vec![],
+    });
+    assert_eq!(
+        check_edit(&payment(), &sneaky).unwrap_err().code(),
+        "transaction.void_changed"
+    );
 }

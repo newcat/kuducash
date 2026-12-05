@@ -195,3 +195,45 @@ fn transaction_debug_is_redacted() {
     }
     assert!(text.contains("[redacted]"));
 }
+
+#[test]
+fn duplicate_split_ids_are_rejected() {
+    let t = txn(
+        1,
+        &eur(),
+        vec![
+            split(1, 1, dec!(-10.00), dec!(-10.00)),
+            split(1, 2, dec!(10.00), dec!(10.00)),
+        ],
+    );
+    assert_eq!(
+        check(&t).unwrap_err(),
+        vec![TransactionError::DuplicateSplitId { split: 1 }]
+    );
+}
+
+#[test]
+fn voided_transactions_must_have_zero_values_and_balanced_originals() {
+    let mut t = txn(
+        1,
+        &eur(),
+        vec![
+            split(1, 1, dec!(-10.00), dec!(-10.00)),
+            split(2, 2, dec!(10.00), dec!(10.00)),
+        ],
+    );
+    t.void = Some(VoidRecord {
+        reason: "r".into(),
+        voided_at: ts(1),
+        originals: vec![],
+    });
+    let codes: Vec<&str> = check(&t).unwrap_err().iter().map(|e| e.code()).collect();
+    assert!(
+        codes.contains(&"transaction.voided_with_values"),
+        "{codes:?}"
+    );
+    assert!(
+        codes.contains(&"transaction.invalid_void_record"),
+        "{codes:?}"
+    );
+}

@@ -8,6 +8,7 @@ mod money;
 mod rounding;
 mod scale;
 
+pub(crate) use canonical::canonical_digits;
 pub use canonical::{format_amount, format_price, parse_amount, parse_price, significant_digits};
 pub use commodity::{Commodity, Namespace, check_unique};
 pub use iso4217::{ISO_CURRENCIES, IsoCurrency, iso_currency};
@@ -17,6 +18,9 @@ pub use rounding::{RoundingRule, round};
 pub use scale::Scale;
 
 use crate::ids::TransactionId;
+
+/// The largest number of significant digits an amount may have (DOM-MONEY 7).
+pub(crate) const MAX_DIGITS: u32 = 28;
 
 /// Errors of the money module. Variants carry typed parameters, never sentences.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

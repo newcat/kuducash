@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use jiff::civil::{Date, date};
 use rust_decimal::Decimal;
 
-use super::{Transaction, TransactionError};
+use super::{Transaction, TransactionError, VoidRecord};
 use crate::account::{Account, AccountTree};
 use crate::ids::{AccountId, CommodityId};
 use crate::money::{Commodity, Money, exact_add};
@@ -70,6 +70,12 @@ pub fn validate(
     }
 
     for (index, split) in txn.splits.iter().enumerate() {
+        if txn.splits[..index]
+            .iter()
+            .any(|earlier| earlier.id == split.id)
+        {
+            errors.push(TransactionError::DuplicateSplitId { split: index });
+        }
         if too_long(Some(&split.memo), 500) {
             errors.push(TransactionError::FieldTooLong { field: "memo" });
         }
@@ -115,9 +121,38 @@ pub fn validate(
         Err(_) => errors.push(TransactionError::Overflow),
     }
 
+    if let Some(record) = &txn.void {
+        if txn
+            .splits
+            .iter()
+            .any(|s| !s.value.is_zero() || !s.amount.is_zero())
+        {
+            errors.push(TransactionError::VoidedWithValues);
+        }
+        if !void_record_matches(txn, record) {
+            errors.push(TransactionError::InvalidVoidRecord);
+        }
+    }
+
     if errors.is_empty() {
         Ok(())
     } else {
         Err(errors)
     }
+}
+
+/// The originals name each split exactly once and their values balance, so unvoiding
+/// yields a balanced transaction (DOM-TRANSACTION 13, 14).
+fn void_record_matches(txn: &Transaction, record: &VoidRecord) -> bool {
+    let same_splits = record.originals.len() == txn.splits.len()
+        && txn
+            .splits
+            .iter()
+            .all(|s| record.originals.iter().filter(|o| o.split == s.id).count() == 1);
+    let balanced = record
+        .originals
+        .iter()
+        .try_fold(Decimal::ZERO, |total, o| exact_add(total, o.value))
+        .is_ok_and(|sum| sum.is_zero());
+    same_splits && balanced
 }
