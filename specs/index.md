@@ -14,7 +14,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | DOM-TRANSACTION | Transactions, splits, balancing, multi-currency values | accepted |
 | DOM-PRICE | Price database and valuation | accepted |
 | DOM-HISTORY | Change history, undo/redo and audit | accepted |
-| DOM-DATA-MODEL | Persisted data model and schema versioning | planned |
+| DOM-DATA-MODEL | Persisted data model, connection settings and schema versioning | accepted |
 
 ## Security and non-functional
 
@@ -22,7 +22,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 |----|-------|--------|
 | NFR-SECURITY | Passphrases, recovery keys, sessions, rate limits, transport, logging | accepted |
 | NFR-PERFORMANCE | Size targets and responsiveness budgets | planned |
-| NFR-ACCESSIBILITY | Accessibility requirements | planned |
+| NFR-ACCESSIBILITY | Accessibility requirements: not written, covered by UX-PRINCIPLES P10 and UX-DESIGN-SYSTEM | deprecated |
 | NFR-I18N | Localisation, number, date and currency formatting | accepted |
 
 ## UX foundation
