@@ -59,7 +59,7 @@ fn dom_book_ac4_needs_key_wrong_key_passphrase_and_recovery_key() {
 }
 
 #[test]
-fn encrypted_book_opens_with_plain_sqlcipher_pragma_key() {
+fn dom_data_model_ac13_encrypted_book_opens_with_plain_sqlcipher_pragma_key() {
     let dir = tempfile::tempdir().unwrap();
     let path = book_path(dir.path(), "E");
     create_encrypted(&path, GOOD, "Encrypted");

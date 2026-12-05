@@ -676,3 +676,112 @@ proptest! {
         }
     }
 }
+
+/// DOM-DATA-MODEL-AC13 (unencrypted half): a plain SQLite connection, with no ocash code
+/// and no custom functions, reads every table and column; decimals, dates and timestamps
+/// are human-readable text. The encrypted half is
+/// `encryption::dom_data_model_ac13_encrypted_book_opens_with_plain_sqlcipher_pragma_key`.
+#[test]
+fn dom_data_model_ac13_unencrypted_book_is_readable_with_plain_sqlite() {
+    let (_dir, book, eur, usd, _) = seeded();
+    let mut transfer = txn(
+        1,
+        &eur,
+        date(2026, 3, 1),
+        vec![
+            split(1, 1, dec!(-920.00), dec!(-920.00)),
+            split(2, 3, dec!(920.00), dec!(1000.00)),
+        ],
+    );
+    transfer.splits[0].reconcile = ReconcileState::Reconciled {
+        on: date(2026, 3, 31),
+    };
+    let voided = void(&transfer, "duplicate", ts("2026-03-05T12:00:00.250Z")).unwrap();
+    book.write(|w| {
+        w.insert_transaction(&voided)?;
+        w.insert_price(&Price {
+            id: pid(1),
+            commodity: usd.id(),
+            currency: eur.id(),
+            date: date(2026, 3, 1),
+            value: dec!(0.92),
+            source: PriceSource::User,
+            transaction: None,
+            entered_at: ts("2026-03-01T09:00:00.000Z"),
+        })
+    })
+    .unwrap();
+    let path = book.path().to_owned();
+    book.close().unwrap();
+
+    let c = rusqlite::Connection::open(&path).unwrap();
+    let decimal = regex_lite(r"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$");
+    let day = regex_lite(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
+    let stamp = regex_lite(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$");
+    let decimals = [
+        "value",
+        "amount",
+        "void_value",
+        "void_amount",
+        "balance",
+        "last_statement_balance",
+        "pending_statement_balance",
+    ];
+    let dates = [
+        "post_date",
+        "date",
+        "reconciled_on",
+        "ord_post_date",
+        "last_statement_date",
+        "pending_statement_date",
+    ];
+    let stamps = [
+        "created_at",
+        "entered_at",
+        "voided_at",
+        "ord_entered_at",
+        "recorded_at",
+    ];
+    let mut tables = c
+        .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        .unwrap();
+    let tables: Vec<String> = tables
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(tables.len(), 10);
+    let mut checked = 0;
+    for table in &tables {
+        let mut stmt = c.prepare(&format!("SELECT * FROM {table}")).unwrap();
+        let columns: Vec<String> = stmt.column_names().map(str::to_owned).collect();
+        let mut rows = stmt.query([]).unwrap();
+        while let Some(row) = rows.next().unwrap() {
+            for (i, column) in columns.iter().enumerate() {
+                let rule = if decimals.contains(&column.as_str()) {
+                    &decimal
+                } else if dates.contains(&column.as_str()) {
+                    &day
+                } else if stamps.contains(&column.as_str()) {
+                    &stamp
+                } else {
+                    continue;
+                };
+                match row.get_ref(i).unwrap() {
+                    rusqlite::types::ValueRef::Null => {}
+                    rusqlite::types::ValueRef::Text(t) => {
+                        let text = std::str::from_utf8(t).unwrap();
+                        assert!(rule.is_match(text), "{table}.{column} = {text:?}");
+                        checked += 1;
+                    }
+                    other => panic!("{table}.{column} is not text: {other:?}"),
+                }
+            }
+        }
+    }
+    assert!(checked >= 20, "too few values checked: {checked}");
+}
+
+fn regex_lite(pattern: &str) -> regex::Regex {
+    regex::Regex::new(pattern).unwrap()
+}

@@ -183,3 +183,29 @@ fn damaged_report_names_the_latest_backup() {
         other => panic!("expected Damaged, got {}", outcome_name(&other)),
     }
 }
+
+#[test]
+fn retention_never_deletes_the_backup_it_just_wrote() {
+    let dir = tempfile::tempdir().unwrap();
+    let book = new_book(dir.path(), "B");
+    book.backup(
+        BackupReason::Migration,
+        &FixedClock(ts("2026-12-05T10:00:00Z")),
+    )
+    .unwrap();
+    book.backup(
+        BackupReason::Migration,
+        &FixedClock(ts("2026-12-06T10:00:00Z")),
+    )
+    .unwrap();
+    // The clock went backwards: the new backup has the oldest name.
+    let newest = book
+        .backup(
+            BackupReason::Migration,
+            &FixedClock(ts("2026-01-01T10:00:00Z")),
+        )
+        .unwrap();
+    assert!(newest.exists(), "the backup just written was deleted");
+    book.close().unwrap();
+    assert_eq!(files_in(dir.path()).len(), 3); // the new backup, one older, the book
+}

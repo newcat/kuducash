@@ -90,9 +90,12 @@ pub(crate) fn write_backup(
             StorageError::Io(e.error)
         }
     })?;
+    // The new backup always stays, even if its name sorts older (a clock set back);
+    // of the others, only the newest ones up to the limit are kept.
     for old in ocash_backups(book_path, book_id, key, Some(reason))?
         .into_iter()
-        .skip(KEEP_PER_REASON)
+        .filter(|p| *p != target)
+        .skip(KEEP_PER_REASON - 1)
     {
         fs::remove_file(old)?;
     }
