@@ -228,7 +228,12 @@ again.").
 
 ## Open questions
 
-None.
+1. **`TooNew` and the minimum ocash version.** Rule 11 says the `TooNew` message names the
+   minimum ocash version needed. A book written by a newer format version carries no
+   information that an older ocash could map to a release number. (Proposal: report the
+   book's format version, and say "made with a newer version of ocash (format N)".
+   Alternatively, a later format version could add a `min_reader_version` column to
+   `book_meta`.)
 
 ## Resolved questions
 
