@@ -10,5 +10,6 @@ pub mod account;
 pub mod book;
 pub mod ids;
 pub mod money;
+pub mod price;
 pub mod text;
 pub mod transaction;

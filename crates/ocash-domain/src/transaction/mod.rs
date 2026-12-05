@@ -11,6 +11,7 @@ mod validate;
 pub use lifecycle::{EditOutcome, canonical_cmp, check_edit, unvoid, void};
 pub use model::{ReconcileState, Split, SplitOriginal, Transaction, VoidRecord};
 pub use validate::{Catalog, TransactionContext, validate};
+pub(crate) use validate::{FIRST_POST_DATE, LAST_POST_DATE};
 
 /// Errors of the transaction module. `split` is the index of the split in the
 /// transaction. Variants carry typed parameters, never sentences.

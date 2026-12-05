@@ -4,8 +4,9 @@
 use std::collections::HashMap;
 
 use ocash_domain::account::{Account, AccountClass, AccountKind, AccountName, AccountTree};
-use ocash_domain::ids::{AccountId, CommodityId, SplitId, TransactionId};
+use ocash_domain::ids::{AccountId, CommodityId, PriceId, SplitId, TransactionId};
 use ocash_domain::money::Commodity;
+use ocash_domain::price::{Price, PriceSource};
 use ocash_domain::transaction::{ReconcileState, Split, Transaction};
 use rust_decimal::Decimal;
 use uuid::Uuid;
@@ -120,4 +121,30 @@ pub fn fixture() -> (AccountTree, HashMap<CommodityId, Commodity>) {
         .map(|c| (c.id(), c))
         .collect();
     (tree, commodities)
+}
+
+pub fn pid(n: u128) -> PriceId {
+    PriceId::from_uuid(Uuid::from_u128(n))
+}
+
+/// A price with `entered_at = ts(n)`, linked to transaction `n` exactly when the source is
+/// `Transaction`.
+pub fn price(
+    n: u128,
+    commodity: &Commodity,
+    currency: &Commodity,
+    d: jiff::civil::Date,
+    value: Decimal,
+    source: PriceSource,
+) -> Price {
+    Price {
+        id: pid(n),
+        commodity: commodity.id(),
+        currency: currency.id(),
+        date: d,
+        value,
+        source,
+        transaction: (source == PriceSource::Transaction).then(|| tid(n)),
+        entered_at: ts(i64::try_from(n).unwrap()),
+    }
 }

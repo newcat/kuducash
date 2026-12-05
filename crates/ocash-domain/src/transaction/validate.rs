@@ -11,8 +11,8 @@ use crate::ids::{AccountId, CommodityId};
 use crate::money::{Commodity, Money, exact_add};
 use crate::text::char_len;
 
-const FIRST_POST_DATE: Date = date(1900, 1, 1);
-const LAST_POST_DATE: Date = date(9999, 12, 31);
+pub(crate) const FIRST_POST_DATE: Date = date(1900, 1, 1);
+pub(crate) const LAST_POST_DATE: Date = date(9999, 12, 31);
 
 /// The data beyond the transaction itself that validation needs.
 pub trait TransactionContext {
