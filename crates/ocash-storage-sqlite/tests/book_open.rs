@@ -333,3 +333,34 @@ fn nfr_security_ac22_new_book_is_0600() {
         .mode();
     assert_eq!(mode & 0o777, 0o600);
 }
+
+/// A copy of a book taken while a writer had it open: the main file plus its `-wal`,
+/// with `user_version = 2` committed only in the WAL (a newer ocash that crashed).
+fn crash_snapshot_with_wal(dir: &std::path::Path) -> std::path::PathBuf {
+    let source_dir = tempfile::tempdir().unwrap();
+    let source = book_path(source_dir.path(), "B");
+    new_book(source_dir.path(), "B").close().unwrap();
+    let writer = rusqlite::Connection::open(&source).unwrap();
+    writer.pragma_update(None, "wal_autocheckpoint", 0).unwrap();
+    writer.pragma_update(None, "user_version", 2).unwrap();
+    let target = book_path(dir, "B");
+    fs::copy(&source, &target).unwrap();
+    let wal = |p: &std::path::Path| std::path::PathBuf::from(format!("{}-wal", p.display()));
+    fs::copy(wal(&source), wal(&target)).unwrap();
+    drop(writer);
+    target
+}
+
+#[test]
+fn a_refused_book_with_a_leftover_wal_stays_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = crash_snapshot_with_wal(dir.path());
+    let wal = std::path::PathBuf::from(format!("{}-wal", path.display()));
+    let (book_before, wal_before) = (fs::read(&path).unwrap(), fs::read(&wal).unwrap());
+    let outcome = open_book(&path, None).unwrap();
+    assert_eq!(outcome_name(&outcome), "TooNew(2)");
+    drop(outcome);
+    assert!(fs::read(&path).unwrap() == book_before, "main file changed");
+    assert!(wal.exists(), "WAL removed");
+    assert!(fs::read(&wal).unwrap() == wal_before, "WAL changed");
+}

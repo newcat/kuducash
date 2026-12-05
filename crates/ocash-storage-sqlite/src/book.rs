@@ -255,6 +255,8 @@ pub(crate) struct Connected {
     pub conn: Connection,
     pub raw_key: Option<RawKey>,
     pub format_version: u32,
+    pub wal: PathBuf,
+    pub wal_existed: bool,
 }
 
 /// Either the next stage's input or a final outcome.
@@ -287,34 +289,69 @@ pub(crate) fn connect(path: &Path, key: Option<BookKey>) -> Result<Stage<Connect
             Some(salt) => Some(key.into_raw(&salt)),
         },
     };
+    let wal = wal_path(path);
+    let wal_existed = wal.exists();
     let conn = connection::open_exclusive(path, raw_key.as_ref())?;
+    let refuse = |conn: Connection, outcome: OpenOutcome<Book>| {
+        Done(refuse(conn, &wal, wal_existed, outcome))
+    };
     let probe = match connection::probe(&conn)? {
         ProbeResult::Read(p) => p,
-        ProbeResult::Locked => return Ok(Done(OpenOutcome::InUse)),
-        ProbeResult::NotADatabase if encrypted => return Ok(Done(OpenOutcome::WrongKey)),
+        ProbeResult::Locked => return Ok(refuse(conn, OpenOutcome::InUse)),
+        ProbeResult::NotADatabase if encrypted => return Ok(refuse(conn, OpenOutcome::WrongKey)),
         ProbeResult::NotADatabase => {
-            return Ok(Done(damaged(vec![IntegrityProblem::Sqlite(
-                "file is not a database".into(),
-            )])));
+            return Ok(refuse(
+                conn,
+                damaged(vec![IntegrityProblem::Sqlite(
+                    "file is not a database".into(),
+                )]),
+            ));
         }
     };
     if encrypted {
         // Decrypted, but not an ocash book (DOM-BOOK rule 6 asks for application_id on
         // unencrypted books only).
         if probe.user_version == 0 || !probe.has_book_meta {
-            return Ok(Done(OpenOutcome::NotAnOcashBook));
+            return Ok(refuse(conn, OpenOutcome::NotAnOcashBook));
         }
     } else if !connection::is_ocash(&probe) {
-        return Ok(Done(OpenOutcome::NotAnOcashBook));
+        return Ok(refuse(conn, OpenOutcome::NotAnOcashBook));
     }
     if probe.user_version == 0 || !probe.has_book_meta {
-        return Ok(Done(damaged(vec![IntegrityProblem::MissingBookMeta])));
+        return Ok(refuse(
+            conn,
+            damaged(vec![IntegrityProblem::MissingBookMeta]),
+        ));
     }
     Ok(Stage::Next(Connected {
         conn,
         raw_key,
         format_version: probe.user_version,
+        wal,
+        wal_existed,
     }))
+}
+
+fn wal_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push("-wal");
+    PathBuf::from(name)
+}
+
+/// Closes a connection to a file that is not opened, leaving the file as it was: no
+/// checkpoint on close (set in `open_exclusive`), and an empty `-wal` that only the probe
+/// created is removed again.
+pub(crate) fn refuse(
+    conn: Connection,
+    wal: &Path,
+    wal_existed: bool,
+    outcome: OpenOutcome<Book>,
+) -> OpenOutcome<Book> {
+    drop(conn);
+    if !wal_existed && fs::metadata(wal).is_ok_and(|m| m.len() == 0) {
+        let _ = fs::remove_file(wal);
+    }
+    outcome
 }
 
 /// `open_book` against a given schema (tests use schemas with extra versions).
@@ -328,14 +365,16 @@ pub(crate) fn open_book_with(
         Stage::Done(outcome) => return Ok(outcome),
     };
     if c.format_version > schema.vmax() {
-        return Ok(OpenOutcome::TooNew {
+        let outcome = OpenOutcome::TooNew {
             format_version: c.format_version,
-        });
+        };
+        return Ok(refuse(c.conn, &c.wal, c.wal_existed, outcome));
     }
     if c.format_version < schema.vmax() {
-        return Ok(OpenOutcome::NeedsMigration {
+        let outcome = OpenOutcome::NeedsMigration {
             format_version: c.format_version,
-        });
+        };
+        return Ok(refuse(c.conn, &c.wal, c.wal_existed, outcome));
     }
     let clean_close: Option<i64> = match c
         .conn
@@ -346,7 +385,8 @@ pub(crate) fn open_book_with(
         Err(e) => return Err(e.into()),
     };
     let Some(clean_close) = clean_close else {
-        return Ok(damaged(vec![IntegrityProblem::MissingBookMeta]));
+        let outcome = damaged(vec![IntegrityProblem::MissingBookMeta]);
+        return Ok(refuse(c.conn, &c.wal, c.wal_existed, outcome));
     };
     finish_open(path, c.conn, clean_close == 1, c.raw_key)
 }
@@ -367,6 +407,11 @@ fn finish_open(
             }
         }
         conn.execute(queries::SET_CLEAN_CLOSE, [0])?;
+        // Opened: a normal close checkpoints and removes the WAL again.
+        conn.set_db_config(
+            rusqlite::config::DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE,
+            false,
+        )?;
         Ok(None)
     };
     match steps() {

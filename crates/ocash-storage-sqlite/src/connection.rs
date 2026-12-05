@@ -5,6 +5,7 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
+use rusqlite::config::DbConfig;
 use rusqlite::{Connection, ErrorCode, OpenFlags};
 
 use crate::StorageError;
@@ -44,6 +45,9 @@ pub(crate) fn open_exclusive(
         OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )?;
     conn.busy_timeout(std::time::Duration::ZERO)?;
+    // A file may still be refused (TooNew, not an ocash book, …); closing must then not
+    // checkpoint a leftover WAL into it. Re-enabled once the book is opened.
+    conn.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)?;
     if let Some(key) = key {
         conn.execute_batch(&key_pragma(key, None))?;
     }

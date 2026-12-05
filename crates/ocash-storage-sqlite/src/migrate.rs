@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use ocash_domain::ids::BookId;
+use rusqlite::config::DbConfig;
 
 use crate::backup::{self, BackupReason};
 use crate::book::{OpenOutcome, Stage, connect, open_book_with};
@@ -54,6 +55,10 @@ pub(crate) fn migrate_with(
         BackupReason::Migration,
         clock,
     )?;
+    // From here on this connection owns the book: closing it may checkpoint and remove
+    // the WAL. After a rollback the WAL holds nothing committed, so the file is unchanged.
+    c.conn
+        .set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, false)?;
     if run_migrations(&mut c.conn, schema, c.format_version).is_err() {
         return Err(StorageError::MigrationFailed { backup });
     }
