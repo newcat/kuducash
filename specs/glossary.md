@@ -43,7 +43,7 @@ missing, add it here before using it in a spec.
 | Term | Definition | Code name | UI label (plain) |
 |------|------------|-----------|------------------|
 | Account | A named container for splits in one commodity, placed in the account tree. | `Account` | Account (asset, liability, equity) / Category (income, expense) |
-| Account class | One of the five accounting classes: Asset, Liability, Equity, Income, Expense. Determines the math and reports. | `AccountClass` | What you own / What you owe / Equity / Income / Spending |
+| Account class | One of the five accounting classes: Asset, Liability, Equity, Income, Expense. Determines the math and reports. | `AccountClass` | What you own / What you owe / Other / Income / Spending |
 | Account kind | UX refinement within a class (e.g. bank, cash, credit card). No effect on the math. | `AccountKind` | Account type |
 | Category | Plain-language name for an Income or Expense account. | (an `Account` with class Income or Expense) | Category |
 | Account tree | The hierarchy of accounts. Every account has exactly one parent, except top-level accounts. | `AccountTree` | Accounts |
