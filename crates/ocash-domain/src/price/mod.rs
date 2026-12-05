@@ -3,10 +3,12 @@
 mod derive;
 mod lookup;
 mod model;
+mod valuation;
 
 pub use derive::{TransactionPrice, transaction_prices};
 pub use lookup::{PriceLookup, PriceTable, PriceUse, Rate};
 pub use model::{Price, PriceSource, validate_price};
+pub use valuation::{AggregateValuation, Valuation, ValuationStatus};
 
 /// Prices and rates keep 16 significant digits (DOM-PRICE rules 4, 8 and 10).
 pub const PRICE_DIGITS: u32 = 16;
