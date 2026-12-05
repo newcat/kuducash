@@ -66,3 +66,11 @@ id_type!(
     /// Identifies a split.
     SplitId
 );
+id_type!(
+    /// Identifies a book (DOM-BOOK rule 1).
+    BookId
+);
+id_type!(
+    /// Identifies a price (DOM-PRICE rule 1).
+    PriceId
+);

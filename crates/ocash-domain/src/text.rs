@@ -20,3 +20,11 @@ pub fn normalized_key(s: &str) -> String {
 pub fn char_len(s: &str) -> usize {
     s.chars().count()
 }
+
+/// The shared name rule (accounts, books): trimmed, 1–200 code points, no control
+/// characters. Returns the trimmed name, or `None` when it breaks the rule.
+pub(crate) fn check_name(text: &str) -> Option<String> {
+    let trimmed = text.trim();
+    let valid = (1..=200).contains(&char_len(trimmed)) && !trimmed.chars().any(char::is_control);
+    valid.then(|| trimmed.to_owned())
+}

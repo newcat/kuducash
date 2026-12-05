@@ -7,6 +7,7 @@
 #![warn(clippy::must_use_candidate, clippy::return_self_not_must_use)]
 
 pub mod account;
+pub mod book;
 pub mod ids;
 pub mod money;
 pub mod text;

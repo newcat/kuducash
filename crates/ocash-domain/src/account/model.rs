@@ -8,7 +8,7 @@ use rust_decimal::Decimal;
 use super::AccountError;
 use crate::ids::{AccountId, CommodityId};
 use crate::money::Commodity;
-use crate::text::{char_len, normalized_key};
+use crate::text::{char_len, check_name, normalized_key};
 
 /// The five account classes. Signs and report membership follow the class only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -70,14 +70,9 @@ pub struct AccountName(String);
 
 impl AccountName {
     pub fn parse(text: &str) -> Result<AccountName, AccountError> {
-        let trimmed = text.trim();
-        let valid =
-            (1..=200).contains(&char_len(trimmed)) && !trimmed.chars().any(char::is_control);
-        if valid {
-            Ok(AccountName(trimmed.to_owned()))
-        } else {
-            Err(AccountError::InvalidName)
-        }
+        check_name(text)
+            .map(AccountName)
+            .ok_or(AccountError::InvalidName)
     }
 
     #[must_use]
