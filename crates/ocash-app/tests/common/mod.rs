@@ -139,6 +139,45 @@ impl Fixture {
         }
     }
 
+    /// Closes the book and opens it again in a new session; ids and clock are kept.
+    pub fn reopen(self) -> Fixture {
+        let Fixture {
+            dir,
+            clock,
+            session,
+            eur,
+            usd,
+            acme,
+            checking,
+            groceries,
+            savings_us,
+            acme_shares,
+            salary,
+            food,
+        } = self;
+        session.into_store().close().unwrap();
+        let book =
+            match ocash_storage_sqlite::open_book(&dir.path().join("Test.ocash"), None).unwrap() {
+                ocash_storage_sqlite::OpenOutcome::Opened(b) => b,
+                _ => panic!("expected Opened"),
+            };
+        let session = BookSession::new(book, clock.clone(), Arc::new(RandomIds));
+        Fixture {
+            dir,
+            clock,
+            session,
+            eur,
+            usd,
+            acme,
+            checking,
+            groceries,
+            savings_us,
+            acme_shares,
+            salary,
+            food,
+        }
+    }
+
     pub fn book(&self) -> &Book {
         self.session.store()
     }

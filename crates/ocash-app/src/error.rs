@@ -1,6 +1,8 @@
 //! Errors of the application layer. They carry stable codes and never user data
 //! (NFR-SECURITY 9).
 
+use ocash_domain::account::AccountError;
+use ocash_domain::book::BookError;
 use ocash_domain::price::PriceError;
 use ocash_domain::transaction::TransactionError;
 
@@ -27,6 +29,18 @@ pub enum AppError {
     /// Item `index` of a batch failed; nothing of the batch was stored.
     #[error("item {index} of the batch failed")]
     Batch { index: usize, error: Box<AppError> },
+    #[error("there is nothing to undo")]
+    NothingToUndo,
+    #[error("there is nothing to redo")]
+    NothingToRedo,
+    /// The book doesn't match what the history says it should be, so undo or redo would
+    /// overwrite something it doesn't know about (DOM-HISTORY rule 8).
+    #[error("the book doesn't match its history")]
+    HistoryMismatch,
+    #[error(transparent)]
+    Account(#[from] AccountError),
+    #[error(transparent)]
+    Book(#[from] BookError),
 }
 
 impl AppError {
@@ -41,6 +55,11 @@ impl AppError {
             AppError::NotFound { .. } => "app.not_found",
             AppError::UnknownSplit => "app.unknown_split",
             AppError::Batch { .. } => "app.batch",
+            AppError::NothingToUndo => "app.nothing_to_undo",
+            AppError::NothingToRedo => "app.nothing_to_redo",
+            AppError::HistoryMismatch => "app.history_mismatch",
+            AppError::Account(e) => e.code(),
+            AppError::Book(e) => e.code(),
         }
     }
 }
