@@ -1,0 +1,168 @@
+//! A session on one open book: every command and query goes through it (ADR 0003).
+
+use std::fmt;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use jiff::civil::Date;
+use ocash_domain::ids::{AccountId, CommodityId, SplitId};
+use ocash_domain::transaction::{ReconcileState, Transaction};
+use rust_decimal::Decimal;
+use uuid::Uuid;
+
+use crate::history::{Change, HistoryKind, NewEntry, Seq, Summary};
+use crate::ports::{BookStore, StoreWrite};
+use crate::{AppError, Clock, IdSource, Origin};
+
+/// The application's handle on one open book. In web mode every browser tab shares one
+/// session per book, so they share one history (DOM-HISTORY rule 12).
+pub struct BookSession<S: BookStore> {
+    store: S,
+    clock: Arc<dyn Clock>,
+    ids: Arc<dyn IdSource>,
+    /// Commands run one at a time, so a command's reads, backups and writes see no other
+    /// command in between.
+    serial: Mutex<()>,
+}
+
+/// The result of a successful command and the `seq` of its history entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Committed<T> {
+    pub value: T,
+    pub seq: Seq,
+}
+
+/// A transaction as entered, before the system adds ids and the entry time.
+#[derive(Clone, PartialEq, Eq)]
+pub struct TransactionDraft {
+    pub currency: CommodityId,
+    pub post_date: Date,
+    pub number: Option<String>,
+    pub description: String,
+    pub notes: Option<String>,
+    pub splits: Vec<SplitDraft>,
+}
+
+/// One split as entered. `id` is `None` for a new split, or the id of a split of the
+/// transaction being edited.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SplitDraft {
+    pub id: Option<SplitId>,
+    pub account: AccountId,
+    pub value: Decimal,
+    pub amount: Decimal,
+    pub memo: String,
+    pub action: Option<String>,
+    pub reconcile: ReconcileState,
+}
+
+impl fmt::Debug for TransactionDraft {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TransactionDraft")
+            .field("currency", &self.currency)
+            .field("post_date", &self.post_date)
+            .field("description", &"[redacted]")
+            .field("splits", &self.splits)
+            .finish_non_exhaustive()
+    }
+}
+
+impl fmt::Debug for SplitDraft {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SplitDraft")
+            .field("id", &self.id)
+            .field("account", &self.account)
+            .field("value", &"[redacted]")
+            .field("amount", &"[redacted]")
+            .field("reconcile", &self.reconcile)
+            .finish_non_exhaustive()
+    }
+}
+
+/// An edited transaction, and whether the edit touched a reconciled split
+/// (DOM-TRANSACTION rule 17).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransactionEdit {
+    pub transaction: Transaction,
+    pub reconciled_split_changed: bool,
+}
+
+/// What a command hands back to be recorded: its result, summary and changes.
+pub(crate) struct Outcome<T> {
+    pub value: T,
+    pub summary: Summary,
+    pub changes: Vec<Change>,
+}
+
+impl<S: BookStore> BookSession<S> {
+    pub fn new(store: S, clock: Arc<dyn Clock>, ids: Arc<dyn IdSource>) -> BookSession<S> {
+        BookSession {
+            store,
+            clock,
+            ids,
+            serial: Mutex::new(()),
+        }
+    }
+
+    #[must_use]
+    pub fn store(&self) -> &S {
+        &self.store
+    }
+
+    #[must_use]
+    pub fn into_store(self) -> S {
+        self.store
+    }
+
+    pub(crate) fn clock(&self) -> &dyn Clock {
+        self.clock.as_ref()
+    }
+
+    pub(crate) fn new_id(&self) -> Result<Uuid, AppError> {
+        self.ids.new_uuid(self.clock.now())
+    }
+
+    pub(crate) fn serial(&self) -> MutexGuard<'_, ()> {
+        self.serial.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// A new history entry stamped with the clock and a new id.
+    pub(crate) fn entry(
+        &self,
+        kind: HistoryKind,
+        command: &str,
+        origin: Origin,
+        summary: Summary,
+        target: Option<Seq>,
+    ) -> Result<NewEntry, AppError> {
+        Ok(NewEntry {
+            id: self.new_id()?,
+            recorded_at: self.clock.now(),
+            kind,
+            command: command.to_owned(),
+            origin,
+            summary,
+            target,
+        })
+    }
+
+    /// Runs one command: `f` validates and builds its changes inside one SQL
+    /// transaction, and they are recorded with one `Command` entry (DOM-HISTORY rule 1).
+    /// If anything fails, nothing is stored.
+    pub(crate) fn command<T>(
+        &self,
+        origin: Origin,
+        command: &str,
+        f: impl FnOnce(&dyn StoreWrite) -> Result<Outcome<T>, AppError>,
+    ) -> Result<Committed<T>, AppError> {
+        let _serial = self.serial();
+        self.store.write(|w| {
+            let outcome = f(w)?;
+            let entry = self.entry(HistoryKind::Command, command, origin, outcome.summary, None)?;
+            let seq = w.record(&entry, &outcome.changes)?;
+            Ok(Committed {
+                value: outcome.value,
+                seq,
+            })
+        })
+    }
+}

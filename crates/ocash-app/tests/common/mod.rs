@@ -1,0 +1,200 @@
+//! A temporary book with accounts, wrapped in a session. Each test file uses only some
+//! of the helpers.
+#![allow(dead_code)]
+
+use std::sync::{Arc, Mutex};
+
+use jiff::Timestamp;
+use jiff::civil::Date;
+use ocash_app::history::{HistoryEntry, Seq};
+use ocash_app::ports::BookStore;
+use ocash_app::session::{BookSession, SplitDraft, TransactionDraft};
+use ocash_app::{Clock, Origin, RandomIds};
+use ocash_domain::account::{Account, AccountClass, AccountKind, AccountName, own_balance};
+use ocash_domain::ids::{AccountId, CommodityId, TransactionId};
+use ocash_domain::money::Commodity;
+use ocash_domain::price::Price;
+use ocash_domain::transaction::ReconcileState;
+use ocash_storage_sqlite::{Book, Encryption, NewBook, RawChange, create_book};
+use rust_decimal::Decimal;
+use tempfile::TempDir;
+use uuid::Uuid;
+
+/// A settable clock; every reading advances it by 1 ms, so times are distinct.
+pub struct TestClock(Mutex<Timestamp>);
+
+impl TestClock {
+    pub fn new(start: &str) -> TestClock {
+        TestClock(Mutex::new(start.parse().unwrap()))
+    }
+
+    pub fn set(&self, t: &str) {
+        *self.0.lock().unwrap() = t.parse().unwrap();
+    }
+}
+
+impl Clock for TestClock {
+    fn now(&self) -> Timestamp {
+        let mut now = self.0.lock().unwrap();
+        let t = *now;
+        *now = t + jiff::SignedDuration::from_millis(1);
+        t
+    }
+}
+
+pub fn d(y: i16, m: i8, day: i8) -> Date {
+    jiff::civil::date(y, m, day)
+}
+
+pub struct Fixture {
+    pub dir: TempDir,
+    pub clock: Arc<TestClock>,
+    pub session: BookSession<Book>,
+    pub eur: CommodityId,
+    pub usd: CommodityId,
+    pub acme: CommodityId,
+    pub checking: AccountId,
+    pub groceries: AccountId,
+    pub savings_us: AccountId,
+    pub acme_shares: AccountId,
+    pub salary: AccountId,
+    pub food: AccountId,
+}
+
+fn aid(n: u128) -> AccountId {
+    AccountId::from_uuid(Uuid::from_u128(n))
+}
+
+impl Fixture {
+    pub fn new() -> Fixture {
+        let dir = tempfile::tempdir().unwrap();
+        let clock = Arc::new(TestClock::new("2026-03-01T08:00:00Z"));
+        let book = create_book(
+            NewBook {
+                path: &dir.path().join("Test.ocash"),
+                name: None,
+                default_currency: "EUR",
+                encryption: Encryption::None,
+                origin: Origin::Desktop,
+            },
+            clock.as_ref(),
+        )
+        .unwrap();
+        let eur = book.read(|r| r.commodities()).unwrap().remove(0);
+        let usd = Commodity::currency(CommodityId::from_uuid(Uuid::from_u128(200)), "USD").unwrap();
+        let acme = Commodity::security(
+            CommodityId::from_uuid(Uuid::from_u128(201)),
+            "NASDAQ",
+            "ACME",
+            "Acme Corp.",
+            4,
+        )
+        .unwrap();
+        let acct = |n, name: &str, class, kind, c: &Commodity| {
+            Account::new(
+                aid(n),
+                AccountName::parse(name).unwrap(),
+                class,
+                Some(kind),
+                c,
+                None,
+            )
+            .unwrap()
+        };
+        use AccountClass::*;
+        use AccountKind::*;
+        let mut food = acct(6, "Food", Expense, Category, &eur);
+        food.placeholder = true;
+        let accounts = [
+            acct(1, "Checking", Asset, Bank, &eur),
+            acct(2, "Groceries", Expense, Category, &eur),
+            acct(3, "Savings US", Asset, Bank, &usd),
+            acct(4, "ACME shares", Asset, Investment, &acme),
+            acct(5, "Salary", Income, Category, &eur),
+            food,
+        ];
+        book.write(|w| {
+            w.insert_commodity(&usd)?;
+            w.insert_commodity(&acme)?;
+            for a in &accounts {
+                w.insert_account(a)?;
+            }
+            Ok(())
+        })
+        .unwrap();
+        let session = BookSession::new(book, clock.clone(), Arc::new(RandomIds));
+        Fixture {
+            dir,
+            clock,
+            session,
+            eur: eur.id(),
+            usd: usd.id(),
+            acme: acme.id(),
+            checking: aid(1),
+            groceries: aid(2),
+            savings_us: aid(3),
+            acme_shares: aid(4),
+            salary: aid(5),
+            food: aid(6),
+        }
+    }
+
+    pub fn book(&self) -> &Book {
+        self.session.store()
+    }
+
+    pub fn own_balance(&self, account: AccountId) -> Decimal {
+        let splits = self
+            .book()
+            .read(|r| r.account_split_amounts(account))
+            .unwrap();
+        own_balance(splits, d(9999, 12, 31)).unwrap()
+    }
+
+    pub fn prices_for(&self, txn: TransactionId) -> Vec<Price> {
+        self.book().read(|r| r.prices_for_transaction(txn)).unwrap()
+    }
+
+    pub fn history_count(&self) -> i64 {
+        self.book().history_count_for_tests().unwrap()
+    }
+
+    /// One history entry with its changes, through the ports.
+    pub fn entry(&self, seq: Seq) -> HistoryEntry {
+        BookStore::read(self.book(), |r| r.history_entry(seq))
+            .unwrap()
+            .unwrap()
+    }
+
+    pub fn change_json(&self, seq: Seq) -> Vec<RawChange> {
+        self.book().history_change_json_for_tests(seq).unwrap()
+    }
+}
+
+pub fn split(account: AccountId, value: Decimal, amount: Decimal) -> SplitDraft {
+    SplitDraft {
+        id: None,
+        account,
+        value,
+        amount,
+        memo: String::new(),
+        action: None,
+        reconcile: ReconcileState::NotReconciled,
+    }
+}
+
+pub fn draft(
+    currency: CommodityId,
+    date: Date,
+    description: &str,
+    splits: &[(AccountId, Decimal, Decimal)],
+) -> TransactionDraft {
+    TransactionDraft {
+        currency,
+        post_date: date,
+        number: None,
+        description: description.to_owned(),
+        notes: None,
+        splits: splits.iter().map(|(a, v, am)| split(*a, *v, *am)).collect(),
+    }
+}

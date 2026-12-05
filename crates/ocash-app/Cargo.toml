@@ -11,4 +11,11 @@ ocash-domain = { path = "../ocash-domain" }
 jiff.workspace = true
 uuid.workspace = true
 thiserror.workspace = true
+rust_decimal.workspace = true
 getrandom.workspace = true
+
+[dev-dependencies]
+ocash-storage-sqlite = { path = "../ocash-storage-sqlite" }
+tempfile.workspace = true
+rust_decimal_macros.workspace = true
+proptest.workspace = true

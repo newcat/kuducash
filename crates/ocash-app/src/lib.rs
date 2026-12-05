@@ -4,10 +4,13 @@
 // Pure functions whose result is ignored are almost always a bug in accounting code.
 #![warn(clippy::must_use_candidate, clippy::return_self_not_must_use)]
 
+mod commands;
+mod context;
 mod env;
 mod error;
 pub mod history;
 pub mod ports;
+pub mod session;
 pub mod summary;
 
 pub use env::{BackupReason, Clock, IdSource, Origin, RandomIds, SystemClock};
