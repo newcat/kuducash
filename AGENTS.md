@@ -23,7 +23,7 @@ human accepts, and then an update to this section and the README.
 | UI | **Vue 3 + TypeScript (strict)**, Vite, pnpm | [0002](docs/adr/0002-tech-stack.md) |
 | Architecture | Layers `ui → transport → app → domain ← storage`; **one API contract** (`ocash-api`) exposed over Tauri IPC and `POST /api/v1/<name>`; UI uses the `OcashClient` interface only; TS types are generated from Rust | [0003](docs/adr/0003-architecture-and-api.md) |
 | Storage | **One SQLite file per book** (`.ocash`), rusqlite with bundled SQLCipher, WAL, versioned forward-only migrations, single writer | [0004](docs/adr/0004-storage-sqlite.md), [0010](docs/adr/0010-encryption-at-rest.md) |
-| Encryption | **SQLCipher 4 encryption at rest**, optional and **on by default**; optional recovery key (the raw DB key); desktop may remember the key in the OS keychain (opt-in per book); keys only in memory (`zeroize`), never logged | [0010](docs/adr/0010-encryption-at-rest.md) |
+| Encryption | **SQLCipher 4 encryption at rest**, optional and **on by default**; optional recovery key (the raw DB key; can be shown again after re-entering the passphrase, ADR 0011); desktop may remember the key in the OS keychain (opt-in per book); keys only in memory (`zeroize`), never logged | [0010](docs/adr/0010-encryption-at-rest.md) |
 | Money | **`rust_decimal`** with per-commodity smallest unit; `Money = amount + commodity`; decimals are **strings** in JSON and storage; no floats, and no JS `number` for money | [0005](docs/adr/0005-money-representation.md) |
 | UI components | **Reka UI** headless primitives + our own design system (CSS-variable tokens, `O*` components); TanStack Table/Virtual/Query, Pinia, vue-i18n, Vue Router | [0006](docs/adr/0006-ui-components-design-system.md) |
 | Web mode | **Single-user** server, **encrypted books only**; **login = unlocking the book** (no stored password or hash); key held in memory for the session only; binds to localhost by default, TLS via reverse proxy | [0007](docs/adr/0007-web-mode-single-user.md), [0010](docs/adr/0010-encryption-at-rest.md) |
@@ -278,7 +278,7 @@ don't resolve it yourself.
 - Accepted ADRs are not edited except to mark them superseded; write a new ADR instead.
 - Agents may draft ADRs (`proposed`); humans accept them.
 
-The foundational ADRs 0001–0010 are summarised in §0. When an ADR that changes a
+The foundational ADRs 0001–0011 are summarised in §0. When an ADR that changes a
 foundational decision is accepted, update §0 and the README's Technology section in the
 same change.
 

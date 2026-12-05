@@ -1,6 +1,6 @@
 # ADR 0010: Encryption at rest; in web mode, unlocking the book is the login
 
-- **Status:** accepted
+- **Status:** accepted (amended by ADR 0011: the recovery key can be shown again on request)
 - **Date:** 2026-12-05
 - **Amends:** ADR 0004 (storage engine), and supersedes the *Authentication* part of
   ADR 0007
