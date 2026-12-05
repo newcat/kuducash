@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: taiki-e/install-action@v2
         with:
-          tool: just,cargo-deny@0.21.0
+          tool: just,cargo-deny@0.22.3
       - run: just check
 
   test:
