@@ -1,9 +1,13 @@
 //! Fixtures shared by the test files. Each file uses only some of them.
 #![allow(dead_code)]
 
-use ocash_domain::account::{Account, AccountClass, AccountKind, AccountName};
-use ocash_domain::ids::{AccountId, CommodityId, TransactionId};
+use std::collections::HashMap;
+
+use ocash_domain::account::{Account, AccountClass, AccountKind, AccountName, AccountTree};
+use ocash_domain::ids::{AccountId, CommodityId, SplitId, TransactionId};
 use ocash_domain::money::Commodity;
+use ocash_domain::transaction::{ReconcileState, Split, Transaction};
+use rust_decimal::Decimal;
 use uuid::Uuid;
 
 pub fn cid(n: u128) -> CommodityId {
@@ -55,4 +59,65 @@ pub fn acct(
 
 pub fn date(y: i16, m: i8, d: i8) -> jiff::civil::Date {
     jiff::civil::date(y, m, d)
+}
+
+pub fn sid(n: u128) -> SplitId {
+    SplitId::from_uuid(Uuid::from_u128(n))
+}
+
+pub fn ts(secs: i64) -> jiff::Timestamp {
+    jiff::Timestamp::from_second(secs).unwrap()
+}
+
+pub fn split(id: u128, account: u128, value: Decimal, amount: Decimal) -> Split {
+    Split {
+        id: sid(id),
+        account: aid(account),
+        value,
+        amount,
+        memo: String::new(),
+        action: None,
+        reconcile: ReconcileState::NotReconciled,
+    }
+}
+
+pub fn txn(id: u128, currency: &Commodity, splits: Vec<Split>) -> Transaction {
+    Transaction {
+        id: tid(id),
+        currency: currency.id(),
+        post_date: date(2026, 3, 1),
+        entered_at: ts(0),
+        number: None,
+        description: String::new(),
+        notes: None,
+        splits,
+        void: None,
+    }
+}
+
+/// Accounts 1 Checking (EUR bank), 2 Groceries (EUR expense), 3 Savings US (USD bank),
+/// 4 ACME shares (ACME investment), 5 Brokerage cash (EUR bank), 6 Fees (EUR expense),
+/// 7 Food (EUR expense, placeholder); commodities EUR, USD, ACME.
+pub fn fixture() -> (AccountTree, HashMap<CommodityId, Commodity>) {
+    use AccountClass::*;
+    use AccountKind::*;
+    let mut food = acct(7, "Food", Expense, Category, &eur(), None);
+    food.placeholder = true;
+    let tree = AccountTree::new(
+        [
+            acct(1, "Checking", Asset, Bank, &eur(), None),
+            acct(2, "Groceries", Expense, Category, &eur(), None),
+            acct(3, "Savings US", Asset, Bank, &usd(), None),
+            acct(4, "ACME shares", Asset, Investment, &acme(), None),
+            acct(5, "Brokerage cash", Asset, Bank, &eur(), None),
+            acct(6, "Fees", Expense, Category, &eur(), None),
+            food,
+        ],
+        [],
+    );
+    let commodities = [eur(), usd(), acme()]
+        .into_iter()
+        .map(|c| (c.id(), c))
+        .collect();
+    (tree, commodities)
 }

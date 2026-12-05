@@ -8,3 +8,4 @@ pub mod account;
 pub mod ids;
 pub mod money;
 pub mod text;
+pub mod transaction;
