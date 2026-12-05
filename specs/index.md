@@ -20,7 +20,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 
 | ID | Title | Status |
 |----|-------|--------|
-| NFR-SECURITY | Passphrases, sessions, rate limits, logging rules | planned |
+| NFR-SECURITY | Passphrases, recovery keys, sessions, rate limits, transport, logging | accepted |
 | NFR-PERFORMANCE | Size targets and responsiveness budgets | planned |
 | NFR-ACCESSIBILITY | Accessibility requirements | planned |
 | NFR-I18N | Localisation, number, date and currency formatting | accepted |
