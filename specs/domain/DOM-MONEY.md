@@ -127,7 +127,14 @@ n/a (domain spec). Display and input formatting is defined in NFR-I18N.
 
 ## Open questions
 
-None.
+1. **28 digits vs. high-precision securities.** Rule 7 caps amounts at 28 significant
+   digits, and canonical text (rule 11) always writes the full commodity scale. The
+   implementation counts digits as written canonically (integer digits + scale), so a
+   commodity with scale 18 (e.g. an 18-decimal crypto token) can hold at most
+   9,999,999,999.999999999999999999 units, and a scale-8 commodity at most 10^20.
+   Is that limit acceptable, or should high-scale commodities be capped at a lower scale
+   (e.g. 12)? (Proposal: accept the limit for now; 10^10 units at scale 18 covers
+   personal holdings. Raised during the M1 review; it doesn't block M1.)
 
 ## Resolved questions
 
