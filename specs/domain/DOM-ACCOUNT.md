@@ -44,6 +44,11 @@ that can grow without touching the core. Income and Expense accounts appear as
    - `code`: optional account number or code, 0–32 characters
    - `description`: optional, 0–500 characters
    - `notes`: optional free text
+   - `last_statement`: optional; the date and ending balance (`Money` in the account's
+     commodity, debit-positive) of the last finished reconciliation (FEAT-RECONCILE)
+   - `pending_statement`: optional; the date and ending balance of a reconciliation in
+     progress (FEAT-RECONCILE)
+   *(The two statement attributes were added with the acceptance of FEAT-RECONCILE.)*
 2. **Kinds per class:**
 
    | Class     | Allowed kinds                                       | Default    |
