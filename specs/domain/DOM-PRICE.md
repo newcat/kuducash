@@ -109,7 +109,9 @@ when) and every gap explicit.
     its parts (`Missing > Stale > Converted > Exact`). When something is missing, the
     aggregate reports the sum of the convertible parts **plus** the list of commodities
     and amounts that couldn't be converted, and is marked **incomplete**. A missing
-    part is never counted as zero.
+    part is never counted as zero. A commodity whose grouped amount is exactly zero
+    counts as zero with status `Exact`: it needs no price and doesn't affect the
+    aggregate's status (zero is zero at any rate).
 
 ## Acceptance criteria
 
@@ -154,6 +156,10 @@ when) and every gap explicit.
   rejected.
 - **DOM-PRICE-AC15**: Given a voided transaction, then its price is absent. After
   unvoiding, the price is present again with the same value.
+- **DOM-PRICE-AC16**: Given 5000.00 EUR and 0.0000 ACME (all shares sold), when the total
+  is valued in EUR with no ACME price available (or only a price older than the stale
+  threshold), then the aggregate is 5000.00 EUR, `Exact` and complete, and lists nothing
+  as unconverted.
 
 ## UX notes
 
@@ -171,12 +177,7 @@ convert 10 XYZ: add a price"), with a direct way to add the missing price. A
 
 ## Open questions
 
-1. **Zero holdings without a price.** Rule 13 says a missing part is never counted as
-   zero. Should a commodity whose grouped amount is exactly zero (e.g. all ACME shares
-   sold) still make an aggregate incomplete when it has no price? The amount is zero
-   whatever the rate. (Proposal: no. A zero group is converted to zero with status
-   `Exact` and doesn't need a price. Until decided, the implementation follows the
-   literal rule.)
+None.
 
 ## Resolved questions
 
@@ -196,4 +197,10 @@ convert 10 XYZ: add a price"), with a direct way to add the missing price. A
 - Should `NearestInTime` look into the future at all for dates in the past, e.g. value
   a 2020 balance with a 2024 price if that's the only one? (Proposal: yes, but the
   result is `Stale` and shows the price date, which makes the gap obvious.)
+  _Proposal accepted_
+- **Zero holdings without a price.** Rule 13 says a missing part is never counted as
+  zero. Should a commodity whose grouped amount is exactly zero (e.g. all ACME shares
+  sold) still make an aggregate incomplete when it has no price? The amount is zero
+  whatever the rate. (Proposal: no. A zero group is converted to zero with status
+  `Exact` and doesn't need a price.)
   _Proposal accepted_

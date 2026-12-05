@@ -228,3 +228,79 @@ fn status_order_worst_is_max() {
     use ValuationStatus::*;
     assert!(Exact < Converted && Converted < Stale && Stale < Missing);
 }
+
+#[test]
+fn dom_price_ac16_zero_holding_without_a_price_keeps_the_total_complete() {
+    // ACME bought in 2022, nothing held on 2021-12-31, and no price on or before it
+    let t = table(vec![price(
+        1,
+        &acme(),
+        &eur(),
+        date(2022, 3, 1),
+        dec!(100),
+        Transaction,
+    )]);
+    let a = t
+        .value_total(
+            [
+                Money::new(dec!(5000.00), eur().id()),
+                Money::new(dec!(0.0000), acme().id()),
+            ],
+            eur().id(),
+            date(2021, 12, 31),
+            LatestOnOrBefore,
+        )
+        .unwrap();
+    assert_eq!(a.status, ValuationStatus::Exact);
+    assert!(!a.is_incomplete());
+    assert!(a.unconverted.is_empty());
+    assert_eq!(
+        format_amount(a.known.amount(), eur().scale()).unwrap(),
+        "5000.00"
+    );
+}
+
+#[test]
+fn dom_price_ac16_zero_holding_with_an_old_price_doesnt_make_the_total_stale() {
+    // all ACME sold on 2023-06-01; net worth on 2026-12-05
+    let t = table(vec![price(
+        1,
+        &acme(),
+        &eur(),
+        date(2023, 6, 1),
+        dec!(120),
+        Transaction,
+    )]);
+    let a = t
+        .value_total(
+            [
+                Money::new(dec!(5000.00), eur().id()),
+                Money::new(dec!(0.0000), acme().id()),
+            ],
+            eur().id(),
+            date(2026, 12, 5),
+            NearestInTime,
+        )
+        .unwrap();
+    assert_eq!(a.status, ValuationStatus::Exact);
+    assert!(a.prices_used.is_empty());
+}
+
+#[test]
+fn amounts_that_cancel_to_zero_count_as_a_zero_holding() {
+    let a = table(vec![])
+        .value_total(
+            [
+                Money::new(dec!(3.0000), acme().id()),
+                Money::new(dec!(-3.0000), acme().id()),
+            ],
+            eur().id(),
+            date(2026, 3, 1),
+            NearestInTime,
+        )
+        .unwrap();
+    assert_eq!(
+        (a.status, a.is_incomplete()),
+        (ValuationStatus::Exact, false)
+    );
+}

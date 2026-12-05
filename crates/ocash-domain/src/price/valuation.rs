@@ -94,7 +94,8 @@ impl PriceTable {
     }
 
     /// The total of `items` in `target`: grouped by commodity first, each group
-    /// converted once, then added (rule 13, AC13).
+    /// converted once, then added (rule 13, AC13). A group that sums to zero counts as
+    /// exactly zero (AC16).
     pub fn value_total(
         &self,
         items: impl IntoIterator<Item = Money>,
@@ -115,6 +116,11 @@ impl PriceTable {
             prices_used: Vec::new(),
         };
         for (commodity, amount) in groups {
+            // Zero is zero at any rate: a zero holding needs no price and never makes the
+            // total stale or incomplete (DOM-PRICE rule 13).
+            if amount.is_zero() {
+                continue;
+            }
             let part = self.value_of(Money::new(amount, commodity), target, date, policy)?;
             total.status = total.status.max(part.status);
             match part.amount {
