@@ -583,6 +583,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ocash-devtools"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "ocash-app",
+ "ocash-domain",
+ "ocash-storage-sqlite",
+ "rust_decimal",
+ "uuid",
+]
+
+[[package]]
 name = "ocash-domain"
 version = "0.1.0"
 dependencies = [
