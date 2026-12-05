@@ -3,12 +3,15 @@
 mod canonical;
 mod commodity;
 mod iso4217;
+#[allow(clippy::module_inception)]
+mod money;
 mod rounding;
 mod scale;
 
 pub use canonical::{format_amount, format_price, parse_amount, parse_price, significant_digits};
 pub use commodity::{Commodity, Namespace, check_unique};
 pub use iso4217::{ISO_CURRENCIES, IsoCurrency, iso_currency};
+pub use money::Money;
 pub use rounding::{RoundingRule, round};
 pub use scale::Scale;
 
@@ -37,6 +40,10 @@ pub enum MoneyError {
     ScaleDecreaseBlocked { transactions: Vec<TransactionId> },
     #[error("a commodity with this namespace and symbol exists")]
     DuplicateCommodity,
+    #[error("commodities differ")]
+    CommodityMismatch,
+    #[error("more than 28 significant digits")]
+    Overflow,
 }
 
 impl MoneyError {
@@ -53,6 +60,8 @@ impl MoneyError {
             MoneyError::CurrencyScaleFixed => "money.currency_scale_fixed",
             MoneyError::ScaleDecreaseBlocked { .. } => "money.scale_decrease_blocked",
             MoneyError::DuplicateCommodity => "money.duplicate_commodity",
+            MoneyError::CommodityMismatch => "money.commodity_mismatch",
+            MoneyError::Overflow => "money.overflow",
         }
     }
 }

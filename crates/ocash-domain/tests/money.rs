@@ -1,3 +1,5 @@
+mod common;
+use common::*;
 use ocash_domain::money::*;
 use rust_decimal_macros::dec;
 
@@ -93,4 +95,72 @@ fn significant_digits_count_the_written_digits() {
     assert_eq!(significant_digits(dec!(1.00)), 3);
     assert_eq!(significant_digits(dec!(0)), 1);
     assert_eq!(significant_digits(dec!(9999999999999999999999999999)), 28);
+}
+
+#[test]
+fn dom_money_ac1_ten_dimes_make_one_euro() {
+    let dime = Money::new(dec!(0.10), eur().id());
+    let total = Money::sum(eur().id(), std::iter::repeat_n(&dime, 10)).unwrap();
+    assert_eq!(total, Money::new(dec!(1.00), eur().id()));
+    assert_eq!(
+        format_amount(total.amount(), eur().scale()).unwrap(),
+        "1.00"
+    );
+}
+
+#[test]
+fn dom_money_ac2_mixing_commodities_fails() {
+    let e = Money::new(dec!(10.00), eur().id());
+    let u = Money::new(dec!(10.00), usd().id());
+    assert_eq!(
+        e.checked_add(&u).unwrap_err().code(),
+        "money.commodity_mismatch"
+    );
+    assert!(e.try_cmp(&u).is_err());
+}
+
+#[test]
+fn dom_money_ac3_too_many_decimals_rejected_not_rounded() {
+    let m = Money::new(dec!(12.345), eur().id());
+    assert_eq!(
+        m.validate_for(&eur()).unwrap_err().code(),
+        "money.scale_exceeded"
+    );
+    assert_eq!(m.amount(), dec!(12.345));
+}
+
+#[test]
+fn dom_money_ac9_overflow_beyond_28_digits_fails() {
+    let a = Money::new(dec!(9999999999999999999999999999), jpy().id());
+    let b = Money::new(dec!(1), jpy().id());
+    assert_eq!(a.checked_add(&b).unwrap_err().code(), "money.overflow");
+}
+
+proptest::proptest! {
+    #[test]
+    fn dom_money_ac10_sums_are_order_independent(cents in proptest::collection::vec(-10_000_000_000i64..10_000_000_000, 0..50)) {
+        let items: Vec<Money> = cents.iter().map(|c| Money::new(rust_decimal::Decimal::new(*c, 2), eur().id())).collect();
+        let forward = Money::sum(eur().id(), items.iter()).unwrap();
+        let backward = Money::sum(eur().id(), items.iter().rev()).unwrap();
+        proptest::prop_assert_eq!(&forward, &backward);
+        for m in &items { proptest::prop_assert!(m.checked_add(&m.neg()).unwrap().is_zero()); }
+    }
+}
+
+#[test]
+fn money_debug_is_redacted_and_zero_is_unsigned() {
+    let m = Money::new(dec!(42.50), eur().id());
+    let text = format!("{m:?}");
+    assert!(text.contains("[redacted]") && !text.contains("42.5"));
+    let z = m.checked_sub(&m).unwrap();
+    assert!(z.is_zero() && !z.amount().is_sign_negative());
+    assert!(!Money::zero(eur().id()).neg().amount().is_sign_negative());
+}
+
+#[test]
+fn sums_that_would_need_rounding_overflow_instead() {
+    // 11 integer digits + 18 decimals need more than 96 bits: rust_decimal would round.
+    let a = Money::new(dec!(99999999999), acme().id());
+    let b = Money::new(dec!(0.000000000000000001), acme().id());
+    assert_eq!(a.checked_add(&b).unwrap_err().code(), "money.overflow");
 }
