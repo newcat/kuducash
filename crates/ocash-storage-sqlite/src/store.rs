@@ -1,0 +1,247 @@
+//! The application's ports (`ocash_app::ports`) implemented on an open book.
+
+use std::collections::HashSet;
+use std::collections::hash_map::Entry;
+use std::path::PathBuf;
+
+use jiff::civil::Date;
+use ocash_app::history::{
+    BookMetaState, Change, EntityRef, EntityState, HistoryEntry, NewEntry, Seq,
+};
+use ocash_app::ports::{BookStore, StoreRead, StoreWrite};
+use ocash_app::{AppError, BackupReason, Clock};
+use ocash_domain::account::Account;
+use ocash_domain::book::BookSettings;
+use ocash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
+use ocash_domain::money::Commodity;
+use ocash_domain::price::{Price, PriceSource};
+use ocash_domain::transaction::Transaction;
+
+use crate::book::{Book, BookReader, BookWriter};
+use crate::history_json::Scales;
+use crate::repo::{account_scale, commodity_scale};
+use crate::sql::queries;
+use crate::{StorageError, history};
+
+impl BookReader<'_> {
+    fn meta_state(&self) -> Result<BookMetaState, StorageError> {
+        let m = self.meta()?;
+        Ok(BookMetaState {
+            book_id: m.book_id,
+            name: m.name,
+            created_at: m.created_at,
+            created_with: m.created_with,
+        })
+    }
+
+    fn state_of(&self, entity: &EntityRef) -> Result<Option<EntityState>, StorageError> {
+        Ok(match entity {
+            EntityRef::Account(id) => self.account(*id)?.map(EntityState::Account),
+            EntityRef::Commodity(id) => self
+                .commodities()?
+                .into_iter()
+                .find(|c| c.id() == *id)
+                .map(EntityState::Commodity),
+            EntityRef::Transaction(id) => self.transaction(*id)?.map(EntityState::Transaction),
+            EntityRef::Price(id) => self.price(*id)?.map(EntityState::Price),
+            EntityRef::BookSettings => Some(EntityState::BookSettings(self.settings()?)),
+            EntityRef::BookMeta => Some(EntityState::BookMeta(self.meta_state()?)),
+        })
+    }
+}
+
+// `StoreRead` for both the reader and the writer (which reads inside its transaction).
+macro_rules! store_read {
+    ($t:ty) => {
+        impl StoreRead for $t {
+            fn settings(&self) -> Result<BookSettings, AppError> {
+                Ok(self.r().settings()?)
+            }
+            fn book_meta(&self) -> Result<BookMetaState, AppError> {
+                Ok(self.r().meta_state()?)
+            }
+            fn commodities(&self) -> Result<Vec<Commodity>, AppError> {
+                Ok(self.r().commodities()?)
+            }
+            fn accounts(&self) -> Result<Vec<Account>, AppError> {
+                Ok(self.r().accounts()?)
+            }
+            fn accounts_by_id(&self, ids: &[AccountId]) -> Result<Vec<Account>, AppError> {
+                let unique: HashSet<AccountId> = ids.iter().copied().collect();
+                let mut out = Vec::with_capacity(unique.len());
+                for id in unique {
+                    if let Some(a) = self.r().account(id)? {
+                        out.push(a);
+                    }
+                }
+                Ok(out)
+            }
+            fn accounts_with_splits(&self) -> Result<Vec<AccountId>, AppError> {
+                Ok(self.r().accounts_with_splits()?)
+            }
+            fn transaction(&self, id: TransactionId) -> Result<Option<Transaction>, AppError> {
+                Ok(self.r().transaction(id)?)
+            }
+            fn price(&self, id: PriceId) -> Result<Option<Price>, AppError> {
+                Ok(self.r().price(id)?)
+            }
+            fn prices(&self) -> Result<Vec<Price>, AppError> {
+                Ok(self.r().prices()?)
+            }
+            fn prices_for_transaction(&self, id: TransactionId) -> Result<Vec<Price>, AppError> {
+                Ok(self.r().prices_for_transaction(id)?)
+            }
+            fn price_by_key(
+                &self,
+                commodity: CommodityId,
+                currency: CommodityId,
+                date: Date,
+                source: PriceSource,
+            ) -> Result<Option<Price>, AppError> {
+                Ok(self.r().price_by_key(commodity, currency, date, source)?)
+            }
+            fn entity_state(&self, entity: &EntityRef) -> Result<Option<EntityState>, AppError> {
+                Ok(self.r().state_of(entity)?)
+            }
+            fn history_entry(&self, seq: Seq) -> Result<Option<HistoryEntry>, AppError> {
+                Ok(history::entry(self.r().conn(), seq)?)
+            }
+            fn undo_target(&self) -> Result<Option<Seq>, AppError> {
+                Ok(history::undo_target(self.r().conn())?)
+            }
+            fn redo_target(&self) -> Result<Option<Seq>, AppError> {
+                Ok(history::redo_target(self.r().conn())?)
+            }
+        }
+    };
+}
+
+impl<'a> BookReader<'a> {
+    fn r(&self) -> &BookReader<'a> {
+        self
+    }
+}
+
+impl<'a> BookWriter<'a> {
+    fn r(&self) -> &BookReader<'a> {
+        self
+    }
+}
+
+store_read!(BookReader<'_>);
+store_read!(BookWriter<'_>);
+
+impl BookWriter<'_> {
+    fn apply(&self, change: &Change) -> Result<(), StorageError> {
+        match (&change.before, &change.after) {
+            (None, Some(state)) => match state {
+                EntityState::Account(a) => self.insert_account(a),
+                EntityState::Commodity(c) => self.insert_commodity(c),
+                EntityState::Transaction(t) => self.insert_transaction(t),
+                EntityState::Price(p) => self.insert_price(p),
+                // Single-row entities exist from creation on.
+                EntityState::BookSettings(_) | EntityState::BookMeta(_) => {
+                    Err(StorageError::InvalidInput)
+                }
+            },
+            (Some(_), Some(state)) => match state {
+                EntityState::Account(a) => self.update_account(a),
+                EntityState::Commodity(c) => self.update_commodity(c),
+                EntityState::Transaction(t) => self.replace_transaction(t),
+                EntityState::Price(p) => self.update_price(p),
+                EntityState::BookSettings(s) => self.update_settings(s),
+                EntityState::BookMeta(m) => {
+                    self.conn()
+                        .execute(queries::UPDATE_BOOK_NAME, [m.name.as_str()])?;
+                    Ok(())
+                }
+            },
+            (Some(state), None) => match state {
+                EntityState::Account(a) => self.delete_account(a.id),
+                EntityState::Commodity(c) => self.delete_commodity(c.id()),
+                EntityState::Transaction(t) => self.delete_transaction(t.id),
+                EntityState::Price(p) => self.delete_price(p.id),
+                EntityState::BookSettings(_) | EntityState::BookMeta(_) => {
+                    Err(StorageError::InvalidInput)
+                }
+            },
+            (None, None) => Err(StorageError::InvalidInput),
+        }
+    }
+
+    /// The scales every state in `changes` needs: taken from the states themselves first
+    /// (a commodity or account created or deleted in this entry), then from the book.
+    fn scales_for(&self, changes: &[Change]) -> Result<Scales, StorageError> {
+        let states = || {
+            changes
+                .iter()
+                .flat_map(|c| c.before.iter().chain(c.after.iter()))
+        };
+        let mut scales = Scales::default();
+        for state in states() {
+            if let EntityState::Commodity(c) = state {
+                scales.commodities.insert(c.id(), c.scale());
+            }
+        }
+        let mut need_commodities = Vec::new();
+        let mut need_accounts = Vec::new();
+        for state in states() {
+            match state {
+                EntityState::Account(a) => need_commodities.push(a.commodity),
+                EntityState::Transaction(t) => {
+                    need_commodities.push(t.currency);
+                    need_accounts.extend(t.splits.iter().map(|s| s.account));
+                }
+                _ => {}
+            }
+        }
+        for id in need_commodities {
+            if let Entry::Vacant(slot) = scales.commodities.entry(id) {
+                slot.insert(commodity_scale(self.conn(), &id.to_string())?);
+            }
+        }
+        for state in states() {
+            if let EntityState::Account(a) = state
+                && let Some(scale) = scales.commodities.get(&a.commodity).copied()
+            {
+                scales.accounts.insert(a.id, scale);
+            }
+        }
+        for id in need_accounts {
+            if let Entry::Vacant(slot) = scales.accounts.entry(id) {
+                slot.insert(account_scale(self.conn(), &id.to_string())?);
+            }
+        }
+        Ok(scales)
+    }
+}
+
+impl StoreWrite for BookWriter<'_> {
+    fn record(&self, entry: &NewEntry, changes: &[Change]) -> Result<Seq, AppError> {
+        for change in changes {
+            self.apply(change)?;
+        }
+        let scales = self.scales_for(changes)?;
+        Ok(history::append(self.conn(), entry, changes, &scales)?)
+    }
+}
+
+impl BookStore for Book {
+    fn read<T>(
+        &self,
+        f: impl FnOnce(&dyn StoreRead) -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
+        self.read_with(|r| f(r))
+    }
+
+    fn write<T>(
+        &self,
+        f: impl FnOnce(&dyn StoreWrite) -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
+        self.write_with(|w| f(w))
+    }
+
+    fn backup(&self, reason: BackupReason, clock: &dyn Clock) -> Result<PathBuf, AppError> {
+        Ok(Book::backup(self, reason, clock)?)
+    }
+}

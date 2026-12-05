@@ -48,6 +48,7 @@ pub fn new_book(dir: &Path, stem: &str) -> Book {
             name: None,
             default_currency: "EUR",
             encryption: Encryption::None,
+            origin: ocash_app::Origin::Desktop,
         },
         &clock(),
     )

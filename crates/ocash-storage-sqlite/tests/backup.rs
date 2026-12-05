@@ -77,6 +77,7 @@ fn dom_book_ac12_encrypted_backup_uses_the_same_key() {
             name: Some(BookName::parse("E").unwrap()),
             default_currency: "EUR",
             encryption: Encryption::Passphrase(pass("glacier tulip")),
+            origin: ocash_app::Origin::Desktop,
         },
         &clock(),
     )

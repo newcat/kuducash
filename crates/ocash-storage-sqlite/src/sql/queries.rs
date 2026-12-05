@@ -13,6 +13,8 @@ pub(crate) const SELECT_BOOK_META: &str =
 pub(crate) const COUNT_BOOK_META_TABLE: &str =
     "SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = 'book_meta'";
 
+pub(crate) const UPDATE_BOOK_NAME: &str = "UPDATE book_meta SET name = ?1 WHERE id = 1";
+
 pub(crate) const SELECT_CLEAN_CLOSE: &str = "SELECT clean_close FROM book_meta WHERE id = 1";
 
 pub(crate) const SET_CLEAN_CLOSE: &str = "UPDATE book_meta SET clean_close = ?1 WHERE id = 1";
@@ -41,6 +43,11 @@ pub(crate) const SELECT_COMMODITIES: &str =
 
 pub(crate) const SELECT_COMMODITY_SCALE: &str = "SELECT scale FROM commodity WHERE id = ?1";
 
+pub(crate) const UPDATE_COMMODITY: &str = "UPDATE commodity SET
+    namespace = ?2, symbol = ?3, symbol_key = ?4, name = ?5, scale = ?6 WHERE id = ?1";
+
+pub(crate) const DELETE_COMMODITY: &str = "DELETE FROM commodity WHERE id = ?1";
+
 // --- account ---
 
 pub(crate) const INSERT_ACCOUNT: &str = "INSERT INTO account
@@ -63,6 +70,15 @@ pub(crate) const SELECT_ACCOUNTS: &str = "SELECT a.id, a.parent_id, a.name, a.cl
     a.last_statement_date, a.last_statement_balance, a.pending_statement_date,
     a.pending_statement_balance, c.scale
     FROM account a JOIN commodity c ON c.id = a.commodity_id ORDER BY a.id";
+
+pub(crate) const SELECT_ACCOUNT: &str = "SELECT a.id, a.parent_id, a.name, a.class, a.kind,
+    a.commodity_id, a.placeholder, a.hidden, a.code, a.description, a.notes,
+    a.last_statement_date, a.last_statement_balance, a.pending_statement_date,
+    a.pending_statement_balance, c.scale
+    FROM account a JOIN commodity c ON c.id = a.commodity_id WHERE a.id = ?1";
+
+pub(crate) const SELECT_ACCOUNTS_WITH_SPLITS: &str =
+    "SELECT DISTINCT account_id FROM split ORDER BY account_id";
 
 pub(crate) const SELECT_ACCOUNT_SCALE: &str =
     "SELECT c.scale FROM account a JOIN commodity c ON c.id = a.commodity_id WHERE a.id = ?1";
@@ -114,7 +130,20 @@ pub(crate) const INSERT_PRICE: &str = "INSERT INTO price
     (id, commodity_id, currency_id, date, value, source, txn_id, entered_at)
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)";
 
+pub(crate) const UPDATE_PRICE: &str = "UPDATE price SET
+    commodity_id = ?2, currency_id = ?3, date = ?4, value = ?5, source = ?6, txn_id = ?7,
+    entered_at = ?8 WHERE id = ?1";
+
 pub(crate) const DELETE_PRICE: &str = "DELETE FROM price WHERE id = ?1";
+
+pub(crate) const SELECT_PRICE: &str =
+    "SELECT id, commodity_id, currency_id, date, value, source, txn_id, entered_at
+     FROM price WHERE id = ?1";
+
+pub(crate) const SELECT_PRICE_BY_KEY: &str =
+    "SELECT id, commodity_id, currency_id, date, value, source, txn_id, entered_at
+     FROM price WHERE commodity_id = ?1 AND currency_id = ?2 AND date = ?3 AND source = ?4
+     ORDER BY id";
 
 pub(crate) const SELECT_PRICES: &str =
     "SELECT id, commodity_id, currency_id, date, value, source, txn_id, entered_at
@@ -125,3 +154,65 @@ pub(crate) const SELECT_PRICES_FOR_TXN: &str =
      FROM price WHERE txn_id = ?1 ORDER BY id";
 
 pub(crate) const SELECT_BOOK_ID: &str = "SELECT book_id FROM book_meta WHERE id = 1";
+
+// --- history (DOM-HISTORY, DOM-DATA-MODEL 2.8 and 2.9) ---
+
+pub(crate) const INSERT_HISTORY_ENTRY: &str = "INSERT INTO history_entry
+    (id, recorded_at, kind, command, origin, summary_key, summary_params, target_seq)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)";
+
+pub(crate) const INSERT_HISTORY_CHANGE: &str = "INSERT INTO history_change
+    (entry_seq, position, entity_type, entity_id, before, after)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+
+pub(crate) const SELECT_HISTORY_ENTRY: &str = "SELECT seq, id, recorded_at, kind, command, origin,
+    summary_key, summary_params, target_seq FROM history_entry WHERE seq = ?1";
+
+pub(crate) const SELECT_HISTORY_CHANGES: &str = "SELECT entity_type, entity_id, before, after
+    FROM history_change WHERE entry_seq = ?1 ORDER BY position";
+
+pub(crate) const COUNT_HISTORY_ENTRIES: &str = "SELECT count(*) FROM history_entry";
+
+/// The newest command that more undo entries than redo entries don't target.
+pub(crate) const SELECT_UNDO_TARGET: &str = "SELECT c.seq FROM history_entry c
+    WHERE c.kind = 'command'
+      AND (SELECT count(*) FROM history_entry u WHERE u.target_seq = c.seq AND u.kind = 'undo')
+       <= (SELECT count(*) FROM history_entry r WHERE r.target_seq = c.seq AND r.kind = 'redo')
+    ORDER BY c.seq DESC LIMIT 1";
+
+/// Among the undo entries newer than the newest command, the newest one whose target is
+/// still undone and which is that target's latest undo.
+pub(crate) const SELECT_REDO_TARGET: &str = "SELECT u.target_seq FROM history_entry u
+    WHERE u.kind = 'undo'
+      AND u.seq > coalesce((SELECT c.seq FROM history_entry c WHERE c.kind = 'command'
+                            ORDER BY c.seq DESC LIMIT 1), 0)
+      AND EXISTS (SELECT 1 FROM history_entry t WHERE t.seq = u.target_seq AND t.kind = 'command')
+      AND u.seq = (SELECT max(x.seq) FROM history_entry x
+                   WHERE x.target_seq = u.target_seq AND x.kind = 'undo')
+      AND (SELECT count(*) FROM history_entry x WHERE x.target_seq = u.target_seq AND x.kind = 'undo')
+        > (SELECT count(*) FROM history_entry x WHERE x.target_seq = u.target_seq AND x.kind = 'redo')
+    ORDER BY u.seq DESC LIMIT 1";
+
+// --- test helpers ---
+
+pub(crate) const DUMP_BOOK_META: &str =
+    "SELECT book_id, name, created_at, created_with FROM book_meta ORDER BY id";
+
+/// The tables a logical dump covers, with their ordering; `book_meta` is dumped
+/// separately without its file-state columns.
+pub(crate) const DUMP_DATA_TABLES: &[(&str, &str)] = &[
+    ("book_settings", "SELECT * FROM book_settings ORDER BY id"),
+    ("commodity", "SELECT * FROM commodity ORDER BY id"),
+    ("account", "SELECT * FROM account ORDER BY id"),
+    ("txn", "SELECT * FROM txn ORDER BY id"),
+    ("split", "SELECT * FROM split ORDER BY id"),
+    ("price", "SELECT * FROM price ORDER BY id"),
+];
+
+pub(crate) const DUMP_HISTORY_TABLES: &[(&str, &str)] = &[
+    ("history_entry", "SELECT * FROM history_entry ORDER BY seq"),
+    (
+        "history_change",
+        "SELECT * FROM history_change ORDER BY entry_seq, position",
+    ),
+];

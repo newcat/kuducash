@@ -17,18 +17,18 @@ pub use schema::{APPLICATION_ID, VMAX, apply_schema_for_tests};
 mod backup;
 mod book;
 mod connection;
-// Used by the history store (next task).
-#[cfg_attr(not(test), expect(dead_code))]
+mod history;
 mod history_json;
 mod integrity;
 mod key;
 mod migrate;
 mod registry;
 mod repo;
+mod store;
 
 pub use book::{
-    Book, BookMeta, BookReader, BookWriter, Encryption, NewBook, OpenOutcome, Pragmas, create_book,
-    create_book_with_ids, open_book,
+    Book, BookMeta, BookReader, BookWriter, DumpScope, Encryption, NewBook, OpenOutcome, Pragmas,
+    create_book, create_book_with_ids, open_book,
 };
 pub use integrity::{DamageReport, IntegrityProblem};
 pub use key::{BookKey, KeyError, Passphrase, RawKey, derive_raw_key};

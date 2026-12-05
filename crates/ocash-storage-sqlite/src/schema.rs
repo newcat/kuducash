@@ -61,12 +61,14 @@ pub(crate) fn run_migrations(
     conn: &mut Connection,
     schema: &Schema,
     from: u32,
+    after: impl FnOnce(&Connection) -> Result<(), StorageError>,
 ) -> Result<(), StorageError> {
     let tx = conn.transaction()?;
     for step in schema.migrations.iter().filter(|m| m.to > from) {
         (step.apply)(&tx)?;
         tx.pragma_update(None, "user_version", step.to)?;
     }
+    after(&tx)?;
     tx.commit()?;
     Ok(())
 }
@@ -154,7 +156,7 @@ mod tests {
     #[test]
     fn migration_steps_run_in_one_transaction_and_set_user_version() {
         let mut conn = v1_db();
-        run_migrations(&mut conn, &TO_V2, 1).unwrap();
+        run_migrations(&mut conn, &TO_V2, 1, |_| Ok(())).unwrap();
         assert_eq!(version(&conn), 2);
         assert!(has_t2(&conn));
     }
@@ -162,7 +164,7 @@ mod tests {
     #[test]
     fn failed_migration_rolls_back_everything() {
         let mut conn = v1_db();
-        assert!(run_migrations(&mut conn, &TO_V3_FAILING, 1).is_err());
+        assert!(run_migrations(&mut conn, &TO_V3_FAILING, 1, |_| Ok(())).is_err());
         assert_eq!(version(&conn), 1);
         assert!(!has_t2(&conn));
     }

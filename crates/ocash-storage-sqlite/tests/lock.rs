@@ -98,6 +98,7 @@ fn same_process_reopen_of_encrypted_book_requires_the_key() {
             name: Some(BookName::parse("E").unwrap()),
             default_currency: "EUR",
             encryption: Encryption::Passphrase(Passphrase::new("glacier tulip").unwrap()),
+            origin: ocash_app::Origin::Desktop,
         },
         &clock(),
     )

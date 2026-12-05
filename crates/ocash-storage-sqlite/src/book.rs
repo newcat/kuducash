@@ -16,13 +16,16 @@ use uuid::Uuid;
 use crate::backup;
 use crate::codec;
 use crate::connection::{self, PLAIN_HEADER, ProbeResult};
+use crate::history;
+use crate::history_json::Scales;
 use crate::integrity::{self, DamageReport, IntegrityProblem};
 use crate::key::{BookKey, Passphrase, RawKey, derive_raw_key, key_pragma};
 use crate::repo;
 use crate::schema::{SCHEMA, Schema, create_schema};
 use crate::sql::queries;
 use crate::{BackupReason, Clock, StorageError};
-use ocash_app::{IdSource, RandomIds};
+use ocash_app::history::{HistoryKind, NewEntry, Summary};
+use ocash_app::{IdSource, Origin, RandomIds, summary};
 
 /// Whether and how a new book is encrypted (DOM-BOOK rule 8).
 pub enum Encryption {
@@ -39,6 +42,8 @@ pub struct NewBook<'a> {
     /// An ISO 4217 code.
     pub default_currency: &'a str,
     pub encryption: Encryption,
+    /// Who creates the book; recorded in its creation entry (DOM-HISTORY rule 13).
+    pub origin: Origin,
 }
 
 /// Every result of opening a book (DOM-BOOK rule 11).
@@ -211,6 +216,20 @@ pub(crate) fn create_book_with(
         )?;
         repo::commodity::insert(&tx, &currency)?;
         insert_settings(&tx, &BookSettings::new(currency.id()))?;
+        history::append(
+            &tx,
+            &NewEntry {
+                id: new_uuid_v7(clock, ids)?,
+                recorded_at: clock.now(),
+                kind: HistoryKind::Audit,
+                command: "create_book".to_owned(),
+                origin: new.origin.clone(),
+                summary: Summary::new(summary::CREATE_BOOK).with("name", name.as_str()),
+                target: None,
+            },
+            &[],
+            &Scales::default(),
+        )?;
         tx.commit()?;
         conn.close().map_err(|(_, e)| StorageError::from(e))?;
     }
@@ -474,6 +493,14 @@ impl Book {
         &self,
         f: impl FnOnce(&BookReader<'_>) -> Result<T, StorageError>,
     ) -> Result<T, StorageError> {
+        self.read_with(f)
+    }
+
+    /// `read` for a closure with its own error type.
+    pub fn read_with<T, E: From<StorageError>>(
+        &self,
+        f: impl FnOnce(&BookReader<'_>) -> Result<T, E>,
+    ) -> Result<T, E> {
         let guard = self.lock();
         let conn = guard.as_ref().ok_or(StorageError::WrongState)?;
         f(&BookReader { conn })
@@ -485,14 +512,66 @@ impl Book {
         &self,
         f: impl FnOnce(&BookWriter<'_>) -> Result<T, StorageError>,
     ) -> Result<T, StorageError> {
+        self.write_with(f)
+    }
+
+    /// `write` for a closure with its own error type.
+    pub fn write_with<T, E: From<StorageError>>(
+        &self,
+        f: impl FnOnce(&BookWriter<'_>) -> Result<T, E>,
+    ) -> Result<T, E> {
         let mut guard = self.lock();
         let conn = guard.as_mut().ok_or(StorageError::WrongState)?;
-        let tx = conn.transaction()?;
+        let tx = conn.transaction().map_err(StorageError::from)?;
         let value = f(&BookWriter {
             reader: BookReader { conn: &tx },
         })?;
-        tx.commit()?;
+        tx.commit().map_err(StorageError::from)?;
         Ok(value)
+    }
+
+    /// The number of history entries.
+    #[doc(hidden)]
+    pub fn history_count_for_tests(&self) -> Result<i64, StorageError> {
+        self.read(|r| {
+            Ok(r.conn()
+                .query_row(queries::COUNT_HISTORY_ENTRIES, [], |row| row.get(0))?)
+        })
+    }
+
+    /// The raw `before` and `after` JSON of one entry's changes, in order.
+    #[doc(hidden)]
+    pub fn history_change_json_for_tests(&self, seq: i64) -> Result<Vec<RawChange>, StorageError> {
+        self.read(|r| {
+            let mut stmt = r.conn().prepare(queries::SELECT_HISTORY_CHANGES)?;
+            let rows = stmt.query_map([seq], |row| Ok((row.get(2)?, row.get(3)?)))?;
+            Ok(rows.collect::<Result<Vec<_>, _>>()?)
+        })
+    }
+
+    /// Runs raw SQL, to damage a book on purpose in tests.
+    #[doc(hidden)]
+    pub fn execute_for_tests(&self, sql: &str) -> Result<usize, StorageError> {
+        self.read(|r| Ok(r.conn().execute(sql, [])?))
+    }
+
+    /// Every row of the book's tables as text, in primary-key order, one line per row.
+    /// Derived data and `clean_close` are left out, so equal books dump equally.
+    #[doc(hidden)]
+    pub fn logical_dump_for_tests(&self, scope: DumpScope) -> Result<String, StorageError> {
+        self.read(|r| {
+            let mut out = String::new();
+            dump_query(r.conn(), "book_meta", queries::DUMP_BOOK_META, &mut out)?;
+            for (table, sql) in queries::DUMP_DATA_TABLES {
+                dump_query(r.conn(), table, sql, &mut out)?;
+            }
+            if scope == DumpScope::All {
+                for (table, sql) in queries::DUMP_HISTORY_TABLES {
+                    dump_query(r.conn(), table, sql, &mut out)?;
+                }
+            }
+            Ok(out)
+        })
     }
 
     /// Writes a backup of the whole book next to it and keeps the newest two per reason
@@ -523,6 +602,46 @@ impl Book {
         conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
         conn.close().map_err(|(_, e)| StorageError::from(e))
     }
+}
+
+/// The raw `before` and `after` JSON of one change.
+#[doc(hidden)]
+pub type RawChange = (Option<String>, Option<String>);
+
+/// What `logical_dump_for_tests` covers.
+#[doc(hidden)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum DumpScope {
+    /// Book data: metadata, settings, commodities, accounts, transactions, prices.
+    Data,
+    /// Book data plus the history.
+    All,
+}
+
+fn dump_query(
+    conn: &Connection,
+    table: &str,
+    sql: &str,
+    out: &mut String,
+) -> Result<(), StorageError> {
+    use rusqlite::types::ValueRef;
+    let mut stmt = conn.prepare(sql)?;
+    let columns = stmt.column_count();
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        out.push_str(table);
+        for i in 0..columns {
+            out.push('|');
+            match row.get_ref(i)? {
+                ValueRef::Null => out.push_str("NULL"),
+                ValueRef::Integer(n) => out.push_str(&n.to_string()),
+                ValueRef::Text(t) => out.push_str(&String::from_utf8_lossy(t)),
+                ValueRef::Real(_) | ValueRef::Blob(_) => out.push('?'),
+            }
+        }
+        out.push('\n');
+    }
+    Ok(())
 }
 
 impl std::fmt::Debug for Book {
@@ -655,6 +774,7 @@ mod tests {
                 name: None,
                 default_currency: "EUR",
                 encryption: Encryption::None,
+                origin: Origin::Desktop,
             },
             &SystemClock,
             &RandomIds,

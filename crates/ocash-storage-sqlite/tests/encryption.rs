@@ -21,6 +21,7 @@ fn create_encrypted(path: &Path, passphrase: &str, name: &str) {
             name: Some(BookName::parse(name).unwrap()),
             default_currency: "EUR",
             encryption: Encryption::Passphrase(pass(passphrase)),
+            origin: ocash_app::Origin::Desktop,
         },
         &clock(),
     )

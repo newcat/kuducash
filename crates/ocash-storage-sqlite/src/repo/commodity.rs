@@ -2,7 +2,7 @@ use ocash_domain::ids::CommodityId;
 use ocash_domain::money::{Commodity, Namespace};
 use rusqlite::{Connection, params};
 
-use super::{corrupt, parse_id};
+use super::{corrupt, expect_one, parse_id};
 use crate::StorageError;
 use crate::book::{BookReader, BookWriter};
 use crate::sql::queries;
@@ -60,5 +60,28 @@ impl BookReader<'_> {
 impl BookWriter<'_> {
     pub fn insert_commodity(&self, c: &Commodity) -> Result<(), StorageError> {
         insert(self.conn(), c)
+    }
+
+    /// Replaces a commodity's attributes, keeping its id.
+    pub fn update_commodity(&self, c: &Commodity) -> Result<(), StorageError> {
+        expect_one(self.conn().execute(
+            queries::UPDATE_COMMODITY,
+            params![
+                c.id().to_string(),
+                c.namespace().as_str(),
+                c.symbol(),
+                c.symbol_key(),
+                c.name(),
+                c.scale().get(),
+            ],
+        )?)
+    }
+
+    /// Deletes an unused commodity; one still referenced is a constraint error.
+    pub fn delete_commodity(&self, id: CommodityId) -> Result<(), StorageError> {
+        expect_one(
+            self.conn()
+                .execute(queries::DELETE_COMMODITY, [id.to_string()])?,
+        )
     }
 }

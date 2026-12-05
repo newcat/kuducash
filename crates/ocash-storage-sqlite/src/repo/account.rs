@@ -1,7 +1,7 @@
 use ocash_domain::account::{Account, AccountName, Statement};
 use ocash_domain::ids::{AccountId, CommodityId};
 use ocash_domain::money::Scale;
-use rusqlite::{Row, params};
+use rusqlite::{OptionalExtension, Row, params};
 
 use super::{account_scale, commodity_scale, corrupt, expect_one, parse_id, scale_from_column};
 use crate::StorageError;
@@ -135,6 +135,28 @@ impl BookReader<'_> {
         let mut out = Vec::new();
         for row in rows {
             out.push(decode(row?)?);
+        }
+        Ok(out)
+    }
+}
+
+impl BookReader<'_> {
+    /// One account, if it exists.
+    pub fn account(&self, id: AccountId) -> Result<Option<Account>, StorageError> {
+        let row = self
+            .conn()
+            .query_row(queries::SELECT_ACCOUNT, [id.to_string()], account_row)
+            .optional()?;
+        row.map(decode).transpose()
+    }
+
+    /// The accounts that have at least one split.
+    pub fn accounts_with_splits(&self) -> Result<Vec<AccountId>, StorageError> {
+        let mut stmt = self.conn().prepare(queries::SELECT_ACCOUNTS_WITH_SPLITS)?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(parse_id(&row?, AccountId::parse, "split", "account_id")?);
         }
         Ok(out)
     }

@@ -70,6 +70,36 @@ impl BookReader<'_> {
         self.query_prices(queries::SELECT_PRICES, [])
     }
 
+    /// One price, if it exists.
+    pub fn price(&self, id: PriceId) -> Result<Option<Price>, StorageError> {
+        Ok(self
+            .query_prices(queries::SELECT_PRICE, [id.to_string()])?
+            .pop())
+    }
+
+    /// The price with this pair, date and source; for `Transaction` prices, which may
+    /// repeat, the first by id.
+    pub fn price_by_key(
+        &self,
+        commodity: CommodityId,
+        currency: CommodityId,
+        date: jiff::civil::Date,
+        source: ocash_domain::price::PriceSource,
+    ) -> Result<Option<Price>, StorageError> {
+        Ok(self
+            .query_prices(
+                queries::SELECT_PRICE_BY_KEY,
+                params![
+                    commodity.to_string(),
+                    currency.to_string(),
+                    codec::format_date(date),
+                    codec::price_source_to_text(source),
+                ],
+            )?
+            .into_iter()
+            .next())
+    }
+
     /// The prices derived from one transaction.
     pub fn prices_for_transaction(&self, id: TransactionId) -> Result<Vec<Price>, StorageError> {
         self.query_prices(queries::SELECT_PRICES_FOR_TXN, [id.to_string()])
@@ -80,8 +110,18 @@ impl BookWriter<'_> {
     /// Stores a price. A second `User`, `Import` or `Online` price for the same pair, date
     /// and source is a constraint error (DOM-PRICE rule 2 decides what replaces what).
     pub fn insert_price(&self, p: &Price) -> Result<(), StorageError> {
-        self.conn().execute(
-            queries::INSERT_PRICE,
+        self.write_price(queries::INSERT_PRICE, p)?;
+        Ok(())
+    }
+
+    /// Replaces a stored price, keeping its id.
+    pub fn update_price(&self, p: &Price) -> Result<(), StorageError> {
+        expect_one(self.write_price(queries::UPDATE_PRICE, p)?)
+    }
+
+    fn write_price(&self, sql: &str, p: &Price) -> Result<usize, StorageError> {
+        Ok(self.conn().execute(
+            sql,
             params![
                 p.id.to_string(),
                 p.commodity.to_string(),
@@ -92,8 +132,7 @@ impl BookWriter<'_> {
                 p.transaction.map(|t| t.to_string()),
                 codec::format_timestamp(p.entered_at)?,
             ],
-        )?;
-        Ok(())
+        )?)
     }
 
     pub fn delete_price(&self, id: PriceId) -> Result<(), StorageError> {

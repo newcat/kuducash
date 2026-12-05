@@ -17,6 +17,7 @@ fn dom_book_ac1_and_dom_data_model_ac1_create_unencrypted_book() {
             name: None,
             default_currency: "EUR",
             encryption: Encryption::None,
+            origin: ocash_app::Origin::Desktop,
         },
         &clock(),
     )
@@ -72,6 +73,7 @@ fn explicit_name_is_used() {
             name: Some(ocash_domain::book::BookName::parse("Family budget").unwrap()),
             default_currency: "USD",
             encryption: Encryption::None,
+            origin: ocash_app::Origin::Desktop,
         },
         &clock(),
     )
@@ -91,6 +93,7 @@ fn unknown_default_currency_is_rejected_and_leaves_nothing() {
             name: None,
             default_currency: "XXY",
             encryption: Encryption::None,
+            origin: ocash_app::Origin::Desktop,
         },
         &clock(),
     )
@@ -124,6 +127,7 @@ fn dom_book_ac2_never_overwrites() {
             name: None,
             default_currency: "EUR",
             encryption: Encryption::None,
+            origin: ocash_app::Origin::Desktop,
         },
         &clock(),
     )
@@ -385,6 +389,7 @@ fn create_book_with_ids_takes_every_id_from_the_source() {
             name: None,
             default_currency: "EUR",
             encryption: Encryption::None,
+            origin: ocash_app::Origin::Desktop,
         },
         &clock(),
         &CountingIds::default(),

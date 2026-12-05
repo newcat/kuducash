@@ -7,6 +7,8 @@
 mod env;
 mod error;
 pub mod history;
+pub mod ports;
+pub mod summary;
 
 pub use env::{BackupReason, Clock, IdSource, Origin, RandomIds, SystemClock};
 pub use error::AppError;

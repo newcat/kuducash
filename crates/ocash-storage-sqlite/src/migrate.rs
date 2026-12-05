@@ -7,23 +7,30 @@ use rusqlite::config::DbConfig;
 
 use crate::BackupReason;
 use crate::backup;
+use crate::book::new_uuid_v7;
 use crate::book::{OpenOutcome, Stage, connect, open_book_with};
+use crate::history;
+use crate::history_json::Scales;
 use crate::integrity::{DamageReport, check};
 use crate::key::BookKey;
 use crate::schema::{SCHEMA, Schema, run_migrations};
 use crate::sql::queries;
 use crate::{Book, Clock, StorageError};
+use ocash_app::history::{HistoryKind, NewEntry, Summary};
+use ocash_app::{Origin, RandomIds, summary};
 
 /// Upgrades an older book after the user agreed (DOM-BOOK rule 17): writes a backup
 /// first, runs every pending step in one SQL transaction, checks the result, and opens
 /// the book. If a step fails, the book is unchanged and the backup is kept
 /// (`MigrationFailed`). A book that needs no migration is simply opened.
+/// The migration is recorded as an `Audit` entry with `origin` (DOM-HISTORY rule 13).
 pub fn migrate_book(
     path: &Path,
     key: Option<BookKey>,
     clock: &dyn Clock,
+    origin: Origin,
 ) -> Result<OpenOutcome<Book>, StorageError> {
-    migrate_with(&SCHEMA, path, key, clock)
+    migrate_with(&SCHEMA, path, key, clock, origin)
 }
 
 pub(crate) fn migrate_with(
@@ -31,6 +38,7 @@ pub(crate) fn migrate_with(
     path: &Path,
     key: Option<BookKey>,
     clock: &dyn Clock,
+    origin: Origin,
 ) -> Result<OpenOutcome<Book>, StorageError> {
     let mut c = match connect(path, key)? {
         Stage::Next(c) => c,
@@ -60,7 +68,27 @@ pub(crate) fn migrate_with(
     // the WAL. After a rollback the WAL holds nothing committed, so the file is unchanged.
     c.conn
         .set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, false)?;
-    if run_migrations(&mut c.conn, schema, c.format_version).is_err() {
+    let from = c.format_version;
+    let audit = |conn: &rusqlite::Connection| {
+        history::append(
+            conn,
+            &NewEntry {
+                id: new_uuid_v7(clock, &RandomIds)?,
+                recorded_at: clock.now(),
+                kind: HistoryKind::Audit,
+                command: "migrate_book".to_owned(),
+                origin,
+                summary: Summary::new(summary::MIGRATE_BOOK)
+                    .with("from", from.to_string())
+                    .with("to", schema.vmax().to_string()),
+                target: None,
+            },
+            &[],
+            &Scales::default(),
+        )
+        .map(|_| ())
+    };
+    if run_migrations(&mut c.conn, schema, from, audit).is_err() {
         return Err(StorageError::MigrationFailed { backup });
     }
     let problems = check(&c.conn)?;
@@ -132,6 +160,7 @@ mod tests {
                 name: None,
                 default_currency: "EUR",
                 encryption: Encryption::None,
+                origin: Origin::Desktop,
             },
             &clock(),
         )
@@ -161,11 +190,28 @@ mod tests {
             _ => panic!("expected NeedsMigration(1)"),
         }
         assert_eq!(fs::read(&path).unwrap(), before);
-        let book = match migrate_with(&TO_V2, &path, None, &clock()).unwrap() {
+        let book = match migrate_with(&TO_V2, &path, None, &clock(), Origin::Desktop).unwrap() {
             OpenOutcome::Opened(book) => book,
             _ => panic!("expected Opened"),
         };
         assert_eq!(book.read(|r| r.meta()).unwrap().format_version, 2);
+        // The migration is an Audit entry after the creation entry (DOM-HISTORY rule 13).
+        let e: ocash_app::history::HistoryEntry = book
+            .read_with(|r| ocash_app::ports::StoreRead::history_entry(r, 2))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (e.kind, e.command.as_str()),
+            (HistoryKind::Audit, "migrate_book")
+        );
+        assert_eq!(
+            (
+                e.summary.params["from"].as_str(),
+                e.summary.params["to"].as_str()
+            ),
+            ("1", "2")
+        );
+        assert!(e.changes.is_empty());
         book.close().unwrap();
         let c = rusqlite::Connection::open(&path).unwrap();
         let extra: i64 = c
@@ -191,7 +237,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = v1_book(dir.path());
         let before = fs::read(&path).unwrap();
-        let err = migrate_with(&FAILING, &path, None, &clock()).unwrap_err();
+        let err = migrate_with(&FAILING, &path, None, &clock(), Origin::Desktop).unwrap_err();
         assert_eq!(err.code(), "storage.migration_failed");
         let StorageError::MigrationFailed { backup } = err else {
             unreachable!()
@@ -207,7 +253,7 @@ mod tests {
     fn a_current_book_is_simply_opened() {
         let dir = tempfile::tempdir().unwrap();
         let path = v1_book(dir.path());
-        match migrate_book(&path, None, &clock()).unwrap() {
+        match migrate_book(&path, None, &clock(), Origin::Desktop).unwrap() {
             OpenOutcome::Opened(book) => book.close().unwrap(),
             _ => panic!("expected Opened"),
         }
