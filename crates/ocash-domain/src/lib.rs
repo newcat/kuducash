@@ -5,3 +5,4 @@
 #![deny(clippy::float_arithmetic, clippy::float_cmp)]
 
 pub mod ids;
+pub mod money;
