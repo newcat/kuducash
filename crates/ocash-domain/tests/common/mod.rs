@@ -52,3 +52,7 @@ pub fn acct(
 ) -> Account {
     Account::new(aid(id), name(n), class, Some(kind), c, parent.map(aid)).unwrap()
 }
+
+pub fn date(y: i16, m: i8, d: i8) -> jiff::civil::Date {
+    jiff::civil::date(y, m, d)
+}

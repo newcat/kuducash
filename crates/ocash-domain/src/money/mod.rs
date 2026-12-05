@@ -12,6 +12,7 @@ pub use canonical::{format_amount, format_price, parse_amount, parse_price, sign
 pub use commodity::{Commodity, Namespace, check_unique};
 pub use iso4217::{ISO_CURRENCIES, IsoCurrency, iso_currency};
 pub use money::Money;
+pub(crate) use money::exact_add;
 pub use rounding::{RoundingRule, round};
 pub use scale::Scale;
 

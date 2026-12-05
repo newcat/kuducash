@@ -18,6 +18,17 @@ pub struct Money {
     commodity: CommodityId,
 }
 
+/// Adds two decimals exactly, or fails with `Overflow`. rust_decimal rounds instead of
+/// failing when a result needs more than 96 bits at the operands' scale; a result with
+/// fewer decimal places than the operands therefore means digits were lost.
+pub(crate) fn exact_add(a: Decimal, b: Decimal) -> Result<Decimal, MoneyError> {
+    let result = a.checked_add(b).ok_or(MoneyError::Overflow)?;
+    if result.scale() < a.scale().max(b.scale()) || significant_digits(result) > MAX_DIGITS {
+        return Err(MoneyError::Overflow);
+    }
+    Ok(unsigned_zero(result))
+}
+
 fn unsigned_zero(mut value: Decimal) -> Decimal {
     if value.is_zero() {
         value.set_sign_positive(true);
@@ -57,26 +68,18 @@ impl Money {
         }
     }
 
-    /// Checks an exact arithmetic result. rust_decimal rounds instead of failing when a
-    /// result needs more than 96 bits at the operands' scale; a result with fewer decimal
-    /// places than the operands therefore means digits were lost, which is an overflow.
-    fn exact(&self, other: &Money, result: Option<Decimal>) -> Result<Money, MoneyError> {
-        let result = result.ok_or(MoneyError::Overflow)?;
-        let places = self.amount.scale().max(other.amount.scale());
-        if result.scale() < places || significant_digits(result) > MAX_DIGITS {
-            return Err(MoneyError::Overflow);
-        }
-        Ok(Money::new(result, self.commodity))
+    fn exact(&self, result: Result<Decimal, MoneyError>) -> Result<Money, MoneyError> {
+        Ok(Money::new(result?, self.commodity))
     }
 
     pub fn checked_add(&self, other: &Money) -> Result<Money, MoneyError> {
         self.same_commodity(other)?;
-        self.exact(other, self.amount.checked_add(other.amount))
+        self.exact(exact_add(self.amount, other.amount))
     }
 
     pub fn checked_sub(&self, other: &Money) -> Result<Money, MoneyError> {
         self.same_commodity(other)?;
-        self.exact(other, self.amount.checked_sub(other.amount))
+        self.exact(exact_add(self.amount, -other.amount))
     }
 
     pub fn neg(&self) -> Money {

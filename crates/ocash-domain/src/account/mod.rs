@@ -1,8 +1,10 @@
 //! Accounts, the account tree and balances (DOM-ACCOUNT).
 
+mod balance;
 mod model;
 mod tree;
 
+pub use balance::{own_balance, plain_display, total_balance};
 pub use model::{Account, AccountClass, AccountKind, AccountName, Statement};
 pub use tree::AccountTree;
 
