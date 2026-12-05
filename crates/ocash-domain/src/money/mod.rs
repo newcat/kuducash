@@ -53,6 +53,7 @@ pub enum MoneyError {
 
 impl MoneyError {
     /// Stable error code (NFR-I18N 7.5).
+    #[must_use]
     pub fn code(&self) -> &'static str {
         match self {
             MoneyError::InvalidScale => "money.invalid_scale",

@@ -25,12 +25,14 @@ impl AccountTree {
         }
     }
 
+    #[must_use]
     pub fn get(&self, id: AccountId) -> Option<&Account> {
         self.accounts.get(&id)
     }
 
     /// The direct children of `parent` (`None`: the top-level accounts), ordered by
     /// name key, then id.
+    #[must_use]
     pub fn children(&self, parent: Option<AccountId>) -> Vec<&Account> {
         let mut children: Vec<&Account> = self
             .accounts
@@ -42,6 +44,7 @@ impl AccountTree {
     }
 
     /// All accounts below `id`, at any depth.
+    #[must_use]
     pub fn descendants(&self, id: AccountId) -> Vec<AccountId> {
         let mut found = Vec::new();
         let mut pending = vec![id];
@@ -57,6 +60,7 @@ impl AccountTree {
     }
 
     /// The path of names from the top level down to `id`.
+    #[must_use]
     pub fn full_name(&self, id: AccountId) -> Option<Vec<&AccountName>> {
         let mut path = Vec::new();
         let mut current = self.get(id)?;

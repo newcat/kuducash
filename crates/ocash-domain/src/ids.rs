@@ -13,6 +13,7 @@ pub enum IdError {
 
 impl IdError {
     /// Stable error code (NFR-I18N 7.5).
+    #[must_use]
     pub fn code(&self) -> &'static str {
         match self {
             IdError::Invalid => "id.invalid",

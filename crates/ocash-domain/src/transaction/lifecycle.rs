@@ -100,6 +100,7 @@ pub fn check_edit(old: &Transaction, new: &Transaction) -> Result<EditOutcome, T
 }
 
 /// The canonical order: post date, then entry time, then id (rule 19).
+#[must_use]
 pub fn canonical_cmp(a: &Transaction, b: &Transaction) -> Ordering {
     (a.post_date, a.entered_at, a.id).cmp(&(b.post_date, b.entered_at, b.id))
 }

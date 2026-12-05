@@ -189,6 +189,7 @@ pub static ISO_CURRENCIES: &[IsoCurrency] = &[
 ];
 
 /// Looks up an ISO code (exact, upper case).
+#[must_use]
 pub fn iso_currency(code: &str) -> Option<&'static IsoCurrency> {
     ISO_CURRENCIES
         .binary_search_by(|entry| entry.code.cmp(code))

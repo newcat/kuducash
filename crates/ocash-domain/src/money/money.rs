@@ -45,6 +45,7 @@ fn unsigned_zero(mut value: Decimal) -> Decimal {
 }
 
 impl Money {
+    #[must_use]
     pub fn new(amount: Decimal, commodity: CommodityId) -> Money {
         Money {
             amount: unsigned_zero(amount),
@@ -52,18 +53,22 @@ impl Money {
         }
     }
 
+    #[must_use]
     pub fn zero(commodity: CommodityId) -> Money {
         Money::new(Decimal::ZERO, commodity)
     }
 
+    #[must_use]
     pub fn amount(&self) -> Decimal {
         self.amount
     }
 
+    #[must_use]
     pub fn commodity(&self) -> CommodityId {
         self.commodity
     }
 
+    #[must_use]
     pub fn is_zero(&self) -> bool {
         self.amount.is_zero()
     }
@@ -90,6 +95,7 @@ impl Money {
         self.exact(exact_add(self.amount, -other.amount))
     }
 
+    #[must_use]
     pub fn neg(&self) -> Money {
         Money::new(-self.amount, self.commodity)
     }

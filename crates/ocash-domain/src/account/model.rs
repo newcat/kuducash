@@ -37,6 +37,7 @@ pub enum AccountKind {
 
 impl AccountClass {
     /// The kinds allowed for this class (DOM-ACCOUNT rule 2).
+    #[must_use]
     pub fn allowed_kinds(self) -> &'static [AccountKind] {
         use AccountKind::*;
         match self {
@@ -47,6 +48,7 @@ impl AccountClass {
         }
     }
 
+    #[must_use]
     pub fn default_kind(self) -> AccountKind {
         match self {
             AccountClass::Income | AccountClass::Expense => AccountKind::Category,
@@ -78,11 +80,13 @@ impl AccountName {
         }
     }
 
+    #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
     }
 
     /// The key under which sibling names compare (case-insensitive, NFC).
+    #[must_use]
     pub fn key(&self) -> String {
         normalized_key(&self.0)
     }

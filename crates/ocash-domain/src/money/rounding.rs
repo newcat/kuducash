@@ -17,6 +17,7 @@ pub enum RoundingRule {
 }
 
 /// Rounds `value` to `scale` places with `rule`. A zero result never carries a sign.
+#[must_use]
 pub fn round(value: Decimal, scale: Scale, rule: RoundingRule) -> Decimal {
     let strategy = match rule {
         RoundingRule::HalfEven => RoundingStrategy::MidpointNearestEven,

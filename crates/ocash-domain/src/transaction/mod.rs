@@ -66,6 +66,7 @@ pub enum TransactionError {
 
 impl TransactionError {
     /// Stable error code (NFR-I18N 7.5).
+    #[must_use]
     pub fn code(&self) -> &'static str {
         match self {
             TransactionError::TooFewSplits => "transaction.too_few_splits",

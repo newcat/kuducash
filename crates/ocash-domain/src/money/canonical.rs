@@ -100,6 +100,7 @@ pub fn parse_price(text: &str) -> Result<Decimal, MoneyError> {
 }
 
 /// Writes a price or rate without trailing zeros and without an exponent.
+#[must_use]
 pub fn format_price(value: Decimal) -> String {
     let mut normal = value.normalize();
     if normal.is_zero() {
@@ -109,6 +110,7 @@ pub fn format_price(value: Decimal) -> String {
 }
 
 /// The number of digits in the value as written (its unscaled mantissa), at least 1.
+#[must_use]
 pub fn significant_digits(value: Decimal) -> u32 {
     let mantissa = value.mantissa().unsigned_abs();
     if mantissa == 0 {

@@ -41,6 +41,7 @@ pub fn total_balance(
 
 /// The balance as shown in plain mode: Income and Equity are negated so their normal
 /// (credit) balances read as positive; all other classes keep the stored sign (rule 17).
+#[must_use]
 pub fn plain_display(class: AccountClass, raw: Decimal) -> Decimal {
     match class {
         AccountClass::Income | AccountClass::Equity => exact_neg(raw),

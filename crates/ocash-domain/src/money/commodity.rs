@@ -17,6 +17,7 @@ pub enum Namespace {
 }
 
 impl Namespace {
+    #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
             Namespace::Currency => CURRENCY_NAMESPACE,
@@ -83,31 +84,38 @@ impl Commodity {
         })
     }
 
+    #[must_use]
     pub fn id(&self) -> CommodityId {
         self.id
     }
 
+    #[must_use]
     pub fn namespace(&self) -> &Namespace {
         &self.namespace
     }
 
+    #[must_use]
     pub fn symbol(&self) -> &str {
         &self.symbol
     }
 
+    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    #[must_use]
     pub fn scale(&self) -> Scale {
         self.scale
     }
 
+    #[must_use]
     pub fn is_currency(&self) -> bool {
         self.namespace == Namespace::Currency
     }
 
     /// The symbol as compared for uniqueness (case-insensitive, NFC).
+    #[must_use]
     pub fn symbol_key(&self) -> String {
         normalized_key(&self.symbol)
     }

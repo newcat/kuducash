@@ -45,6 +45,7 @@ pub enum AccountError {
 
 impl AccountError {
     /// Stable error code (NFR-I18N 7.5).
+    #[must_use]
     pub fn code(&self) -> &'static str {
         match self {
             AccountError::InvalidName => "account.invalid_name",

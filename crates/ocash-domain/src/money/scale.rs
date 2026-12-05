@@ -15,6 +15,7 @@ impl Scale {
         }
     }
 
+    #[must_use]
     pub fn get(self) -> u8 {
         self.0
     }
