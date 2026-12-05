@@ -1,0 +1,76 @@
+# Architecture overview
+
+This document summarises how ocash is put together. The reasoning behind it lives in the
+ADRs in [`adr/`](adr/); if this document and an accepted ADR disagree, the ADR wins and
+this document needs fixing.
+
+## Delivery modes
+
+```
+          Desktop (Tauri)                         Web mode (self-hosted)
+┌────────────────────────────────┐      ┌──────────────┐      ┌──────────────────────┐
+│ Vue UI  ──OcashClient(Tauri)──┐│      │ Browser:     │ HTTP │ ocash-server (axum)  │
+│                               ▼│      │ Vue UI ──────┼─────►│  /api/v1/<command>   │
+│        Tauri commands          │      │ OcashClient  │      │  serves UI assets    │
+│              │                 │      │   (HTTP)     │      │         │            │
+│      ocash-app + domain        │      └──────────────┘      │  ocash-app + domain  │
+│      ocash-storage-sqlite      │                            │  ocash-storage-sqlite│
+│              │                 │                            │         │            │
+│        book.ocash (SQLite)     │                            │  book.ocash (SQLite) │
+└────────────────────────────────┘                            └──────────────────────┘
+```
+
+Both modes run the **same UI** and the **same Rust crates**. Only the thin transport
+adapter differs.
+
+## Repository layout
+
+```
+.
+├── crates/                    # Rust libraries (Cargo workspace members)
+│   ├── ocash-domain/          # pure domain model and invariants. No I/O.
+│   ├── ocash-app/             # commands, queries, ports (traits), undo/audit
+│   ├── ocash-storage-sqlite/  # SQLite implementation of the ports, migrations
+│   ├── ocash-api/             # API contract: DTOs, errors, TS type export
+│   └── ocash-import-*/        # importers (gnucash, csv, ofx, camt), added per spec
+├── apps/
+│   ├── desktop/               # Tauri 2 shell: wires Tauri commands to ocash-api
+│   └── server/                # axum binary `ocash-server`: HTTP, auth, static UI
+├── ui/                        # Vue 3 + TS app, shared by desktop and web
+│   └── src/
+│       ├── api/               # OcashClient interface, Tauri and HTTP impls, generated types
+│       ├── platform/          # Platform interface (file dialogs, ...), desktop and web impls
+│       ├── design-system/     # tokens and O* base components
+│       ├── features/          # one folder per feature spec area (register, reconcile, ...)
+│       └── i18n/
+├── e2e/                       # Playwright end-to-end tests (run against the web build)
+├── tests/fixtures/            # shared synthetic sample books and import files
+├── specs/                     # source of truth for behaviour
+└── docs/                      # architecture, ADRs
+```
+
+## Dependency rules
+
+| Crate / package        | May depend on                         | Must not depend on |
+|------------------------|---------------------------------------|--------------------|
+| `ocash-domain`         | std, `rust_decimal`, small pure crates | I/O, clock, SQL, serde-for-transport, Tauri, axum |
+| `ocash-app`            | `ocash-domain`                        | concrete storage, Tauri, axum |
+| `ocash-storage-sqlite` | `ocash-app` (ports), `ocash-domain`, rusqlite | Tauri, axum |
+| `ocash-api`            | `ocash-app`, `ocash-domain`, serde, specta | Tauri, axum, rusqlite |
+| `apps/desktop`         | `ocash-api`, `ocash-storage-sqlite`, Tauri | axum |
+| `apps/server`          | `ocash-api`, `ocash-storage-sqlite`, axum | Tauri |
+| `ui`                   | generated API types, Vue ecosystem    | Tauri APIs outside `api/` and `platform/` |
+
+Changing these rules requires an ADR.
+
+## Request flow (example: create a transaction)
+
+1. The UI calls `client.createTransaction(dto)` on its `OcashClient`.
+2. The transport (a Tauri command or `POST /api/v1/create_transaction`) deserialises the
+   DTO and calls `ocash-app`.
+3. `ocash-app` maps the DTO to domain types. The domain validates its invariants
+   (balanced splits, valid commodities and scales).
+4. The repository persists the change in one SQL transaction and records an undo/audit
+   entry.
+5. The result (or a typed, user-presentable error) is returned. TanStack Query
+   invalidates the affected queries in the UI.
