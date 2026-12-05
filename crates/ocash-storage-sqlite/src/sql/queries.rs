@@ -249,3 +249,66 @@ pub(crate) const DUMP_HISTORY_TABLES: &[(&str, &str)] = &[
         "SELECT * FROM history_change ORDER BY entry_seq, position",
     ),
 ];
+
+// --- balance checkpoints and registers (DOM-DATA-MODEL 3.3) ---
+// A split's place in its account is (ord_post_date, ord_entered_at, txn_id, position):
+// every comparison below is on dates, timestamps and ids, never on decimals.
+
+pub(crate) const SELECT_TOP_CHECKPOINT: &str = "SELECT ordinal, balance FROM account_checkpoint
+    WHERE account_id = ?1 ORDER BY ordinal DESC LIMIT 1";
+
+pub(crate) const SELECT_CHECKPOINT_AT_OR_BELOW: &str = "SELECT ordinal, balance
+    FROM account_checkpoint WHERE account_id = ?1 AND ordinal <= ?2
+    ORDER BY ordinal DESC LIMIT 1";
+
+pub(crate) const SELECT_CHECKPOINTS: &str = "SELECT ordinal, balance FROM account_checkpoint
+    WHERE account_id = ?1 ORDER BY ordinal";
+
+pub(crate) const INSERT_CHECKPOINT: &str = "INSERT INTO account_checkpoint
+    (account_id, ordinal, txn_id, split_id, balance) VALUES (?1, ?2, ?3, ?4, ?5)";
+
+pub(crate) const DELETE_CHECKPOINTS_AFTER: &str =
+    "DELETE FROM account_checkpoint WHERE account_id = ?1 AND ordinal > ?2";
+
+pub(crate) const COUNT_ACCOUNT_SPLITS: &str = "SELECT count(*) FROM split WHERE account_id = ?1";
+
+pub(crate) const SELECT_ACCOUNT_SPLITS_PAGE: &str = "SELECT txn_id, id, amount FROM split
+    WHERE account_id = ?1
+    ORDER BY ord_post_date, ord_entered_at, txn_id, position LIMIT ?2 OFFSET ?3";
+
+pub(crate) const COUNT_SPLITS_BEFORE_KEY: &str = "SELECT count(*) FROM split
+    WHERE account_id = ?1 AND (ord_post_date, ord_entered_at, txn_id) < (?2, ?3, ?4)";
+
+pub(crate) const COUNT_SPLITS_ON_OR_BEFORE_DATE: &str =
+    "SELECT count(*) FROM split WHERE account_id = ?1 AND ord_post_date <= ?2";
+
+/// The place of a stored transaction and the accounts of its splits.
+pub(crate) const SELECT_TXN_PLACE: &str = "SELECT DISTINCT s.ord_post_date, s.ord_entered_at,
+    s.account_id FROM split s WHERE s.txn_id = ?1";
+
+pub(crate) const REGISTER_LEN: &str = "SELECT count(*) FROM (SELECT DISTINCT ord_post_date,
+    ord_entered_at, txn_id FROM split WHERE account_id = ?1)";
+
+pub(crate) const REGISTER_KEYS: &str = "SELECT DISTINCT ord_post_date, ord_entered_at, txn_id
+    FROM split WHERE account_id = ?1
+    ORDER BY ord_post_date, ord_entered_at, txn_id LIMIT ?2 OFFSET ?3";
+
+pub(crate) const REGISTER_SPLITS_BETWEEN: &str = "SELECT txn_id, amount FROM split
+    WHERE account_id = ?1
+      AND (ord_post_date, ord_entered_at, txn_id) >= (?2, ?3, ?4)
+      AND (ord_post_date, ord_entered_at, txn_id) <= (?5, ?6, ?7)
+    ORDER BY ord_post_date, ord_entered_at, txn_id, position";
+
+pub(crate) const COUNT_ROWS_ON_OR_BEFORE_DATE: &str = "SELECT count(*) FROM (SELECT DISTINCT
+    ord_post_date, ord_entered_at, txn_id FROM split
+    WHERE account_id = ?1 AND ord_post_date <= ?2)";
+
+pub(crate) const COUNT_ROWS_BEFORE_KEY: &str = "SELECT count(*) FROM (SELECT DISTINCT
+    ord_post_date, ord_entered_at, txn_id FROM split
+    WHERE account_id = ?1 AND (ord_post_date, ord_entered_at, txn_id) < (?2, ?3, ?4))";
+
+pub(crate) const SELECT_TXN_KEY_IN_ACCOUNT: &str = "SELECT ord_post_date, ord_entered_at
+    FROM split WHERE account_id = ?1 AND txn_id = ?2 LIMIT 1";
+
+pub(crate) const SELECT_ACCOUNT_SCALES: &str = "SELECT a.id, c.scale
+    FROM account a JOIN commodity c ON c.id = a.commodity_id ORDER BY a.id";

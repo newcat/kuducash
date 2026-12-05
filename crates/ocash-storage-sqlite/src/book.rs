@@ -8,7 +8,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use jiff::Timestamp;
 use ocash_domain::book::{BookName, BookSettings, FiscalYearStart, StaleThresholds};
-use ocash_domain::ids::{BookId, CommodityId};
+use ocash_domain::ids::{AccountId, BookId, CommodityId};
 use ocash_domain::money::Commodity;
 use rusqlite::{Connection, params};
 use uuid::Uuid;
@@ -547,6 +547,15 @@ impl Book {
             let rows = stmt.query_map([seq], |row| Ok((row.get(2)?, row.get(3)?)))?;
             Ok(rows.collect::<Result<Vec<_>, _>>()?)
         })
+    }
+
+    /// The stored balance checkpoints of an account: (ordinal, balance).
+    #[doc(hidden)]
+    pub fn checkpoints_for_tests(
+        &self,
+        account: AccountId,
+    ) -> Result<Vec<(i64, String)>, StorageError> {
+        self.read(|r| crate::checkpoint::checkpoints(r.conn(), account))
     }
 
     /// Runs raw SQL, to damage a book on purpose in tests.

@@ -50,6 +50,9 @@ pub enum AppError {
     /// Transaction prices change only with their transaction (DOM-PRICE rule 5).
     #[error("a transaction price can't be changed directly")]
     DerivedPrice,
+    /// A page size of 0 or above the limit (NFR-PERFORMANCE 3.1).
+    #[error("the page size must be between 1 and 500")]
+    PageSize,
 }
 
 impl AppError {
@@ -72,6 +75,7 @@ impl AppError {
             AppError::Money(e) => e.code(),
             AppError::CommodityInUse => "app.commodity_in_use",
             AppError::DerivedPrice => "app.derived_price",
+            AppError::PageSize => "app.page_size",
         }
     }
 }

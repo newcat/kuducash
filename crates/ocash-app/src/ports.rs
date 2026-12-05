@@ -1,6 +1,7 @@
 //! The ports the application uses to reach a book (ADR 0003). `ocash-storage-sqlite`
 //! implements them.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -15,6 +16,15 @@ use rust_decimal::Decimal;
 
 use crate::history::{BookMetaState, Change, EntityRef, EntityState, HistoryEntry, NewEntry, Seq};
 use crate::{AppError, BackupReason, Clock};
+
+/// One register row: a transaction with splits in the account, the sum of their amounts
+/// and the running balance after it, in canonical order (FEAT-REGISTER 2.1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegisterRow {
+    pub transaction: TransactionId,
+    pub amount: Decimal,
+    pub balance: Decimal,
+}
 
 /// Read access to one book.
 pub trait StoreRead {
@@ -43,6 +53,32 @@ pub trait StoreRead {
     /// changes, DOM-MONEY rule 4).
     fn commodity_amounts(&self, id: CommodityId)
     -> Result<Vec<(TransactionId, Decimal)>, AppError>;
+    /// The number of rows in the account's register.
+    fn register_len(&self, account: AccountId) -> Result<u64, AppError>;
+    /// Rows `offset .. offset + limit` of the register, oldest first.
+    fn register_rows(
+        &self,
+        account: AccountId,
+        offset: u64,
+        limit: u32,
+    ) -> Result<Vec<RegisterRow>, AppError>;
+    /// The position (oldest first) of the last row dated on or before `date`.
+    fn register_position_of_date(
+        &self,
+        account: AccountId,
+        date: Date,
+    ) -> Result<Option<u64>, AppError>;
+    /// The position (oldest first) of a transaction's row, if it has one.
+    fn register_position_of_txn(
+        &self,
+        account: AccountId,
+        txn: TransactionId,
+    ) -> Result<Option<u64>, AppError>;
+    /// Every account's own balance as of `date`; accounts with no splits by then are
+    /// left out.
+    fn own_balances_as_of(&self, date: Date) -> Result<HashMap<AccountId, Decimal>, AppError>;
+    /// The transactions with these ids that exist, in no particular order.
+    fn transactions(&self, ids: &[TransactionId]) -> Result<Vec<Transaction>, AppError>;
     /// The current state of one entity, or `None` if it doesn't exist.
     fn entity_state(&self, entity: &EntityRef) -> Result<Option<EntityState>, AppError>;
     /// One history entry with its changes.

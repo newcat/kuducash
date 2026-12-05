@@ -358,7 +358,9 @@ Credit.
 1. The register is virtualised (`OTable`). The core delivers rows in pages, **with the
    running balance already computed for each row**, for any position in the
    account's history. Jumping to a date or to a transaction loads only the pages
-   around it.
+   around it. "Go to date…" lands on the last transaction on or before that date in
+   canonical order, whose running balance is the balance as of that date; if there is
+   none, it lands on the oldest transaction.
 2. With the reference book of NFR-PERFORMANCE, opening the register shows the first rows
    within 1 s, scrolling stays smooth, and "Go to date…" lands within 1 s
    (NFR-PERFORMANCE budgets).
@@ -582,4 +584,9 @@ None.
 5. **One draft per register.** Is it acceptable to block a second edit while a draft
    exists (section 10.4), instead of allowing several drafts? (Proposal: yes. It's
    simpler to understand, and the draft is one click away.)
+   _Proposal accepted_
+6. **Where "Go to date…" lands.** Section 11.1 didn't say which row a date selects.
+   (Proposal: the last transaction on or before the date in canonical order, so its
+   running balance is the balance as of that date; the oldest transaction if there is
+   none.)
    _Proposal accepted_

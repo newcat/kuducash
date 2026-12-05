@@ -1,14 +1,14 @@
 //! The application's ports (`ocash_app::ports`) implemented on an open book.
 
-use std::collections::HashSet;
 use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use jiff::civil::Date;
 use ocash_app::history::{
     BookMetaState, Change, EntityRef, EntityState, HistoryEntry, NewEntry, Seq,
 };
-use ocash_app::ports::{BookStore, StoreRead, StoreWrite};
+use ocash_app::ports::{BookStore, RegisterRow, StoreRead, StoreWrite};
 use ocash_app::{AppError, BackupReason, Clock};
 use ocash_domain::account::Account;
 use ocash_domain::book::BookSettings;
@@ -22,7 +22,7 @@ use crate::book::{Book, BookReader, BookWriter};
 use crate::history_json::Scales;
 use crate::repo::{account_scale, commodity_scale};
 use crate::sql::queries;
-use crate::{StorageError, history};
+use crate::{StorageError, checkpoint, history};
 
 impl BookReader<'_> {
     fn meta_state(&self) -> Result<BookMetaState, StorageError> {
@@ -109,6 +109,59 @@ macro_rules! store_read {
                 id: CommodityId,
             ) -> Result<Vec<(TransactionId, Decimal)>, AppError> {
                 Ok(self.r().commodity_amounts(id)?)
+            }
+            fn register_len(&self, account: AccountId) -> Result<u64, AppError> {
+                Ok(checkpoint::register_len(self.r().conn(), account)?)
+            }
+            fn register_rows(
+                &self,
+                account: AccountId,
+                offset: u64,
+                limit: u32,
+            ) -> Result<Vec<RegisterRow>, AppError> {
+                Ok(
+                    checkpoint::register_rows(self.r().conn(), account, offset, limit)?
+                        .into_iter()
+                        .map(|row| RegisterRow {
+                            transaction: row.transaction,
+                            amount: row.amount,
+                            balance: row.balance,
+                        })
+                        .collect(),
+                )
+            }
+            fn register_position_of_date(
+                &self,
+                account: AccountId,
+                date: Date,
+            ) -> Result<Option<u64>, AppError> {
+                Ok(checkpoint::position_of_date(
+                    self.r().conn(),
+                    account,
+                    date,
+                )?)
+            }
+            fn register_position_of_txn(
+                &self,
+                account: AccountId,
+                txn: TransactionId,
+            ) -> Result<Option<u64>, AppError> {
+                Ok(checkpoint::position_of_txn(self.r().conn(), account, txn)?)
+            }
+            fn own_balances_as_of(
+                &self,
+                date: Date,
+            ) -> Result<HashMap<AccountId, Decimal>, AppError> {
+                Ok(checkpoint::own_balances_as_of(self.r().conn(), date)?)
+            }
+            fn transactions(&self, ids: &[TransactionId]) -> Result<Vec<Transaction>, AppError> {
+                let mut out = Vec::with_capacity(ids.len());
+                for id in ids {
+                    if let Some(t) = self.r().transaction(*id)? {
+                        out.push(t);
+                    }
+                }
+                Ok(out)
             }
             fn entity_state(&self, entity: &EntityRef) -> Result<Option<EntityState>, AppError> {
                 Ok(self.r().state_of(entity)?)

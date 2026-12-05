@@ -11,6 +11,7 @@ mod env;
 mod error;
 pub mod history;
 pub mod ports;
+pub mod queries;
 pub mod session;
 pub mod summary;
 

@@ -16,6 +16,7 @@ mod sql;
 pub use schema::{APPLICATION_ID, VMAX, apply_schema_for_tests};
 mod backup;
 mod book;
+mod checkpoint;
 mod connection;
 mod history;
 mod history_json;
