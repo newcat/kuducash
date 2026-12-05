@@ -26,4 +26,4 @@ pub use book::{
     open_book,
 };
 pub use integrity::{DamageReport, IntegrityProblem};
-pub use key::BookKey;
+pub use key::{BookKey, KeyError, Passphrase, RawKey, derive_raw_key};

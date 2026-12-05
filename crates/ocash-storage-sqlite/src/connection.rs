@@ -8,6 +8,7 @@ use std::path::Path;
 use rusqlite::{Connection, ErrorCode, OpenFlags};
 
 use crate::StorageError;
+use crate::key::{RawKey, key_pragma};
 use crate::schema::APPLICATION_ID;
 use crate::sql::queries;
 
@@ -33,12 +34,19 @@ pub(crate) fn read_header(path: &Path) -> Result<Option<[u8; 16]>, StorageError>
 /// exclusive lock mode before the first read: that way a second process is refused from
 /// the first access on, and WAL never needs a `-shm` file (§6.5). This is the one change
 /// to §6's order; the PRAGMA values are the same.
-pub(crate) fn open_exclusive(path: &Path) -> Result<Connection, StorageError> {
+/// An encrypted book is keyed first (§6.1).
+pub(crate) fn open_exclusive(
+    path: &Path,
+    key: Option<&RawKey>,
+) -> Result<Connection, StorageError> {
     let conn = Connection::open_with_flags(
         path,
         OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )?;
     conn.busy_timeout(std::time::Duration::ZERO)?;
+    if let Some(key) = key {
+        conn.execute_batch(&key_pragma(key, None))?;
+    }
     conn.pragma_update(None, "locking_mode", "EXCLUSIVE")?;
     Ok(conn)
 }

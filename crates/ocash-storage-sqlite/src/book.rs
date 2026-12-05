@@ -16,7 +16,7 @@ use uuid::Uuid;
 use crate::codec;
 use crate::connection::{self, PLAIN_HEADER, ProbeResult};
 use crate::integrity::{self, DamageReport, IntegrityProblem};
-use crate::key::BookKey;
+use crate::key::{BookKey, Passphrase, RawKey, derive_raw_key, key_pragma};
 use crate::repo;
 use crate::schema::{SCHEMA, VMAX, create_schema};
 use crate::sql::queries;
@@ -25,6 +25,8 @@ use crate::{Clock, StorageError};
 /// Whether and how a new book is encrypted (DOM-BOOK rule 8).
 pub enum Encryption {
     None,
+    /// SQLCipher 4 with this passphrase (ADR 0010).
+    Passphrase(Passphrase),
 }
 
 /// What `create_book` needs.
@@ -78,6 +80,8 @@ pub struct Pragmas {
 pub struct Book {
     path: PathBuf,
     conn: Mutex<Option<Connection>>,
+    /// The raw key of an encrypted book; zeroed when the book is dropped (DOM-BOOK rule 21).
+    key: Option<RawKey>,
 }
 
 /// Read access to an open book.
@@ -137,7 +141,16 @@ pub(crate) fn create_book_with(
         new.default_currency,
     )
     .map_err(|_| StorageError::InvalidInput)?;
-    let Encryption::None = new.encryption;
+    // A new random salt and the key derived from it; SQLCipher stores the salt as the
+    // file's first 16 bytes, so the passphrase alone opens the book in other tools.
+    let keying = match new.encryption {
+        Encryption::None => None,
+        Encryption::Passphrase(passphrase) => {
+            let mut salt = [0_u8; 16];
+            getrandom::fill(&mut salt).map_err(|e| StorageError::Io(std::io::Error::other(e)))?;
+            Some((derive_raw_key(&passphrase, &salt), salt))
+        }
+    };
 
     let folder = match path.parent() {
         Some(p) if !p.as_os_str().is_empty() => p,
@@ -151,6 +164,9 @@ pub(crate) fn create_book_with(
         .into_temp_path();
     {
         let mut conn = Connection::open(&temp)?;
+        if let Some((key, salt)) = &keying {
+            conn.execute_batch(&key_pragma(key, Some(salt)))?;
+        }
         // An in-memory journal: no sidecar files while the book is built.
         conn.pragma_update(None, "journal_mode", "MEMORY")?;
         let tx = conn.transaction()?;
@@ -179,7 +195,8 @@ pub(crate) fn create_book_with(
             StorageError::Io(e.error)
         }
     })?;
-    match open_book(path, None)? {
+    let key = keying.map(|(key, _)| BookKey::Raw(key));
+    match open_book(path, key)? {
         OpenOutcome::Opened(book) => Ok(book),
         _ => Err(StorageError::WrongState),
     }
@@ -217,23 +234,36 @@ pub fn open_book(path: &Path, key: Option<BookKey>) -> Result<OpenOutcome<Book>,
     if metadata.is_dir() {
         return Ok(OpenOutcome::NotAnOcashBook);
     }
-    if let Some(key) = key {
-        match key {}
-    }
-    if connection::read_header(path)?.as_ref() != Some(PLAIN_HEADER) {
-        return Ok(OpenOutcome::NeedsKey);
-    }
-    let conn = connection::open_exclusive(path)?;
+    let header = connection::read_header(path)?;
+    let encrypted = header.as_ref() != Some(PLAIN_HEADER);
+    // A plain SQLite file is opened without a key; a supplied key isn't needed.
+    let raw_key = match (encrypted, key) {
+        (false, _) => None,
+        (true, None) => return Ok(OpenOutcome::NeedsKey),
+        (true, Some(key)) => match header {
+            // Too short to hold a salt: no key can open it.
+            None => return Ok(OpenOutcome::WrongKey),
+            Some(salt) => Some(key.into_raw(&salt)),
+        },
+    };
+    let conn = connection::open_exclusive(path, raw_key.as_ref())?;
     let probe = match connection::probe(&conn)? {
         ProbeResult::Read(p) => p,
         ProbeResult::Locked => return Ok(OpenOutcome::InUse),
+        ProbeResult::NotADatabase if encrypted => return Ok(OpenOutcome::WrongKey),
         ProbeResult::NotADatabase => {
             return Ok(damaged(vec![IntegrityProblem::Sqlite(
                 "file is not a database".into(),
             )]));
         }
     };
-    if !connection::is_ocash(&probe) {
+    if encrypted {
+        // Decrypted, but not an ocash book (DOM-BOOK rule 6 asks for application_id on
+        // unencrypted books only).
+        if probe.user_version == 0 || !probe.has_book_meta {
+            return Ok(OpenOutcome::NotAnOcashBook);
+        }
+    } else if !connection::is_ocash(&probe) {
         return Ok(OpenOutcome::NotAnOcashBook);
     }
     if probe.user_version > VMAX {
@@ -258,7 +288,7 @@ pub fn open_book(path: &Path, key: Option<BookKey>) -> Result<OpenOutcome<Book>,
     let Some(clean_close) = clean_close else {
         return Ok(damaged(vec![IntegrityProblem::MissingBookMeta]));
     };
-    finish_open(path, conn, clean_close == 1)
+    finish_open(path, conn, clean_close == 1, raw_key)
 }
 
 /// Applies the remaining settings, checks an uncleanly closed book, and marks it open.
@@ -266,6 +296,7 @@ fn finish_open(
     path: &Path,
     conn: Connection,
     was_clean: bool,
+    key: Option<RawKey>,
 ) -> Result<OpenOutcome<Book>, StorageError> {
     let steps = || -> Result<Option<Vec<IntegrityProblem>>, StorageError> {
         connection::configure(&conn)?;
@@ -282,6 +313,7 @@ fn finish_open(
         Ok(None) => Ok(OpenOutcome::Opened(Book {
             path: path.to_owned(),
             conn: Mutex::new(Some(conn)),
+            key,
         })),
         Ok(Some(problems)) => Ok(damaged(problems)),
         Err(e) if connection::is_locked(&e) => Ok(OpenOutcome::InUse),
@@ -293,6 +325,13 @@ impl Book {
     #[must_use]
     pub fn path(&self) -> &Path {
         &self.path
+    }
+
+    /// The raw key of an encrypted book (for the recovery key and the keychain), or
+    /// `None` for an unencrypted one.
+    #[must_use]
+    pub fn raw_key(&self) -> Option<&RawKey> {
+        self.key.as_ref()
     }
 
     fn lock(&self) -> MutexGuard<'_, Option<Connection>> {
