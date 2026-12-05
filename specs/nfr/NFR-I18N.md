@@ -260,7 +260,7 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
 1. Lists sorted by name (accounts, payees, securities) use the **collation of the UI
    language** (e.g. `Ä` sorts with `A` in German), with numeric ordering of digit runs
    (`Account 2` before `Account 10`).
-2. Lists sorted in the core (e.g. a register sorted by description over 500,000
+2. Lists sorted in the core (e.g. a register sorted by description over 100,000
    transactions, NFR-PERFORMANCE) use the same collation. The UI passes the language to
    the API call.
 3. Text search and the command palette match case- and accent-insensitively (UX-APP-SHELL

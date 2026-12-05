@@ -252,8 +252,8 @@ internal units, but behaviour-level tests should trace to a spec.
 
 ### 5.5 Performance
 
-Targets live in `NFR-` specs. As a baseline, the app must stay responsive with a book
-of 20 years and 500,000 transactions. Don't load whole books into memory without need;
+Targets live in NFR-PERFORMANCE. As a baseline, the app must stay responsive with the
+reference book of NFR-PERFORMANCE (20 years, 100,000 transactions). Don't load whole books into memory without need;
 paginate or stream large lists.
 
 ## 6. When the spec isn't enough

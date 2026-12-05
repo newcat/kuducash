@@ -359,9 +359,9 @@ Credit.
    running balance already computed for each row**, for any position in the
    account's history. Jumping to a date or to a transaction loads only the pages
    around it.
-2. Until NFR-PERFORMANCE defines exact budgets: in an account with 100,000 transactions
-   (and a book with 500,000), opening the register shows the first rows within 300 ms,
-   scrolling stays smooth, and "Go to date…" lands within 300 ms.
+2. With the reference book of NFR-PERFORMANCE, opening the register shows the first rows
+   within 1 s, scrolling stays smooth, and "Go to date…" lands within 1 s
+   (NFR-PERFORMANCE budgets).
 3. While a page loads, `OSkeleton` rows are shown in its place (UX-DESIGN-SYSTEM).
 
 ### 12. States
@@ -467,10 +467,10 @@ Credit.
 - **FEAT-REGISTER-AC25**: Given an account holding the security VWCE with a purchase of
   5.0000 VWCE for 1,000.00 EUR, then the row shows Shares `+5.0000`, Price `200 EUR`,
   Value `1,000.00`, and Shares held updated accordingly.
-- **FEAT-REGISTER-AC26**: Given an account with 100,000 transactions, when its register is
-  opened, then the first rows are visible within 300 ms. "Go to date…" for a date ten
-  years back shows that position within 300 ms with correct running balances, and the
-  number of rendered rows stays bounded.
+- **FEAT-REGISTER-AC26**: Given the largest account of the NFR-PERFORMANCE reference book,
+  when its register is opened, then the first rows are visible within 1 s. "Go to date…"
+  for a date ten years back shows that position within 1 s with correct running
+  balances, and the number of rendered rows stays bounded (hot-path test P1).
 - **FEAT-REGISTER-AC27**: Given the register, when it is used with the keyboard only, then
   every action in this spec (enter, QuickFill, split, save, edit, discard, delete, void,
   clear, go to other account, filter) can be completed without a mouse, and every command

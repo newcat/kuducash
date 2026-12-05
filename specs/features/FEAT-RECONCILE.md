@@ -222,7 +222,7 @@ browser-reserved (UX-APP-SHELL 7.4).
 - **FEAT-RECONCILE-AC14**: Given a USD account, then all amounts and the difference are in
   USD, with the ISO-code marker per NFR-I18N 3.2.
 - **FEAT-RECONCILE-AC15**: Given 5,000 unreconciled transactions, then the view opens within
-  300 ms (first rows visible), and a tick updates the box immediately and the summary
+  1 s (first rows visible), and a tick updates the box immediately and the summary
   within 300 ms.
 - **FEAT-RECONCILE-AC16**: Given the reconcile view, then it can be completed with the keyboard
   only, `Mod+Enter` finishes when balanced, and no plain-mode forbidden term appears.

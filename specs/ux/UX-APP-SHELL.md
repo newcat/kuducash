@@ -231,7 +231,8 @@ The shell is always in exactly one of these states:
    `OKbd`. Unavailable commands aren't listed.
 5. Matching is case- and accent-insensitive, matches word prefixes and initials (e.g.
    "ccard" finds "Credit card"), and ranks exact and prefix matches first. Results
-   update within 100 ms of typing (P6), even with 10,000 accounts.
+   update within 100 ms of typing (P6), with the accounts of the NFR-PERFORMANCE reference
+   book.
 6. `↑`/`↓` move, `Enter` runs the command or navigates, `Esc` closes and returns focus to
    where it was. `Tab` doesn't leave the palette.
 7. **Prefixes** narrow the search: `>` commands only, `@` accounts and categories only,
@@ -409,8 +410,9 @@ Notes:
   and global commands. `Esc` closes it and returns focus to the previous element.
 - **UX-APP-SHELL-AC10**: Given a book with accounts "Credit card" and "Cash", when "ccard"
   is typed in the palette, then "Credit card" is the first account result. Given
-  `@cash`, then only accounts and categories are listed. Given a book with 10,000
-  accounts, then results update within 100 ms of each keystroke.
+  `@cash`, then only accounts and categories are listed. Given the NFR-PERFORMANCE
+  reference book, then results update within 100 ms of each keystroke (hot-path test
+  P5).
 - **UX-APP-SHELL-AC11**: Given a transaction "REWE Markt" was just deleted, then the
   palette's Undo command and the Undo tooltip read "Undo: Deleted transaction 'REWE
   Markt'". Given nothing to undo, then Undo is shown as unavailable.

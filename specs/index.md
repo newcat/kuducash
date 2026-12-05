@@ -21,7 +21,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | ID | Title | Status |
 |----|-------|--------|
 | NFR-SECURITY | Passphrases, recovery keys, sessions, rate limits, transport, logging | accepted |
-| NFR-PERFORMANCE | Size targets and responsiveness budgets | planned |
+| NFR-PERFORMANCE | Reference book, budgets, design rules and hot-path tests | accepted |
 | NFR-ACCESSIBILITY | Accessibility requirements: not written, covered by UX-PRINCIPLES P10 and UX-DESIGN-SYSTEM | deprecated |
 | NFR-I18N | Localisation, number, date and currency formatting | accepted |
 
