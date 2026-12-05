@@ -24,6 +24,8 @@ zeroize = "1.9"
 pbkdf2 = "0.13"
 sha2 = "0.11"
 regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 # PBKDF2 with 256,000 rounds (SQLCipher 4) takes seconds per derivation in an
 # unoptimised build; optimising dependencies keeps encrypted-book tests fast.

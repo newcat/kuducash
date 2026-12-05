@@ -17,6 +17,9 @@ pub use schema::{APPLICATION_ID, VMAX, apply_schema_for_tests};
 mod backup;
 mod book;
 mod connection;
+// Used by the history store (next task).
+#[cfg_attr(not(test), expect(dead_code))]
+mod history_json;
 mod integrity;
 mod key;
 mod migrate;
