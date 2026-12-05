@@ -4,9 +4,11 @@ use std::fmt;
 
 use rust_decimal::Decimal;
 
+mod lifecycle;
 mod model;
 mod validate;
 
+pub use lifecycle::{EditOutcome, canonical_cmp, check_edit, unvoid, void};
 pub use model::{ReconcileState, Split, SplitOriginal, Transaction, VoidRecord};
 pub use validate::{Catalog, TransactionContext, validate};
 
@@ -40,6 +42,18 @@ pub enum TransactionError {
     PostDateOutOfRange,
     #[error("field too long: {field}")]
     FieldTooLong { field: &'static str },
+    #[error("a void needs a reason")]
+    EmptyVoidReason,
+    #[error("the transaction is already voided")]
+    AlreadyVoided,
+    #[error("the transaction isn't voided")]
+    NotVoided,
+    #[error("a voided transaction must be unvoided before editing")]
+    VoidedNotEditable,
+    #[error("an edit can't change the transaction id")]
+    IdChanged,
+    #[error("an edit can't change the entry time")]
+    EnteredAtChanged,
 }
 
 impl TransactionError {
@@ -59,6 +73,12 @@ impl TransactionError {
             TransactionError::Overflow => "transaction.overflow",
             TransactionError::PostDateOutOfRange => "transaction.post_date_out_of_range",
             TransactionError::FieldTooLong { .. } => "transaction.field_too_long",
+            TransactionError::EmptyVoidReason => "transaction.empty_void_reason",
+            TransactionError::AlreadyVoided => "transaction.already_voided",
+            TransactionError::NotVoided => "transaction.not_voided",
+            TransactionError::VoidedNotEditable => "transaction.voided_not_editable",
+            TransactionError::IdChanged => "transaction.id_changed",
+            TransactionError::EnteredAtChanged => "transaction.entered_at_changed",
         }
     }
 }
