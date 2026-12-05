@@ -123,3 +123,5 @@ pub(crate) const SELECT_PRICES: &str =
 pub(crate) const SELECT_PRICES_FOR_TXN: &str =
     "SELECT id, commodity_id, currency_id, date, value, source, txn_id, entered_at
      FROM price WHERE txn_id = ?1 ORDER BY id";
+
+pub(crate) const SELECT_BOOK_ID: &str = "SELECT book_id FROM book_meta WHERE id = 1";

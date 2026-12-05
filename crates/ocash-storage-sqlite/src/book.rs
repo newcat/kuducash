@@ -13,12 +13,13 @@ use ocash_domain::money::Commodity;
 use rusqlite::{Connection, params};
 use uuid::Uuid;
 
+use crate::backup::{self, BackupReason};
 use crate::codec;
 use crate::connection::{self, PLAIN_HEADER, ProbeResult};
 use crate::integrity::{self, DamageReport, IntegrityProblem};
 use crate::key::{BookKey, Passphrase, RawKey, derive_raw_key, key_pragma};
 use crate::repo;
-use crate::schema::{SCHEMA, VMAX, create_schema};
+use crate::schema::{SCHEMA, Schema, create_schema};
 use crate::sql::queries;
 use crate::{Clock, StorageError};
 
@@ -40,6 +41,7 @@ pub struct NewBook<'a> {
 }
 
 /// Every result of opening a book (DOM-BOOK rule 11).
+#[derive(Debug)]
 pub enum OpenOutcome<B> {
     Opened(B),
     NeedsKey,
@@ -235,7 +237,7 @@ fn insert_settings(conn: &Connection, s: &BookSettings) -> Result<(), StorageErr
     Ok(())
 }
 
-fn damaged<B>(problems: Vec<IntegrityProblem>) -> OpenOutcome<B> {
+pub(crate) fn damaged<B>(problems: Vec<IntegrityProblem>) -> OpenOutcome<B> {
     OpenOutcome::Damaged(DamageReport {
         problems,
         latest_backup: None,
@@ -245,69 +247,108 @@ fn damaged<B>(problems: Vec<IntegrityProblem>) -> OpenOutcome<B> {
 /// Opens a book for reading and writing (DOM-BOOK rules 11, 12, 14, 15 and 20).
 /// Nothing is written to a file unless the result is `Opened`.
 pub fn open_book(path: &Path, key: Option<BookKey>) -> Result<OpenOutcome<Book>, StorageError> {
+    open_book_with(&SCHEMA, path, key)
+}
+
+/// A file that was opened, keyed, locked and recognised as an ocash book.
+pub(crate) struct Connected {
+    pub conn: Connection,
+    pub raw_key: Option<RawKey>,
+    pub format_version: u32,
+}
+
+/// Either the next stage's input or a final outcome.
+pub(crate) enum Stage<T> {
+    Next(T),
+    Done(OpenOutcome<Book>),
+}
+
+/// Opens, keys and locks the file and checks that it is an ocash book with metadata.
+/// Writes nothing.
+pub(crate) fn connect(path: &Path, key: Option<BookKey>) -> Result<Stage<Connected>, StorageError> {
+    use Stage::Done;
     let metadata = match fs::metadata(path) {
         Ok(m) => m,
-        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(OpenOutcome::NotFound),
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Done(OpenOutcome::NotFound)),
         Err(e) => return Err(e.into()),
     };
     if metadata.is_dir() {
-        return Ok(OpenOutcome::NotAnOcashBook);
+        return Ok(Done(OpenOutcome::NotAnOcashBook));
     }
     let header = connection::read_header(path)?;
     let encrypted = header.as_ref() != Some(PLAIN_HEADER);
     // A plain SQLite file is opened without a key; a supplied key isn't needed.
     let raw_key = match (encrypted, key) {
         (false, _) => None,
-        (true, None) => return Ok(OpenOutcome::NeedsKey),
+        (true, None) => return Ok(Done(OpenOutcome::NeedsKey)),
         (true, Some(key)) => match header {
             // Too short to hold a salt: no key can open it.
-            None => return Ok(OpenOutcome::WrongKey),
+            None => return Ok(Done(OpenOutcome::WrongKey)),
             Some(salt) => Some(key.into_raw(&salt)),
         },
     };
     let conn = connection::open_exclusive(path, raw_key.as_ref())?;
     let probe = match connection::probe(&conn)? {
         ProbeResult::Read(p) => p,
-        ProbeResult::Locked => return Ok(OpenOutcome::InUse),
-        ProbeResult::NotADatabase if encrypted => return Ok(OpenOutcome::WrongKey),
+        ProbeResult::Locked => return Ok(Done(OpenOutcome::InUse)),
+        ProbeResult::NotADatabase if encrypted => return Ok(Done(OpenOutcome::WrongKey)),
         ProbeResult::NotADatabase => {
-            return Ok(damaged(vec![IntegrityProblem::Sqlite(
+            return Ok(Done(damaged(vec![IntegrityProblem::Sqlite(
                 "file is not a database".into(),
-            )]));
+            )])));
         }
     };
     if encrypted {
         // Decrypted, but not an ocash book (DOM-BOOK rule 6 asks for application_id on
         // unencrypted books only).
         if probe.user_version == 0 || !probe.has_book_meta {
-            return Ok(OpenOutcome::NotAnOcashBook);
+            return Ok(Done(OpenOutcome::NotAnOcashBook));
         }
     } else if !connection::is_ocash(&probe) {
-        return Ok(OpenOutcome::NotAnOcashBook);
-    }
-    if probe.user_version > VMAX {
-        return Ok(OpenOutcome::TooNew {
-            format_version: probe.user_version,
-        });
+        return Ok(Done(OpenOutcome::NotAnOcashBook));
     }
     if probe.user_version == 0 || !probe.has_book_meta {
-        return Ok(damaged(vec![IntegrityProblem::MissingBookMeta]));
+        return Ok(Done(damaged(vec![IntegrityProblem::MissingBookMeta])));
     }
-    if probe.user_version < VMAX {
-        return Ok(OpenOutcome::NeedsMigration {
-            format_version: probe.user_version,
+    Ok(Stage::Next(Connected {
+        conn,
+        raw_key,
+        format_version: probe.user_version,
+    }))
+}
+
+/// `open_book` against a given schema (tests use schemas with extra versions).
+pub(crate) fn open_book_with(
+    schema: &Schema,
+    path: &Path,
+    key: Option<BookKey>,
+) -> Result<OpenOutcome<Book>, StorageError> {
+    let c = match connect(path, key)? {
+        Stage::Next(c) => c,
+        Stage::Done(outcome) => return Ok(outcome),
+    };
+    if c.format_version > schema.vmax() {
+        return Ok(OpenOutcome::TooNew {
+            format_version: c.format_version,
         });
     }
-    let clean_close: Option<i64> =
-        match conn.query_row(queries::SELECT_CLEAN_CLOSE, [], |r| r.get(0)) {
-            Ok(v) => Some(v),
-            Err(rusqlite::Error::QueryReturnedNoRows) => None,
-            Err(e) => return Err(e.into()),
-        };
+    if c.format_version < schema.vmax() {
+        return Ok(OpenOutcome::NeedsMigration {
+            format_version: c.format_version,
+        });
+    }
+    let clean_close: Option<i64> = match c
+        .conn
+        .query_row(queries::SELECT_CLEAN_CLOSE, [], |r| r.get(0))
+    {
+        Ok(v) => Some(v),
+        Err(rusqlite::Error::QueryReturnedNoRows) => None,
+        Err(e) => return Err(e.into()),
+    };
     let Some(clean_close) = clean_close else {
         return Ok(damaged(vec![IntegrityProblem::MissingBookMeta]));
     };
-    finish_open(path, conn, clean_close == 1, raw_key)
+    finish_open(path, c.conn, clean_close == 1, c.raw_key)
 }
 
 /// Applies the remaining settings, checks an uncleanly closed book, and marks it open.
@@ -334,10 +375,28 @@ fn finish_open(
             conn: Mutex::new(Some(conn)),
             key,
         })),
-        Ok(Some(problems)) => Ok(damaged(problems)),
+        Ok(Some(problems)) => {
+            let latest_backup = latest_backup(&conn, path, key.as_ref());
+            Ok(OpenOutcome::Damaged(DamageReport {
+                problems,
+                latest_backup,
+            }))
+        }
         Err(e) if connection::is_locked(&e) => Ok(OpenOutcome::InUse),
         Err(e) => Err(e),
     }
+}
+
+/// The newest backup of a damaged book, when its `book_id` is still readable.
+fn latest_backup(conn: &Connection, path: &Path, key: Option<&RawKey>) -> Option<PathBuf> {
+    let id: String = conn
+        .query_row(queries::SELECT_BOOK_ID, [], |r| r.get(0))
+        .ok()?;
+    let id = BookId::parse(&id).ok()?;
+    backup::ocash_backups(path, id, key, None)
+        .ok()?
+        .into_iter()
+        .next()
 }
 
 impl Book {
@@ -381,6 +440,15 @@ impl Book {
         })?;
         tx.commit()?;
         Ok(value)
+    }
+
+    /// Writes a backup of the whole book next to it and keeps the newest two per reason
+    /// (DOM-BOOK rules 18 and 19). Returns the backup's path.
+    pub fn backup(&self, reason: BackupReason, clock: &dyn Clock) -> Result<PathBuf, StorageError> {
+        let guard = self.lock();
+        let conn = guard.as_ref().ok_or(StorageError::WrongState)?;
+        let book_id = BookReader { conn }.meta()?.book_id;
+        backup::write_backup(conn, &self.path, book_id, self.key.as_ref(), reason, clock)
     }
 
     /// Marks the book cleanly closed, checkpoints the WAL into the file and releases the

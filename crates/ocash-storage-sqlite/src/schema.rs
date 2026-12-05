@@ -20,10 +20,6 @@ pub(crate) enum HistoryStates {
 }
 
 /// One step from format version `to - 1` to `to`.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "read by migrate_book, added with backups")
-)]
 pub(crate) struct Migration {
     pub to: u32,
     #[allow(
@@ -61,10 +57,6 @@ pub(crate) fn create_schema(tx: &Transaction<'_>, schema: &Schema) -> Result<(),
 
 /// Runs every step after `from` in one SQL transaction and sets `user_version` inside
 /// it, so a failing step leaves the book exactly as it was (§5.4).
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "called by migrate_book, added with backups")
-)]
 pub(crate) fn run_migrations(
     conn: &mut Connection,
     schema: &Schema,
