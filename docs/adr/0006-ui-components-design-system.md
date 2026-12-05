@@ -15,7 +15,7 @@ must handle large registers smoothly.
 - **Our own design system** on top: design tokens (colour, spacing, type, radius,
   motion) as CSS custom properties, with light and dark themes, plus a small set of
   ocash components (`OButton`, `OAmountInput`, `ODateInput`, `ORegister`, …).
-  Specified in `specs/ux/design-system.md`.
+  Specified in `specs/ux/UX-DESIGN-SYSTEM.md`.
 - **Styling:** scoped CSS in SFCs using the tokens. No utility-CSS framework.
 - **Large tables:** TanStack Table and TanStack Virtual (Vue adapters) for registers and
   reports.

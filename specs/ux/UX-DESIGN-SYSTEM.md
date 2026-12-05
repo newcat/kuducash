@@ -1,0 +1,443 @@
+---
+id: UX-DESIGN-SYSTEM
+title: Design system — tokens, themes, density and base components
+status: accepted
+depends_on: [UX-PRINCIPLES, DOM-GLOSSARY, DOM-HISTORY]
+---
+
+## Summary
+
+The visual language of ocash: design tokens (colour, typography, spacing, radius,
+elevation, motion, density), the light and dark themes, and the base `O*` components
+every feature builds on. The components are **styled Reka UI primitives** (ADR 0006),
+not a new component framework. The result should feel calm and precise, like a
+well-made paper ledger. It should be quiet enough to work in for hours, and use colour
+only where it means something (UX-PRINCIPLES P3).
+
+## Context & motivation
+
+GnuCash looks different on every platform and toolkit. It uses colour decoratively
+(for example, red for every expense), and its dense screens give no visual hierarchy.
+UX-PRINCIPLES fixes the rules (precision, calm, keyboard first, WCAG 2.2 AA in both
+themes, two densities). This spec turns them into concrete values and components, so
+that every feature looks and behaves the same way on desktop and in web mode (P9).
+
+ADR 0006 already fixes the technology. Reka UI supplies accessible, unstyled behaviour
+(focus management, ARIA, keyboard interaction). ocash adds tokens as CSS custom
+properties, plus scoped CSS in thin wrapper components. TanStack Table and Virtual are
+used for tables. There is no utility-CSS framework and no other component library.
+
+## User stories
+
+- As a primary user, I want a calm, readable interface, so that I can look at my money
+  without feeling overwhelmed or alarmed.
+- As an expert user, I want a compact density, so that I can see more rows of a register
+  at once.
+- As a user with low vision or colour blindness, I want sufficient contrast and meaning
+  that doesn't depend on colour, so that I can use ocash without assistive workarounds.
+- As a user who works at night, I want a dark theme that follows my OS, so that the app
+  is comfortable without any setup.
+- As a developer, I want one small set of tokens and components, so that new features
+  look consistent without design decisions being made ad hoc.
+
+## Behaviour
+
+### 1. Design direction
+
+1. **Neutral first.** Surfaces and text are slightly cool greys. Hierarchy comes from
+   spacing, type weight and size, not from colour or boxes. Borders are subtle and used
+   sparingly.
+2. **One accent colour**, a deep teal blue. It is used only for focus, selection, links
+   and the single primary action in a view. It doesn't appear on headings, icons or
+   decoration.
+3. **Semantic colours** (danger, warning, success, positive) appear only to carry a
+   state. They are always paired with an icon, sign or text (P10, UX-PRINCIPLES-AC8).
+4. **Numbers are the content.** Amounts use tabular numerals and are right-aligned
+   (P1). Totals are set in a heavier weight, not in a colour.
+
+### 2. Token architecture
+
+1. Tokens are CSS custom properties with the prefix `--o-`, defined in
+   `ui/src/design-system/tokens/`.
+2. Tokens come in **two tiers**:
+   - **Primitive tokens** are the raw palette and scales (`--o-gray-100`,
+     `--o-teal-600`, …). Only semantic tokens may reference them.
+   - **Semantic tokens** describe a purpose (`--o-color-text`, `--o-color-surface`,
+     `--o-space-3`, `--o-control-height`, …). **Components use semantic tokens only.**
+3. Themes and densities only reassign semantic tokens. They select with attributes on
+   the root element: `data-theme="light|dark"` and
+   `data-density="comfortable|compact"`.
+4. Component styles contain no literal colours, and no literal spacing, radius or
+   duration values, except `0`, `1px` hairlines and `100%`.
+5. Sizes for text, spacing and controls are in `rem`, so OS and browser text size and
+   zoom scale the whole UI (P10, UX-PRINCIPLES-AC10). The root size stays at the
+   browser default (16 px = 1 rem). The values below are given in px at that default.
+
+### 3. Colour
+
+All values are sRGB hex. Contrast ratios are WCAG 2.x ratios. The contrast check in
+AC2 recomputes them; the table values are only for illustration.
+
+#### 3.1 Semantic colour tokens
+
+| Token | Purpose | Light | Dark |
+|-------|---------|-------|------|
+| `--o-color-canvas` | App background, sidebar | `#F6F7F9` | `#101318` |
+| `--o-color-surface` | Main content, cards, inputs | `#FFFFFF` | `#161A20` |
+| `--o-color-surface-sunken` | Table header, zebra rows, wells | `#EEF0F3` | `#0C0F13` |
+| `--o-color-surface-raised` | Popovers, menus, dialogs, toasts | `#FFFFFF` | `#1E232B` |
+| `--o-color-surface-hover` | Hovered row or item | `#F1F3F6` | `#1C2129` |
+| `--o-color-surface-selected` | Selected row or item | `#E1EFF2` | `#17343A` |
+| `--o-color-border-subtle` | Dividers, table rules | `#E3E6EB` | `#262C35` |
+| `--o-color-border` | Card and container outlines | `#CDD2DA` | `#343B46` |
+| `--o-color-border-strong` | Input borders, checkbox outlines (≥ 3:1) | `#7C8594` | `#6E7786` |
+| `--o-color-text` | Body text, amounts | `#1A1F27` | `#E5E8ED` |
+| `--o-color-text-muted` | Secondary text, labels | `#4C5563` | `#B0B8C4` |
+| `--o-color-text-subtle` | Hints, placeholders, disabled-looking meta | `#5F6876` | `#949DAA` |
+| `--o-color-accent` | Links, primary button, selection marker | `#0E6A7B` | `#5BB8C8` |
+| `--o-color-accent-hover` | Hover or pressed on accent | `#0B5866` | `#7CC8D5` |
+| `--o-color-on-accent` | Text and icons on accent | `#FFFFFF` | `#0A1A1E` |
+| `--o-color-focus` | Focus ring | `#0E6A7B` | `#5BB8C8` |
+| `--o-color-danger` | Errors, over budget, destructive labels | `#B3261E` | `#F28B82` |
+| `--o-color-danger-bg` | Error message background | `#FCEBE9` | `#3A1715` |
+| `--o-color-warning` | Warnings, stale prices, imbalance | `#8A5300` | `#E8B04B` |
+| `--o-color-warning-bg` | Warning message background | `#FDF3DC` | `#33260C` |
+| `--o-color-success` | Success confirmations | `#1D6E45` | `#6CC895` |
+| `--o-color-success-bg` | Success message background | `#E6F4EC` | `#12301F` |
+| `--o-color-info-bg` | Neutral information background | `#E1EFF2` | `#17343A` |
+| `--o-color-positive` | Subtle tint for "money in" amounts | `#2A6B49` | `#86C9A3` |
+| `--o-color-scrim` | Behind modal dialogs | `rgb(16 19 24 / 40%)` | `rgb(0 0 0 / 60%)` |
+
+#### 3.2 Contrast rules
+
+1. `text`, `text-muted`, `text-subtle`, `accent`, `danger`, `warning`, `success` and
+   `positive` reach at least **4.5:1** on `canvas`, `surface`, `surface-sunken`,
+   `surface-raised`, `surface-hover` and `surface-selected` in each theme.
+2. `danger`, `warning`, `success` and `text` reach at least 4.5:1 on their matching
+   `*-bg` token, and `text` reaches it on `info-bg`.
+3. `on-accent` reaches at least 4.5:1 on `accent` and `accent-hover`.
+4. `border-strong`, `focus` and every chart colour (3.4) reach at least **3:1** on
+   `canvas`, `surface` and `surface-sunken`, and `border-strong` and `focus` also on
+   `surface-raised` and `surface-hover` (WCAG 1.4.11, non-text contrast).
+5. Disabled controls are exempt from contrast rules under WCAG. They still use
+   `text-subtle`, never a lighter colour, so they remain readable.
+
+#### 3.3 Amount colouring (P1, P3)
+
+The "subtle tint with a sign always shown" decision from UX-PRINCIPLES is implemented
+like this:
+
+| Situation | Colour | Sign shown | Example (en-US, EUR) |
+|-----------|--------|------------|----------------------|
+| Money in (plain mode, register and lists) | `positive` | always `+` | `+€1,250.00` |
+| Money out (plain mode) | `text` | always `−` (U+2212, or the locale's minus) | `−€42.50` |
+| Zero | `text` | none | `€0.00` |
+| Balances and totals | `text` | `−` only when negative | `€3,180.25`, `−€120.00` |
+| Headline figures (`--o-text-display`) | `text`, never tinted | `−` only when negative | `€48,210.00` |
+| Expert mode debit and credit columns | `text` | none (the column carries the direction) | `42.50` |
+| Over budget, unreconciled difference, imbalance | `danger` or `warning`, plus an icon | as above | `⚠ −€12.00 left to assign` |
+
+Red is never used for ordinary spending or for negative balances as such. Whether a
+negative balance needs attention (for example, an overdraft) is decided by the feature
+spec, which then adds an icon and text.
+
+#### 3.4 Chart palette
+
+Eight categorical series colours `--o-color-chart-1` … `--o-color-chart-8`, ordered so
+that neighbouring series differ in hue and lightness. Charts also label series directly
+or offer a legend with patterns, because colour is never the only carrier of meaning
+(P10).
+
+| # | Light | Dark |
+|---|-------|------|
+| 1 | `#1F6FB2` | `#5AA9E6` |
+| 2 | `#C4520A` | `#F08A4B` |
+| 3 | `#13836A` | `#3FC1A0` |
+| 4 | `#8E4FA8` | `#C08BDB` |
+| 5 | `#B0447A` | `#E883B3` |
+| 6 | `#6B7A1F` | `#B5C55A` |
+| 7 | `#4F5BBF` | `#8E98EE` |
+| 8 | `#8A6200` | `#E0B24A` |
+
+#### 3.5 High-contrast and forced-colours modes
+
+When the platform forces colours (`forced-colors: active`), components fall back to
+system colours (`Canvas`, `CanvasText`, `Highlight`, `HighlightText`, `ButtonText`,
+`GrayText`). Borders and focus rings must stay visible, so no meaning relies on
+backgrounds or box shadows alone. A 1 px transparent outline on controls becomes visible
+in this mode.
+
+### 4. Typography
+
+1. **Typeface: Inter** (SIL Open Font License), variable font, **bundled with the app**
+   as WOFF2. It is never loaded from a network font service (P11). Reasons: true
+   tabular numerals (`tnum`), legibility at 12–14 px, broad Latin, Greek and Cyrillic
+   coverage, and an open licence compatible with AGPL distribution.
+2. **Fallback stack:** `Inter, system-ui, -apple-system, "Segoe UI", Roboto,
+   sans-serif`. Scripts Inter doesn't cover (e.g. CJK) fall through to system fonts.
+3. **Monospace** (`--o-font-mono`): the system stack `ui-monospace, "SF Mono",
+   "Cascadia Mono", Consolas, monospace`. Used only for the recovery key, file paths and
+   technical details. No second font is bundled.
+4. **Numerals:** `font-variant-numeric: tabular-nums` on every amount, date column and
+   number column (`--o-font-numeric`). Elsewhere, proportional numerals.
+5. **Weights:** 400 (regular) and 600 (semibold) only. Totals, headings and the
+   selected navigation item use 600.
+
+| Token | Size / line height | Use |
+|-------|--------------------|-----|
+| `--o-text-xs` | 12 / 16 px | Captions, badges, keyboard hints |
+| `--o-text-sm` | 13 / 18 px | Compact table cells, secondary text |
+| `--o-text-md` | 14 / 20 px | Body, controls, comfortable table cells |
+| `--o-text-lg` | 16 / 24 px | Section headings, dialog body |
+| `--o-text-xl` | 20 / 28 px | View titles |
+| `--o-text-2xl` | 24 / 32 px | Page-level headings (rare) |
+| `--o-text-display` | 30 / 36 px | Headline figures (e.g. net worth on the overview) |
+
+Letter spacing is the font default. Text blocks are limited to about 70 characters per
+line (`--o-measure: 70ch`).
+
+### 5. Spacing, size, radius, elevation
+
+1. **Spacing scale** on a 4 px grid: `--o-space-0` = 0, `-1` = 2, `-2` = 4, `-3` = 8,
+   `-4` = 12, `-5` = 16, `-6` = 24, `-7` = 32, `-8` = 48, `-9` = 64 px.
+2. **Radius:** `--o-radius-sm` = 4 px (checkbox, badge), `--o-radius-md` = 6 px
+   (buttons, inputs, menus), `--o-radius-lg` = 10 px (dialogs, cards),
+   `--o-radius-full` (pills, switches).
+3. **Elevation:** only floating layers get shadows.
+   - `--o-shadow-popover`: menus, popovers, tooltips, combobox lists.
+   - `--o-shadow-dialog`: dialogs, toasts.
+   - In the dark theme, shadows are weaker, and floating layers use
+     `surface-raised` plus a `border` outline to stand out.
+4. **Layers (z-index):** `--o-layer-sticky` (table headers), `--o-layer-popover`,
+   `--o-layer-dialog`, `--o-layer-toast`, `--o-layer-tooltip`, in increasing order.
+5. **Icon sizes:** `--o-icon-sm` = 16 px, `--o-icon-md` = 20 px.
+
+### 6. Density
+
+Density (glossary: *Density*) only changes these tokens. Everything else is shared.
+
+| Token | Comfortable (default) | Compact |
+|-------|-----------------------|---------|
+| `--o-control-height` | 36 px | 28 px |
+| `--o-row-height` (table and register rows) | 36 px | 28 px |
+| `--o-cell-padding-x` | 12 px | 8 px |
+| `--o-control-padding-x` | 12 px | 8 px |
+| `--o-text-body` | `--o-text-md` (14 px) | `--o-text-sm` (13 px) |
+| `--o-gap-stack` (space between form fields) | 16 px | 12 px |
+
+1. Changing density takes effect immediately, without a reload, and keeps scroll
+   position and focus.
+2. Interactive targets are at least 24 × 24 CSS px in both densities (WCAG 2.5.8).
+   Small icon buttons get an enlarged hit area when needed.
+
+### 7. Motion (P3)
+
+| Token | Value | Use |
+|-------|-------|-----|
+| `--o-duration-fast` | 100 ms | Hover and press feedback, fades |
+| `--o-duration-base` | 150 ms | Menus, popovers, expanding rows |
+| `--o-duration-slow` | 200 ms | Dialogs, toasts entering |
+| `--o-ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | Everything that moves |
+
+With `prefers-reduced-motion: reduce`, `--o-duration-base` and `--o-duration-slow`
+become `0ms`. Only opacity transitions using `--o-duration-fast` (100 ms) remain
+(UX-PRINCIPLES-AC9). Nothing animates in a loop except the pending indicator, which is
+replaced by a static indicator under reduced motion.
+
+### 8. Focus and selection
+
+1. Every interactive element shows a focus ring on `:focus-visible`: a 2 px solid
+   `--o-color-focus` outline, offset by 2 px (`--o-focus-ring`). Inside tables, the
+   offset is −2 px so the ring isn't clipped. The ring is never removed without a
+   replacement that is equally visible.
+2. Selected rows and items use `surface-selected` **plus** a 2 px `accent` bar at the
+   inline-start edge, so selection doesn't depend on a background tint alone.
+3. Hover never carries information that isn't available on focus.
+
+### 9. Themes
+
+1. Two themes: **light** and **dark**. On a fresh install, the theme follows the OS
+   (`prefers-color-scheme`, UX-PRINCIPLES-AC6) and switches live when the OS setting
+   changes.
+2. An app preference "Theme: System / Light / Dark" (default: System) overrides the
+   OS.
+3. Themes and density are applied before the first paint, so starting the app or
+   loading a page never flashes the wrong theme.
+4. Desktop and web mode use the same tokens, fonts and components. The desktop window
+   chrome follows the OS (P9).
+
+### 10. Icons
+
+1. One icon set: **Lucide** (ISC licence), 1.5 px stroke on a 24 px grid, rendered at
+   16 or 20 px. Icons are imported one by one so unused icons are left out of the
+   bundle, and they are bundled with the app (no network).
+2. Icons inherit `currentColor`. A purely decorative icon is `aria-hidden`. An
+   icon-only control has an accessible name and a tooltip showing the name and the
+   shortcut.
+3. Fixed semantic icons: error = `circle-alert`, warning = `triangle-alert`,
+   success = `circle-check`, info = `info`, undo = `undo-2`.
+
+### 11. Base components
+
+Components live in `ui/src/design-system/components/`, are named `O<Name>`, and use
+`<script setup lang="ts">` with typed props and emits. **Wherever Reka UI provides a
+primitive, the component wraps that primitive and adds only styling, ocash defaults and
+typing.** It does not re-implement focus handling, ARIA or keyboard behaviour. The
+keyboard behaviour listed is Reka's (following the WAI-ARIA Authoring Practices) unless
+stated otherwise.
+
+All components accept and display only localisable text passed in by the caller. No
+component contains user-visible strings of its own except via vue-i18n keys
+(UX-PRINCIPLES P10).
+
+| Component | Built on | Variants / notes |
+|-----------|----------|------------------|
+| `OButton` | native `<button>` | `primary` (accent, at most one per view), `secondary` (bordered), `ghost` (no border), `danger` (text in `danger`, used for destructive labels, still undoable). Sizes follow density. `pending` state shows a spinner and keeps the width. |
+| `OIconButton` | native `<button>` + `OTooltip` | Requires `label`. The tooltip shows the label and shortcut. |
+| `OLink` | `<a>` / `RouterLink` | Accent colour, underlined on hover and focus. |
+| `OField` | — | Layout wrapper: label, control, hint, error. Links them with `aria-describedby` and `aria-invalid`. |
+| `OTextInput` | native `<input>` | Text, search. Used inside `OField`. |
+| `OAmountInput` | native `<input inputmode="decimal">` | Right-aligned and tabular. `v-model` is a **decimal string** (ADR 0005), never a `number`. Shows the commodity symbol or code as an affix. Parsing and formatting follow NFR-I18N. Live arithmetic previews use a decimal library; the core's result is authoritative (P6). |
+| `ODateInput` | Reka `DateField` + `Popover` + `Calendar` | Calendar dates without time (glossary: post date). Segments are keyboard-editable; the calendar opens with `Alt+↓`. |
+| `OSelect` | Reka `Select` | Short, fixed lists. |
+| `OCombobox` | Reka `Combobox` | Searchable lists, e.g. picking an account or category. Supports grouping and hierarchy indentation. Virtualised above 200 options. |
+| `OCheckbox` | Reka `Checkbox` | Supports the indeterminate state. |
+| `ORadioGroup` | Reka `RadioGroup` | Arrow keys move between options. |
+| `OSwitch` | Reka `Switch` | Immediate-effect preferences only. |
+| `OTabs` | Reka `Tabs` | Manual activation (focus moves with arrows, Enter or Space activates). |
+| `OMenu` | Reka `DropdownMenu` | Items show their shortcut via `OKbd`. |
+| `OContextMenu` | Reka `ContextMenu` | Same items as the row's action menu. Also opened with `Shift+F10` or the Menu key. |
+| `OPopover` | Reka `Popover` | Non-modal floating content. |
+| `OTooltip` | Reka `Tooltip` | Appears on hover after 500 ms and on keyboard focus immediately. Never holds the only copy of essential information. |
+| `ODialog` | Reka `Dialog` | Modal; focus is trapped and returns to the trigger on close; `Esc` closes. For forms and multi-field input, not for confirmation. |
+| `OConfirmDialog` | Reka `AlertDialog` | **Only** for the irreversible operations listed in UX-PRINCIPLES P5. A title, one sentence naming the consequence, a danger-styled confirm button labelled with the action (never "OK"), and a cancel button that has initial focus. |
+| `OToast` / `useToast()` | Reka `Toast` | Bottom inline-end. Non-blocking, announced through a polite live region. Optional single action (e.g. **Undo**, DOM-HISTORY). A toast with an action stays at least 8 s and pauses while hovered or focused. Focusable via a shortcut defined in UX-APP-SHELL. At most 3 visible. |
+| `OInlineMessage` | — | `info`, `success`, `warning`, `danger`. Icon plus text on a `*-bg` background, with an optional action and an optional "Details" disclosure (P8). |
+| `OFieldError` | — | Inline validation text below a field, in `danger` with an icon (P8). Announced politely, never as an alert while typing. |
+| `OEmptyState` | — | Short title, one sentence, a primary action and optional secondary actions (P8, UX-PRINCIPLES-AC11). No illustrations. |
+| `OPending` | — | The pending indicator for operations over 300 ms. It shows a progress bar (Reka `Progress`) once progress is measurable, and an optional Cancel button (P6). |
+| `OSkeleton` | — | Placeholder rows while the first page of a list loads. |
+| `OAmount` | — | Displays a `Money` value. Locale formatting (NFR-I18N), tabular numerals, sign and colour rules from 3.3, and screen-reader text that reads naturally (P10). Takes a decimal string, never a `number`. |
+| `ODate` | — | Displays a calendar date in the user's locale. |
+| `OKbd` | `<kbd>` | Displays a shortcut using platform modifiers (`⌘` on macOS, `Ctrl` elsewhere). |
+| `OBadge` | — | Small status label (e.g. "Cleared", "Voided"), neutral by default. Semantic variants always include text. |
+| `OTable` | TanStack Table + TanStack Virtual | Styling and structure for data tables: sticky header on `surface-sunken`, `row-height` rows, `border-subtle` row rules, right-aligned numeric columns, hover and selection per section 8, and grid keyboard navigation (arrow keys, Home and End, Page Up and Page Down). Virtualised; renders only visible rows. The register (`ORegister`) builds on `OTable`, and its editing behaviour is specified in FEAT-REGISTER. |
+
+### 12. Component gallery
+
+1. A **component gallery** is a development-only route (`/_design`) that shows every
+   token and every component in each state (default, hover, focus, disabled, error,
+   pending, empty). It can be switched between both themes and both densities.
+2. It is excluded from production builds of both the desktop app and the server.
+3. Component tests, accessibility checks (axe) and visual regression tests run against
+   the gallery.
+
+## Acceptance criteria
+
+- **UX-DESIGN-SYSTEM-AC1**: Given the token files, when each theme (light, dark) and each
+  density (comfortable, compact) is applied, then every semantic token listed in this
+  spec has a defined value, and no semantic token is defined only in some combinations.
+- **UX-DESIGN-SYSTEM-AC2**: Given the semantic colour tokens of each theme, when an
+  automated test computes WCAG contrast ratios for the pairs in section 3.2, then every
+  pair meets its threshold (4.5:1 for text, 3:1 for borders, focus and chart colours).
+- **UX-DESIGN-SYSTEM-AC3**: Given the component source files in
+  `ui/src/design-system/components/` and `ui/src/features/`, when the style lint runs,
+  then no component style contains a literal colour, or a literal spacing, radius,
+  font-size or duration value other than `0`, `1px` and `100%`, and no component
+  references a primitive token.
+- **UX-DESIGN-SYSTEM-AC4**: Given the OS colour scheme is dark and the theme preference is
+  "System", when the app starts, then the dark theme is active on first paint. When the
+  OS switches to light while the app is open, then the light theme is applied without a
+  reload.
+- **UX-DESIGN-SYSTEM-AC5**: Given comfortable density, when the user switches to compact,
+  then control and table row heights change from 36 px to 28 px (at a 16 px root size)
+  without a reload, and the focused element and scroll position are kept.
+- **UX-DESIGN-SYSTEM-AC6**: Given the app is running in desktop or web mode, when any view
+  renders text, then the Inter font is loaded from the app's own bundle, and no request
+  is made to any other origin for fonts or icons.
+- **UX-DESIGN-SYSTEM-AC7**: Given an `OAmount` with value `"1250.00"` EUR shown as money in
+  (plain mode, locale en-US), then it renders `+€1,250.00` in `--o-color-positive` with
+  tabular numerals, right-aligned. Given `"-42.50"` EUR shown as money out, then it renders
+  `−€42.50` in `--o-color-text`. Given `"0.00"`, then it renders `€0.00` without a sign.
+  In each case the accessible text reads the sign and amount in words (e.g. "plus 1,250
+  euros", "minus 42 euros 50").
+- **UX-DESIGN-SYSTEM-AC8**: Given an `OAmountInput`, when the user types `1234.5` and leaves
+  the field, then the emitted model value is the string `"1234.5"` (or the core-normalised
+  `"1234.50"`), and at no point is it a JavaScript `number` (verified by a type test and a
+  runtime test).
+- **UX-DESIGN-SYSTEM-AC9**: Given any `O*` component in the gallery, in both themes and both
+  densities, when axe runs, then it reports no violations at WCAG 2.2 A or AA level.
+- **UX-DESIGN-SYSTEM-AC10**: Given any focusable `O*` component, when it receives keyboard
+  focus, then a focus indicator at least 2 px thick is visible, with a contrast of at
+  least 3:1 against the adjacent colours, in both themes and in forced-colours mode.
+- **UX-DESIGN-SYSTEM-AC11**: Given `prefers-reduced-motion: reduce`, when dialogs, menus,
+  popovers and toasts open and close, then no transition other than an opacity fade of at
+  most 100 ms runs, and the pending indicator does not spin.
+- **UX-DESIGN-SYSTEM-AC12**: Given an `OIconButton` without a `label`, then type-checking
+  fails. Given one with a label, then its accessible name is the label, and hover or
+  keyboard focus shows a tooltip with the label and shortcut.
+- **UX-DESIGN-SYSTEM-AC13**: Given an `OConfirmDialog`, when it opens, then initial focus is
+  on the cancel button, the confirm button is labelled with the action (not "OK"), and
+  `Esc` cancels. Given a code search, then `OConfirmDialog` is used only by the
+  irreversible operations listed in UX-PRINCIPLES P5.
+- **UX-DESIGN-SYSTEM-AC14**: Given a toast with an Undo action, when it is shown, then it is
+  announced in a polite live region, stays visible for at least 8 s, pauses its timer while
+  hovered or focused, and activating Undo calls the undo command (DOM-HISTORY).
+- **UX-DESIGN-SYSTEM-AC15**: Given `forced-colors: active`, when the gallery renders, then
+  input borders, checkbox outlines, focus rings and selected rows remain visible (visual
+  regression snapshots in forced-colors emulation).
+- **UX-DESIGN-SYSTEM-AC16**: Given the gallery at the minimum window size (1024 × 640) and
+  200 % zoom, then no component's content or controls are clipped or overlapping.
+- **UX-DESIGN-SYSTEM-AC17**: Given a production build of the desktop app or the server,
+  then the `/_design` gallery route is not reachable and its code is not in the bundle.
+- **UX-DESIGN-SYSTEM-AC18**: Given an `OTable` with 100,000 rows, when it is scrolled from
+  top to bottom, then the number of rendered row elements stays bounded by the viewport
+  (plus overscan), and arrow keys, Home, End, Page Up and Page Down move the active cell.
+
+## UX notes
+
+A comfortable-density register row, light theme (illustrative):
+
+```
+│ 2026-11-28  REWE Markt          Groceries             −€42.50    €3,180.25 │
+│ 2026-11-27  Salary November     Income              +€2,400.00   €3,222.75 │  ← "+€2,400.00" in positive tint
+│▌2026-11-25  Rent                Housing               −€950.00     €822.75 │  ← selected: tint + accent bar
+```
+
+- Plain-language copy, empty, error and loading states follow UX-PRINCIPLES. The
+  components here supply the visual building blocks (`OEmptyState`,
+  `OInlineMessage`, `OPending`, `OSkeleton`).
+- Shell layout, navigation, command palette visuals and the concrete shortcut list
+  belong to UX-APP-SHELL.
+
+## Out of scope
+
+- App shell, sidebar, command palette and shortcut list (UX-APP-SHELL).
+- Feature-specific components and behaviour, e.g. register editing (FEAT-REGISTER) and
+  report charts (FEAT-REPORTS-BASIC). They compose the components here.
+- Number, date and currency parsing and formatting rules (NFR-I18N).
+- Mobile layouts.
+- Custom user themes and accent colours.
+- Illustrations and marketing visuals.
+
+## Open questions
+
+None.
+
+## Resolved questions
+
+1. **Theme override preference.** Should ocash offer "Theme: System / Light / Dark" as an
+   app preference (section 9.2), or only follow the OS as UX-PRINCIPLES P10 states?
+   (Proposal: offer the override and default to System. Some users want a dark app on a
+   light OS.)
+   _Proposal accepted_
+2. **Lucide as icon dependency.** Is Lucide acceptable as the icon set (ISC licence,
+   tree-shakeable, about 1,500 consistent icons), or should ocash draw its own small
+   set? (Proposal: Lucide. Drawing our own set costs effort without any benefit to
+   users.)
+   _Proposal accepted_
+3. **Dark theme for headline amounts.** Is the `positive` tint calm enough on the dark
+   theme at display size (30 px), or should headline figures always use `text`?
+   (Proposal: headline figures (`--o-text-display`) always use `text`; the tint applies
+   only in lists and registers.)
+   _Proposal accepted_
