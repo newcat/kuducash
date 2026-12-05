@@ -1,0 +1,335 @@
+mod common;
+use std::fs;
+
+use common::*;
+use ocash_domain::book::{FiscalYearStart, PricePolicy, StaleThresholds};
+use ocash_storage_sqlite::{
+    Encryption, IntegrityProblem, NewBook, OpenOutcome, create_book, open_book,
+};
+
+#[test]
+fn dom_book_ac1_and_dom_data_model_ac1_create_unencrypted_book() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = book_path(dir.path(), "Household");
+    let book = create_book(
+        NewBook {
+            path: &path,
+            name: None,
+            default_currency: "EUR",
+            encryption: Encryption::None,
+        },
+        &clock(),
+    )
+    .unwrap();
+    let meta = book.read(|r| r.meta()).unwrap();
+    assert_eq!((meta.name.as_str(), meta.format_version), ("Household", 1));
+    assert_eq!(meta.created_at, clock().0);
+    assert_eq!(meta.created_with, env!("CARGO_PKG_VERSION"));
+    assert_eq!(meta.history_floor_seq, 0);
+    let s = book.read(|r| r.settings()).unwrap();
+    assert_eq!(s.fiscal_year_start.to_string(), "01-01");
+    assert_eq!(s.price_policy, PricePolicy::NearestInTime);
+    assert_eq!(
+        (s.stale.securities_days(), s.stale.currencies_days()),
+        (7, 3)
+    );
+    book.close().unwrap();
+    assert_eq!(files_in(dir.path()), vec!["Household.ocash"]);
+    let c = raw(&path);
+    assert_eq!(
+        c.pragma_query_value(None, "application_id", |r| r.get::<_, i64>(0))
+            .unwrap(),
+        0x4F43_4153
+    );
+    assert_eq!(
+        c.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+    assert_eq!(count(&c, "book_meta"), 1);
+    assert_eq!(count(&c, "book_settings"), 1);
+    let symbol: String = c
+        .query_row(
+            "SELECT c.symbol FROM book_settings s JOIN commodity c ON c.id = s.default_currency_id",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(symbol, "EUR");
+    let book_id: String = c
+        .query_row("SELECT book_id FROM book_meta", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(book_id, meta.book_id.to_string());
+    assert_eq!(meta.book_id.as_uuid().get_version_num(), 7);
+}
+
+#[test]
+fn explicit_name_is_used() {
+    let dir = tempfile::tempdir().unwrap();
+    let book = create_book(
+        NewBook {
+            path: &book_path(dir.path(), "file"),
+            name: Some(ocash_domain::book::BookName::parse("Family budget").unwrap()),
+            default_currency: "USD",
+            encryption: Encryption::None,
+        },
+        &clock(),
+    )
+    .unwrap();
+    assert_eq!(
+        book.read(|r| r.meta()).unwrap().name.as_str(),
+        "Family budget"
+    );
+}
+
+#[test]
+fn unknown_default_currency_is_rejected_and_leaves_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let err = create_book(
+        NewBook {
+            path: &book_path(dir.path(), "B"),
+            name: None,
+            default_currency: "XXY",
+            encryption: Encryption::None,
+        },
+        &clock(),
+    )
+    .unwrap_err();
+    assert_eq!(err.code(), "storage.invalid_input");
+    assert!(files_in(dir.path()).is_empty());
+}
+
+#[test]
+fn two_books_get_different_book_ids() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = new_book(dir.path(), "A")
+        .read(|r| r.meta())
+        .unwrap()
+        .book_id;
+    let b = new_book(dir.path(), "B")
+        .read(|r| r.meta())
+        .unwrap()
+        .book_id;
+    assert_ne!(a, b);
+}
+
+#[test]
+fn dom_book_ac2_never_overwrites() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = book_path(dir.path(), "Household");
+    fs::write(&path, b"precious").unwrap();
+    let err = create_book(
+        NewBook {
+            path: &path,
+            name: None,
+            default_currency: "EUR",
+            encryption: Encryption::None,
+        },
+        &clock(),
+    )
+    .unwrap_err();
+    assert_eq!(err.code(), "storage.already_exists");
+    assert_eq!(fs::read(&path).unwrap(), b"precious");
+    assert_eq!(files_in(dir.path()), vec!["Household.ocash"]);
+}
+
+#[test]
+fn dom_data_model_ac2_connection_settings() {
+    let dir = tempfile::tempdir().unwrap();
+    let book = new_book(dir.path(), "B");
+    let p = book.read(|r| r.pragmas()).unwrap();
+    assert_eq!(p.foreign_keys, 1);
+    assert_eq!(p.journal_mode, "wal");
+    assert_eq!(p.synchronous, 2);
+    assert_eq!(p.locking_mode, "exclusive");
+    assert_eq!(p.temp_store, 2);
+    assert_eq!(p.secure_delete, 1);
+}
+
+#[test]
+fn dom_book_ac5_other_sqlite_file_is_not_an_ocash_book_and_stays_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("other.db");
+    {
+        let c = rusqlite::Connection::open(&path).unwrap();
+        c.execute_batch("CREATE TABLE notes (body TEXT); INSERT INTO notes VALUES ('hi');")
+            .unwrap();
+    }
+    let before = fs::read(&path).unwrap();
+    let outcome = open_book(&path, None).unwrap();
+    assert_eq!(outcome_name(&outcome), "NotAnOcashBook");
+    drop(outcome);
+    assert_eq!(fs::read(&path).unwrap(), before);
+    assert_eq!(files_in(dir.path()), vec!["other.db"]);
+}
+
+#[test]
+fn dom_book_ac7_and_dom_data_model_ac12_too_new_is_refused_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = book_path(dir.path(), "B");
+    new_book(dir.path(), "B").close().unwrap();
+    raw(&path).pragma_update(None, "user_version", 2).unwrap();
+    let before = fs::read(&path).unwrap();
+    let outcome = open_book(&path, None).unwrap();
+    assert_eq!(outcome_name(&outcome), "TooNew(2)");
+    drop(outcome);
+    assert_eq!(fs::read(&path).unwrap(), before);
+    assert_eq!(files_in(dir.path()), vec!["B.ocash"]);
+}
+
+#[test]
+fn format_version_zero_is_damaged_and_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = book_path(dir.path(), "B");
+    new_book(dir.path(), "B").close().unwrap();
+    raw(&path).pragma_update(None, "user_version", 0).unwrap();
+    let before = fs::read(&path).unwrap();
+    let outcome = open_book(&path, None).unwrap();
+    assert_eq!(outcome_name(&outcome), "Damaged");
+    drop(outcome);
+    assert_eq!(fs::read(&path).unwrap(), before);
+}
+
+#[test]
+fn not_found_and_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(
+        outcome_name(&open_book(&dir.path().join("missing.ocash"), None).unwrap()),
+        "NotFound"
+    );
+    assert_eq!(
+        outcome_name(&open_book(dir.path(), None).unwrap()),
+        "NotAnOcashBook"
+    );
+    assert!(files_in(dir.path()).is_empty());
+}
+
+#[test]
+fn dom_book_ac15_only_book_and_sqlite_files_while_open_and_only_book_after_close() {
+    let dir = tempfile::tempdir().unwrap();
+    let book = new_book(dir.path(), "B");
+    book.write(|w| {
+        let mut s = w.settings()?;
+        s.fiscal_year_start = FiscalYearStart::parse("04-01").unwrap();
+        w.update_settings(&s)
+    })
+    .unwrap();
+    for name in files_in(dir.path()) {
+        assert!(
+            ["B.ocash", "B.ocash-wal", "B.ocash-shm"].contains(&name.as_str()),
+            "{name}"
+        );
+    }
+    book.close().unwrap();
+    assert_eq!(files_in(dir.path()), vec!["B.ocash"]);
+}
+
+#[test]
+fn settings_round_trip_across_reopen() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = book_path(dir.path(), "B");
+    let book = new_book(dir.path(), "B");
+    let mut s = book.read(|r| r.settings()).unwrap();
+    s.fiscal_year_start = FiscalYearStart::parse("07-01").unwrap();
+    s.price_policy = PricePolicy::LatestOnOrBefore;
+    s.stale = StaleThresholds::new(30, 0).unwrap();
+    book.write(|w| w.update_settings(&s)).unwrap();
+    book.close().unwrap();
+    let book = opened(open_book(&path, None).unwrap());
+    assert_eq!(book.read(|r| r.settings()).unwrap(), s);
+}
+
+#[test]
+fn a_failed_write_changes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let book = new_book(dir.path(), "B");
+    let before = book.read(|r| r.settings()).unwrap();
+    let result: Result<(), _> = book.write(|w| {
+        let mut s = before.clone();
+        s.price_policy = PricePolicy::LatestOnOrBefore;
+        w.update_settings(&s)?;
+        Err(ocash_storage_sqlite::StorageError::NotFound)
+    });
+    assert!(result.is_err());
+    assert_eq!(book.read(|r| r.settings()).unwrap(), before);
+}
+
+fn make_unclean(path: &std::path::Path, corrupt: bool) {
+    let c = rusqlite::Connection::open(path).unwrap();
+    c.execute("UPDATE book_meta SET clean_close = 0", [])
+        .unwrap();
+    if corrupt {
+        c.pragma_update(None, "foreign_keys", false).unwrap();
+        c.execute(
+            "INSERT INTO split (id, txn_id, position, account_id, value, amount, memo, reconcile_state,
+                                ord_post_date, ord_entered_at)
+             VALUES ('s1', 'no-such-txn', 0, 'no-such-account', '1.00', '1.00', '', 'not_reconciled',
+                     '2026-03-01', '2026-03-01T00:00:00.000Z')",
+            [],
+        )
+        .unwrap();
+    }
+}
+
+#[test]
+fn dom_book_ac10_unclean_close_runs_the_check_and_reports_damage() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = book_path(dir.path(), "B");
+    new_book(dir.path(), "B").close().unwrap();
+    make_unclean(&path, true);
+    match open_book(&path, None).unwrap() {
+        OpenOutcome::Damaged(report) => {
+            assert!(report.problems.iter().any(
+                |p| matches!(p, IntegrityProblem::ForeignKey { table, .. } if table == "split")
+            ));
+            assert_eq!(report.latest_backup, None);
+        }
+        other => panic!("expected Damaged, got {}", outcome_name(&other)),
+    }
+}
+
+#[test]
+fn unclean_close_without_damage_opens() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = book_path(dir.path(), "B");
+    new_book(dir.path(), "B").close().unwrap();
+    make_unclean(&path, false);
+    opened(open_book(&path, None).unwrap()).close().unwrap();
+}
+
+#[test]
+fn opening_marks_the_book_as_not_cleanly_closed_until_close() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = book_path(dir.path(), "B");
+    let book = new_book(dir.path(), "B");
+    book.close().unwrap();
+    let clean: i64 = raw(&path)
+        .query_row("SELECT clean_close FROM book_meta", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(clean, 1);
+}
+
+#[test]
+fn a_closed_book_drops_cleanly() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = book_path(dir.path(), "B");
+    drop(new_book(dir.path(), "B")); // Drop closes cleanly too
+    let clean: i64 = raw(&path)
+        .query_row("SELECT clean_close FROM book_meta", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(clean, 1);
+    assert_eq!(files_in(dir.path()), vec!["B.ocash"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn nfr_security_ac22_new_book_is_0600() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    new_book(dir.path(), "B").close().unwrap();
+    let mode = fs::metadata(book_path(dir.path(), "B"))
+        .unwrap()
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o600);
+}

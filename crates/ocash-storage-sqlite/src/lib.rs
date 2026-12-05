@@ -15,3 +15,15 @@ mod schema;
 mod sql;
 
 pub use schema::{APPLICATION_ID, VMAX, apply_schema_for_tests};
+mod book;
+mod connection;
+mod integrity;
+mod key;
+mod repo;
+
+pub use book::{
+    Book, BookMeta, BookReader, BookWriter, Encryption, NewBook, OpenOutcome, Pragmas, create_book,
+    open_book,
+};
+pub use integrity::{DamageReport, IntegrityProblem};
+pub use key::BookKey;

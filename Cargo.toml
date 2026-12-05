@@ -19,6 +19,7 @@ proptest = "1"
 rust_decimal_macros = "1"
 rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl"] }
 tempfile = "3.27"
+getrandom = "0.4"
 regex = "1"
 
 # PBKDF2 with 256,000 rounds (SQLCipher 4) takes seconds per derivation in an

@@ -1,0 +1,487 @@
+//! Creating, opening and closing books (DOM-BOOK rules 8–16, 20 and 21).
+
+use std::fs;
+use std::io::ErrorKind;
+use std::ops::Deref;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use jiff::Timestamp;
+use ocash_domain::book::{BookName, BookSettings, FiscalYearStart, StaleThresholds};
+use ocash_domain::ids::{BookId, CommodityId};
+use ocash_domain::money::Commodity;
+use rusqlite::{Connection, params};
+use uuid::Uuid;
+
+use crate::codec;
+use crate::connection::{self, PLAIN_HEADER, ProbeResult};
+use crate::integrity::{self, DamageReport, IntegrityProblem};
+use crate::key::BookKey;
+use crate::repo;
+use crate::schema::{SCHEMA, VMAX, create_schema};
+use crate::sql::queries;
+use crate::{Clock, StorageError};
+
+/// Whether and how a new book is encrypted (DOM-BOOK rule 8).
+pub enum Encryption {
+    None,
+}
+
+/// What `create_book` needs.
+pub struct NewBook<'a> {
+    pub path: &'a Path,
+    /// Defaults to the file name without extension.
+    pub name: Option<BookName>,
+    /// An ISO 4217 code.
+    pub default_currency: &'a str,
+    pub encryption: Encryption,
+}
+
+/// Every result of opening a book (DOM-BOOK rule 11).
+pub enum OpenOutcome<B> {
+    Opened(B),
+    NeedsKey,
+    WrongKey,
+    NotFound,
+    NotAnOcashBook,
+    InUse,
+    TooNew { format_version: u32 },
+    NeedsMigration { format_version: u32 },
+    Damaged(DamageReport),
+}
+
+/// The book's identity (DOM-BOOK rule 1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BookMeta {
+    pub book_id: BookId,
+    pub name: BookName,
+    pub created_at: Timestamp,
+    pub created_with: String,
+    pub format_version: u32,
+    pub history_floor_seq: i64,
+}
+
+/// The connection settings of DOM-DATA-MODEL §6, as SQLite reports them.
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pragmas {
+    pub foreign_keys: i64,
+    pub journal_mode: String,
+    pub synchronous: i64,
+    pub locking_mode: String,
+    pub temp_store: i64,
+    pub secure_delete: i64,
+}
+
+/// An open book. It owns the book's one connection; reads and writes are serialised
+/// through it (DOM-DATA-MODEL §6).
+pub struct Book {
+    path: PathBuf,
+    conn: Mutex<Option<Connection>>,
+}
+
+/// Read access to an open book.
+pub struct BookReader<'a> {
+    conn: &'a Connection,
+}
+
+/// Write access inside one SQL transaction; it also reads.
+pub struct BookWriter<'a> {
+    reader: BookReader<'a>,
+}
+
+impl<'a> Deref for BookWriter<'a> {
+    type Target = BookReader<'a>;
+
+    fn deref(&self) -> &BookReader<'a> {
+        &self.reader
+    }
+}
+
+/// A new UUIDv7 from the injected clock and the system's random source.
+pub(crate) fn new_uuid_v7(clock: &dyn Clock) -> Result<Uuid, StorageError> {
+    let millis =
+        u64::try_from(clock.now().as_millisecond()).map_err(|_| StorageError::InvalidInput)?;
+    let mut random = [0_u8; 10];
+    getrandom::fill(&mut random).map_err(|e| StorageError::Io(std::io::Error::other(e)))?;
+    Ok(uuid::Builder::from_unix_timestamp_millis(millis, &random).into_uuid())
+}
+
+/// Creates a book atomically and opens it (DOM-BOOK rules 8–10).
+pub fn create_book(new: NewBook<'_>, clock: &dyn Clock) -> Result<Book, StorageError> {
+    create_book_with(new, clock, |_| Ok(()))
+}
+
+/// `create_book` with a hook that runs just before the finished file is renamed into
+/// place; tests use it to simulate an interruption.
+pub(crate) fn create_book_with(
+    new: NewBook<'_>,
+    clock: &dyn Clock,
+    before_publish: impl FnOnce(&Path) -> Result<(), StorageError>,
+) -> Result<Book, StorageError> {
+    let path = new.path;
+    if fs::symlink_metadata(path).is_ok() {
+        return Err(StorageError::AlreadyExists {
+            path: path.to_owned(),
+        });
+    }
+    let name = match new.name {
+        Some(name) => name,
+        None => {
+            let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+            BookName::parse(stem).map_err(|_| StorageError::InvalidInput)?
+        }
+    };
+    let currency = Commodity::currency(
+        CommodityId::from_uuid(new_uuid_v7(clock)?),
+        new.default_currency,
+    )
+    .map_err(|_| StorageError::InvalidInput)?;
+    let Encryption::None = new.encryption;
+
+    let folder = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    };
+    // Created with mode 0600 on unix (NFR-SECURITY 10) and removed again on drop.
+    let temp = tempfile::Builder::new()
+        .prefix(".ocash-create-")
+        .suffix(".tmp")
+        .tempfile_in(folder)?
+        .into_temp_path();
+    {
+        let mut conn = Connection::open(&temp)?;
+        // An in-memory journal: no sidecar files while the book is built.
+        conn.pragma_update(None, "journal_mode", "MEMORY")?;
+        let tx = conn.transaction()?;
+        create_schema(&tx, &SCHEMA)?;
+        tx.execute(
+            queries::INSERT_BOOK_META,
+            params![
+                BookId::from_uuid(new_uuid_v7(clock)?).to_string(),
+                name.as_str(),
+                codec::format_timestamp(clock.now())?,
+                env!("CARGO_PKG_VERSION"),
+            ],
+        )?;
+        repo::commodity::insert(&tx, &currency)?;
+        insert_settings(&tx, &BookSettings::new(currency.id()))?;
+        tx.commit()?;
+        conn.close().map_err(|(_, e)| StorageError::from(e))?;
+    }
+    before_publish(&temp)?;
+    temp.persist_noclobber(path).map_err(|e| {
+        if e.error.kind() == ErrorKind::AlreadyExists {
+            StorageError::AlreadyExists {
+                path: path.to_owned(),
+            }
+        } else {
+            StorageError::Io(e.error)
+        }
+    })?;
+    match open_book(path, None)? {
+        OpenOutcome::Opened(book) => Ok(book),
+        _ => Err(StorageError::WrongState),
+    }
+}
+
+fn insert_settings(conn: &Connection, s: &BookSettings) -> Result<(), StorageError> {
+    conn.execute(
+        queries::INSERT_BOOK_SETTINGS,
+        params![
+            s.default_currency.to_string(),
+            s.fiscal_year_start.to_string(),
+            codec::price_policy_to_text(s.price_policy),
+            s.stale.securities_days(),
+            s.stale.currencies_days(),
+        ],
+    )?;
+    Ok(())
+}
+
+fn damaged<B>(problems: Vec<IntegrityProblem>) -> OpenOutcome<B> {
+    OpenOutcome::Damaged(DamageReport {
+        problems,
+        latest_backup: None,
+    })
+}
+
+/// Opens a book for reading and writing (DOM-BOOK rules 11, 12, 14, 15 and 20).
+/// Nothing is written to a file unless the result is `Opened`.
+pub fn open_book(path: &Path, key: Option<BookKey>) -> Result<OpenOutcome<Book>, StorageError> {
+    let metadata = match fs::metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(OpenOutcome::NotFound),
+        Err(e) => return Err(e.into()),
+    };
+    if metadata.is_dir() {
+        return Ok(OpenOutcome::NotAnOcashBook);
+    }
+    if let Some(key) = key {
+        match key {}
+    }
+    if connection::read_header(path)?.as_ref() != Some(PLAIN_HEADER) {
+        return Ok(OpenOutcome::NeedsKey);
+    }
+    let conn = connection::open_exclusive(path)?;
+    let probe = match connection::probe(&conn)? {
+        ProbeResult::Read(p) => p,
+        ProbeResult::Locked => return Ok(OpenOutcome::InUse),
+        ProbeResult::NotADatabase => {
+            return Ok(damaged(vec![IntegrityProblem::Sqlite(
+                "file is not a database".into(),
+            )]));
+        }
+    };
+    if !connection::is_ocash(&probe) {
+        return Ok(OpenOutcome::NotAnOcashBook);
+    }
+    if probe.user_version > VMAX {
+        return Ok(OpenOutcome::TooNew {
+            format_version: probe.user_version,
+        });
+    }
+    if probe.user_version == 0 || !probe.has_book_meta {
+        return Ok(damaged(vec![IntegrityProblem::MissingBookMeta]));
+    }
+    if probe.user_version < VMAX {
+        return Ok(OpenOutcome::NeedsMigration {
+            format_version: probe.user_version,
+        });
+    }
+    let clean_close: Option<i64> =
+        match conn.query_row(queries::SELECT_CLEAN_CLOSE, [], |r| r.get(0)) {
+            Ok(v) => Some(v),
+            Err(rusqlite::Error::QueryReturnedNoRows) => None,
+            Err(e) => return Err(e.into()),
+        };
+    let Some(clean_close) = clean_close else {
+        return Ok(damaged(vec![IntegrityProblem::MissingBookMeta]));
+    };
+    finish_open(path, conn, clean_close == 1)
+}
+
+/// Applies the remaining settings, checks an uncleanly closed book, and marks it open.
+fn finish_open(
+    path: &Path,
+    conn: Connection,
+    was_clean: bool,
+) -> Result<OpenOutcome<Book>, StorageError> {
+    let steps = || -> Result<Option<Vec<IntegrityProblem>>, StorageError> {
+        connection::configure(&conn)?;
+        if !was_clean {
+            let problems = integrity::check(&conn)?;
+            if !problems.is_empty() {
+                return Ok(Some(problems));
+            }
+        }
+        conn.execute(queries::SET_CLEAN_CLOSE, [0])?;
+        Ok(None)
+    };
+    match steps() {
+        Ok(None) => Ok(OpenOutcome::Opened(Book {
+            path: path.to_owned(),
+            conn: Mutex::new(Some(conn)),
+        })),
+        Ok(Some(problems)) => Ok(damaged(problems)),
+        Err(e) if connection::is_locked(&e) => Ok(OpenOutcome::InUse),
+        Err(e) => Err(e),
+    }
+}
+
+impl Book {
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Option<Connection>> {
+        self.conn.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Runs `f` with read access.
+    pub fn read<T>(
+        &self,
+        f: impl FnOnce(&BookReader<'_>) -> Result<T, StorageError>,
+    ) -> Result<T, StorageError> {
+        let guard = self.lock();
+        let conn = guard.as_ref().ok_or(StorageError::WrongState)?;
+        f(&BookReader { conn })
+    }
+
+    /// Runs `f` in one SQL transaction: committed (durably, `synchronous = FULL`) when
+    /// `f` returns `Ok`, rolled back when it returns `Err` (DOM-BOOK rule 16).
+    pub fn write<T>(
+        &self,
+        f: impl FnOnce(&BookWriter<'_>) -> Result<T, StorageError>,
+    ) -> Result<T, StorageError> {
+        let mut guard = self.lock();
+        let conn = guard.as_mut().ok_or(StorageError::WrongState)?;
+        let tx = conn.transaction()?;
+        let value = f(&BookWriter {
+            reader: BookReader { conn: &tx },
+        })?;
+        tx.commit()?;
+        Ok(value)
+    }
+
+    /// Marks the book cleanly closed, checkpoints the WAL into the file and releases the
+    /// lock (DOM-BOOK rule 21).
+    pub fn close(mut self) -> Result<(), StorageError> {
+        self.shutdown()
+    }
+
+    fn shutdown(&mut self) -> Result<(), StorageError> {
+        let conn = self
+            .conn
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        let Some(conn) = conn else {
+            return Ok(());
+        };
+        conn.execute(queries::SET_CLEAN_CLOSE, [1])?;
+        conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        conn.close().map_err(|(_, e)| StorageError::from(e))
+    }
+}
+
+impl std::fmt::Debug for Book {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Paths may be logged (NFR-SECURITY 9.2); nothing else is shown.
+        f.debug_struct("Book")
+            .field("path", &self.path)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Drop for Book {
+    fn drop(&mut self) {
+        // Best effort: an explicit close() reports errors; a dropped book still closes.
+        let _ = self.shutdown();
+    }
+}
+
+fn corrupt(table: &'static str, column: &'static str) -> StorageError {
+    StorageError::CorruptRow { table, column }
+}
+
+impl BookReader<'_> {
+    pub(crate) fn conn(&self) -> &Connection {
+        self.conn
+    }
+
+    /// The book's identity and format version.
+    pub fn meta(&self) -> Result<BookMeta, StorageError> {
+        let (book_id, name, created_at, created_with, history_floor_seq) =
+            self.conn.query_row(queries::SELECT_BOOK_META, [], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, i64>(4)?,
+                ))
+            })?;
+        Ok(BookMeta {
+            book_id: BookId::parse(&book_id).map_err(|_| corrupt("book_meta", "book_id"))?,
+            name: BookName::parse(&name).map_err(|_| corrupt("book_meta", "name"))?,
+            created_at: codec::parse_timestamp(&created_at)
+                .ok_or_else(|| corrupt("book_meta", "created_at"))?,
+            created_with,
+            format_version: self
+                .conn
+                .pragma_query_value(None, "user_version", |r| r.get(0))?,
+            history_floor_seq,
+        })
+    }
+
+    /// The book settings (DOM-BOOK rule 2).
+    pub fn settings(&self) -> Result<BookSettings, StorageError> {
+        let (currency, fiscal, policy, securities, currencies) =
+            self.conn
+                .query_row(queries::SELECT_BOOK_SETTINGS, [], |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                        r.get::<_, u16>(3)?,
+                        r.get::<_, u16>(4)?,
+                    ))
+                })?;
+        Ok(BookSettings {
+            default_currency: CommodityId::parse(&currency)
+                .map_err(|_| corrupt("book_settings", "default_currency_id"))?,
+            fiscal_year_start: FiscalYearStart::parse(&fiscal)
+                .map_err(|_| corrupt("book_settings", "fiscal_year_start"))?,
+            price_policy: codec::price_policy_from_text(&policy)
+                .ok_or_else(|| corrupt("book_settings", "price_policy"))?,
+            stale: StaleThresholds::new(securities, currencies)
+                .map_err(|_| corrupt("book_settings", "stale_threshold_securities_days"))?,
+        })
+    }
+
+    /// The connection settings, for checking DOM-DATA-MODEL §6.
+    #[doc(hidden)]
+    pub fn pragmas(&self) -> Result<Pragmas, StorageError> {
+        let int = |name: &str| {
+            self.conn
+                .pragma_query_value(None, name, |r| r.get::<_, i64>(0))
+        };
+        let text = |name: &str| {
+            self.conn
+                .pragma_query_value(None, name, |r| r.get::<_, String>(0))
+        };
+        Ok(Pragmas {
+            foreign_keys: int("foreign_keys")?,
+            journal_mode: text("journal_mode")?,
+            synchronous: int("synchronous")?,
+            locking_mode: text("locking_mode")?,
+            temp_store: int("temp_store")?,
+            secure_delete: int("secure_delete")?,
+        })
+    }
+}
+
+impl BookWriter<'_> {
+    /// Replaces the book settings. Changing the default currency changes no other data
+    /// (DOM-BOOK rule 3).
+    pub fn update_settings(&self, s: &BookSettings) -> Result<(), StorageError> {
+        self.conn().execute(
+            queries::UPDATE_BOOK_SETTINGS,
+            params![
+                s.default_currency.to_string(),
+                s.fiscal_year_start.to_string(),
+                codec::price_policy_to_text(s.price_policy),
+                s.stale.securities_days(),
+                s.stale.currencies_days(),
+            ],
+        )?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::SystemClock;
+
+    #[test]
+    fn dom_book_ac3_interrupted_creation_leaves_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Household.ocash");
+        let result = create_book_with(
+            NewBook {
+                path: &path,
+                name: None,
+                default_currency: "EUR",
+                encryption: Encryption::None,
+            },
+            &SystemClock,
+            |_| Err(StorageError::Io(std::io::Error::other("simulated"))),
+        );
+        assert!(result.is_err());
+        assert!(!path.exists());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+}
