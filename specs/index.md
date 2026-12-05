@@ -40,7 +40,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | FEAT-BOOK-CREATE | Create and open a book (incl. starter account templates) | planned |
 | FEAT-BOOK-ENCRYPTION | Encrypt, decrypt, change passphrase, recovery key | planned |
 | FEAT-UNLOCK | Unlock and lock on desktop and in web mode | planned |
-| FEAT-ACCOUNTS | Manage the account tree | planned |
+| FEAT-ACCOUNTS | Manage accounts and categories, starting balances, sidebar balances | accepted |
 | FEAT-REGISTER | Account register: view, enter, edit, split, void and delete transactions | accepted |
 | FEAT-SEARCH | Find and filter transactions | planned |
 | FEAT-RECONCILE | Reconcile an account against a statement | planned |
