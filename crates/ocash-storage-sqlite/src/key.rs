@@ -81,6 +81,15 @@ impl RawKey {
     pub fn as_bytes(&self) -> &[u8; 32] {
         &self.0
     }
+
+    /// Compares in constant time, so timing reveals nothing about the key.
+    pub(crate) fn matches(&self, other: &RawKey) -> bool {
+        self.0
+            .iter()
+            .zip(other.0.iter())
+            .fold(0_u8, |acc, (a, b)| acc | (a ^ b))
+            == 0
+    }
 }
 
 impl fmt::Debug for RawKey {

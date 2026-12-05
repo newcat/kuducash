@@ -19,6 +19,7 @@ mod book;
 mod connection;
 mod integrity;
 mod key;
+mod registry;
 mod repo;
 
 pub use book::{
@@ -27,3 +28,4 @@ pub use book::{
 };
 pub use integrity::{DamageReport, IntegrityProblem};
 pub use key::{BookKey, KeyError, Passphrase, RawKey, derive_raw_key};
+pub use registry::BookRegistry;

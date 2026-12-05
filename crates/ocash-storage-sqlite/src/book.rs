@@ -52,6 +52,25 @@ pub enum OpenOutcome<B> {
     Damaged(DamageReport),
 }
 
+impl<B> OpenOutcome<B> {
+    /// Converts the opened book, keeping every other outcome.
+    pub fn map<C>(self, f: impl FnOnce(B) -> C) -> OpenOutcome<C> {
+        match self {
+            OpenOutcome::Opened(b) => OpenOutcome::Opened(f(b)),
+            OpenOutcome::NeedsKey => OpenOutcome::NeedsKey,
+            OpenOutcome::WrongKey => OpenOutcome::WrongKey,
+            OpenOutcome::NotFound => OpenOutcome::NotFound,
+            OpenOutcome::NotAnOcashBook => OpenOutcome::NotAnOcashBook,
+            OpenOutcome::InUse => OpenOutcome::InUse,
+            OpenOutcome::TooNew { format_version } => OpenOutcome::TooNew { format_version },
+            OpenOutcome::NeedsMigration { format_version } => {
+                OpenOutcome::NeedsMigration { format_version }
+            }
+            OpenOutcome::Damaged(report) => OpenOutcome::Damaged(report),
+        }
+    }
+}
+
 /// The book's identity (DOM-BOOK rule 1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BookMeta {
