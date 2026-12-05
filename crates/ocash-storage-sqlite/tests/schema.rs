@@ -250,13 +250,11 @@ fn dom_data_model_ac3_sqlite_rejects_unknown_accounts_and_unknown_states() {
     insert_split(&c, "s-ok", CHECKING, &"1.00", "not_reconciled").unwrap();
 }
 
-/// DOM-DATA-MODEL-AC3's first clause (reject an INTEGER in `split.value`) can't hold:
-/// STRICT converts an INTEGER or REAL bound to a TEXT column into text, and CHECKs and
-/// triggers only see the converted value (open question 1 of DOM-DATA-MODEL). What does
-/// hold: no number ever lands in a decimal column; the core then rejects the
-/// non-canonical text when reading it.
+/// SQLite STRICT converts an INTEGER bound to a TEXT column into text before CHECKs and
+/// triggers run, so the value can't be rejected; it must never be stored as a number.
+/// The core rejects the non-canonical text when reading it.
 #[test]
-fn numbers_bound_to_decimal_columns_are_stored_as_text() {
+fn dom_data_model_ac3_integer_in_a_decimal_column_is_stored_as_text() {
     let c = db();
     seed_minimal(&c);
     insert_split(&c, "s-int", CHECKING, &10_i64, "not_reconciled").unwrap();

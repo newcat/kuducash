@@ -310,9 +310,10 @@ App preferences (DOM-BOOK rule 4), passphrases, keys, recovery keys, session dat
 - **DOM-DATA-MODEL-AC2**: Given an open book, then `foreign_keys`, `journal_mode`,
   `synchronous`, `locking_mode`, `temp_store` and `secure_delete` report the values of
   section 6.
-- **DOM-DATA-MODEL-AC3**: Given a direct SQL insert of an `INTEGER` into `split.value`, or a
-  split whose `account_id` doesn't exist, or a `reconcile_state` of `'done'`, then SQLite
-  rejects it.
+- **DOM-DATA-MODEL-AC3**: Given a direct SQL insert of a split whose `account_id` doesn't
+  exist, or a `reconcile_state` of `'done'`, then SQLite rejects it. Given a direct SQL
+  insert of an `INTEGER` into `split.value`, then it is stored as TEXT, never as INTEGER or
+  REAL.
 - **DOM-DATA-MODEL-AC4**: Given two top-level accounts named "Cash" and "cash", when the
   second is inserted directly via SQL with the core-computed `name_key`, then the partial
   unique index rejects it. Given two `opening_balance` accounts for EUR, then the second is
@@ -370,14 +371,7 @@ n/a (domain spec).
 
 ## Open questions
 
-1. **AC3 and integers in decimal columns.** SQLite `STRICT` tables convert an `INTEGER` or
-   `REAL` bound to a `TEXT` column into text when the conversion is lossless (verified with
-   SQLite 3.45 and the bundled SQLCipher). `CHECK` constraints and triggers only see the
-   converted value, so the first clause of AC3 ("an `INTEGER` into `split.value` is
-   rejected") can't be met. What does hold is that a decimal column never stores a number
-   (`typeof` is always `text`), and the core rejects non-canonical text when reading it
-   (`CorruptRow`). (Proposal: change that clause to "is stored as TEXT, never as INTEGER or
-   REAL".)
+None.
 
 ## Resolved questions
 
@@ -400,4 +394,13 @@ n/a (domain spec).
    _Proposal accepted_
 5. **Checkpoint interval of 1,024 splits?** (Proposal: yes, as a constant that can be tuned
    without a format change, since checkpoints are derived data.)
+   _Proposal accepted_
+6. **AC3 and integers in decimal columns.** SQLite `STRICT` tables convert an `INTEGER` or
+   `REAL` bound to a `TEXT` column into text when the conversion is lossless (verified with
+   SQLite 3.45 and the bundled SQLCipher). `CHECK` constraints and triggers only see the
+   converted value, so the first clause of AC3 ("an `INTEGER` into `split.value` is
+   rejected") can't be met. What does hold is that a decimal column never stores a number
+   (`typeof` is always `text`), and the core rejects non-canonical text when reading it
+   (`CorruptRow`). (Proposal: change that clause to "is stored as TEXT, never as INTEGER or
+   REAL".)
    _Proposal accepted_
