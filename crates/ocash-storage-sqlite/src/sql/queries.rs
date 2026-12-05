@@ -325,3 +325,26 @@ pub(crate) const REPAIR_ORDERING_COPIES: &str = "UPDATE split SET
 
 pub(crate) const SELECT_CHECKPOINT_ROWS: &str = "SELECT ordinal, txn_id, split_id, balance
     FROM account_checkpoint WHERE account_id = ?1 ORDER BY ordinal";
+
+/// A page of the history, newest first; every filter is optional (NULL means "any").
+pub(crate) const SELECT_HISTORY_PAGE: &str = "SELECT seq, id, recorded_at, kind, command, origin,
+    summary_key, summary_params, target_seq FROM history_entry
+    WHERE (?1 IS NULL OR seq < ?1)
+      AND (?2 IS NULL OR recorded_at >= ?2)
+      AND (?3 IS NULL OR recorded_at < ?3)
+      AND (?4 IS NULL OR origin = ?4)
+      AND (?5 IS NULL OR command = ?5)
+    ORDER BY seq DESC LIMIT ?6";
+
+/// The entries that touched one entity, oldest first.
+pub(crate) const SELECT_HISTORY_FOR_ENTITY: &str = "SELECT DISTINCT e.seq, e.id, e.recorded_at,
+    e.kind, e.command, e.origin, e.summary_key, e.summary_params, e.target_seq
+    FROM history_change c JOIN history_entry e ON e.seq = c.entry_seq
+    WHERE c.entity_type = ?1 AND c.entity_id = ?2 ORDER BY e.seq";
+
+pub(crate) const DELETE_HISTORY_BEFORE: &str = "DELETE FROM history_entry WHERE recorded_at < ?1";
+
+pub(crate) const SELECT_LOWEST_SEQ: &str = "SELECT coalesce(min(seq), 0) FROM history_entry";
+
+pub(crate) const SET_HISTORY_FLOOR: &str =
+    "UPDATE book_meta SET history_floor_seq = ?1 WHERE id = 1";

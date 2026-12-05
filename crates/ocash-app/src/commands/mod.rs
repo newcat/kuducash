@@ -4,6 +4,7 @@ pub(crate) mod account;
 pub(crate) mod book;
 pub(crate) mod check;
 pub(crate) mod commodity;
+pub(crate) mod compaction;
 pub(crate) mod price;
 pub(crate) mod transaction;
 pub(crate) mod undo;

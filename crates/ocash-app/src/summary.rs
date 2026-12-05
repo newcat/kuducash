@@ -35,3 +35,6 @@ pub const RENAME_BOOK: &str = "history.rename_book";
 
 /// `{problems, repairs}`: counts.
 pub const CHECK_BOOK: &str = "history.check_book";
+
+/// `{before}`: the date before which the history was removed.
+pub const COMPACT_HISTORY: &str = "history.compact_history";

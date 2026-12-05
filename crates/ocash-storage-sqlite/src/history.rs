@@ -2,7 +2,9 @@
 //! reading them back, and finding what undo and redo target.
 
 use ocash_app::Origin;
-use ocash_app::history::{Change, EntityType, HistoryEntry, HistoryKind, NewEntry, Seq, Summary};
+use ocash_app::history::{
+    Change, EntityRef, EntityType, HistoryEntry, HistoryKind, HistoryQuery, NewEntry, Seq, Summary,
+};
 use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
@@ -165,4 +167,61 @@ pub(crate) fn redo_target(conn: &Connection) -> Result<Option<Seq>, StorageError
     Ok(conn
         .query_row(queries::SELECT_REDO_TARGET, [], |r| r.get(0))
         .optional()?)
+}
+
+/// A page of the history, newest first, without changes.
+pub(crate) fn page(conn: &Connection, q: &HistoryQuery) -> Result<Vec<HistoryEntry>, StorageError> {
+    let mut stmt = conn.prepare_cached(queries::SELECT_HISTORY_PAGE)?;
+    let rows = stmt
+        .query_map(
+            params![
+                q.before_seq,
+                q.from.map(codec::format_timestamp).transpose()?,
+                q.to.map(codec::format_timestamp).transpose()?,
+                q.origin.as_ref().map(Origin::as_text),
+                q.command,
+                q.limit,
+            ],
+            entry_row,
+        )?
+        .collect::<Result<Vec<_>, _>>()?;
+    rows.into_iter().map(decode_entry).collect()
+}
+
+/// Every entry that touched the entity, oldest first, with all their changes.
+pub(crate) fn for_entity(
+    conn: &Connection,
+    entity: &EntityRef,
+) -> Result<Vec<HistoryEntry>, StorageError> {
+    let mut stmt = conn.prepare_cached(queries::SELECT_HISTORY_FOR_ENTITY)?;
+    let rows = stmt
+        .query_map(
+            params![entity.entity_type().as_text(), entity.id_text()],
+            entry_row,
+        )?
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut out = Vec::with_capacity(rows.len());
+    for row in rows {
+        let mut entry = decode_entry(row)?;
+        entry.changes = changes_of(conn, entry.seq)?;
+        out.push(entry);
+    }
+    Ok(out)
+}
+
+/// Deletes the entries recorded before `cutoff` and moves the history floor.
+pub(crate) fn compact_before(
+    conn: &Connection,
+    cutoff: jiff::Timestamp,
+) -> Result<(Seq, u64), StorageError> {
+    let removed = conn.execute(
+        queries::DELETE_HISTORY_BEFORE,
+        [codec::format_timestamp(cutoff)?],
+    )?;
+    let floor: Seq = conn.query_row(queries::SELECT_LOWEST_SEQ, [], |r| r.get(0))?;
+    conn.execute(queries::SET_HISTORY_FLOOR, [floor])?;
+    Ok((
+        floor,
+        u64::try_from(removed).map_err(|_| StorageError::InvalidInput)?,
+    ))
 }

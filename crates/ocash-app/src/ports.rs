@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use jiff::Timestamp;
 use jiff::civil::Date;
 use ocash_domain::account::Account;
 use ocash_domain::book::BookSettings;
@@ -14,7 +15,9 @@ use ocash_domain::price::{Price, PriceSource};
 use ocash_domain::transaction::Transaction;
 use rust_decimal::Decimal;
 
-use crate::history::{BookMetaState, Change, EntityRef, EntityState, HistoryEntry, NewEntry, Seq};
+use crate::history::{
+    BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryQuery, NewEntry, Seq,
+};
 use crate::integrity::IntegrityReport;
 use crate::{AppError, BackupReason, Clock};
 
@@ -84,6 +87,10 @@ pub trait StoreRead {
     fn entity_state(&self, entity: &EntityRef) -> Result<Option<EntityState>, AppError>;
     /// One history entry with its changes.
     fn history_entry(&self, seq: Seq) -> Result<Option<HistoryEntry>, AppError>;
+    /// A page of the history, newest first, without changes.
+    fn history_page(&self, query: &HistoryQuery) -> Result<Vec<HistoryEntry>, AppError>;
+    /// Every entry that touched the entity, oldest first, with all their changes.
+    fn history_for(&self, entity: &EntityRef) -> Result<Vec<HistoryEntry>, AppError>;
     /// The command entry that undo would target (DOM-HISTORY rule 6): the newest command
     /// entry that isn't undone. A command is undone when more undo entries than redo
     /// entries target it.
@@ -101,6 +108,9 @@ pub trait StoreWrite: StoreRead {
     /// The full integrity check (DOM-BOOK rule 20): SQLite's checks, the domain
     /// invariants, and derived data, which is repaired when wrong (DOM-DATA-MODEL 3.4).
     fn check_integrity(&self) -> Result<IntegrityReport, AppError>;
+    /// Removes every history entry recorded before `cutoff` (DOM-HISTORY rule 15) and
+    /// sets the history floor to the lowest `seq` left. Returns (floor, entries removed).
+    fn compact_before(&self, cutoff: Timestamp) -> Result<(Seq, u64), AppError>;
 }
 
 /// One open book.
@@ -115,6 +125,9 @@ pub trait BookStore: Send + Sync {
     ) -> Result<T, AppError>;
     /// Writes a backup of the whole book (DOM-BOOK rule 18) and returns its path.
     fn backup(&self, reason: BackupReason, clock: &dyn Clock) -> Result<PathBuf, AppError>;
+    /// Rewrites the file so that deleted data doesn't stay in free pages, and folds the
+    /// write-ahead log into it (DOM-HISTORY rule 15).
+    fn vacuum(&self) -> Result<(), AppError>;
 }
 
 impl<B: BookStore> BookStore for Arc<B> {
@@ -134,5 +147,9 @@ impl<B: BookStore> BookStore for Arc<B> {
 
     fn backup(&self, reason: BackupReason, clock: &dyn Clock) -> Result<PathBuf, AppError> {
         (**self).backup(reason, clock)
+    }
+
+    fn vacuum(&self) -> Result<(), AppError> {
+        (**self).vacuum()
     }
 }

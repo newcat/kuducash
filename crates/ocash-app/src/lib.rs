@@ -16,6 +16,7 @@ pub mod queries;
 pub mod session;
 pub mod summary;
 
+pub use commands::compaction::Compaction;
 pub use commands::undo::{BULK_UNDO_THRESHOLD, Preview};
 pub use env::{BackupReason, Clock, IdSource, Origin, RandomIds, SystemClock};
 pub use error::AppError;

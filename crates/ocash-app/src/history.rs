@@ -275,3 +275,15 @@ pub struct HistoryEntry {
     pub target: Option<Seq>,
     pub changes: Vec<Change>,
 }
+
+/// A page of the book-wide history (DOM-HISTORY rule 14): newest first, entries older
+/// than `before_seq`, optionally filtered. `from` is inclusive, `to` exclusive.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistoryQuery {
+    pub before_seq: Option<Seq>,
+    pub limit: u32,
+    pub from: Option<Timestamp>,
+    pub to: Option<Timestamp>,
+    pub origin: Option<Origin>,
+    pub command: Option<String>,
+}

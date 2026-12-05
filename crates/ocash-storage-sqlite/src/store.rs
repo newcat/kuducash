@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use jiff::civil::Date;
 use ocash_app::history::{
-    BookMetaState, Change, EntityRef, EntityState, HistoryEntry, NewEntry, Seq,
+    BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryQuery, NewEntry, Seq,
 };
 use ocash_app::integrity::IntegrityReport;
 use ocash_app::ports::{BookStore, RegisterRow, StoreRead, StoreWrite};
@@ -170,6 +170,12 @@ macro_rules! store_read {
             fn history_entry(&self, seq: Seq) -> Result<Option<HistoryEntry>, AppError> {
                 Ok(history::entry(self.r().conn(), seq)?)
             }
+            fn history_page(&self, query: &HistoryQuery) -> Result<Vec<HistoryEntry>, AppError> {
+                Ok(history::page(self.r().conn(), query)?)
+            }
+            fn history_for(&self, entity: &EntityRef) -> Result<Vec<HistoryEntry>, AppError> {
+                Ok(history::for_entity(self.r().conn(), entity)?)
+            }
             fn undo_target(&self) -> Result<Option<Seq>, AppError> {
                 Ok(history::undo_target(self.r().conn())?)
             }
@@ -295,6 +301,10 @@ impl StoreWrite for BookWriter<'_> {
         let repairs = integrity::repair_derived(self.conn())?;
         Ok(IntegrityReport { problems, repairs })
     }
+
+    fn compact_before(&self, cutoff: jiff::Timestamp) -> Result<(Seq, u64), AppError> {
+        Ok(history::compact_before(self.conn(), cutoff)?)
+    }
 }
 
 impl BookStore for Book {
@@ -314,5 +324,9 @@ impl BookStore for Book {
 
     fn backup(&self, reason: BackupReason, clock: &dyn Clock) -> Result<PathBuf, AppError> {
         Ok(Book::backup(self, reason, clock)?)
+    }
+
+    fn vacuum(&self) -> Result<(), AppError> {
+        Ok(Book::vacuum(self)?)
     }
 }

@@ -53,6 +53,9 @@ pub enum AppError {
     /// A page size of 0 or above the limit (NFR-PERFORMANCE 3.1).
     #[error("the page size must be between 1 and 500")]
     PageSize,
+    /// Compacting up to a date after today would remove the compaction's own entry.
+    #[error("the history can't be compacted up to a future date")]
+    CompactionInFuture,
 }
 
 impl AppError {
@@ -76,6 +79,7 @@ impl AppError {
             AppError::CommodityInUse => "app.commodity_in_use",
             AppError::DerivedPrice => "app.derived_price",
             AppError::PageSize => "app.page_size",
+            AppError::CompactionInFuture => "app.compaction_in_future",
         }
     }
 }

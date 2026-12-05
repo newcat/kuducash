@@ -600,6 +600,16 @@ impl Book {
         backup::write_backup(conn, &self.path, book_id, self.key.as_ref(), reason, clock)
     }
 
+    /// Rewrites the file (`VACUUM`), then folds the write-ahead log into it, so deleted
+    /// data stays in neither (DOM-HISTORY rule 15, `secure_delete`).
+    pub fn vacuum(&self) -> Result<(), StorageError> {
+        let guard = self.lock();
+        let conn = guard.as_ref().ok_or(StorageError::WrongState)?;
+        conn.execute_batch("VACUUM")?;
+        conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        Ok(())
+    }
+
     /// Marks the book cleanly closed, checkpoints the WAL into the file and releases the
     /// lock (DOM-BOOK rule 21).
     pub fn close(mut self) -> Result<(), StorageError> {
