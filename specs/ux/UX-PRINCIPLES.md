@@ -87,8 +87,9 @@ Each principle has rules (**must**) that feature specs and reviews check against
 - **Destructive actions run immediately and offer Undo** in a non-blocking toast
   (DOM-HISTORY), instead of asking "Are you sure?".
 - **Confirmation dialogs only for irreversible operations:** history compaction,
-  decrypting a book, changing a passphrase (which invalidates the recovery key), and
-  book migration. Each dialog names the consequence in one sentence.
+  decrypting a book, changing a passphrase (which invalidates the recovery key), book
+  migration, and discarding unfinished drafts when closing or locking (UX-APP-SHELL).
+  Each dialog names the consequence in one sentence.
 - An unfinished edit (e.g. a half-entered transaction that doesn't balance yet) is kept
   as a draft when the user navigates away, and restored on return, for the rest of the
   session.
