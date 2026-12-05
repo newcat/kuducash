@@ -15,3 +15,20 @@ pub const UNVOID_TRANSACTION: &str = "history.unvoid_transaction";
 pub const DELETE_TRANSACTION: &str = "history.delete_transaction";
 /// `{count}`
 pub const CREATE_TRANSACTIONS: &str = "history.create_transactions";
+
+/// `{name}`
+pub const CREATE_ACCOUNT: &str = "history.create_account";
+pub const UPDATE_ACCOUNT: &str = "history.update_account";
+pub const DELETE_ACCOUNT: &str = "history.delete_account";
+/// `{symbol}`
+pub const CREATE_SECURITY: &str = "history.create_security";
+pub const DELETE_COMMODITY: &str = "history.delete_commodity";
+/// `{symbol, scale}`
+pub const SET_COMMODITY_SCALE: &str = "history.set_commodity_scale";
+/// `{commodity, currency, date, value}`: commodity ids, the price as canonical text.
+pub const SET_PRICE: &str = "history.set_price";
+pub const DELETE_PRICE: &str = "history.delete_price";
+/// `{}`
+pub const UPDATE_SETTINGS: &str = "history.update_settings";
+/// `{name}`
+pub const RENAME_BOOK: &str = "history.rename_book";

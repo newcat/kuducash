@@ -3,6 +3,7 @@
 
 use ocash_domain::account::AccountError;
 use ocash_domain::book::BookError;
+use ocash_domain::money::MoneyError;
 use ocash_domain::price::PriceError;
 use ocash_domain::transaction::TransactionError;
 
@@ -41,6 +42,14 @@ pub enum AppError {
     Account(#[from] AccountError),
     #[error(transparent)]
     Book(#[from] BookError),
+    #[error(transparent)]
+    Money(#[from] MoneyError),
+    /// Something still refers to the commodity (DOM-MONEY rule 5).
+    #[error("the commodity is in use")]
+    CommodityInUse,
+    /// Transaction prices change only with their transaction (DOM-PRICE rule 5).
+    #[error("a transaction price can't be changed directly")]
+    DerivedPrice,
 }
 
 impl AppError {
@@ -60,6 +69,9 @@ impl AppError {
             AppError::HistoryMismatch => "app.history_mismatch",
             AppError::Account(e) => e.code(),
             AppError::Book(e) => e.code(),
+            AppError::Money(e) => e.code(),
+            AppError::CommodityInUse => "app.commodity_in_use",
+            AppError::DerivedPrice => "app.derived_price",
         }
     }
 }

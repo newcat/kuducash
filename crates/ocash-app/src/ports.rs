@@ -11,6 +11,7 @@ use ocash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
 use ocash_domain::money::Commodity;
 use ocash_domain::price::{Price, PriceSource};
 use ocash_domain::transaction::Transaction;
+use rust_decimal::Decimal;
 
 use crate::history::{BookMetaState, Change, EntityRef, EntityState, HistoryEntry, NewEntry, Seq};
 use crate::{AppError, BackupReason, Clock};
@@ -36,6 +37,12 @@ pub trait StoreRead {
         date: Date,
         source: PriceSource,
     ) -> Result<Option<Price>, AppError>;
+    /// Whether an account, transaction, price or the settings refer to the commodity.
+    fn commodity_in_use(&self, id: CommodityId) -> Result<bool, AppError>;
+    /// Every amount and value stored in the commodity, with its transaction (for scale
+    /// changes, DOM-MONEY rule 4).
+    fn commodity_amounts(&self, id: CommodityId)
+    -> Result<Vec<(TransactionId, Decimal)>, AppError>;
     /// The current state of one entity, or `None` if it doesn't exist.
     fn entity_state(&self, entity: &EntityRef) -> Result<Option<EntityState>, AppError>;
     /// One history entry with its changes.

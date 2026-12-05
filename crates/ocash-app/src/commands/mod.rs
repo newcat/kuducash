@@ -1,4 +1,8 @@
 //! The commands: every change to a book goes through one of them (ADR 0003).
 
+pub(crate) mod account;
+pub(crate) mod book;
+pub(crate) mod commodity;
+pub(crate) mod price;
 pub(crate) mod transaction;
 pub(crate) mod undo;

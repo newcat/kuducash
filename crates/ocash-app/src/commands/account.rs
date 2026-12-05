@@ -1,0 +1,124 @@
+//! Account commands (DOM-ACCOUNT).
+
+use ocash_domain::account::{Account, AccountError, AccountTree};
+use ocash_domain::ids::{AccountId, CommodityId};
+use ocash_domain::money::{Commodity, Namespace};
+
+use crate::history::{Change, EntityState, EntityType, Summary};
+use crate::ports::{BookStore, StoreRead};
+use crate::session::{AccountDraft, BookSession, Committed, CommodityChoice, Outcome};
+use crate::{AppError, Origin, summary};
+
+fn tree(r: &dyn StoreRead) -> Result<AccountTree, AppError> {
+    Ok(AccountTree::new(r.accounts()?, r.accounts_with_splits()?))
+}
+
+fn commodity(r: &dyn StoreRead, id: CommodityId) -> Result<Commodity, AppError> {
+    r.commodities()?
+        .into_iter()
+        .find(|c| c.id() == id)
+        .ok_or(AppError::NotFound {
+            entity: EntityType::Commodity,
+        })
+}
+
+fn name_summary(key: &str, account: &Account) -> Summary {
+    Summary::new(key).with("name", account.name.as_str())
+}
+
+impl<S: BookStore> BookSession<S> {
+    /// The commodity for a new account, and the change that adds a currency the book
+    /// doesn't have yet (DOM-MONEY rule 2).
+    fn choose_commodity(
+        &self,
+        r: &dyn StoreRead,
+        choice: CommodityChoice,
+    ) -> Result<(Commodity, Option<Change>), AppError> {
+        match choice {
+            CommodityChoice::Existing(id) => Ok((commodity(r, id)?, None)),
+            CommodityChoice::Currency(code) => {
+                let candidate = Commodity::currency(CommodityId::from_uuid(self.new_id()?), &code)?;
+                let existing = r.commodities()?.into_iter().find(|c| {
+                    *c.namespace() == Namespace::Currency && c.symbol() == candidate.symbol()
+                });
+                Ok(match existing {
+                    Some(c) => (c, None),
+                    None => {
+                        let change = Change::create(EntityState::Commodity(candidate.clone()));
+                        (candidate, Some(change))
+                    }
+                })
+            }
+        }
+    }
+
+    /// Creates an account, adding its currency to the book if needed.
+    pub fn create_account(
+        &self,
+        origin: Origin,
+        draft: AccountDraft,
+    ) -> Result<Committed<Account>, AppError> {
+        self.command(origin, "create_account", |w| {
+            let (commodity, currency_change) = self.choose_commodity(w, draft.commodity)?;
+            let mut account = Account::new(
+                AccountId::from_uuid(self.new_id()?),
+                draft.name,
+                draft.class,
+                draft.kind,
+                &commodity,
+                draft.parent,
+            )?;
+            account.placeholder = draft.placeholder;
+            account.hidden = draft.hidden;
+            account.code = draft.code;
+            account.description = draft.description;
+            account.notes = draft.notes;
+            tree(w)?.validate_create(&account, &commodity)?;
+            let mut changes: Vec<Change> = currency_change.into_iter().collect();
+            changes.push(Change::create(EntityState::Account(account.clone())));
+            Ok(Outcome {
+                summary: name_summary(summary::CREATE_ACCOUNT, &account),
+                value: account,
+                changes,
+            })
+        })
+    }
+
+    /// Replaces an account's attributes (DOM-ACCOUNT rules 3, 5, 6, 8–11).
+    pub fn update_account(
+        &self,
+        origin: Origin,
+        account: Account,
+    ) -> Result<Committed<Account>, AppError> {
+        self.command(origin, "update_account", |w| {
+            let tree = tree(w)?;
+            let existing = tree
+                .get(account.id)
+                .cloned()
+                .ok_or(AccountError::NotFound)?;
+            tree.validate_update(&account, &commodity(w, account.commodity)?)?;
+            Ok(Outcome {
+                summary: name_summary(summary::UPDATE_ACCOUNT, &account),
+                changes: vec![Change::update(
+                    EntityState::Account(existing),
+                    EntityState::Account(account.clone()),
+                )],
+                value: account,
+            })
+        })
+    }
+
+    /// Deletes an account with no splits and no children (DOM-ACCOUNT rules 13 and 14).
+    pub fn delete_account(&self, origin: Origin, id: AccountId) -> Result<Committed<()>, AppError> {
+        self.command(origin, "delete_account", |w| {
+            let tree = tree(w)?;
+            tree.validate_delete(id)?;
+            let existing = tree.get(id).cloned().ok_or(AccountError::NotFound)?;
+            Ok(Outcome {
+                summary: name_summary(summary::DELETE_ACCOUNT, &existing),
+                changes: vec![Change::delete(EntityState::Account(existing))],
+                value: (),
+            })
+        })
+    }
+}

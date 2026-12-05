@@ -16,6 +16,7 @@ use ocash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
 use ocash_domain::money::Commodity;
 use ocash_domain::price::{Price, PriceSource};
 use ocash_domain::transaction::Transaction;
+use rust_decimal::Decimal;
 
 use crate::book::{Book, BookReader, BookWriter};
 use crate::history_json::Scales;
@@ -99,6 +100,15 @@ macro_rules! store_read {
                 source: PriceSource,
             ) -> Result<Option<Price>, AppError> {
                 Ok(self.r().price_by_key(commodity, currency, date, source)?)
+            }
+            fn commodity_in_use(&self, id: CommodityId) -> Result<bool, AppError> {
+                Ok(self.r().commodity_in_use(id)?)
+            }
+            fn commodity_amounts(
+                &self,
+                id: CommodityId,
+            ) -> Result<Vec<(TransactionId, Decimal)>, AppError> {
+                Ok(self.r().commodity_amounts(id)?)
             }
             fn entity_state(&self, entity: &EntityRef) -> Result<Option<EntityState>, AppError> {
                 Ok(self.r().state_of(entity)?)

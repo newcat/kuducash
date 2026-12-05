@@ -48,6 +48,39 @@ pub(crate) const UPDATE_COMMODITY: &str = "UPDATE commodity SET
 
 pub(crate) const DELETE_COMMODITY: &str = "DELETE FROM commodity WHERE id = ?1";
 
+/// Whether anything refers to a commodity (DOM-MONEY rule 5).
+pub(crate) const COMMODITY_IN_USE: &str = "SELECT
+       EXISTS (SELECT 1 FROM account WHERE commodity_id = ?1)
+    OR EXISTS (SELECT 1 FROM txn WHERE currency_id = ?1)
+    OR EXISTS (SELECT 1 FROM price WHERE commodity_id = ?1 OR currency_id = ?1)
+    OR EXISTS (SELECT 1 FROM book_settings WHERE default_currency_id = ?1)";
+
+/// Every stored amount and value in a commodity, with its transaction (DOM-MONEY rule 4):
+/// split amounts (and voided originals) in its accounts, split values (and voided
+/// originals) in transactions in it as currency.
+pub(crate) const SELECT_AMOUNTS_IN_COMMODITY: &str = "
+    SELECT s.txn_id, s.amount, s.void_amount FROM split s
+    JOIN account a ON a.id = s.account_id WHERE a.commodity_id = ?1
+    UNION ALL
+    SELECT s.txn_id, s.value, s.void_value FROM split s
+    JOIN txn t ON t.id = s.txn_id WHERE t.currency_id = ?1";
+
+pub(crate) const SELECT_SPLIT_AMOUNTS_IN_COMMODITY: &str = "SELECT s.id, s.amount, s.void_amount
+    FROM split s JOIN account a ON a.id = s.account_id WHERE a.commodity_id = ?1";
+
+pub(crate) const UPDATE_SPLIT_AMOUNT: &str =
+    "UPDATE split SET amount = ?2, void_amount = ?3 WHERE id = ?1";
+
+pub(crate) const SELECT_STATEMENTS_IN_COMMODITY: &str =
+    "SELECT id, last_statement_balance, pending_statement_balance FROM account
+     WHERE commodity_id = ?1";
+
+pub(crate) const UPDATE_STATEMENT_BALANCES: &str = "UPDATE account SET
+    last_statement_balance = ?2, pending_statement_balance = ?3 WHERE id = ?1";
+
+pub(crate) const DELETE_CHECKPOINTS_IN_COMMODITY: &str = "DELETE FROM account_checkpoint
+    WHERE account_id IN (SELECT id FROM account WHERE commodity_id = ?1)";
+
 // --- account ---
 
 pub(crate) const INSERT_ACCOUNT: &str = "INSERT INTO account

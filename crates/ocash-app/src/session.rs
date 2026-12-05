@@ -4,7 +4,9 @@ use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use jiff::civil::Date;
+use ocash_domain::account::{AccountClass, AccountKind, AccountName};
 use ocash_domain::ids::{AccountId, CommodityId, SplitId};
+use ocash_domain::price::PriceSource;
 use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 use uuid::Uuid;
@@ -75,6 +77,71 @@ impl fmt::Debug for SplitDraft {
             .field("amount", &"[redacted]")
             .field("reconcile", &self.reconcile)
             .finish_non_exhaustive()
+    }
+}
+
+/// Which commodity a new account uses: a currency by ISO code (added to the book when
+/// first used, DOM-MONEY rule 2) or a commodity the book has.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CommodityChoice {
+    Currency(String),
+    Existing(CommodityId),
+}
+
+/// A new account (DOM-ACCOUNT rule 1). `kind: None` means the class's default.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AccountDraft {
+    pub name: AccountName,
+    pub class: AccountClass,
+    pub kind: Option<AccountKind>,
+    pub commodity: CommodityChoice,
+    pub parent: Option<AccountId>,
+    pub placeholder: bool,
+    pub hidden: bool,
+    pub code: Option<String>,
+    pub description: Option<String>,
+    pub notes: Option<String>,
+}
+
+impl fmt::Debug for AccountDraft {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AccountDraft")
+            .field("class", &self.class)
+            .field("kind", &self.kind)
+            .field("commodity", &self.commodity)
+            .field("parent", &self.parent)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A new security (DOM-MONEY rule 3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SecurityDraft {
+    pub namespace: String,
+    pub symbol: String,
+    pub name: String,
+    pub scale: u8,
+}
+
+/// A price entered by the user or brought in by an import or a quote source.
+#[derive(Clone, PartialEq, Eq)]
+pub struct PriceDraft {
+    pub commodity: CommodityId,
+    pub currency: CommodityId,
+    pub date: Date,
+    pub value: Decimal,
+    pub source: PriceSource,
+}
+
+impl fmt::Debug for PriceDraft {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PriceDraft")
+            .field("commodity", &self.commodity)
+            .field("currency", &self.currency)
+            .field("date", &self.date)
+            .field("value", &"[redacted]")
+            .field("source", &self.source)
+            .finish()
     }
 }
 
