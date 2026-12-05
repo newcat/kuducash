@@ -13,8 +13,8 @@ entity (sibling names, has-splits, commodities) receive it through small read mo
 storage. Ids, timestamps and anything random or time-based are passed in, never created
 here (ADR 0003).
 
-**Tech Stack:** Rust 1.90.0 (edition 2024), `rust_decimal`, `chrono` (no `clock`
-feature), `uuid`, `thiserror`, `icu_normalizer` and `icu_casemap` (ICU4X 2.x),
+**Tech Stack:** Rust 1.90.0 (edition 2024), `rust_decimal`, `jiff` 1.x (only the `alloc`
+feature, so no clock), `uuid`, `thiserror`, `icu_normalizer` and `icu_casemap` (ICU4X 2.x),
 `proptest`, `rust_decimal_macros` (dev), `just`, `cargo-deny`, GitHub Actions.
 
 **Spec:** `specs/domain/DOM-MONEY.md`, `specs/domain/DOM-ACCOUNT.md`,
@@ -25,7 +25,7 @@ and the roadmap `docs/superpowers/plans/2026-12-05-roadmap.md`.
 ## Global Constraints
 
 - Toolchain pinned in `rust-toolchain.toml`: `channel = "1.90.0"`, components `rustfmt`, `clippy`. Every crate: `edition = "2024"`, `license = "AGPL-3.0-or-later"`, `rust-version = "1.90"` (via `[workspace.package]`).
-- `ocash-domain` has **no** I/O, clock, randomness, database, serde-for-transport, Tauri or axum dependencies (docs/architecture.md). `chrono` is used with `default-features = false, features = ["std"]`, so `Utc::now()` doesn't exist.
+- `ocash-domain` has **no** I/O, clock, randomness, database, serde-for-transport, Tauri or axum dependencies (docs/architecture.md). `jiff` is used with `default-features = false, features = ["alloc"]`, so `Timestamp::now()` doesn't exist. (chrono was planned first; it is flagged unmaintained by RUSTSEC-2026-0543.)
 - No `f32`/`f64` anywhere in the money path: `#![deny(clippy::float_arithmetic, clippy::float_cmp)]` at the top of `ocash-domain/src/lib.rs`. Money is `rust_decimal::Decimal` only (ADR 0005).
 - Names follow `specs/glossary.md`: `Commodity`, `Money`, `Account`, `AccountClass`, `AccountKind`, `Transaction`, `Split`, `ReconcileState`, `post_date`, `entered_at`.
 - Every error enum implements `pub fn code(&self) -> &'static str`, which returns a stable dotted code (e.g. `"money.commodity_mismatch"`). Errors carry typed parameters, never sentences (NFR-I18N 7.5).
@@ -100,7 +100,7 @@ crates/ocash-domain/
 
 `Cargo.toml`: `[workspace] members = ["crates/*"]`, `resolver = "3"`. `[workspace.package]`:
 edition, license and rust-version as in Global Constraints. `[workspace.dependencies]`:
-`rust_decimal = "1"`, `chrono = { version = "0.4", default-features = false, features = ["std"] }`,
+`rust_decimal = "1"`, `jiff = { version = "1", default-features = false, features = ["alloc"] }`,
 `uuid = "1"`, `thiserror = "2"`, `icu_normalizer = "2"`, `icu_casemap = "2"`,
 `proptest = "1"`, `rust_decimal_macros = "1"`.
 
@@ -123,7 +123,7 @@ edition, license and rust-version as in Global Constraints. `[workspace.dependen
 - Job `test` (matrix macos-latest, windows-latest): checkout, then `cargo test --workspace`.
 
 `crates/ocash-domain/Cargo.toml`: name `ocash-domain`, `*.workspace = true` for the package
-fields. Dependencies: rust_decimal, chrono, uuid, thiserror, icu_normalizer, icu_casemap.
+fields. Dependencies: rust_decimal, jiff, uuid, thiserror, icu_normalizer, icu_casemap.
 Dev-dependencies: proptest, rust_decimal_macros.
 
 `src/lib.rs`: `#![forbid(unsafe_code)]`,
@@ -517,7 +517,7 @@ git commit -m "DOM-MONEY: Money with exact arithmetic (AC1, AC2, AC3, AC9, AC10)
   - `account::AccountClass { Asset, Liability, Equity, Income, Expense }`, with `allowed_kinds(self) -> &'static [AccountKind]` and `default_kind(self) -> AccountKind`, using the table in DOM-ACCOUNT rule 2.
   - `account::AccountKind { Bank, Cash, Investment, Receivable, CreditCard, Loan, Payable, OpeningBalance, Category, Other }`.
   - `account::AccountName`: `parse(&str) -> Result<AccountName, AccountError>` (trims; 1–200 code points; no control characters), `as_str(&self) -> &str`, `key(&self) -> String`, and redacted `Debug`.
-  - `account::Statement { pub date: NaiveDate, pub ending_balance: Decimal }`.
+  - `account::Statement { pub date: jiff::civil::Date, pub ending_balance: Decimal }`.
   - `account::Account`, with public fields `id, name, class, kind, commodity: CommodityId, parent: Option<AccountId>, placeholder, hidden, code: Option<String>, description: Option<String>, notes: Option<String>, last_statement: Option<Statement>, pending_statement: Option<Statement>`, plus:
     - `Account::new(id: AccountId, name: AccountName, class: AccountClass, kind: Option<AccountKind>, commodity: &Commodity, parent: Option<AccountId>) -> Result<Account, AccountError>`
     - `Account::validate_fields(&self, commodity: &Commodity) -> Result<(), AccountError>`: kind allowed for class, currency requirement (DOM-ACCOUNT rule 3), `code` ≤ 32, `description` ≤ 500.
@@ -724,10 +724,10 @@ git commit -m "DOM-ACCOUNT: account tree rules (AC3, AC4, AC5, AC6, AC12)" -m "C
 **Interfaces:**
 - Consumes: `AccountTree`, `AccountClass`, `MoneyError::Overflow`.
 - Produces:
-  - `account::own_balance(splits: impl IntoIterator<Item = (NaiveDate, Decimal)>, as_of: NaiveDate) -> Result<Decimal, MoneyError>`: sums the amounts with a date on or before `as_of`.
+  - `account::own_balance(splits: impl IntoIterator<Item = (jiff::civil::Date, Decimal)>, as_of: jiff::civil::Date) -> Result<Decimal, MoneyError>`: sums the amounts with a date on or before `as_of`.
   - `account::total_balance(tree: &AccountTree, id: AccountId, own: &HashMap<AccountId, Decimal>) -> Result<BTreeMap<CommodityId, Decimal>, MoneyError>`: the account plus all descendants, grouped by each account's commodity. Accounts missing from `own` count as zero.
   - `account::plain_display(class: AccountClass, raw: Decimal) -> Decimal`: negates for `Income` and `Equity` only (DOM-ACCOUNT rule 17 as amended).
-  - In `tests/common/mod.rs`: `date(y: i32, m: u32, d: u32) -> NaiveDate`.
+  - In `tests/common/mod.rs`: `date(y: i16, m: i8, d: i8) -> jiff::civil::Date`.
 
 - [ ] **Step 1: Write the failing tests** in `tests/balance.rs`
 
@@ -807,11 +807,11 @@ git commit -m "DOM-ACCOUNT: balances and plain display sign (AC9, AC10, AC11)" -
 **Interfaces:**
 - Consumes: `Commodity`, `Money::validate_for`, `Account`, `AccountTree`, `own_balance`, ids.
 - Produces:
-  - `transaction::ReconcileState { NotReconciled, Cleared, Reconciled { on: NaiveDate } }`.
+  - `transaction::ReconcileState { NotReconciled, Cleared, Reconciled { on: jiff::civil::Date } }`.
   - `transaction::Split`, with public fields `id: SplitId, account: AccountId, value: Decimal, amount: Decimal, memo: String, action: Option<String>, reconcile: ReconcileState`.
   - `transaction::SplitOriginal { pub split: SplitId, pub value: Decimal, pub amount: Decimal }`.
-  - `transaction::VoidRecord { pub reason: String, pub voided_at: DateTime<Utc>, pub originals: Vec<SplitOriginal> }`.
-  - `transaction::Transaction`, with public fields `id, currency: CommodityId, post_date: NaiveDate, entered_at: DateTime<Utc>, number: Option<String>, description: String, notes: Option<String>, splits: Vec<Split>, void: Option<VoidRecord>`. `Split`, `VoidRecord` and `Transaction` get redacted `Debug`.
+  - `transaction::VoidRecord { pub reason: String, pub voided_at: jiff::Timestamp, pub originals: Vec<SplitOriginal> }`.
+  - `transaction::Transaction`, with public fields `id, currency: CommodityId, post_date: jiff::civil::Date, entered_at: jiff::Timestamp, number: Option<String>, description: String, notes: Option<String>, splits: Vec<Split>, void: Option<VoidRecord>`. `Split`, `VoidRecord` and `Transaction` get redacted `Debug`.
   - `trait TransactionContext { fn commodity(&self, id: CommodityId) -> Option<&Commodity>; fn account(&self, id: AccountId) -> Option<&Account>; }`.
   - `struct Catalog<'a> { pub tree: &'a AccountTree, pub commodities: &'a HashMap<CommodityId, Commodity> }`, which implements it.
   - `transaction::validate(txn: &Transaction, ctx: &impl TransactionContext) -> Result<(), Vec<TransactionError>>`: collects **all** violations (DOM-TRANSACTION rule 8).
@@ -831,7 +831,7 @@ git commit -m "DOM-ACCOUNT: balances and plain display sign (AC9, AC10, AC11)" -
 
     The limits are: post date 1900-01-01 to 9999-12-31; `number` ≤ 32; `description` ≤ 500; `memo` ≤ 500; `action` ≤ 32.
   - In `tests/common/mod.rs`:
-    - `sid(n: u128) -> SplitId` and `ts(secs: i64) -> DateTime<Utc>`
+    - `sid(n: u128) -> SplitId` and `ts(secs: i64) -> jiff::Timestamp`
     - `split(id: u128, account: u128, value: Decimal, amount: Decimal) -> Split`
     - `txn(id: u128, currency: &Commodity, splits: Vec<Split>) -> Transaction`, with post date 2026-03-01 and `entered_at` `ts(0)`
     - `fixture()`, which returns `(AccountTree, HashMap<CommodityId, Commodity>)` with accounts 1 Checking (EUR bank), 2 Groceries (EUR expense), 3 Savings US (USD bank), 4 ACME shares (ACME investment), 5 Brokerage cash (EUR bank), 6 Fees (EUR expense) and 7 Food (EUR expense, placeholder), and commodities EUR, USD, ACME.
@@ -957,7 +957,7 @@ git commit -m "DOM-TRANSACTION: transactions, splits and invariants (AC1-AC4, AC
 **Interfaces:**
 - Consumes: `Transaction`, `VoidRecord`, `SplitOriginal`, `ReconcileState`, `validate`, `own_balance`.
 - Produces:
-  - `transaction::void(txn: &Transaction, reason: &str, voided_at: DateTime<Utc>) -> Result<Transaction, TransactionError>`: stores the originals and zeroes every value and amount.
+  - `transaction::void(txn: &Transaction, reason: &str, voided_at: jiff::Timestamp) -> Result<Transaction, TransactionError>`: stores the originals and zeroes every value and amount.
   - `transaction::unvoid(txn: &Transaction) -> Result<Transaction, TransactionError>`: restores the originals exactly.
   - `transaction::EditOutcome { pub reconciled_split_changed: bool }`.
   - `transaction::check_edit(old: &Transaction, new: &Transaction) -> Result<EditOutcome, TransactionError>`.
