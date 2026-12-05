@@ -171,7 +171,12 @@ convert 10 XYZ: add a price"), with a direct way to add the missing price. A
 
 ## Open questions
 
-None.
+1. **Zero holdings without a price.** Rule 13 says a missing part is never counted as
+   zero. Should a commodity whose grouped amount is exactly zero (e.g. all ACME shares
+   sold) still make an aggregate incomplete when it has no price? The amount is zero
+   whatever the rate. (Proposal: no. A zero group is converted to zero with status
+   `Exact` and doesn't need a price. Until decided, the implementation follows the
+   literal rule.)
 
 ## Resolved questions
 
