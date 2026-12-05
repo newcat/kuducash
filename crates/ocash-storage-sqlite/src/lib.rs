@@ -11,3 +11,7 @@ mod error;
 
 pub use clock::{Clock, SystemClock};
 pub use error::StorageError;
+mod schema;
+mod sql;
+
+pub use schema::{APPLICATION_ID, VMAX, apply_schema_for_tests};

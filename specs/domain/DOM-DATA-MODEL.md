@@ -370,7 +370,14 @@ n/a (domain spec).
 
 ## Open questions
 
-None.
+1. **AC3 and integers in decimal columns.** SQLite `STRICT` tables convert an `INTEGER` or
+   `REAL` bound to a `TEXT` column into text when the conversion is lossless (verified with
+   SQLite 3.45 and the bundled SQLCipher). `CHECK` constraints and triggers only see the
+   converted value, so the first clause of AC3 ("an `INTEGER` into `split.value` is
+   rejected") can't be met. What does hold is that a decimal column never stores a number
+   (`typeof` is always `text`), and the core rejects non-canonical text when reading it
+   (`CorruptRow`). (Proposal: change that clause to "is stored as TEXT, never as INTEGER or
+   REAL".)
 
 ## Resolved questions
 
