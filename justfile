@@ -21,3 +21,7 @@ check:
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace
     cargo deny check
+
+# Generate the reference book of NFR-PERFORMANCE (deterministic from the seed).
+gen-reference-book *ARGS:
+    cargo run --release -p ocash-devtools --bin gen-reference-book -- {{ARGS}}

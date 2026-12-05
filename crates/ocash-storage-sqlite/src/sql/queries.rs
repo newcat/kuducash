@@ -261,6 +261,14 @@ pub(crate) const SELECT_CHECKPOINT_AT_OR_BELOW: &str = "SELECT ordinal, balance
     FROM account_checkpoint WHERE account_id = ?1 AND ordinal <= ?2
     ORDER BY ordinal DESC LIMIT 1";
 
+/// The place of the account's highest checkpoint, from the split it ends at.
+pub(crate) const SELECT_TOP_CHECKPOINT_PLACE: &str = "SELECT s.ord_post_date, s.ord_entered_at,
+    s.txn_id FROM account_checkpoint c JOIN split s ON s.id = c.split_id
+    WHERE c.account_id = ?1 ORDER BY c.ordinal DESC LIMIT 1";
+
+pub(crate) const COUNT_CHECKPOINTS: &str =
+    "SELECT count(*) FROM account_checkpoint WHERE account_id = ?1";
+
 pub(crate) const SELECT_CHECKPOINTS: &str = "SELECT ordinal, balance FROM account_checkpoint
     WHERE account_id = ?1 ORDER BY ordinal";
 

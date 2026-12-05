@@ -600,6 +600,16 @@ impl Book {
         backup::write_backup(conn, &self.path, book_id, self.key.as_ref(), reason, clock)
     }
 
+    /// Turns off `synchronous` for generating test books in bulk: a crash may then lose
+    /// commits. Never used for real books (DOM-BOOK rule 16).
+    #[doc(hidden)]
+    pub fn relax_durability_for_generation(&self) -> Result<(), StorageError> {
+        let guard = self.lock();
+        let conn = guard.as_ref().ok_or(StorageError::WrongState)?;
+        conn.pragma_update(None, "synchronous", "OFF")?;
+        Ok(())
+    }
+
     /// Rewrites the file (`VACUUM`), then folds the write-ahead log into it, so deleted
     /// data stays in neither (DOM-HISTORY rule 15, `secure_delete`).
     pub fn vacuum(&self) -> Result<(), StorageError> {

@@ -14,3 +14,6 @@ ocash-domain = { path = "../ocash-domain" }
 jiff.workspace = true
 uuid.workspace = true
 rust_decimal.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

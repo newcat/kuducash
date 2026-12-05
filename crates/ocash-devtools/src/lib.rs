@@ -4,4 +4,5 @@
 #![deny(clippy::float_arithmetic, clippy::float_cmp)]
 
 pub mod fixture;
+pub mod refbook;
 pub mod seeded;

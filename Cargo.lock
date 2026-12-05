@@ -591,6 +591,7 @@ dependencies = [
  "ocash-domain",
  "ocash-storage-sqlite",
  "rust_decimal",
+ "tempfile",
  "uuid",
 ]
 

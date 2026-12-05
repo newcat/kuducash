@@ -46,6 +46,22 @@ pub(crate) fn invalidate_txn(conn: &Connection, txn: TransactionId) -> Result<()
         })?
         .collect::<Result<Vec<_>, _>>()?;
     for (post_date, entered_at, account) in places {
+        // Fast path: a change after the highest checkpoint (e.g. a new transaction at the
+        // end) invalidates nothing, and needs no count of the account's splits.
+        let checkpoints: i64 =
+            conn.query_row(queries::COUNT_CHECKPOINTS, [&account], |r| r.get(0))?;
+        if checkpoints == 0 {
+            continue;
+        }
+        let top: Option<(String, String, String)> = conn
+            .query_row(queries::SELECT_TOP_CHECKPOINT_PLACE, [&account], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })
+            .optional()?;
+        let changed = (post_date.clone(), entered_at.clone(), txn.to_string());
+        if top.is_some_and(|top| top < changed) {
+            continue;
+        }
         let before: i64 = conn.query_row(
             queries::COUNT_SPLITS_BEFORE_KEY,
             params![account, post_date, entered_at, txn.to_string()],
