@@ -12,7 +12,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | DOM-BOOK | Book: identity, settings, file lifecycle | planned |
 | DOM-ACCOUNT | Accounts, classes and kinds, and the account tree | accepted |
 | DOM-TRANSACTION | Transactions, splits, balancing, multi-currency values | accepted |
-| DOM-PRICE | Price database and valuation. Decided: GnuCash-style price history (manual, auto-recorded from transactions, online later); "nearest in time" by default; missing prices flagged, never treated as zero | planned |
+| DOM-PRICE | Price database and valuation | accepted |
 | DOM-HISTORY | Change history, undo/redo, audit | planned |
 | DOM-DATA-MODEL | Persisted data model and schema versioning | planned |
 
