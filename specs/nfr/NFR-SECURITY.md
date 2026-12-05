@@ -103,8 +103,9 @@ machine or the server process while a book is unlocked.
 3. **Desktop:** the app preference **Lock after inactivity** has the options Never
    (default), 5, 15, 30 and 60 minutes. A separate preference, **Lock when the computer
    sleeps or the screen locks**, is off by default. Both apply only to encrypted books.
-   With "Remember on this device" on, unlocking happens automatically from the keychain,
-   so an inactivity lock only discards drafts. The preference description says so.
+   With "Remember on this device" on, unlocking after a lock takes one click, with no
+   passphrase (FEAT-UNLOCK 4.2), so an inactivity lock mostly discards drafts. The
+   preference description says so.
 4. A lock follows UX-APP-SHELL 4.7 (drafts are discarded without asking, then reported),
    wipes the key from memory (section 7), and shows the unlock screen.
 
