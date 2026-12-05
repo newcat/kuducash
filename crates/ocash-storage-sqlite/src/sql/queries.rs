@@ -254,13 +254,6 @@ pub(crate) const DUMP_HISTORY_TABLES: &[(&str, &str)] = &[
 // A split's place in its account is (ord_post_date, ord_entered_at, txn_id, position):
 // every comparison below is on dates, timestamps and ids, never on decimals.
 
-pub(crate) const SELECT_TOP_CHECKPOINT: &str = "SELECT ordinal, balance FROM account_checkpoint
-    WHERE account_id = ?1 ORDER BY ordinal DESC LIMIT 1";
-
-pub(crate) const SELECT_CHECKPOINT_AT_OR_BELOW: &str = "SELECT ordinal, balance
-    FROM account_checkpoint WHERE account_id = ?1 AND ordinal <= ?2
-    ORDER BY ordinal DESC LIMIT 1";
-
 /// The place of the account's highest checkpoint, from the split it ends at.
 pub(crate) const SELECT_TOP_CHECKPOINT_PLACE: &str = "SELECT s.ord_post_date, s.ord_entered_at,
     s.txn_id FROM account_checkpoint c JOIN split s ON s.id = c.split_id
@@ -278,17 +271,12 @@ pub(crate) const INSERT_CHECKPOINT: &str = "INSERT INTO account_checkpoint
 pub(crate) const DELETE_CHECKPOINTS_AFTER: &str =
     "DELETE FROM account_checkpoint WHERE account_id = ?1 AND ordinal > ?2";
 
-pub(crate) const COUNT_ACCOUNT_SPLITS: &str = "SELECT count(*) FROM split WHERE account_id = ?1";
-
 pub(crate) const SELECT_ACCOUNT_SPLITS_PAGE: &str = "SELECT txn_id, id, amount FROM split
     WHERE account_id = ?1
     ORDER BY ord_post_date, ord_entered_at, txn_id, position LIMIT ?2 OFFSET ?3";
 
 pub(crate) const COUNT_SPLITS_BEFORE_KEY: &str = "SELECT count(*) FROM split
     WHERE account_id = ?1 AND (ord_post_date, ord_entered_at, txn_id) < (?2, ?3, ?4)";
-
-pub(crate) const COUNT_SPLITS_ON_OR_BEFORE_DATE: &str =
-    "SELECT count(*) FROM split WHERE account_id = ?1 AND ord_post_date <= ?2";
 
 /// The place of a stored transaction and the accounts of its splits.
 pub(crate) const SELECT_TXN_PLACE: &str = "SELECT DISTINCT s.ord_post_date, s.ord_entered_at,
@@ -356,3 +344,58 @@ pub(crate) const SELECT_LOWEST_SEQ: &str = "SELECT coalesce(min(seq), 0) FROM hi
 
 pub(crate) const SET_HISTORY_FLOOR: &str =
     "UPDATE book_meta SET history_floor_seq = ?1 WHERE id = 1";
+
+/// The highest checkpoint with the place of the split it ends at.
+pub(crate) const SELECT_TOP_CHECKPOINT_WITH_PLACE: &str = "SELECT c.ordinal, c.balance,
+    s.ord_post_date, s.ord_entered_at, s.txn_id, s.position
+    FROM account_checkpoint c JOIN split s ON s.id = c.split_id
+    WHERE c.account_id = ?1 ORDER BY c.ordinal DESC LIMIT 1";
+
+/// The highest checkpoint ending at a split dated on or before ?2.
+pub(crate) const SELECT_CHECKPOINT_ON_OR_BEFORE_DATE: &str = "SELECT c.ordinal, c.balance,
+    s.ord_post_date, s.ord_entered_at, s.txn_id, s.position
+    FROM account_checkpoint c JOIN split s ON s.id = c.split_id
+    WHERE c.account_id = ?1 AND s.ord_post_date <= ?2 ORDER BY c.ordinal DESC LIMIT 1";
+
+/// The highest checkpoint ending at a split placed before the transaction place ?2–?4.
+pub(crate) const SELECT_CHECKPOINT_BEFORE_KEY: &str = "SELECT c.ordinal, c.balance,
+    s.ord_post_date, s.ord_entered_at, s.txn_id, s.position
+    FROM account_checkpoint c JOIN split s ON s.id = c.split_id
+    WHERE c.account_id = ?1 AND (s.ord_post_date, s.ord_entered_at, s.txn_id) < (?2, ?3, ?4)
+    ORDER BY c.ordinal DESC LIMIT 1";
+
+/// Up to ?6 splits placed after the split place ?2–?5, in order.
+pub(crate) const SELECT_SPLITS_AFTER_PLACE: &str = "SELECT txn_id, id, amount, ord_post_date,
+    ord_entered_at FROM split
+    WHERE account_id = ?1 AND (ord_post_date, ord_entered_at, txn_id, position) > (?2, ?3, ?4, ?5)
+    ORDER BY ord_post_date, ord_entered_at, txn_id, position LIMIT ?6";
+
+/// Up to ?2 splits of the account from the start, in order.
+pub(crate) const SELECT_SPLITS_FROM_START: &str = "SELECT txn_id, id, amount, ord_post_date,
+    ord_entered_at FROM split WHERE account_id = ?1
+    ORDER BY ord_post_date, ord_entered_at, txn_id, position LIMIT ?2";
+
+/// How many splits (at most ?6) lie after the split place ?2–?5.
+pub(crate) const COUNT_SPLITS_AFTER_PLACE: &str = "SELECT count(*) FROM (SELECT 1 FROM split
+    WHERE account_id = ?1 AND (ord_post_date, ord_entered_at, txn_id, position) > (?2, ?3, ?4, ?5)
+    LIMIT ?6)";
+
+/// How many splits (at most ?2) the account has.
+pub(crate) const COUNT_SPLITS_LIMITED: &str =
+    "SELECT count(*) FROM (SELECT 1 FROM split WHERE account_id = ?1 LIMIT ?2)";
+
+/// The amounts after the split place ?2–?5 dated on or before ?6 (summed in Rust).
+pub(crate) const AMOUNTS_AFTER_PLACE_ON_OR_BEFORE_DATE: &str = "SELECT amount FROM split
+    WHERE account_id = ?1 AND (ord_post_date, ord_entered_at, txn_id, position) > (?2, ?3, ?4, ?5)
+      AND ord_post_date <= ?6";
+
+pub(crate) const AMOUNTS_ON_OR_BEFORE_DATE: &str =
+    "SELECT amount FROM split WHERE account_id = ?1 AND ord_post_date <= ?2";
+
+/// The amounts after the split place ?2–?5 and before the transaction place ?6–?8.
+pub(crate) const AMOUNTS_AFTER_PLACE_BEFORE_KEY: &str = "SELECT amount FROM split
+    WHERE account_id = ?1 AND (ord_post_date, ord_entered_at, txn_id, position) > (?2, ?3, ?4, ?5)
+      AND (ord_post_date, ord_entered_at, txn_id) < (?6, ?7, ?8)";
+
+pub(crate) const AMOUNTS_BEFORE_KEY: &str = "SELECT amount FROM split
+    WHERE account_id = ?1 AND (ord_post_date, ord_entered_at, txn_id) < (?2, ?3, ?4)";

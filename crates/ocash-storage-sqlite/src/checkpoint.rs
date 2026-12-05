@@ -72,19 +72,68 @@ pub(crate) fn invalidate_txn(conn: &Connection, txn: TransactionId) -> Result<()
     Ok(())
 }
 
-fn top(conn: &Connection, account: &str, scale: Scale) -> Result<(i64, Decimal), StorageError> {
-    let row: Option<(i64, String)> = conn
-        .query_row(queries::SELECT_TOP_CHECKPOINT, [account], |r| {
-            Ok((r.get(0)?, r.get(1)?))
+/// A split's place in its account: (post date, entered at, transaction id, position).
+type Place = (String, String, String, i64);
+
+/// A checkpoint: its ordinal, its balance, and the place of the split it ends at.
+struct Checkpoint {
+    ordinal: i64,
+    balance: Decimal,
+    place: Place,
+}
+
+fn checkpoint_row(
+    conn: &Connection,
+    sql: &str,
+    params: impl rusqlite::Params,
+    scale: Scale,
+) -> Result<Option<Checkpoint>, StorageError> {
+    let row: Option<(i64, String, String, String, String, i64)> = conn
+        .query_row(sql, params, |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+            ))
         })
         .optional()?;
-    match row {
-        None => Ok((0, Decimal::ZERO)),
-        Some((ordinal, balance)) => Ok((
+    row.map(|(ordinal, balance, d, e, t, p)| {
+        Ok(Checkpoint {
             ordinal,
-            codec::parse_amount_column(&balance, scale, "account_checkpoint", "balance")?,
-        )),
-    }
+            balance: codec::parse_amount_column(&balance, scale, "account_checkpoint", "balance")?,
+            place: (d, e, t, p),
+        })
+    })
+    .transpose()
+}
+
+/// One split read in order: transaction, split id, amount text, post date, entered at.
+type SplitRow = (String, String, String, String, String);
+
+/// Up to `limit` splits after `from` (or from the start), in canonical order.
+fn splits_after(
+    conn: &Connection,
+    account: &str,
+    from: Option<&Place>,
+    limit: i64,
+) -> Result<Vec<SplitRow>, StorageError> {
+    let map = |r: &rusqlite::Row<'_>| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?));
+    let rows = match from {
+        Some((d, e, t, p)) => {
+            let mut stmt = conn.prepare_cached(queries::SELECT_SPLITS_AFTER_PLACE)?;
+            stmt.query_map(params![account, d, e, t, p, limit], map)?
+                .collect::<Result<Vec<_>, _>>()?
+        }
+        None => {
+            let mut stmt = conn.prepare_cached(queries::SELECT_SPLITS_FROM_START)?;
+            stmt.query_map(params![account, limit], map)?
+                .collect::<Result<Vec<_>, _>>()?
+        }
+    };
+    Ok(rows)
 }
 
 /// Fills in the account's missing checkpoints, continuing from the highest one. Runs in
@@ -100,27 +149,38 @@ pub(crate) fn ensure(conn: &Connection, account: &str, scale: Scale) -> Result<(
 }
 
 fn fill(conn: &Connection, account: &str, scale: Scale) -> Result<(), StorageError> {
-    let count: i64 = conn.query_row(queries::COUNT_ACCOUNT_SPLITS, [account], |r| r.get(0))?;
-    let (mut ordinal, mut balance) = top(conn, account, scale)?;
-    if ordinal > count {
-        // Can't happen when every change invalidates; start over rather than trust it.
+    let top = checkpoint_row(
+        conn,
+        queries::SELECT_TOP_CHECKPOINT_WITH_PLACE,
+        [account],
+        scale,
+    )?;
+    if top.is_none() {
+        // No usable checkpoint (none, or one whose split is gone): start over.
         conn.execute(queries::DELETE_CHECKPOINTS_AFTER, params![account, 0])?;
-        (ordinal, balance) = (0, Decimal::ZERO);
     }
-    if count - ordinal < CHECKPOINT_INTERVAL {
+    // A bounded count past the highest checkpoint: fewer than an interval's worth of
+    // splits means nothing is missing, without counting the whole account.
+    let place = top.as_ref().map(|c| &c.place);
+    let tail: i64 = match place {
+        Some((d, e, t, p)) => conn.query_row(
+            queries::COUNT_SPLITS_AFTER_PLACE,
+            params![account, d, e, t, p, CHECKPOINT_INTERVAL],
+            |r| r.get(0),
+        )?,
+        None => conn.query_row(
+            queries::COUNT_SPLITS_LIMITED,
+            params![account, CHECKPOINT_INTERVAL],
+            |r| r.get(0),
+        )?,
+    };
+    if tail < CHECKPOINT_INTERVAL {
         return Ok(());
     }
-    let mut stmt = conn.prepare_cached(queries::SELECT_ACCOUNT_SPLITS_PAGE)?;
-    let rows = stmt
-        .query_map(params![account, count - ordinal, ordinal], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-            ))
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    for (txn, split, amount) in rows {
+    let (mut ordinal, mut balance) = top
+        .as_ref()
+        .map_or((0, Decimal::ZERO), |c| (c.ordinal, c.balance));
+    for (txn, split, amount, _, _) in splits_after(conn, account, place, -1)? {
         balance = add(
             balance,
             codec::parse_amount_column(&amount, scale, "split", "amount")?,
@@ -142,42 +202,99 @@ fn fill(conn: &Connection, account: &str, scale: Scale) -> Result<(), StorageErr
     Ok(())
 }
 
-/// The sum of the account's first `k` split amounts.
-fn balance_after(
+/// A checkpoint's balance plus the amounts that `sql` selects, summed in Rust (SQL never
+/// adds decimals). The checkpoints are contiguous, so the selected tail holds fewer than
+/// an interval's worth of splits. Returns the balance and whether any split counted.
+fn sum_tail(
     conn: &Connection,
-    account: &str,
     scale: Scale,
-    k: i64,
-) -> Result<Decimal, StorageError> {
-    if k == 0 {
-        return Ok(Decimal::ZERO);
-    }
-    ensure(conn, account, scale)?;
-    let row: Option<(i64, String)> = conn
-        .query_row(
-            queries::SELECT_CHECKPOINT_AT_OR_BELOW,
-            params![account, k],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .optional()?;
-    let (from, mut balance) = match row {
-        None => (0, Decimal::ZERO),
-        Some((ordinal, text)) => (
-            ordinal,
-            codec::parse_amount_column(&text, scale, "account_checkpoint", "balance")?,
-        ),
-    };
-    let mut stmt = conn.prepare_cached(queries::SELECT_ACCOUNT_SPLITS_PAGE)?;
-    let amounts = stmt
-        .query_map(params![account, k - from, from], |r| r.get::<_, String>(2))?
-        .collect::<Result<Vec<_>, _>>()?;
-    for amount in amounts {
+    checkpoint: Option<&Checkpoint>,
+    sql: &str,
+    params: impl rusqlite::Params,
+) -> Result<(Decimal, bool), StorageError> {
+    let (mut balance, mut any) = checkpoint.map_or((Decimal::ZERO, false), |c| (c.balance, true));
+    let mut stmt = conn.prepare_cached(sql)?;
+    let mut rows = stmt.query(params)?;
+    while let Some(row) = rows.next()? {
+        let amount: String = row.get(0)?;
         balance = add(
             balance,
             codec::parse_amount_column(&amount, scale, "split", "amount")?,
         )?;
+        any = true;
     }
+    Ok((balance, any))
+}
+
+/// The account's balance just before the transaction place `(post date, entered at, id)`.
+fn balance_before(
+    conn: &Connection,
+    account: &str,
+    scale: Scale,
+    key: (&str, &str, &str),
+) -> Result<Decimal, StorageError> {
+    ensure(conn, account, scale)?;
+    let cp = checkpoint_row(
+        conn,
+        queries::SELECT_CHECKPOINT_BEFORE_KEY,
+        params![account, key.0, key.1, key.2],
+        scale,
+    )?;
+    let (balance, _) = match &cp {
+        Some(c) => {
+            let (d, e, t, p) = &c.place;
+            sum_tail(
+                conn,
+                scale,
+                Some(c),
+                queries::AMOUNTS_AFTER_PLACE_BEFORE_KEY,
+                params![account, d, e, t, p, key.0, key.1, key.2],
+            )?
+        }
+        None => sum_tail(
+            conn,
+            scale,
+            None,
+            queries::AMOUNTS_BEFORE_KEY,
+            params![account, key.0, key.1, key.2],
+        )?,
+    };
     Ok(balance)
+}
+
+/// The account's own balance as of `date`, and whether it has splits by then.
+fn balance_as_of(
+    conn: &Connection,
+    account: &str,
+    scale: Scale,
+    date: &str,
+) -> Result<(Decimal, bool), StorageError> {
+    ensure(conn, account, scale)?;
+    let cp = checkpoint_row(
+        conn,
+        queries::SELECT_CHECKPOINT_ON_OR_BEFORE_DATE,
+        params![account, date],
+        scale,
+    )?;
+    match &cp {
+        Some(c) => {
+            let (d, e, t, p) = &c.place;
+            sum_tail(
+                conn,
+                scale,
+                Some(c),
+                queries::AMOUNTS_AFTER_PLACE_ON_OR_BEFORE_DATE,
+                params![account, d, e, t, p, date],
+            )
+        }
+        None => sum_tail(
+            conn,
+            scale,
+            None,
+            queries::AMOUNTS_ON_OR_BEFORE_DATE,
+            params![account, date],
+        ),
+    }
 }
 
 /// One register row: a transaction with splits in the account, the sum of their amounts,
@@ -215,12 +332,12 @@ pub(crate) fn register_rows(
         return Ok(Vec::new());
     };
     let scale = account_scale(conn, &account_text)?;
-    let before: i64 = conn.query_row(
-        queries::COUNT_SPLITS_BEFORE_KEY,
-        params![account_text, first.0, first.1, first.2],
-        |r| r.get(0),
+    let mut balance = balance_before(
+        conn,
+        &account_text,
+        scale,
+        (first.0.as_str(), first.1.as_str(), first.2.as_str()),
     )?;
-    let mut balance = balance_after(conn, &account_text, scale, before)?;
     let mut stmt = conn.prepare_cached(queries::REGISTER_SPLITS_BETWEEN)?;
     let splits = stmt
         .query_map(
@@ -307,19 +424,18 @@ pub(crate) fn own_balances_as_of(
     let date = codec::format_date(date);
     let mut out = HashMap::new();
     for (account, scale) in accounts {
-        let k: i64 = conn.query_row(
-            queries::COUNT_SPLITS_ON_OR_BEFORE_DATE,
-            params![account, date],
-            |r| r.get(0),
+        let (balance, any) = balance_as_of(
+            conn,
+            &account,
+            scale_from_column(scale, "commodity")?,
+            &date,
         )?;
-        if k == 0 {
-            continue;
+        if any {
+            out.insert(
+                parse_id(&account, AccountId::parse, "account", "id")?,
+                balance,
+            );
         }
-        let balance = balance_after(conn, &account, scale_from_column(scale, "commodity")?, k)?;
-        out.insert(
-            parse_id(&account, AccountId::parse, "account", "id")?,
-            balance,
-        );
     }
     Ok(out)
 }

@@ -8,11 +8,11 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | ID | Title | Status |
 |----|-------|--------|
 | DOM-GLOSSARY | Glossary (`glossary.md`) | accepted |
-| DOM-MONEY | Commodities, currencies, amounts, precision and rounding | accepted |
+| DOM-MONEY | Commodities, currencies, amounts, precision and rounding | implemented |
 | DOM-BOOK | Book identity, settings and file lifecycle | accepted |
-| DOM-ACCOUNT | Accounts, classes and kinds, and the account tree | accepted |
-| DOM-TRANSACTION | Transactions, splits, balancing, multi-currency values | accepted |
-| DOM-PRICE | Price database and valuation | accepted |
+| DOM-ACCOUNT | Accounts, classes and kinds, and the account tree | implemented |
+| DOM-TRANSACTION | Transactions, splits, balancing, multi-currency values | implemented |
+| DOM-PRICE | Price database and valuation | implemented |
 | DOM-HISTORY | Change history, undo/redo and audit | accepted |
 | DOM-DATA-MODEL | Persisted data model, connection settings and schema versioning | accepted |
 

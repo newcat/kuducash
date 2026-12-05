@@ -25,3 +25,7 @@ check:
 # Generate the reference book of NFR-PERFORMANCE (deterministic from the seed).
 gen-reference-book *ARGS:
     cargo run --release -p ocash-devtools --bin gen-reference-book -- {{ARGS}}
+
+# The hot-path tests P1-P4 and the reference-book check (NFR-PERFORMANCE 4), in release mode.
+perf:
+    cargo test --release -p ocash-devtools --test hot_paths --test refbook -- --ignored --nocapture --test-threads=1

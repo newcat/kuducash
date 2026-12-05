@@ -1,7 +1,7 @@
 ---
 id: DOM-MONEY
 title: Commodities, currencies, amounts, precision and rounding
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY]
 ---
 

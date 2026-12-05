@@ -1,0 +1,169 @@
+//! The hot-path tests P1–P4 of NFR-PERFORMANCE 4, at API level, against the reference
+//! book. Run by `just perf`, never by `just check`. A test fails above twice its budget.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use jiff::civil::{Date, date};
+use ocash_app::ports::BookStore;
+use ocash_app::queries::register::{RegisterOrder, RegisterPage};
+use ocash_app::queries::sidebar::{CategoryPeriod, SignMode};
+use ocash_app::session::{BookSession, SplitDraft, TransactionDraft};
+use ocash_app::{Origin, RandomIds, SystemClock};
+use ocash_devtools::refbook::{DEFAULT_SEED, cached_reference_book};
+use ocash_domain::account::own_balance;
+use ocash_domain::ids::AccountId;
+use ocash_domain::transaction::ReconcileState;
+use ocash_storage_sqlite::{Book, OpenOutcome, open_book};
+use rust_decimal::Decimal;
+
+/// The last day of the generated span.
+fn today() -> Date {
+    date(2025, 12, 31)
+}
+
+/// A private copy of the cached reference book.
+fn copy() -> (tempfile::TempDir, PathBuf) {
+    let source = cached_reference_book(DEFAULT_SEED).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("reference.ocash");
+    std::fs::copy(source, &path).unwrap();
+    (dir, path)
+}
+
+fn open(path: &std::path::Path) -> BookSession<Book> {
+    let OpenOutcome::Opened(book) = open_book(path, None).unwrap() else {
+        panic!("expected Opened");
+    };
+    BookSession::new(book, Arc::new(SystemClock), Arc::new(RandomIds))
+}
+
+fn largest(s: &BookSession<Book>) -> AccountId {
+    BookStore::read(s.store(), |r| {
+        let mut best = (0, None);
+        for a in r.accounts()? {
+            let n = r.register_len(a.id)?;
+            if n > best.0 {
+                best = (n, Some(a.id));
+            }
+        }
+        Ok(best.1.unwrap())
+    })
+    .unwrap()
+}
+
+fn timed<T>(name: &str, budget_ms: u64, f: impl FnOnce() -> T) -> T {
+    let started = Instant::now();
+    let value = f();
+    let took = started.elapsed();
+    println!("{name}: {} ms (budget {budget_ms} ms)", took.as_millis());
+    assert!(
+        took <= Duration::from_millis(2 * budget_ms),
+        "{name} took {} ms, more than twice its budget of {budget_ms} ms",
+        took.as_millis()
+    );
+    value
+}
+
+/// Running balances step by the row amounts (newest first).
+fn assert_consistent(page: &RegisterPage) {
+    for pair in page.rows.windows(2) {
+        assert_eq!(pair[0].balance - pair[0].amount, pair[1].balance);
+    }
+}
+
+#[test]
+#[ignore = "run by just perf"]
+fn p1_largest_register_opens_and_jumps_15_years_back() {
+    let (_dir, path) = copy();
+    let s = open(&path);
+    let account = largest(&s);
+    let newest = timed("P1 open largest register", 1000, || {
+        s.register_page(account, RegisterOrder::NewestFirst, 0, 100)
+            .unwrap()
+    });
+    let back = date(2010, 12, 31);
+    let earlier = timed("P1 go to date 15 years back", 1000, || {
+        let position = s
+            .register_go_to_date(account, RegisterOrder::NewestFirst, back)
+            .unwrap();
+        s.register_page(account, RegisterOrder::NewestFirst, position, 100)
+            .unwrap()
+    });
+    assert!(newest.total >= 39_000);
+    assert_consistent(&newest);
+    assert_consistent(&earlier);
+    assert!(earlier.rows[0].transaction.post_date <= back);
+    let splits = s
+        .store()
+        .read(|r| r.account_split_amounts(account))
+        .unwrap();
+    let naive = own_balance(splits.clone(), date(9999, 12, 31)).unwrap();
+    assert_eq!(newest.rows[0].balance, naive);
+    let naive_back = own_balance(splits, earlier.rows[0].transaction.post_date).unwrap();
+    assert_eq!(earlier.rows[0].balance, naive_back);
+}
+
+#[test]
+#[ignore = "run by just perf"]
+fn p2_saving_a_two_split_transaction_in_the_largest_account() {
+    let (_dir, path) = copy();
+    let s = open(&path);
+    let account = largest(&s);
+    let eur = s.store().read(|r| r.settings()).unwrap().default_currency;
+    let other = s
+        .store()
+        .read(|r| r.accounts())
+        .unwrap()
+        .into_iter()
+        .find(|a| a.name.as_str() == "Category 01.1")
+        .unwrap()
+        .id;
+    let split = |account, v: Decimal| SplitDraft {
+        id: None,
+        account,
+        value: v,
+        amount: v,
+        memo: String::new(),
+        action: None,
+        reconcile: ReconcileState::NotReconciled,
+    };
+    let draft = TransactionDraft {
+        currency: eur,
+        post_date: today(),
+        number: None,
+        description: "Hot path".into(),
+        notes: None,
+        splits: vec![
+            split(other, Decimal::new(4250, 2)),
+            split(account, Decimal::new(-4250, 2)),
+        ],
+    };
+    timed("P2 save a transaction", 300, || {
+        s.create_transaction(Origin::Desktop, draft).unwrap()
+    });
+}
+
+#[test]
+#[ignore = "run by just perf"]
+fn p3_all_sidebar_balances() {
+    let (_dir, path) = copy();
+    let s = open(&path);
+    let b = timed("P3 sidebar balances", 1000, || {
+        s.sidebar_balances(today(), CategoryPeriod::ThisMonth, SignMode::Plain)
+            .unwrap()
+    });
+    assert_eq!(b.rows.len(), 300);
+}
+
+#[test]
+#[ignore = "run by just perf"]
+fn p4_opening_the_reference_book() {
+    let (_dir, path) = copy();
+    let accounts = timed("P4 open the book", 2000, || {
+        let s = open(&path);
+        BookStore::read(s.store(), |r| r.accounts()).unwrap().len()
+    });
+    assert_eq!(accounts, 300);
+}

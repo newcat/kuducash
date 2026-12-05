@@ -32,7 +32,8 @@ adapter differs.
 │   ├── ocash-app/             # commands, queries, ports (traits), undo/audit
 │   ├── ocash-storage-sqlite/  # SQLite implementation of the ports, migrations
 │   ├── ocash-api/             # API contract: DTOs, errors, TS type export
-│   └── ocash-import-*/        # importers (gnucash, csv, ofx, camt), added per spec
+│   ├── ocash-import-*/        # importers (gnucash, csv, ofx, camt), added per spec
+│   └── ocash-devtools/        # not shipped: v1 fixture builder, reference-book generator, hot-path tests
 ├── apps/
 │   ├── desktop/               # Tauri 2 shell: wires Tauri commands to ocash-api
 │   └── server/                # axum binary `ocash-server`: HTTP, auth, static UI
@@ -57,6 +58,7 @@ adapter differs.
 | `ocash-app`            | `ocash-domain`                        | concrete storage, Tauri, axum |
 | `ocash-storage-sqlite` | `ocash-app` (ports), `ocash-domain`, rusqlite | Tauri, axum |
 | `ocash-api`            | `ocash-app`, `ocash-domain`, serde, specta | Tauri, axum, rusqlite |
+| `ocash-devtools`       | `ocash-app`, `ocash-storage-sqlite`, `ocash-domain` (nothing depends on it) | Tauri, axum |
 | `apps/desktop`         | `ocash-api`, `ocash-storage-sqlite`, Tauri | axum |
 | `apps/server`          | `ocash-api`, `ocash-storage-sqlite`, axum | Tauri |
 | `ui`                   | generated API types, Vue ecosystem    | Tauri APIs outside `api/` and `platform/` |

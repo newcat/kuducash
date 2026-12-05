@@ -1,7 +1,7 @@
 ---
 id: DOM-TRANSACTION
 title: Transactions, splits, balancing and multi-currency values
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-ACCOUNT, DOM-PRICE]
 ---
 

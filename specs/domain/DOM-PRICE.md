@@ -1,7 +1,7 @@
 ---
 id: DOM-PRICE
 title: Price database and valuation
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-TRANSACTION, DOM-BOOK]
 ---
 

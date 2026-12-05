@@ -1,7 +1,7 @@
 ---
 id: DOM-ACCOUNT
 title: Accounts, account classes and kinds, and the account tree
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-MONEY]
 ---
 
