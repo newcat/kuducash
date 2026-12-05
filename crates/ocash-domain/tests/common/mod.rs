@@ -4,9 +4,10 @@
 use std::collections::HashMap;
 
 use ocash_domain::account::{Account, AccountClass, AccountKind, AccountName, AccountTree};
+use ocash_domain::book::BookSettings;
 use ocash_domain::ids::{AccountId, CommodityId, PriceId, SplitId, TransactionId};
 use ocash_domain::money::Commodity;
-use ocash_domain::price::{Price, PriceSource};
+use ocash_domain::price::{Price, PriceSource, PriceTable};
 use ocash_domain::transaction::{ReconcileState, Split, Transaction};
 use rust_decimal::Decimal;
 use uuid::Uuid;
@@ -147,4 +148,18 @@ pub fn price(
         transaction: (source == PriceSource::Transaction).then(|| tid(n)),
         entered_at: ts(i64::try_from(n).unwrap()),
     }
+}
+
+/// A price table over EUR, USD, ACME and BHD plus `extra`, with EUR as default currency.
+pub fn table_with(prices: Vec<Price>, extra: &[Commodity]) -> PriceTable {
+    let commodities = [eur(), usd(), acme(), bhd()]
+        .into_iter()
+        .chain(extra.iter().cloned())
+        .map(|c| (c.id(), c))
+        .collect();
+    PriceTable::new(prices, commodities, BookSettings::new(eur().id()))
+}
+
+pub fn table(prices: Vec<Price>) -> PriceTable {
+    table_with(prices, &[])
 }

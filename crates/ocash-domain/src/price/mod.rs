@@ -1,9 +1,11 @@
 //! The price database and valuation (DOM-PRICE).
 
 mod derive;
+mod lookup;
 mod model;
 
 pub use derive::{TransactionPrice, transaction_prices};
+pub use lookup::{PriceLookup, PriceTable, PriceUse, Rate};
 pub use model::{Price, PriceSource, validate_price};
 
 /// Prices and rates keep 16 significant digits (DOM-PRICE rules 4, 8 and 10).
