@@ -12,6 +12,12 @@ allow = [
     "MPL-2.0",
 ]
 
+# sqlcipher-src bundles SQLite (public-domain "blessing") and libtomcrypt (WTFPL)
+# sources; both are permissive and AGPL-compatible. Allowed for that crate only.
+exceptions = [
+    { crate = "sqlcipher-src", allow = ["blessing", "WTFPL"] },
+]
+
 [advisories]
 version = 2
 
