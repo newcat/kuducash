@@ -22,6 +22,8 @@ missing, add it here before using it in a spec.
 | Recovery key | The raw database key shown as text; unlocks the book without the passphrase. | `RecoveryKey` | Recovery key |
 | Locked / Unlocked | Whether the key of an encrypted book is currently held in memory. | `LockState` | Locked / Unlocked |
 | Expert mode | UI setting that shows accounting terms and full split detail. | `expert_mode` | Show accounting details |
+| Plain mode | The default UI mode: plain-language labels, no accounting jargon (UX-PRINCIPLES P2). | `expert_mode = false` | — |
+| Density | Spacing preset of the UI: comfortable (default) or compact. | `Density` | Density |
 
 ## Money
 

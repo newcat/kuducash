@@ -29,8 +29,8 @@ Planned and existing specs, in rough dependency order. Status values are defined
 
 | ID | Title | Status |
 |----|-------|--------|
-| UX-PRINCIPLES | UX principles and voice (plain language, progressive disclosure) | planned |
-| UX-DESIGN-SYSTEM | Tokens, base components, themes | planned |
+| UX-PRINCIPLES | UX principles, voice and cross-cutting interaction rules | accepted |
+| UX-DESIGN-SYSTEM | Tokens, base components, themes (being written by a separate agent) | planned |
 | UX-APP-SHELL | Navigation, layout, command palette, keyboard model | planned |
 
 ## Features (MVP)
