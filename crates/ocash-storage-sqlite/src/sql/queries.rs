@@ -312,3 +312,16 @@ pub(crate) const SELECT_TXN_KEY_IN_ACCOUNT: &str = "SELECT ord_post_date, ord_en
 
 pub(crate) const SELECT_ACCOUNT_SCALES: &str = "SELECT a.id, c.scale
     FROM account a JOIN commodity c ON c.id = a.commodity_id ORDER BY a.id";
+
+// --- integrity check (DOM-BOOK rule 20, DOM-DATA-MODEL 3.4) ---
+
+pub(crate) const SELECT_TXN_IDS: &str = "SELECT id FROM txn ORDER BY id";
+
+pub(crate) const REPAIR_ORDERING_COPIES: &str = "UPDATE split SET
+    ord_post_date = (SELECT t.post_date FROM txn t WHERE t.id = split.txn_id),
+    ord_entered_at = (SELECT t.entered_at FROM txn t WHERE t.id = split.txn_id)
+    WHERE EXISTS (SELECT 1 FROM txn t WHERE t.id = split.txn_id
+                  AND (t.post_date <> split.ord_post_date OR t.entered_at <> split.ord_entered_at))";
+
+pub(crate) const SELECT_CHECKPOINT_ROWS: &str = "SELECT ordinal, txn_id, split_id, balance
+    FROM account_checkpoint WHERE account_id = ?1 ORDER BY ordinal";

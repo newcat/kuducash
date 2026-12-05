@@ -2,6 +2,7 @@
 
 pub(crate) mod account;
 pub(crate) mod book;
+pub(crate) mod check;
 pub(crate) mod commodity;
 pub(crate) mod price;
 pub(crate) mod transaction;

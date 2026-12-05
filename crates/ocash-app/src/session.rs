@@ -221,10 +221,31 @@ impl<S: BookStore> BookSession<S> {
         command: &str,
         f: impl FnOnce(&dyn StoreWrite) -> Result<Outcome<T>, AppError>,
     ) -> Result<Committed<T>, AppError> {
+        self.run(HistoryKind::Command, origin, command, f)
+    }
+
+    /// Runs a file-level operation recorded as an `Audit` entry, which undo skips
+    /// (DOM-HISTORY rule 13).
+    pub(crate) fn audit<T>(
+        &self,
+        origin: Origin,
+        command: &str,
+        f: impl FnOnce(&dyn StoreWrite) -> Result<Outcome<T>, AppError>,
+    ) -> Result<Committed<T>, AppError> {
+        self.run(HistoryKind::Audit, origin, command, f)
+    }
+
+    fn run<T>(
+        &self,
+        kind: HistoryKind,
+        origin: Origin,
+        command: &str,
+        f: impl FnOnce(&dyn StoreWrite) -> Result<Outcome<T>, AppError>,
+    ) -> Result<Committed<T>, AppError> {
         let _serial = self.serial();
         self.store.write(|w| {
             let outcome = f(w)?;
-            let entry = self.entry(HistoryKind::Command, command, origin, outcome.summary, None)?;
+            let entry = self.entry(kind, command, origin, outcome.summary, None)?;
             let seq = w.record(&entry, &outcome.changes)?;
             Ok(Committed {
                 value: outcome.value,

@@ -15,6 +15,7 @@ use ocash_domain::transaction::Transaction;
 use rust_decimal::Decimal;
 
 use crate::history::{BookMetaState, Change, EntityRef, EntityState, HistoryEntry, NewEntry, Seq};
+use crate::integrity::IntegrityReport;
 use crate::{AppError, BackupReason, Clock};
 
 /// One register row: a transaction with splits in the account, the sum of their amounts
@@ -97,6 +98,9 @@ pub trait StoreWrite: StoreRead {
     /// Applies `changes` in order, then appends one entry holding them (DOM-HISTORY
     /// rule 1). Returns the entry's `seq`.
     fn record(&self, entry: &NewEntry, changes: &[Change]) -> Result<Seq, AppError>;
+    /// The full integrity check (DOM-BOOK rule 20): SQLite's checks, the domain
+    /// invariants, and derived data, which is repaired when wrong (DOM-DATA-MODEL 3.4).
+    fn check_integrity(&self) -> Result<IntegrityReport, AppError>;
 }
 
 /// One open book.

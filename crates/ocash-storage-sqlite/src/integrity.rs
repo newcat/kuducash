@@ -1,22 +1,22 @@
-//! The integrity check after an unclean close (DOM-BOOK rule 20). The domain-invariant
-//! part of the check is added with the application layer.
+//! The full integrity check (DOM-BOOK rule 20, DOM-DATA-MODEL §3.4): SQLite's own
+//! checks, the domain invariants, and the derived data, which is repaired.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 
+use ocash_app::history::EntityType;
+pub use ocash_app::integrity::IntegrityProblem;
+use ocash_app::integrity::Repair;
+use ocash_domain::account::AccountTree;
+use ocash_domain::ids::{AccountId, TransactionId};
+use ocash_domain::price::validate_price;
+use ocash_domain::transaction::{Catalog, validate};
 use rusqlite::Connection;
 
-use crate::StorageError;
-
-/// One problem the check found. SQLite's messages name pages and tables, not user data.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum IntegrityProblem {
-    /// A line of `PRAGMA integrity_check` other than `ok`.
-    Sqlite(String),
-    /// A row whose foreign key points nowhere.
-    ForeignKey { table: String, rowid: i64 },
-    /// The book metadata or a valid format version is missing.
-    MissingBookMeta,
-}
+use crate::book::BookReader;
+use crate::repo::{parse_id, scale_from_column};
+use crate::sql::queries;
+use crate::{StorageError, checkpoint};
 
 /// Why a book can't be opened as it is, and the newest backup to fall back on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,4 +46,116 @@ pub(crate) fn check(conn: &Connection) -> Result<Vec<IntegrityProblem>, StorageE
         problems.push(row?);
     }
     Ok(problems)
+}
+
+fn invariant(entity: EntityType, id: String, code: &'static str) -> IntegrityProblem {
+    IntegrityProblem::Invariant { entity, id, code }
+}
+
+/// The domain invariants of every account, transaction and price (DOM-TRANSACTION-AC15).
+/// A row that doesn't decode is reported as a problem too.
+pub(crate) fn check_domain(conn: &Connection) -> Result<Vec<IntegrityProblem>, StorageError> {
+    let r = BookReader::new(conn);
+    let mut problems = Vec::new();
+    let commodities: HashMap<_, _> = r.commodities()?.into_iter().map(|c| (c.id(), c)).collect();
+    let accounts = match r.accounts() {
+        Ok(a) => a,
+        Err(e) => {
+            problems.push(invariant(EntityType::Account, String::new(), e.code()));
+            return Ok(problems);
+        }
+    };
+    let by_id: HashMap<AccountId, _> = accounts.iter().map(|a| (a.id, a)).collect();
+    for a in &accounts {
+        let result = match commodities.get(&a.commodity) {
+            None => Err(ocash_domain::account::AccountError::CommodityMustBeCurrency),
+            Some(c) => a.validate_fields(c),
+        };
+        if let Err(e) = result {
+            problems.push(invariant(EntityType::Account, a.id.to_string(), e.code()));
+        }
+        if let Some(parent) = a.parent {
+            match by_id.get(&parent) {
+                None => problems.push(invariant(
+                    EntityType::Account,
+                    a.id.to_string(),
+                    "account.parent_not_found",
+                )),
+                Some(p) if p.class != a.class => problems.push(invariant(
+                    EntityType::Account,
+                    a.id.to_string(),
+                    "account.class_mismatch",
+                )),
+                Some(_) => {}
+            }
+        }
+    }
+    let tree = AccountTree::new(accounts, []);
+    let catalog = Catalog {
+        tree: &tree,
+        commodities: &commodities,
+    };
+    let mut stmt = conn.prepare(queries::SELECT_TXN_IDS)?;
+    let ids = stmt
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    for id in ids {
+        let parsed = parse_id(&id, TransactionId::parse, "txn", "id")?;
+        match r.transaction(parsed) {
+            Ok(Some(t)) => {
+                if let Err(errors) = validate(&t, &catalog) {
+                    for e in errors {
+                        problems.push(invariant(EntityType::Transaction, id.clone(), e.code()));
+                    }
+                }
+            }
+            Ok(None) => {}
+            Err(e) => problems.push(invariant(EntityType::Transaction, id.clone(), e.code())),
+        }
+    }
+    match r.prices() {
+        Ok(prices) => {
+            for p in prices {
+                if let Err(errors) = validate_price(&p, &commodities) {
+                    for e in errors {
+                        problems.push(invariant(EntityType::Price, p.id.to_string(), e.code()));
+                    }
+                }
+            }
+        }
+        Err(e) => problems.push(invariant(EntityType::Price, String::new(), e.code())),
+    }
+    Ok(problems)
+}
+
+/// Rebuilds the derived data (DOM-DATA-MODEL §3) and reports what was wrong. Stored
+/// checkpoints may be fewer than possible (they are filled lazily); each one that exists
+/// must match.
+pub(crate) fn repair_derived(conn: &Connection) -> Result<Vec<Repair>, StorageError> {
+    let mut repairs = Vec::new();
+    let wrong: i64 = conn.query_row(queries::COUNT_ORDERING_MISMATCHES, [], |r| r.get(0))?;
+    if wrong > 0 {
+        conn.execute(queries::REPAIR_ORDERING_COPIES, [])?;
+        repairs.push(Repair::OrderingCopies {
+            splits: u64::try_from(wrong).map_err(|_| StorageError::InvalidInput)?,
+        });
+    }
+    let mut stmt = conn.prepare(queries::SELECT_ACCOUNT_SCALES)?;
+    let accounts = stmt
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, u8>(1)?)))?
+        .collect::<Result<Vec<_>, _>>()?;
+    for (account, scale) in accounts {
+        let expected =
+            checkpoint::expected(conn, &account, scale_from_column(scale, "commodity")?)?;
+        let stored = checkpoint::stored(conn, &account)?;
+        let consistent =
+            stored.len() <= expected.len() && stored.iter().zip(&expected).all(|(s, e)| s == e);
+        if !consistent {
+            checkpoint::replace(conn, &account, &expected)?;
+            repairs.push(Repair::Checkpoints {
+                account: parse_id(&account, AccountId::parse, "account", "id")?,
+            });
+        }
+    }
+    Ok(repairs)
 }

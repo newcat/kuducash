@@ -319,3 +319,69 @@ pub(crate) fn checkpoints(
         .collect::<Result<Vec<_>, _>>()?;
     Ok(rows)
 }
+
+/// One checkpoint row: ordinal, transaction id, split id, balance text.
+pub(crate) type CheckpointRow = (i64, String, String, String);
+
+/// Every checkpoint the account should have, computed from its splits.
+pub(crate) fn expected(
+    conn: &Connection,
+    account: &str,
+    scale: Scale,
+) -> Result<Vec<CheckpointRow>, StorageError> {
+    let mut stmt = conn.prepare_cached(queries::SELECT_ACCOUNT_SPLITS_PAGE)?;
+    let rows = stmt
+        .query_map(params![account, -1, 0], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut out = Vec::new();
+    let (mut ordinal, mut balance) = (0_i64, Decimal::ZERO);
+    for (txn, split, amount) in rows {
+        balance = add(
+            balance,
+            codec::parse_amount_column(&amount, scale, "split", "amount")?,
+        )?;
+        ordinal += 1;
+        if ordinal % CHECKPOINT_INTERVAL == 0 {
+            out.push((
+                ordinal,
+                txn,
+                split,
+                codec::format_amount_column(balance, scale)?,
+            ));
+        }
+    }
+    Ok(out)
+}
+
+/// The account's stored checkpoints.
+pub(crate) fn stored(conn: &Connection, account: &str) -> Result<Vec<CheckpointRow>, StorageError> {
+    let mut stmt = conn.prepare_cached(queries::SELECT_CHECKPOINT_ROWS)?;
+    let rows = stmt
+        .query_map([account], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
+/// Replaces the account's checkpoints with `rows`.
+pub(crate) fn replace(
+    conn: &Connection,
+    account: &str,
+    rows: &[CheckpointRow],
+) -> Result<(), StorageError> {
+    conn.execute(queries::DELETE_CHECKPOINTS_AFTER, params![account, 0])?;
+    for (ordinal, txn, split, balance) in rows {
+        conn.execute(
+            queries::INSERT_CHECKPOINT,
+            params![account, ordinal, txn, split, balance],
+        )?;
+    }
+    Ok(())
+}

@@ -8,6 +8,7 @@ use jiff::civil::Date;
 use ocash_app::history::{
     BookMetaState, Change, EntityRef, EntityState, HistoryEntry, NewEntry, Seq,
 };
+use ocash_app::integrity::IntegrityReport;
 use ocash_app::ports::{BookStore, RegisterRow, StoreRead, StoreWrite};
 use ocash_app::{AppError, BackupReason, Clock};
 use ocash_domain::account::Account;
@@ -22,7 +23,7 @@ use crate::book::{Book, BookReader, BookWriter};
 use crate::history_json::Scales;
 use crate::repo::{account_scale, commodity_scale};
 use crate::sql::queries;
-use crate::{StorageError, checkpoint, history};
+use crate::{StorageError, checkpoint, history, integrity};
 
 impl BookReader<'_> {
     fn meta_state(&self) -> Result<BookMetaState, StorageError> {
@@ -286,6 +287,13 @@ impl StoreWrite for BookWriter<'_> {
         }
         let scales = self.scales_for(changes)?;
         Ok(history::append(self.conn(), entry, changes, &scales)?)
+    }
+
+    fn check_integrity(&self) -> Result<IntegrityReport, AppError> {
+        let mut problems = integrity::check(self.conn())?;
+        problems.extend(integrity::check_domain(self.conn())?);
+        let repairs = integrity::repair_derived(self.conn())?;
+        Ok(IntegrityReport { problems, repairs })
     }
 }
 

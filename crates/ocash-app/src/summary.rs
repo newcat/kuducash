@@ -32,3 +32,6 @@ pub const DELETE_PRICE: &str = "history.delete_price";
 pub const UPDATE_SETTINGS: &str = "history.update_settings";
 /// `{name}`
 pub const RENAME_BOOK: &str = "history.rename_book";
+
+/// `{problems, repairs}`: counts.
+pub const CHECK_BOOK: &str = "history.check_book";

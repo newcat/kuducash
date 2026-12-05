@@ -401,3 +401,73 @@ fn create_book_with_ids_takes_every_id_from_the_source() {
     assert!(eur.id().as_uuid().as_u128() <= 3);
     assert_ne!(meta.book_id.as_uuid(), eur.id().as_uuid());
 }
+
+#[test]
+fn dom_book_ac10_an_unbalanced_transaction_makes_the_book_damaged() {
+    use ocash_domain::account::{Account, AccountClass, AccountName};
+    use ocash_domain::ids::{AccountId, SplitId, TransactionId};
+    use ocash_domain::transaction::{ReconcileState, Split, Transaction};
+    use rust_decimal_macros::dec;
+    let dir = tempfile::tempdir().unwrap();
+    let path = book_path(dir.path(), "B");
+    let book = new_book(dir.path(), "B");
+    let eur = book.read(|r| r.commodities()).unwrap().remove(0);
+    let acct = |n: u128, name: &str| {
+        Account::new(
+            AccountId::from_uuid(uuid::Uuid::from_u128(n)),
+            AccountName::parse(name).unwrap(),
+            AccountClass::Asset,
+            None,
+            &eur,
+            None,
+        )
+        .unwrap()
+    };
+    let split = |n: u128, account: u128, v| Split {
+        id: SplitId::from_uuid(uuid::Uuid::from_u128(n)),
+        account: AccountId::from_uuid(uuid::Uuid::from_u128(account)),
+        value: v,
+        amount: v,
+        memo: String::new(),
+        action: None,
+        reconcile: ReconcileState::NotReconciled,
+    };
+    let id = TransactionId::from_uuid(uuid::Uuid::from_u128(7));
+    book.write(|w| {
+        w.insert_account(&acct(1, "A"))?;
+        w.insert_account(&acct(2, "B"))?;
+        w.insert_transaction(&Transaction {
+            id,
+            currency: eur.id(),
+            post_date: jiff::civil::date(2026, 3, 1),
+            entered_at: clock().0,
+            number: None,
+            description: "x".into(),
+            notes: None,
+            splits: vec![split(11, 1, dec!(5.00)), split(12, 2, dec!(-5.00))],
+            void: None,
+        })
+    })
+    .unwrap();
+    book.close().unwrap();
+    {
+        let c = raw(&path);
+        c.execute_batch(
+            "UPDATE split SET value = '4.00', amount = '4.00' WHERE position = 0;
+             UPDATE book_meta SET clean_close = 0;",
+        )
+        .unwrap();
+    }
+    match open_book(&path, None).unwrap() {
+        OpenOutcome::Damaged(report) => assert!(
+            report.problems.iter().any(|p| matches!(
+                p,
+                IntegrityProblem::Invariant { entity: ocash_app::history::EntityType::Transaction, id: found, code: "transaction.unbalanced" }
+                    if *found == id.to_string()
+            )),
+            "{:?}",
+            report.problems
+        ),
+        other => panic!("expected Damaged, got {}", outcome_name(&other)),
+    }
+}

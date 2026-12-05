@@ -428,10 +428,18 @@ fn finish_open(
     let steps = || -> Result<Option<Vec<IntegrityProblem>>, StorageError> {
         connection::configure(&conn)?;
         if !was_clean {
-            let problems = integrity::check(&conn)?;
+            let mut problems = integrity::check(&conn)?;
+            if problems.is_empty() {
+                problems = integrity::check_domain(&conn)?;
+            }
             if !problems.is_empty() {
                 return Ok(Some(problems));
             }
+            // Only a sound book gets its derived data rebuilt; the automatic check isn't
+            // recorded in the history (open_book has no clock).
+            let tx = conn.unchecked_transaction()?;
+            integrity::repair_derived(&tx)?;
+            tx.commit()?;
         }
         conn.execute(queries::SET_CLEAN_CLOSE, [0])?;
         // Opened: a normal close checkpoints and removes the WAL again.
@@ -671,6 +679,12 @@ impl Drop for Book {
 
 fn corrupt(table: &'static str, column: &'static str) -> StorageError {
     StorageError::CorruptRow { table, column }
+}
+
+impl<'a> BookReader<'a> {
+    pub(crate) fn new(conn: &'a Connection) -> BookReader<'a> {
+        BookReader { conn }
+    }
 }
 
 impl BookReader<'_> {
