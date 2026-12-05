@@ -1,0 +1,13 @@
+[package]
+name = "ocash-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+jiff.workspace = true
+uuid.workspace = true
+thiserror.workspace = true
+getrandom.workspace = true

@@ -10,28 +10,7 @@ use rusqlite::{Connection, OpenFlags};
 use crate::key::{RawKey, key_pragma};
 use crate::schema::APPLICATION_ID;
 use crate::sql::queries;
-use crate::{Clock, StorageError};
-
-/// Why a backup was written; part of its file name.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum BackupReason {
-    Migration,
-}
-
-impl BackupReason {
-    fn as_str(self) -> &'static str {
-        match self {
-            BackupReason::Migration => "migration",
-        }
-    }
-
-    fn from_text(text: &str) -> Option<BackupReason> {
-        match text {
-            "migration" => Some(BackupReason::Migration),
-            _ => None,
-        }
-    }
-}
+use crate::{BackupReason, Clock, StorageError};
 
 /// How many backups per reason ocash keeps (DOM-BOOK rule 19).
 const KEEP_PER_REASON: usize = 2;
@@ -68,7 +47,7 @@ pub(crate) fn write_backup(
         "{}.backup-{}-{}.ocash",
         stem_of(book_path)?,
         clock.now().strftime("%Y%m%d-%H%M%S"),
-        reason.as_str()
+        reason.as_text()
     );
     let target = folder.join(name);
     if fs::symlink_metadata(&target).is_ok() {

@@ -58,3 +58,9 @@ impl From<rusqlite::Error> for StorageError {
         }
     }
 }
+
+impl From<StorageError> for ocash_app::AppError {
+    fn from(e: StorageError) -> Self {
+        ocash_app::AppError::Store { code: e.code() }
+    }
+}

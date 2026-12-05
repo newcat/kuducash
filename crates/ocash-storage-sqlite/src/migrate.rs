@@ -5,7 +5,8 @@ use std::path::Path;
 use ocash_domain::ids::BookId;
 use rusqlite::config::DbConfig;
 
-use crate::backup::{self, BackupReason};
+use crate::BackupReason;
+use crate::backup;
 use crate::book::{OpenOutcome, Stage, connect, open_book_with};
 use crate::integrity::{DamageReport, check};
 use crate::key::BookKey;

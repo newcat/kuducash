@@ -364,3 +364,35 @@ fn a_refused_book_with_a_leftover_wal_stays_unchanged() {
     assert!(wal.exists(), "WAL removed");
     assert!(fs::read(&wal).unwrap() == wal_before, "WAL changed");
 }
+
+/// Hands out `Uuid::from_u128(1)`, `(2)`, …
+#[derive(Default)]
+struct CountingIds(std::sync::atomic::AtomicU64);
+
+impl ocash_app::IdSource for CountingIds {
+    fn new_uuid(&self, _now: jiff::Timestamp) -> Result<uuid::Uuid, ocash_app::AppError> {
+        let n = self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+        Ok(uuid::Uuid::from_u128(u128::from(n)))
+    }
+}
+
+#[test]
+fn create_book_with_ids_takes_every_id_from_the_source() {
+    let dir = tempfile::tempdir().unwrap();
+    let book = ocash_storage_sqlite::create_book_with_ids(
+        NewBook {
+            path: &book_path(dir.path(), "B"),
+            name: None,
+            default_currency: "EUR",
+            encryption: Encryption::None,
+        },
+        &clock(),
+        &CountingIds::default(),
+    )
+    .unwrap();
+    let meta = book.read(|r| r.meta()).unwrap();
+    let eur = book.read(|r| r.commodities()).unwrap().remove(0);
+    assert!(meta.book_id.as_uuid().as_u128() <= 3);
+    assert!(eur.id().as_uuid().as_u128() <= 3);
+    assert_ne!(meta.book_id.as_uuid(), eur.id().as_uuid());
+}

@@ -567,6 +567,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ocash-app"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.3",
+ "jiff",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
 name = "ocash-domain"
 version = "0.1.0"
 dependencies = [
@@ -587,6 +597,7 @@ dependencies = [
  "getrandom 0.4.3",
  "icu_normalizer",
  "jiff",
+ "ocash-app",
  "ocash-domain",
  "pbkdf2",
  "proptest",

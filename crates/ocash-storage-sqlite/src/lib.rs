@@ -4,13 +4,12 @@
 // Pure functions whose result is ignored are almost always a bug in accounting code.
 #![warn(clippy::must_use_candidate, clippy::return_self_not_must_use)]
 
-mod clock;
 #[doc(hidden)]
 pub mod codec;
 mod error;
 
-pub use clock::{Clock, SystemClock};
 pub use error::StorageError;
+pub use ocash_app::{BackupReason, Clock, SystemClock};
 mod schema;
 mod sql;
 
@@ -24,10 +23,9 @@ mod migrate;
 mod registry;
 mod repo;
 
-pub use backup::BackupReason;
 pub use book::{
     Book, BookMeta, BookReader, BookWriter, Encryption, NewBook, OpenOutcome, Pragmas, create_book,
-    open_book,
+    create_book_with_ids, open_book,
 };
 pub use integrity::{DamageReport, IntegrityProblem};
 pub use key::{BookKey, KeyError, Passphrase, RawKey, derive_raw_key};

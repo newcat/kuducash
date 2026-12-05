@@ -13,7 +13,7 @@ use ocash_domain::money::Commodity;
 use rusqlite::{Connection, params};
 use uuid::Uuid;
 
-use crate::backup::{self, BackupReason};
+use crate::backup;
 use crate::codec;
 use crate::connection::{self, PLAIN_HEADER, ProbeResult};
 use crate::integrity::{self, DamageReport, IntegrityProblem};
@@ -21,7 +21,8 @@ use crate::key::{BookKey, Passphrase, RawKey, derive_raw_key, key_pragma};
 use crate::repo;
 use crate::schema::{SCHEMA, Schema, create_schema};
 use crate::sql::queries;
-use crate::{Clock, StorageError};
+use crate::{BackupReason, Clock, StorageError};
+use ocash_app::{IdSource, RandomIds};
 
 /// Whether and how a new book is encrypted (DOM-BOOK rule 8).
 pub enum Encryption {
@@ -123,18 +124,24 @@ impl<'a> Deref for BookWriter<'a> {
     }
 }
 
-/// A new UUIDv7 from the injected clock and the system's random source.
-pub(crate) fn new_uuid_v7(clock: &dyn Clock) -> Result<Uuid, StorageError> {
-    let millis =
-        u64::try_from(clock.now().as_millisecond()).map_err(|_| StorageError::InvalidInput)?;
-    let mut random = [0_u8; 10];
-    getrandom::fill(&mut random).map_err(|e| StorageError::Io(std::io::Error::other(e)))?;
-    Ok(uuid::Builder::from_unix_timestamp_millis(millis, &random).into_uuid())
+/// A new UUIDv7 from the id source, stamped with the injected clock.
+pub(crate) fn new_uuid_v7(clock: &dyn Clock, ids: &dyn IdSource) -> Result<Uuid, StorageError> {
+    ids.new_uuid(clock.now())
+        .map_err(|_| StorageError::Io(std::io::Error::other("random source failed")))
 }
 
 /// Creates a book atomically and opens it (DOM-BOOK rules 8–10).
 pub fn create_book(new: NewBook<'_>, clock: &dyn Clock) -> Result<Book, StorageError> {
-    create_book_with(new, clock, |_| Ok(()))
+    create_book_with_ids(new, clock, &RandomIds)
+}
+
+/// `create_book` with every new id taken from `ids` (used to build reproducible books).
+pub fn create_book_with_ids(
+    new: NewBook<'_>,
+    clock: &dyn Clock,
+    ids: &dyn IdSource,
+) -> Result<Book, StorageError> {
+    create_book_with(new, clock, ids, |_| Ok(()))
 }
 
 /// `create_book` with a hook that runs just before the finished file is renamed into
@@ -142,6 +149,7 @@ pub fn create_book(new: NewBook<'_>, clock: &dyn Clock) -> Result<Book, StorageE
 pub(crate) fn create_book_with(
     new: NewBook<'_>,
     clock: &dyn Clock,
+    ids: &dyn IdSource,
     before_publish: impl FnOnce(&Path) -> Result<(), StorageError>,
 ) -> Result<Book, StorageError> {
     let path = new.path;
@@ -158,7 +166,7 @@ pub(crate) fn create_book_with(
         }
     };
     let currency = Commodity::currency(
-        CommodityId::from_uuid(new_uuid_v7(clock)?),
+        CommodityId::from_uuid(new_uuid_v7(clock, ids)?),
         new.default_currency,
     )
     .map_err(|_| StorageError::InvalidInput)?;
@@ -195,7 +203,7 @@ pub(crate) fn create_book_with(
         tx.execute(
             queries::INSERT_BOOK_META,
             params![
-                BookId::from_uuid(new_uuid_v7(clock)?).to_string(),
+                BookId::from_uuid(new_uuid_v7(clock, ids)?).to_string(),
                 name.as_str(),
                 codec::format_timestamp(clock.now())?,
                 env!("CARGO_PKG_VERSION"),
@@ -649,6 +657,7 @@ mod tests {
                 encryption: Encryption::None,
             },
             &SystemClock,
+            &RandomIds,
             |_| Err(StorageError::Io(std::io::Error::other("simulated"))),
         );
         assert!(result.is_err());

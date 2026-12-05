@@ -1,0 +1,11 @@
+//! The application layer of ocash: commands, queries and the ports they use (ADR 0003).
+#![forbid(unsafe_code)]
+#![deny(clippy::float_arithmetic, clippy::float_cmp)]
+// Pure functions whose result is ignored are almost always a bug in accounting code.
+#![warn(clippy::must_use_candidate, clippy::return_self_not_must_use)]
+
+mod env;
+mod error;
+
+pub use env::{BackupReason, Clock, IdSource, Origin, RandomIds, SystemClock};
+pub use error::AppError;

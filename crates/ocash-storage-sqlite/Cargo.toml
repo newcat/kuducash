@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 ocash-domain = { path = "../ocash-domain" }
+ocash-app = { path = "../ocash-app" }
 rusqlite.workspace = true
 rust_decimal.workspace = true
 jiff.workspace = true
