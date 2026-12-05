@@ -41,7 +41,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | FEAT-BOOK-ENCRYPTION | Encrypt, decrypt, change passphrase, recovery key | planned |
 | FEAT-UNLOCK | Unlock and lock on desktop and in web mode | planned |
 | FEAT-ACCOUNTS | Manage the account tree | planned |
-| FEAT-REGISTER | Account register: view, enter, edit, void transactions | planned |
+| FEAT-REGISTER | Account register: view, enter, edit, split, void and delete transactions | accepted |
 | FEAT-SEARCH | Find and filter transactions | planned |
 | FEAT-RECONCILE | Reconcile an account against a statement | planned |
 | FEAT-REPORTS-BASIC | Balance sheet, income statement, balances over time | planned |

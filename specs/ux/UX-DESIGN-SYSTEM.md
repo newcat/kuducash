@@ -137,6 +137,10 @@ like this:
 | Expert mode debit and credit columns | `text` | none (the column carries the direction) | `42.50` |
 | Over budget, unreconciled difference, imbalance | `danger` or `warning`, plus an icon | as above | `⚠ −€12.00 left to assign` |
 
+"Money in" means money coming into an Asset or Liability account. In category and Equity
+registers, where `+` means "spent" or "received", amounts use `text` with their sign and
+no tint (clarified by FEAT-REGISTER section 4.3).
+
 Red is never used for ordinary spending or for negative balances as such. Whether a
 negative balance needs attention (for example, an overdraft) is decided by the feature
 spec, which then adds an icon and text.

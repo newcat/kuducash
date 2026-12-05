@@ -105,9 +105,13 @@ that can grow without touching the core. Income and Expense accounts appear as
     balances **per commodity**. Converting them to one currency is valuation
     (DOM-PRICE), not part of this spec.
 17. **Display sign:** amounts are stored debit-positive (DOM-TRANSACTION). For display in
-    plain mode, balances of Liability, Equity and Income accounts are negated, so their
-    normal balances show as positive numbers. Expert mode can show raw debit/credit
-    signs.
+    plain mode, balances of **Income and Equity** accounts are negated, so their normal
+    balances show as positive numbers. Asset, Liability and Expense balances are shown
+    with their stored sign. Assets and liabilities therefore show their effect on your
+    money (debt is negative, and net worth is their sum), and expense categories show
+    what was spent as positive. Expert mode can show raw debit/credit signs.
+    *(Amended with the acceptance of FEAT-REGISTER; previously Liability balances were
+    negated as well.)*
 
 ## Acceptance criteria
 
@@ -139,7 +143,8 @@ that can grow without touching the core. Income and Expense accounts appear as
   without conversion.
 - **DOM-ACCOUNT-AC11**: Given an Income account whose splits sum to `-3000.00` EUR
   (credits), then its plain-mode display balance is `3000.00` EUR and its expert-mode
-  balance shows as a credit of 3000.00.
+  balance shows as a credit of 3000.00. Given a Liability account whose splits sum to
+  `-312.40` EUR, then its plain-mode display balance is `-312.40` EUR.
 - **DOM-ACCOUNT-AC12**: Given an existing EUR `opening_balance` account, when a second
   EUR `opening_balance` account is created, then it is rejected. A USD one is allowed.
 - **DOM-ACCOUNT-AC13**: Given an account of kind `bank`, when a security is set as its

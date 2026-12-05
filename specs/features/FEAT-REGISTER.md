@@ -1,0 +1,585 @@
+---
+id: FEAT-REGISTER
+title: Account register — view, enter, edit, split, void and delete transactions
+status: accepted
+depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N]
+---
+
+## Summary
+
+The register is the view of one account (or category): its transactions in order, with a
+running balance. It is where daily work happens: entering a transaction in a few
+keystrokes, splitting a receipt across categories, recording a currency transfer, fixing
+mistakes, marking transactions as cleared, voiding and deleting. This spec defines the
+view at `/accounts/<account_id>`, its columns in plain and expert mode, entry and editing
+in place, the split editor, and the register's commands and shortcuts.
+
+## Context & motivation
+
+GnuCash's register is powerful but intimidating:
+- Its labels change by account type without explanation.
+- A transaction with several splits needs a different view mode ("Transaction Journal").
+- An unbalanced entry silently creates an "Imbalance" account.
+- The "Enter" and "Record" semantics are confusing.
+
+What users love about it:
+- Fast keyboard entry.
+- **QuickFill**: typing a known description fills in the rest.
+- One place to see and fix everything.
+
+ocash keeps the speed and QuickFill and drops the rest:
+- Plain labels that match the account's kind.
+- One row per transaction, with a split editor that opens in place.
+- Unbalanced transactions can't be saved and are explained as "left to assign".
+- No Save button (DOM-BOOK rule 16).
+- Undo for everything (DOM-HISTORY).
+
+## User stories
+
+- As a primary user, I want to record "42.50 at REWE for groceries from Checking" in a
+  few seconds, using only the keyboard.
+- As a primary user, I want ocash to remember how I recorded a payee last time, so that
+  repeated entries are almost automatic.
+- As a primary user, I want to split one receipt across several categories and see
+  how much is still left to assign.
+- As a user with a USD account, I want to transfer EUR to it and enter both amounts.
+- As a user, I want to see my balance after every transaction, and which transactions are
+  upcoming (dated in the future).
+- As a user, I want to fix, void or delete a transaction, and undo it if I was wrong.
+- As an expert, I want debit/credit columns and full control over every split.
+
+## Behaviour
+
+### 1. The register view
+
+1. **Route:** `/accounts/<account_id>` shows the register of that account.
+   `/accounts/<account_id>/transactions/<transaction_id>` shows the same register with
+   that transaction selected and scrolled into view (UX-APP-SHELL 4.1).
+2. **View header** (UX-APP-SHELL 3.6): the account's parent path in `text-muted`; the
+   account name as `h1`; the primary action **Add transaction**; and an overflow menu with
+   *Reconcile…* (FEAT-RECONCILE), *Edit account…* (FEAT-ACCOUNTS), *Include
+   sub-accounts* (toggle, section 8), *Show history* (DOM-HISTORY), *Go to date…*.
+3. **Summary strip** below the header, with `OAmount` values and plain labels:
+   - **Balance**: the account's balance as of today (post dates up to and including
+     today).
+   - **Cleared**: the sum of splits that are `Cleared` or `Reconciled` (accounts only,
+     not categories).
+   - **Including upcoming**: the balance including future-dated transactions. Shown
+     only when such transactions exist.
+   All values come from the core. The UI does no accounting (CLAUDE.md §5.4).
+4. **Filter bar** (section 9) below the summary strip, then the register table
+   (`ORegister`, built on `OTable`, UX-DESIGN-SYSTEM).
+
+### 2. Rows
+
+1. **One row per transaction** that has at least one split in this account. If a
+   transaction has several splits in this account, the row's amount is their sum.
+2. **Order:** canonical order (DOM-TRANSACTION rule 19), **newest first** by default. A
+   column-header control on the Date column reverses the order (oldest first). The
+   choice is an app preference per device. No other sort orders exist in the register,
+   because the running balance only makes sense in date order (searching and sorting
+   across transactions is FEAT-SEARCH).
+3. **The entry row** for new transactions is always at the edge where the newest
+   transactions are: at the top when newest-first, at the bottom when oldest-first.
+4. **Upcoming transactions** (post date after today, in the device's local date) are
+   separated from the rest by a labelled divider, "Upcoming", and their text uses
+   `text-muted`.
+5. **Voided transactions** stay in place with an `OBadge` "Voided". The original amount
+   is shown struck through, with the screen-reader text "voided, was minus 42 euros 50".
+   They contribute zero to the running balance (DOM-TRANSACTION rule 13).
+6. **Reconcile state** is shown as an icon with a tooltip and accessible name: empty for
+   `NotReconciled`, `check` for "Cleared", `lock` for "Reconciled".
+
+### 3. Columns
+
+#### 3.1 Plain mode, account in a currency
+
+| Column | Content |
+|--------|---------|
+| Date | Post date, short style (NFR-I18N 5.2) |
+| Number | Shown only if any transaction in this account has a number |
+| Description | Transaction description; the memo of this account's split is shown below it in `text-muted` if present |
+| Category | The other side: the single other account's name (with its parent path in a tooltip); or "Several categories (3)" when there is more than one other split (the label says "accounts" instead of "categories" when the others aren't all categories) |
+| Status | Reconcile-state icon (accounts only; hidden for categories) |
+| Amount | Signed amount per section 4, right-aligned |
+| Balance | Running balance after this transaction, per section 4 |
+
+Amounts in this account's currency are shown without a currency marker, because the
+account has one currency (NFR-I18N 3.2). The column header names it, e.g. "Amount
+(EUR)".
+
+#### 3.2 Expert mode, account in a currency
+
+Date · Number · Description · Transfer (other account's full name, or "– split
+transaction –") · R (reconcile state) · **Debit** · **Credit** · Balance. Debit and credit
+show unsigned amounts in their columns (UX-DESIGN-SYSTEM 3.3). The balance uses raw
+signs (debit positive, DOM-ACCOUNT rule 17).
+
+#### 3.3 Account holding a security
+
+Date · Description · Account (other side) · **Shares** (signed quantity) · **Price**
+(implied price `value / amount`, DOM-TRANSACTION rule 11, shown per NFR-I18N 3.4;
+empty when either is zero) · **Value** (in the transaction currency) · **Shares held**
+(running balance of quantity). In expert mode, the Value column splits into Debit and
+Credit.
+
+### 4. Signs, labels and colours in plain mode
+
+1. Each register shows amounts from the point of view of its own account, and each
+   account class has its own **direction labels**:
+
+   | Account | `+` means | `−` means | Default for a new entry |
+   |---------|-----------|-----------|-------------------------|
+   | Asset (bank, cash, investment, receivable, other) | **Money in** | **Money out** | Money out |
+   | Liability: credit card | **Payment** | **Charge** | Charge |
+   | Liability: loan, payable, other | **Paid** | **Borrowed** | Paid |
+   | Expense category | **Spent** | **Refund** | Spent |
+   | Income category | **Received** | **Returned** | Received |
+   | Equity (shown in the plain "Other" group) | **Increase** | **Decrease** | Increase |
+
+2. **Mapping to stored signs** (debit-positive, DOM-TRANSACTION rule 9):
+   - Asset, Liability and Expense registers show the stored sign: `+` = debit.
+   - Income and Equity registers show the negated stored sign: `+` = credit.
+   - As a result, **debt shows as a negative balance** (a credit card owing 312.40 shows
+     a balance of `−312.40`, matching the sidebar in UX-APP-SHELL), spending categories
+     show what was spent as positive, and income categories show what was received as
+     positive. DOM-ACCOUNT rule 17 was amended to match (Resolved questions 1).
+3. **Colour** (UX-DESIGN-SYSTEM 3.3): in registers of Asset and Liability accounts,
+   `+` amounts use the `positive` tint ("money in"), and `−` amounts use `text`. In
+   category and Equity registers, all amounts use `text`, because "+ Spent" isn't money
+   coming in. Balances always use `text`. A sign is always shown on amounts, and on
+   balances only when negative.
+4. The direction labels are used for the entry row's direction control (section 5.4),
+   in screen-reader text ("Charge, 42 euros 50"), and as tooltips on amounts.
+
+### 5. Entering a transaction
+
+1. **Starting:**
+   - `N` (global, UX-APP-SHELL 7.2) or **Add transaction** focuses the entry row with
+     this account preselected.
+   - Clicking into the entry row also starts an entry.
+   - From another view, `N` opens the last used account's register, or Overview's quick
+     entry if there isn't one (Overview is out of scope here).
+2. **Fields, in Tab order:**
+   1. **Date** (`ODateInput`). Default: the date of the last transaction entered in this
+      register during this session, otherwise today. That way a batch of old receipts
+      keeps its date.
+   2. **Number**: only in expert mode, or when the Number column is visible.
+   3. **Description** (`OCombobox` with free text), with QuickFill suggestions (section 6).
+   4. **Category / account** (`OCombobox`): every non-placeholder account except this
+      one. Categories are listed first in plain mode, grouped as in the sidebar, with
+      their paths. Hidden accounts are listed only when the typed text matches them, and
+      are marked as hidden. A "Create category '…'" option is offered when nothing
+      matches (section 5.7).
+   5. **Amount** (`OAmountInput`, NFR-I18N 4), followed by the **direction control**: a
+      two-option `ORadioGroup` with the labels from section 4.1, defaulting to the
+      account's default direction.
+   6. **Split**: a button (in plain mode labelled "Split", described as "Split across
+      several categories") that opens the split editor (section 7).
+   7. **Memo**: collapsed behind "Add note" unless used or in expert mode.
+3. **Sign in the amount field:** the field holds a magnitude.
+   - A leading `+` sets the direction to the `+` option, and a leading `−` or `-` sets
+     the `−` option. The sign is then removed from the field.
+   - An arithmetic result that is negative sets the `−` option and keeps the magnitude.
+   - What you type matches what you'll see: `+2400` is shown as `+2,400.00`, and `42.50`
+     with the default direction "Money out" is shown as `−42.50`.
+4. **Direction control keyboard:** arrow keys switch between the two options, per
+   `ORadioGroup`. It is in the Tab order.
+5. **Saving:** `Enter` in any field of the entry row saves, when the transaction is
+   valid. On success:
+   - the new row appears in order,
+   - a fresh entry row is focused at the Description field, with the date kept,
+   - no toast is shown (calm, UX-PRINCIPLES P3); undo works through `Mod+Z`.
+   If the new transaction falls outside the active filter, a toast says "Saved. It's
+   hidden by the current filter." with a **Show** action that clears the filter.
+6. **What gets saved** (two splits, DOM-TRANSACTION):
+   - Transaction currency: this account's currency. For a security account, the book's
+     default currency.
+   - This account's split: the amount with the sign from section 4.2.
+   - The other account's split: the negated value.
+   - If the other account uses a different commodity, its amount comes from the
+     **converted amount** field (section 5.8).
+   - The memo goes on this account's split.
+7. **Creating a category inline:** choosing "Create category 'Coffee'" creates a
+   top-level Expense category (when the direction is the `−` side of an asset or
+   liability account) or a top-level Income category (when it's the `+` side) named
+   "Coffee", in the transaction currency. It's then selected in the field.
+   "Create category…" (with an ellipsis) opens a short `ODialog` to pick the parent and
+   class instead. Account creation is its own command and its own history entry
+   (DOM-HISTORY rule 4).
+8. **Different commodities:** when the chosen other account's commodity differs from this
+   account's, an extra field appears after Amount, labelled with the other commodity
+   ("Amount in USD", or "Shares of VWCE").
+   - It is **pre-filled** using `price_at` (DOM-PRICE rule 6, the book's policy, the
+     entry's date) and labelled "Suggested from the rate on 28 Nov 2026: 1 USD = 0.92
+     EUR".
+   - With no price available, it starts empty and is required.
+   - The implied rate of the entered numbers is shown live ("1 USD = 0.92 EUR").
+   - Saving records the price automatically (DOM-PRICE rule 4).
+9. **Validation** (inline, UX-PRINCIPLES P8, messages from catalog keys):
+   - Amount missing → "Enter an amount."
+   - Category missing → "Choose a category or account."
+   - Invalid date or amount → the NFR-I18N errors.
+   - Converted amount missing → "Enter the amount in USD."
+   An amount of zero is allowed, but shows a warning hint ("This transaction has no
+   amount.").
+
+### 6. QuickFill (description suggestions)
+
+1. While the Description field is typed in, it suggests previous descriptions from the
+   whole book. Matching is by word prefix, case- and accent-insensitive (NFR-I18N 8.3).
+   Ranking prefers descriptions used in this account, then frequency, then recency. At
+   most 8 are shown. The core computes the suggestions, so they work at book scale.
+2. **Choosing a suggestion** (`Enter` or `Tab` on a highlighted suggestion, or a click)
+   sets the description. If the user hasn't typed anything into the other fields of this
+   entry yet, it also copies these fields from the **most recent transaction with that
+   exact description** (preferably one involving this account):
+   - the category (or the full set of splits, scaled exactly as recorded, never
+     proportionally),
+   - the amount and direction,
+   - the memo.
+   It never copies the date, number, reconcile state or void state. Fields the user has
+   already typed into are never overwritten.
+3. QuickFilled values are ordinary field values: the user can change them before saving.
+   The amount field is selected after QuickFill, so typing a new amount replaces it.
+4. QuickFill can be turned off with the app preference "Suggest from previous
+   transactions" (default on).
+
+### 7. Split editor
+
+1. **Opening:** with the **Split** button in the row being edited, or by editing a row
+   whose transaction already has more than two splits. The editor expands **in place**
+   below the row's main line. It is not a dialog, so the register stays visible.
+2. **Plain mode layout:**
+   - The first line is **this account's total**: the row's amount and direction.
+   - Below it come the **lines**, each with Category/account, Memo, and an amount in the
+     same direction convention as this account's total. A line's amount can be entered
+     with the opposite direction (e.g. a refund within a receipt), using the line's sign
+     rules from section 5.3.
+   - A footer shows **"Left to assign"**: total minus the sum of the lines. When it isn't
+     zero, it uses the `warning` colour plus the `triangle-alert` icon and text ("⚠
+     €12.00 left to assign" or "⚠ €12.00 too much assigned").
+   - An empty line is always available at the end. `Enter` in the last line's amount
+     adds a new line.
+3. **Expert mode layout:** one line per split, **including this account's own splits**.
+   Each line has Account · Memo · Action · R (reconcile state) · Debit · Credit, plus
+   **Amount** in the account's commodity when it differs from the transaction currency.
+   A transaction-level field shows the **transaction currency**, which can be changed
+   only while it's consistent with DOM-TRANSACTION rule 4. The footer shows the
+   imbalance in the transaction currency.
+4. **Saving requires balance.** `Enter` with a non-zero "left to assign" doesn't save.
+   It shows the inline error "Assign the remaining €12.00, or change the total." with a
+   quick action **"Put the rest in…"**, which focuses a category picker that adds a line
+   for the remainder. ocash never creates an imbalance account (DOM-TRANSACTION, Out
+   of scope).
+5. Removing a line: the line's remove button (an `OIconButton` "Remove line", in the Tab
+   order after the line's amount) or the palette command. There is no shortcut, because
+   `Mod+Delete` and `Cmd+Backspace` already edit text inside fields. A transaction can't
+   be reduced to fewer than two splits: the editor then collapses back to the simple
+   row.
+6. A line whose account has a different commodity shows the converted-amount field and
+   the rate suggestion from section 5.8.
+
+### 8. Sub-accounts and placeholder accounts
+
+1. **Include sub-accounts** (toggle in the overflow menu, remembered per account on this
+   device; off by default) shows the transactions of this account and all its
+   descendants. It adds an **Account** column (which descendant), and the Balance
+   column shows the running **total** balance (DOM-ACCOUNT rule 16).
+2. The register of a **placeholder** account always includes sub-accounts (the toggle is
+   on and disabled). New entries must choose a specific, non-placeholder descendant in
+   the Account column.
+3. If the included accounts don't all share one commodity, the Balance column is hidden,
+   and a note in the summary strip says "Balances aren't shown because these accounts use
+   different currencies." Totals per commodity appear in the summary strip.
+
+### 9. Filtering
+
+1. The filter bar has:
+   - **Period**: All (default), This month, Last month, This year, Last year, Custom
+     range. It uses the book's `fiscal_year_start` for "year" choices only if the user
+     picks the "Fiscal year" variants.
+   - **Text**: matches description, memo, number, category name and amount text.
+   - **Status**: All, Not cleared, Cleared, Reconciled (accounts only).
+   `F` (single key, outside text fields) focuses the text filter.
+2. Filtering hides rows but **never changes balances**: the Balance column still shows
+   the running balance over the complete history. A filtered register shows "Showing 23
+   of 1,402 transactions" and a **Clear filters** action.
+3. Filters are remembered per account for the session.
+
+### 10. Editing, voiding, deleting
+
+1. **Selecting:** arrow keys, Home and End, and Page Up and Page Down move the selected
+   row (`OTable` grid navigation). A single click selects.
+2. **Editing:** `Enter` or a double click on a selected row turns it into an edit row with
+   the same fields as the entry row (section 5) and the split editor if needed.
+   - `Enter` saves (when valid).
+   - `Esc` reverts the row to its stored state and leaves edit mode. If something had
+     changed, a toast "Changes discarded" with **Undo** restores the unsaved edit (this
+     undo is local to the UI and not part of DOM-HISTORY).
+3. **Leaving an edit row** (clicking or arrowing to another row, or navigating away):
+   - If the edit is valid, it is saved.
+   - If it's invalid (e.g. not balanced), it stays as the register's **draft**
+     (UX-APP-SHELL 4.6): the row keeps its edit state with a "Draft" badge and its
+     inline errors, and the sidebar shows the account's "Draft" badge.
+4. **One unsaved transaction per register.** While a draft exists, starting to edit
+   another row, or a new entry, shows an inline message on the draft row: "Finish or
+   discard this transaction first." It offers **Go to draft** and **Discard draft**.
+   Viewing, selecting, filtering and scrolling stay possible.
+5. **Reconciled transactions:** when an edit changes the date, amount, account or splits of
+   a transaction with a `Reconciled` split in this account, an inline warning appears
+   in the row before saving: "This transaction is reconciled. Changing it means your
+   balance will no longer match the bank statement you reconciled." Saving is allowed,
+   with no confirmation dialog (UX-PRINCIPLES P5). After saving, a toast "Reconciled
+   transaction changed" offers **Undo** (DOM-TRANSACTION rule 17).
+6. **Delete:** `Delete` (Windows, Linux) or `Cmd+Backspace` (macOS) on a selected row,
+   or via the menu. The transaction is deleted immediately, and a toast "Deleted
+   transaction 'REWE Markt'" offers **Undo** (UX-PRINCIPLES P5, DOM-HISTORY).
+7. **Void…** opens a short `ODialog` with a required **Reason** field ("Why are you
+   voiding this transaction?"). Confirming voids it (DOM-TRANSACTION rule 13), and the
+   toast offers **Undo**. **Unvoid** runs immediately. Voided rows can't be edited until
+   they're unvoided (rule 15); the edit command is unavailable, with the explanation
+   "Unvoid this transaction to edit it."
+8. **Duplicate** creates a new entry pre-filled with all fields of the selected
+   transaction except number, reconcile state and void state. The date is today. The
+   new entry isn't saved until the user presses `Enter`.
+9. **Mark as cleared / not cleared:** `C` on a selected row, or clicking the status icon,
+   toggles this account's splits in that transaction between `NotReconciled` and
+   `Cleared`. `Reconciled` splits can't be toggled here: the command is unavailable
+   with the explanation "Reconciled transactions are changed during reconciliation."
+   (FEAT-RECONCILE). In expert mode, the split editor's R field can change any state,
+   with the reconciled warning from 10.5.
+10. **Go to other account:** `J` on a selected row with a single other account opens that
+    account's register with this transaction selected (`/accounts/<other>/transactions/<id>`).
+    For split transactions, it opens a menu of the other accounts.
+
+### 11. Large registers
+
+1. The register is virtualised (`OTable`). The core delivers rows in pages, **with the
+   running balance already computed for each row**, for any position in the
+   account's history. Jumping to a date or to a transaction loads only the pages
+   around it.
+2. Until NFR-PERFORMANCE defines exact budgets: in an account with 100,000 transactions
+   (and a book with 500,000), opening the register shows the first rows within 300 ms,
+   scrolling stays smooth, and "Go to date…" lands within 300 ms.
+3. While a page loads, `OSkeleton` rows are shown in its place (UX-DESIGN-SYSTEM).
+
+### 12. States
+
+1. **Empty account** (`OEmptyState`): "No transactions yet. Add one, or import a bank
+   statement." with **Add transaction** (primary) and **Import…** (FEAT-IMPORT-BANK).
+2. **Filter with no results:** "No transactions match these filters." with **Clear
+   filters**.
+3. **Disconnected** (web mode, UX-APP-SHELL 11.2): the register is read-only, the entry
+   row is disabled with the hint "Editing is paused until the connection is back.", and
+   an open draft is kept.
+4. **Errors from the core** on save are shown inline on the row, following P8. The row
+   stays in edit state so nothing typed is lost.
+
+## Acceptance criteria
+
+- **FEAT-REGISTER-AC1**: Given Checking (EUR, bank) with no transactions, when the register
+  opens, then the empty state with "Add transaction" and "Import…" is shown, and the
+  summary strip shows a balance of €0.00.
+- **FEAT-REGISTER-AC2**: Given the Checking register, when the user presses `N`, types
+  "REWE Markt", Tab, "Groceries", Tab, "42,50" (de-DE) and Enter, then a transaction is
+  stored with splits Checking −42.50 EUR and Groceries +42.50 EUR, dated today. The row
+  shows `−42,50` in `text` colour, the balance decreases by 42.50, and a new entry row is
+  focused at Description with the same date.
+- **FEAT-REGISTER-AC3**: Given the Checking register, when the amount `+2400` is entered
+  with category Salary, then the direction becomes "Money in", the stored split for
+  Checking is +2400.00, and the row shows `+2.400,00` (de-DE) in the `positive` tint.
+- **FEAT-REGISTER-AC4**: Given a Credit card (liability) owing 312.40, then its balance
+  shows `−312,40 €`, a new entry defaults to "Charge", and a charge of 20.00 is stored as
+  a credit of −20.00 on the card and shown as `−20,00`, with the balance becoming
+  `−332,40 €`.
+- **FEAT-REGISTER-AC5**: Given the Groceries (expense) register, then a 42.50 purchase
+  shows `+42,50` labelled "Spent" in `text` colour (no tint), and a refund shows `−` with
+  the label "Refund".
+- **FEAT-REGISTER-AC6**: Given a previous transaction "REWE Markt" with category Groceries,
+  amount 42.50 and memo "weekly", when the user types "rew" in a new entry's Description
+  and accepts the suggestion, then category, amount, direction and memo are filled from
+  it, the date is not changed, and the amount field is selected. Given the user had
+  already typed an amount, then the amount isn't overwritten.
+- **FEAT-REGISTER-AC7**: Given QuickFill from a transaction with three splits (Checking
+  −100.00, Groceries 70.00, Household 30.00), then the new entry has the same three
+  splits with exactly those amounts.
+- **FEAT-REGISTER-AC8**: Given an entry of 100.00 from Checking with the split editor open,
+  lines Groceries 70.00 and Household 18.00, then the footer shows "⚠ €12.00 left to
+  assign" with the warning icon. Enter doesn't save and shows the error with "Put the
+  rest in…". Choosing Household Misc adds a 12.00 line, and Enter then saves a balanced
+  four-split transaction.
+- **FEAT-REGISTER-AC9**: Given any sequence of entry and edit actions in the UI, then no
+  unbalanced transaction is ever stored, and no account is created except via an
+  explicit "Create category" action.
+- **FEAT-REGISTER-AC10**: Given Checking (EUR) and Savings US (USD) and a USD→EUR price of
+  0.92 dated 2026-11-20, when a transfer of 920.00 EUR to Savings US dated 2026-11-28 is
+  entered, then "Amount in USD" is pre-filled with 1000.00 and labelled with the rate
+  and its date. Saving stores the transaction from DOM-TRANSACTION rule 12 and records
+  the price. Given no USD price at all, then the field is empty and required.
+- **FEAT-REGISTER-AC11**: Given transactions dated yesterday, today and next week, then
+  next week's transaction is above (newest-first) an "Upcoming" divider, in `text-muted`.
+  The summary shows Balance (excluding it) and "Including upcoming" (including it).
+- **FEAT-REGISTER-AC12**: Given a voided transaction of 42.50, then its row shows the
+  "Voided" badge and the struck-through original amount, its screen-reader text says
+  "voided", it contributes zero to the running balance, and Edit is unavailable with
+  the explanation.
+- **FEAT-REGISTER-AC13**: Given a selected transaction, when `Delete` (or `Cmd+Backspace`
+  on macOS) is pressed, then it is deleted without a confirmation dialog, and a toast
+  "Deleted transaction 'REWE Markt'" with Undo appears. Undo restores it with its
+  original ids.
+- **FEAT-REGISTER-AC14**: Given a selected transaction, when "Void…" is chosen and the
+  reason "cheque cancelled" is confirmed, then the transaction is voided with that
+  reason. Confirming without a reason isn't possible.
+- **FEAT-REGISTER-AC15**: Given a selected transaction with a not-reconciled split in this
+  account, when `C` is pressed, then the split becomes Cleared and the "Cleared" summary
+  updates. Pressing `C` again reverts it. Given a Reconciled split, then `C` is
+  unavailable with the explanation.
+- **FEAT-REGISTER-AC16**: Given a transaction with a Reconciled split, when its amount is
+  edited, then an inline warning appears before saving, no confirmation dialog appears,
+  saving succeeds, and a toast with Undo says "Reconciled transaction changed".
+- **FEAT-REGISTER-AC17**: Given an edit row that is unbalanced, when the user clicks
+  another row, then the edit stays as a draft with a "Draft" badge (also in the sidebar),
+  and starting a second edit shows "Finish or discard this transaction first" with "Go to
+  draft" and "Discard draft". Given a valid edit, then leaving the row saves it.
+- **FEAT-REGISTER-AC18**: Given an edited row, when `Esc` is pressed, then the stored values
+  are shown again, and a "Changes discarded" toast with Undo restores the unsaved edit.
+- **FEAT-REGISTER-AC19**: Given a transaction from Checking to Groceries selected in
+  Checking, when `J` is pressed, then the Groceries register opens with that transaction
+  selected, and Back returns to Checking with the same selection.
+- **FEAT-REGISTER-AC20**: Given the category field and the text "Coffee" that matches no
+  account, when "Create category 'Coffee'" is chosen while the direction is "Money out",
+  then a top-level Expense category "Coffee" exists and is selected. Undo after saving
+  the transaction first removes the transaction, then (on a second undo) the category.
+- **FEAT-REGISTER-AC21**: Given Expenses › Food with child Groceries, when "Include
+  sub-accounts" is on in Food, then Groceries' transactions appear with an Account column,
+  and the balance column shows the total balance. Given a placeholder account, then the
+  toggle is on and disabled, and a new entry requires picking a descendant.
+- **FEAT-REGISTER-AC22**: Given a filter "This month" and text "rewe", then only matching
+  rows are shown, their Balance values equal those shown without the filter, and the bar
+  says "Showing n of m transactions".
+- **FEAT-REGISTER-AC23**: Given an active filter "This month", when a transaction dated last
+  year is saved, then a toast says it's hidden by the filter, and Show clears the filter
+  and selects it.
+- **FEAT-REGISTER-AC24**: Given expert mode, then the register shows Debit and Credit columns
+  with unsigned amounts and a raw-signed balance, and the split editor lists this
+  account's own split and shows Action and R per line.
+- **FEAT-REGISTER-AC25**: Given an account holding the security VWCE with a purchase of
+  5.0000 VWCE for 1,000.00 EUR, then the row shows Shares `+5.0000`, Price `200 EUR`,
+  Value `1,000.00`, and Shares held updated accordingly.
+- **FEAT-REGISTER-AC26**: Given an account with 100,000 transactions, when its register is
+  opened, then the first rows are visible within 300 ms. "Go to date…" for a date ten
+  years back shows that position within 300 ms with correct running balances, and the
+  number of rendered rows stays bounded.
+- **FEAT-REGISTER-AC27**: Given the register, when it is used with the keyboard only, then
+  every action in this spec (enter, QuickFill, split, save, edit, discard, delete, void,
+  clear, go to other account, filter) can be completed without a mouse, and every command
+  in section "Commands" appears in the palette with its shortcut (UX-PRINCIPLES-AC1).
+- **FEAT-REGISTER-AC28**: Given focus in a register text field, when `C`, `J` or `F` is typed,
+  then the characters are entered and no command runs (UX-APP-SHELL 7.1).
+- **FEAT-REGISTER-AC29**: Given web mode and a lost connection, then the entry row is
+  disabled with the hint, existing rows can't be edited, and an open draft is kept until
+  the connection returns.
+- **FEAT-REGISTER-AC30**: Given plain mode, then no register text (column headers, labels,
+  messages) contains a plain-mode forbidden term (UX-PRINCIPLES-AC5). Given a split
+  transaction, then its Category cell reads "Several categories (n)".
+
+## UX notes
+
+### Commands
+
+All commands are registered in the command registry (UX-APP-SHELL 5). Their shortcuts
+were checked against the global and browser-reserved lists.
+
+| Id | Label (plain) | Shortcut | Context |
+|----|---------------|----------|---------|
+| `transaction.new` | Add transaction | `N` (global) | Global; preselects the account in a register |
+| `transaction.edit` | Edit transaction | `Enter` | Row selected, not voided |
+| `transaction.save` | Save transaction | `Enter` | Editing |
+| `transaction.discardChanges` | Discard changes | `Esc` | Editing |
+| `transaction.split` | Split across several categories (expert: Edit splits) | — | Editing |
+| `transaction.removeSplitLine` | Remove line | — | Focus in a split line |
+| `transaction.delete` | Delete transaction | `Delete` / `Cmd+Backspace` (macOS) | Row selected, not editing |
+| `transaction.duplicate` | Duplicate transaction | — | Row selected |
+| `transaction.void` | Void transaction… | — | Row selected, not voided |
+| `transaction.unvoid` | Unvoid transaction | — | Row selected, voided |
+| `transaction.toggleCleared` | Mark as cleared / Mark as not cleared | `C` | Row selected (accounts only) |
+| `transaction.goToOther` | Go to other account | `J` | Row selected |
+| `transaction.history` | Show history | — | Row selected |
+| `register.filter` | Filter transactions | `F` | Register |
+| `register.clearFilters` | Clear filters | — | Register, filter active |
+| `register.includeSubaccounts` | Include sub-accounts | — | Register, account has children |
+| `register.goToDate` | Go to date… | — | Register |
+| `register.reverseOrder` | Show oldest first / Show newest first | — | Register |
+
+`Delete` and `Cmd+Backspace` aren't browser-reserved (UX-APP-SHELL 7.4 reserves only
+`Backspace` outside fields). Single-key shortcuts follow UX-APP-SHELL 7.1.
+
+### Copy (plain mode, English source)
+
+"Add transaction", "Amount (EUR)", "Several categories (3)", "Left to assign", "Put the
+rest in…", "Upcoming", "Including upcoming", "Cleared", "Voided", "Why are you voiding
+this transaction?", "Suggested from the rate on {date}: {rate}", "Finish or discard this
+transaction first.", "Showing {shown} of {total} transactions".
+
+### Illustrative layout (comfortable, plain, newest first)
+
+```
+Checking                                              [+ Add transaction]  ⋯
+Balance €3,180.25 · Cleared €3,012.75 · Including upcoming €2,230.25
+Period: All ▾   Filter…  ⌕                       Status: All ▾
+──────────────────────────────────────────────────────────────────────────────
+ Date        Description            Category              Amount     Balance
+ [28.11.26]  [Description…       ]  [Category…    ]  [      ] Out▾  [Split]
+ ── Upcoming ─────────────────────────────────────────────────────────────────
+ 01.12.2026  Rent December          Housing              −950.00    2,230.25
+ ─────────────────────────────────────────────────────────────────────────────
+ 28.11.2026  REWE Markt             Groceries         ✓   −42.50    3,180.25
+             weekly
+ 27.11.2026  Salary November        Salary              +2,400.00   3,222.75
+ 25.11.2026  IKEA                   Several categories (3)  −210.00   822.75
+```
+
+## Out of scope
+
+- Search across all accounts and sorting by other columns (FEAT-SEARCH).
+- Reconciliation workflow (FEAT-RECONCILE).
+- Scheduled and recurring transactions.
+- Dedicated buy/sell/dividend forms for investments (security transactions use the split
+  editor in MVP; a future FEAT-INVESTMENTS adds forms, lots and gains).
+- Attachments (receipts), tags, and payee management.
+- Quick entry on the Overview.
+- Date-field keyboard tricks (e.g. `+`/`-` to change the day), because they conflict with
+  typing separators in `ODateInput`.
+- Printing the register, and exporting it (FEAT-EXPORT).
+
+## Open questions
+
+None.
+
+## Resolved questions
+
+1. **Sign convention across specs.** Section 4.2 shows debt as a negative balance in
+   plain mode (credit card `−312.40`), matching the UX-APP-SHELL sidebar. DOM-ACCOUNT
+   rule 17 currently negates **Liability**, Equity and Income balances in plain mode,
+   which would show the card as `+312.40`. (Proposal: amend DOM-ACCOUNT rule 17 so plain
+   mode negates only **Income and Equity**. Assets and liabilities then show their
+   effect on your money, so net worth is simply their sum, and categories show positive
+   "spent" and "received" totals. Update DOM-ACCOUNT-AC11 to match. FEAT-ACCOUNTS then
+   reuses this rule.)
+   _Proposal accepted_
+2. **Newest first.** Should the register default to newest first (like online banking)
+   rather than GnuCash's oldest first? (Proposal: newest first, with a per-device toggle.)
+   _Proposal accepted_
+3. **No tint in categories.** UX-DESIGN-SYSTEM 3.3 tints "money in" in registers. Should
+   category registers (where `+` means "spent" or "received") stay neutral, as section
+   4.3 says? (Proposal: yes; record it as a clarification in UX-DESIGN-SYSTEM 3.3.)
+   _Proposal accepted_
+4. **Saving when leaving a row.** Should a valid edit save automatically when focus leaves
+   the row (section 10.3), like GnuCash, or only on `Enter`? (Proposal: save on leaving.
+   There's no Save button anywhere else in ocash, and undo covers mistakes.)
+   _Proposal accepted_
+5. **One draft per register.** Is it acceptable to block a second edit while a draft
+   exists (section 10.4), instead of allowing several drafts? (Proposal: yes. It's
+   simpler to understand, and the draft is one click away.)
+   _Proposal accepted_
