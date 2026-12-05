@@ -98,7 +98,7 @@ concrete reason.
     | `NotFound` | No file at `path` |
     | `NotAnOcashBook` | Valid file, but not an ocash book |
     | `InUse` | Already open in another ocash process (rule 14) |
-    | `TooNew` | `format_version` is newer than this ocash supports; the book is not opened, and the message names the minimum ocash version needed |
+    | `TooNew` | `format_version` is newer than this ocash supports; the book is not opened, and the message names the book's format version |
     | `NeedsMigration` | Older `format_version`; can be upgraded (rule 17) |
     | `Damaged` | The file fails validation (rule 20) |
 
@@ -180,8 +180,8 @@ concrete reason.
   `InUse`. When A is killed (no clean shutdown) and B tries again, then B gets
   `Opened`.
 - **DOM-BOOK-AC7**: Given a book with a `format_version` higher than supported, when
-  opened, then the result is `TooNew` with the minimum required version, and the file
-  is unchanged.
+  opened, then the result is `TooNew` with the book's format version, and the file is
+  unchanged.
 - **DOM-BOOK-AC8**: Given a book with an older `format_version`, when the user confirms
   migration, then a backup with reason `migration` exists before any change, and the
   migrated book opens with the current version. Given a migration that fails, then the
@@ -228,12 +228,7 @@ again.").
 
 ## Open questions
 
-1. **`TooNew` and the minimum ocash version.** Rule 11 says the `TooNew` message names the
-   minimum ocash version needed. A book written by a newer format version carries no
-   information that an older ocash could map to a release number. (Proposal: report the
-   book's format version, and say "made with a newer version of ocash (format N)".
-   Alternatively, a later format version could add a `min_reader_version` column to
-   `book_meta`.)
+None.
 
 ## Resolved questions
 
@@ -247,4 +242,11 @@ again.").
   _Proposal accepted_
 - Is keeping two backups per reason the right retention? (Proposal: yes, and
   configurable later in FEAT-BACKUP.)
+  _Proposal accepted_
+- **`TooNew` and the minimum ocash version.** Rule 11 says the `TooNew` message names the
+  minimum ocash version needed. A book written by a newer format version carries no
+  information that an older ocash could map to a release number. (Proposal: report the
+  book's format version, and say "made with a newer version of ocash (format N)".
+  Alternatively, a later format version could add a `min_reader_version` column to
+  `book_meta`.)
   _Proposal accepted_
