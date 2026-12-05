@@ -24,6 +24,8 @@ missing, add it here before using it in a spec.
 | Expert mode | UI setting that shows accounting terms and full split detail. | `expert_mode` | Show accounting details |
 | Plain mode | The default UI mode: plain-language labels, no accounting jargon (UX-PRINCIPLES P2). | `expert_mode = false` | — |
 | Density | Spacing preset of the UI: comfortable (default) or compact. | `Density` | Density |
+| Language | App preference: the language of UI text (NFR-I18N). | `language` | Language |
+| Formats | App preference: the BCP 47 locale whose conventions apply to numbers, money, dates and the first day of the week (NFR-I18N). | `formats_locale` | Formats |
 
 ## Money
 

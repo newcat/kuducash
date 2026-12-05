@@ -23,7 +23,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | NFR-SECURITY | Passphrases, sessions, rate limits, logging rules | planned |
 | NFR-PERFORMANCE | Size targets and responsiveness budgets | planned |
 | NFR-ACCESSIBILITY | Accessibility requirements | planned |
-| NFR-I18N | Localisation, number, date and currency formatting | planned |
+| NFR-I18N | Localisation, number, date and currency formatting | accepted |
 
 ## UX foundation
 
