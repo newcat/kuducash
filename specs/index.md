@@ -13,7 +13,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | DOM-ACCOUNT | Accounts, classes and kinds, and the account tree | accepted |
 | DOM-TRANSACTION | Transactions, splits, balancing, multi-currency values | accepted |
 | DOM-PRICE | Price database and valuation | accepted |
-| DOM-HISTORY | Change history, undo/redo, audit | planned |
+| DOM-HISTORY | Change history, undo/redo and audit | accepted |
 | DOM-DATA-MODEL | Persisted data model and schema versioning | planned |
 
 ## Security and non-functional
