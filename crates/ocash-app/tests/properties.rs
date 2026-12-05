@@ -1,0 +1,214 @@
+mod common;
+
+use std::collections::HashMap;
+
+use common::*;
+use ocash_app::Origin;
+use ocash_app::session::{PriceDraft, SplitDraft, TransactionDraft};
+use ocash_domain::account::{AccountTree, own_balance};
+use ocash_domain::ids::TransactionId;
+use ocash_domain::price::PriceSource;
+use ocash_domain::transaction::{Catalog, validate};
+use ocash_storage_sqlite::DumpScope;
+use proptest::prelude::*;
+use rust_decimal::Decimal;
+
+#[derive(Debug, Clone)]
+enum Op {
+    Payment { a: i64, b: Option<i64> },
+    Transfer { eur: i64, usd: i64 },
+    Edit { i: usize, k: i64 },
+    Void(usize),
+    Unvoid(usize),
+    Delete(usize),
+    SetPrice(i64),
+}
+
+fn op() -> impl Strategy<Value = Op> {
+    prop_oneof![
+        3 => (1..100_000_i64, proptest::option::of(1..100_000_i64))
+            .prop_map(|(a, b)| Op::Payment { a, b }),
+        1 => (1..100_000_i64, 1..100_000_i64).prop_map(|(eur, usd)| Op::Transfer { eur, usd }),
+        1 => (0..20_usize, 1..4_i64).prop_map(|(i, k)| Op::Edit { i, k }),
+        1 => (0..20_usize).prop_map(Op::Void),
+        1 => (0..20_usize).prop_map(Op::Unvoid),
+        1 => (0..20_usize).prop_map(Op::Delete),
+        1 => (1..100_000_i64).prop_map(Op::SetPrice),
+    ]
+}
+
+fn cents(n: i64) -> Decimal {
+    Decimal::new(n, 2)
+}
+
+/// Runs one op; returns whether a command was committed.
+fn run(f: &Fixture, ids: &mut Vec<TransactionId>, op: &Op) -> bool {
+    let pick = |i: usize| (!ids.is_empty()).then(|| ids[i % ids.len()]);
+    let day = d(2026, 3, 1);
+    let result = match op {
+        Op::Payment { a, b } => {
+            let total = cents(*a) + b.map(cents).unwrap_or_default();
+            let mut splits = vec![(f.groceries, cents(*a), cents(*a))];
+            if let Some(b) = b {
+                splits.push((f.salary, cents(*b), cents(*b)));
+            }
+            splits.push((f.checking, -total, -total));
+            f.session
+                .create_transaction(Origin::Desktop, draft(f.eur, day, "p", &splits))
+                .map(|c| ids.push(c.value.id))
+        }
+        Op::Transfer { eur, usd } => f
+            .session
+            .create_transaction(
+                Origin::Desktop,
+                draft(
+                    f.eur,
+                    day,
+                    "t",
+                    &[
+                        (f.checking, -cents(*eur), -cents(*eur)),
+                        (f.savings_us, cents(*eur), cents(*usd)),
+                    ],
+                ),
+            )
+            .map(|c| ids.push(c.value.id)),
+        Op::Edit { i, k } => {
+            let Some(id) = pick(*i) else { return false };
+            let Some(t) = f.book().read(|r| r.transaction(id)).unwrap() else {
+                return false;
+            };
+            let edit = TransactionDraft {
+                currency: t.currency,
+                post_date: t.post_date,
+                number: None,
+                description: "edited".into(),
+                notes: None,
+                splits: t
+                    .splits
+                    .iter()
+                    .map(|s| SplitDraft {
+                        id: Some(s.id),
+                        account: s.account,
+                        value: s.value * Decimal::from(*k),
+                        amount: s.amount * Decimal::from(*k),
+                        memo: String::new(),
+                        action: None,
+                        reconcile: s.reconcile,
+                    })
+                    .collect(),
+            };
+            f.session
+                .update_transaction(Origin::Desktop, id, edit)
+                .map(|_| ())
+        }
+        Op::Void(i) => match pick(*i) {
+            Some(id) => f
+                .session
+                .void_transaction(Origin::Desktop, id, "x")
+                .map(|_| ()),
+            None => return false,
+        },
+        Op::Unvoid(i) => match pick(*i) {
+            Some(id) => f
+                .session
+                .unvoid_transaction(Origin::Desktop, id)
+                .map(|_| ()),
+            None => return false,
+        },
+        Op::Delete(i) => match pick(*i) {
+            Some(id) => f
+                .session
+                .delete_transaction(Origin::Desktop, id)
+                .map(|_| ()),
+            None => return false,
+        },
+        Op::SetPrice(v) => f
+            .session
+            .set_price(
+                Origin::Desktop,
+                PriceDraft {
+                    commodity: f.acme,
+                    currency: f.eur,
+                    date: day,
+                    value: cents(*v),
+                    source: PriceSource::User,
+                },
+            )
+            .map(|_| ()),
+    };
+    result.is_ok()
+}
+
+fn check_invariants(f: &Fixture, ids: &[TransactionId]) {
+    let accounts = f.book().read(|r| r.accounts()).unwrap();
+    let commodities: HashMap<_, _> = f
+        .book()
+        .read(|r| r.commodities())
+        .unwrap()
+        .into_iter()
+        .map(|c| (c.id(), c))
+        .collect();
+    let tree = AccountTree::new(accounts.clone(), []);
+    let catalog = Catalog {
+        tree: &tree,
+        commodities: &commodities,
+    };
+    for id in ids {
+        if let Some(t) = f.book().read(|r| r.transaction(*id)).unwrap() {
+            // Valid means balanced in the transaction currency, among the rest.
+            assert_eq!(validate(&t, &catalog), Ok(()));
+        }
+    }
+    let far = d(9999, 12, 31);
+    let balances =
+        ocash_app::ports::BookStore::read(f.book(), |r| r.own_balances_as_of(far)).unwrap();
+    for a in &accounts {
+        let splits = f.book().read(|r| r.account_split_amounts(a.id)).unwrap();
+        assert_eq!(
+            balances.get(&a.id).copied().unwrap_or_default(),
+            own_balance(splits, far).unwrap()
+        );
+    }
+    assert_eq!(
+        f.book()
+            .read(|r| r.count_ordering_mismatches_for_tests())
+            .unwrap(),
+        0
+    );
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 24, ..ProptestConfig::default() })]
+
+    #[test]
+    fn dom_transaction_ac15_and_dom_data_model_ac7_invariants_hold_after_every_command(
+        ops in proptest::collection::vec(op(), 1..12)
+    ) {
+        let f = Fixture::new();
+        let mut ids = Vec::new();
+        for op in &ops {
+            run(&f, &mut ids, op);
+            check_invariants(&f, &ids);
+        }
+    }
+
+    #[test]
+    fn dom_history_ac13_undoing_everything_returns_to_the_start_and_redo_returns_to_the_end(
+        ops in proptest::collection::vec(op(), 1..12)
+    ) {
+        let f = Fixture::new();
+        let s0 = f.book().logical_dump_for_tests(DumpScope::Data).unwrap();
+        let mut ids = Vec::new();
+        let committed = ops.iter().filter(|op| run(&f, &mut ids, op)).count();
+        let sn = f.book().logical_dump_for_tests(DumpScope::Data).unwrap();
+        for _ in 0..committed {
+            f.session.undo(Origin::Desktop).unwrap();
+        }
+        prop_assert_eq!(f.book().logical_dump_for_tests(DumpScope::Data).unwrap(), s0);
+        prop_assert!(f.session.undo(Origin::Desktop).is_err());
+        for _ in 0..committed {
+            f.session.redo(Origin::Desktop).unwrap();
+        }
+        prop_assert_eq!(f.book().logical_dump_for_tests(DumpScope::Data).unwrap(), sn);
+    }
+}
