@@ -161,7 +161,9 @@ fn dom_history_ac14_a_kill_mid_command_keeps_changes_and_entries_together() {
         // transaction: no change without its entry, no entry without its change.
         assert_eq!(txns.len(), creates, "round {round}");
         for id in &txns {
-            let entries = session.history_for(&EntityRef::Transaction(*id)).unwrap();
+            let entries = session
+                .history_for(&EntityRef::Transaction(*id), None, 500)
+                .unwrap();
             assert_eq!(entries.len(), 1, "round {round}");
         }
         session.into_store().close().unwrap();

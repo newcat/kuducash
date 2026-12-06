@@ -2,7 +2,6 @@
 //! checks, the domain invariants, and the derived data, which is repaired.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 
 use ocash_app::history::EntityType;
 pub use ocash_app::integrity::IntegrityProblem;
@@ -18,12 +17,7 @@ use crate::repo::{parse_id, scale_from_column};
 use crate::sql::queries;
 use crate::{StorageError, checkpoint};
 
-/// Why a book can't be opened as it is, and the newest backup to fall back on.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DamageReport {
-    pub problems: Vec<IntegrityProblem>,
-    pub latest_backup: Option<PathBuf>,
-}
+pub use ocash_app::open::DamageReport;
 
 /// SQLite's structural check plus the foreign-key check; empty when all is well.
 pub(crate) fn check(conn: &Connection) -> Result<Vec<IntegrityProblem>, StorageError> {

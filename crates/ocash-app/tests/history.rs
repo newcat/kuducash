@@ -52,7 +52,7 @@ fn dom_history_ac10_history_for_lists_create_two_edits_and_the_void() {
         .unwrap();
     let entries = f
         .session
-        .history_for(&EntityRef::Transaction(t.id))
+        .history_for(&EntityRef::Transaction(t.id), None, 500)
         .unwrap();
     let commands: Vec<&str> = entries.iter().map(|e| e.command.as_str()).collect();
     assert_eq!(

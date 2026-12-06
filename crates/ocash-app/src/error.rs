@@ -56,6 +56,12 @@ pub enum AppError {
     /// Compacting up to a date after today would remove the compaction's own entry.
     #[error("the history can't be compacted up to a future date")]
     CompactionInFuture,
+    /// The book behind a handle was closed or locked.
+    #[error("the book is closed")]
+    BookClosed,
+    /// A file name that isn't a single `.ocash` file inside the books folder.
+    #[error("the file name isn't a book in the books folder")]
+    BadFileName,
 }
 
 impl AppError {
@@ -80,6 +86,8 @@ impl AppError {
             AppError::DerivedPrice => "app.derived_price",
             AppError::PageSize => "app.page_size",
             AppError::CompactionInFuture => "app.compaction_in_future",
+            AppError::BookClosed => "app.book_closed",
+            AppError::BadFileName => "web.bad_file_name",
         }
     }
 }

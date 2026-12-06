@@ -18,6 +18,7 @@ mod backup;
 mod book;
 mod checkpoint;
 mod connection;
+mod files;
 mod history;
 mod history_json;
 mod integrity;
@@ -31,6 +32,7 @@ pub use book::{
     Book, BookMeta, BookReader, BookWriter, DumpScope, Encryption, NewBook, OpenOutcome, Pragmas,
     RawChange, create_book, create_book_with_ids, open_book,
 };
+pub use files::SqliteBookFiles;
 pub use integrity::{DamageReport, IntegrityProblem};
 pub use key::{BookKey, KeyError, Passphrase, RawKey, derive_raw_key};
 pub use migrate::migrate_book;

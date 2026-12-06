@@ -9,7 +9,6 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use crate::StorageError;
 use crate::book::{Book, OpenOutcome, open_book};
-use crate::connection;
 use crate::key::BookKey;
 
 /// The process's open books, keyed by canonical path.
@@ -37,16 +36,13 @@ impl BookRegistry {
         // Held while opening, so two threads can't open the same file twice.
         let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(book) = open.get(&canonical).and_then(Weak::upgrade) {
-            let Some(held) = book.raw_key() else {
+            if book.raw_key().is_none() {
                 return Ok(OpenOutcome::Opened(book));
-            };
+            }
             let Some(key) = key else {
                 return Ok(OpenOutcome::NeedsKey);
             };
-            let Some(salt) = connection::read_header(&canonical)? else {
-                return Ok(OpenOutcome::WrongKey);
-            };
-            return Ok(if crate::key::into_raw(key, &salt).matches(held) {
+            return Ok(if book.key_matches(key)? {
                 OpenOutcome::Opened(book)
             } else {
                 OpenOutcome::WrongKey

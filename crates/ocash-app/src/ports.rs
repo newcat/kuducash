@@ -2,14 +2,14 @@
 //! implements them.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use jiff::Timestamp;
 use jiff::civil::Date;
 use ocash_domain::account::Account;
 use ocash_domain::book::BookSettings;
-use ocash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
+use ocash_domain::ids::{AccountId, BookId, CommodityId, PriceId, TransactionId};
 use ocash_domain::money::Commodity;
 use ocash_domain::price::{Price, PriceSource};
 use ocash_domain::transaction::Transaction;
@@ -19,6 +19,8 @@ use crate::history::{
     BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryQuery, NewEntry, Seq,
 };
 use crate::integrity::IntegrityReport;
+use crate::open::OpenOutcome;
+use crate::secret::{BookKey, RawKey};
 use crate::{AppError, BackupReason, Clock};
 
 /// One register row: a transaction with splits in the account, the sum of their amounts
@@ -163,4 +165,33 @@ impl<B: BookStore> BookStore for Arc<B> {
     fn vacuum(&self) -> Result<(), AppError> {
         (**self).vacuum()
     }
+}
+
+/// What a file in the books folder is, judged from its header without opening it
+/// (DOM-BOOK rule 22).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileKind {
+    /// Not a plain SQLite file, so an encrypted book (or something unreadable).
+    Encrypted,
+    /// An unencrypted ocash book.
+    Plain,
+    /// A plain SQLite file of another application.
+    NotAnOcashBook,
+}
+
+/// Opening, checking and closing book files. `ocash-storage-sqlite` implements it.
+pub trait BookFiles: Send + Sync + 'static {
+    type Store: BookStore + 'static;
+    /// Opens the book at `path` (DOM-BOOK rule 11).
+    fn open(&self, path: &Path, key: Option<BookKey>)
+    -> Result<OpenOutcome<Self::Store>, AppError>;
+    /// Whether `key` opens this open book. A passphrase is derived with the file's salt.
+    fn key_matches(&self, store: &Self::Store, key: BookKey) -> Result<bool, AppError>;
+    /// The raw key of an open encrypted book; `None` for an unencrypted one.
+    fn raw_key<'a>(&self, store: &'a Self::Store) -> Option<&'a RawKey>;
+    fn book_id(&self, store: &Self::Store) -> Result<BookId, AppError>;
+    /// Closes the book cleanly (DOM-BOOK rule 21); its key is dropped with it.
+    fn close(&self, store: Self::Store) -> Result<(), AppError>;
+    /// What the file at `path` is; `None` when no file is there.
+    fn probe(&self, path: &Path) -> Result<Option<FileKind>, AppError>;
 }

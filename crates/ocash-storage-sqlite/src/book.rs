@@ -18,13 +18,14 @@ use crate::codec;
 use crate::connection::{self, PLAIN_HEADER, ProbeResult};
 use crate::history;
 use crate::history_json::Scales;
-use crate::integrity::{self, DamageReport, IntegrityProblem};
+use crate::integrity::{self, IntegrityProblem};
 use crate::key::{BookKey, Passphrase, RawKey, derive_raw_key, key_pragma};
 use crate::repo;
 use crate::schema::{SCHEMA, Schema, create_schema};
 use crate::sql::queries;
 use crate::{BackupReason, Clock, StorageError};
 use ocash_app::history::{HistoryKind, NewEntry, Summary};
+pub use ocash_app::open::{DamageReport, OpenOutcome};
 use ocash_app::{IdSource, Origin, RandomIds, summary};
 
 /// Whether and how a new book is encrypted (DOM-BOOK rule 8).
@@ -44,39 +45,6 @@ pub struct NewBook<'a> {
     pub encryption: Encryption,
     /// Who creates the book; recorded in its creation entry (DOM-HISTORY rule 13).
     pub origin: Origin,
-}
-
-/// Every result of opening a book (DOM-BOOK rule 11).
-#[derive(Debug)]
-pub enum OpenOutcome<B> {
-    Opened(B),
-    NeedsKey,
-    WrongKey,
-    NotFound,
-    NotAnOcashBook,
-    InUse,
-    TooNew { format_version: u32 },
-    NeedsMigration { format_version: u32 },
-    Damaged(DamageReport),
-}
-
-impl<B> OpenOutcome<B> {
-    /// Converts the opened book, keeping every other outcome.
-    pub fn map<C>(self, f: impl FnOnce(B) -> C) -> OpenOutcome<C> {
-        match self {
-            OpenOutcome::Opened(b) => OpenOutcome::Opened(f(b)),
-            OpenOutcome::NeedsKey => OpenOutcome::NeedsKey,
-            OpenOutcome::WrongKey => OpenOutcome::WrongKey,
-            OpenOutcome::NotFound => OpenOutcome::NotFound,
-            OpenOutcome::NotAnOcashBook => OpenOutcome::NotAnOcashBook,
-            OpenOutcome::InUse => OpenOutcome::InUse,
-            OpenOutcome::TooNew { format_version } => OpenOutcome::TooNew { format_version },
-            OpenOutcome::NeedsMigration { format_version } => {
-                OpenOutcome::NeedsMigration { format_version }
-            }
-            OpenOutcome::Damaged(report) => OpenOutcome::Damaged(report),
-        }
-    }
 }
 
 /// The book's identity (DOM-BOOK rule 1).
@@ -490,6 +458,23 @@ impl Book {
     #[must_use]
     pub fn raw_key(&self) -> Option<&RawKey> {
         self.key.as_ref()
+    }
+
+    /// Whether `key` opens this book: the raw key, or the passphrase derived with the
+    /// file's salt, compared in constant time. An unencrypted book matches nothing.
+    pub fn key_matches(&self, key: BookKey) -> Result<bool, StorageError> {
+        let Some(held) = self.raw_key() else {
+            return Ok(false);
+        };
+        let Some(salt) = connection::read_header(&self.path)? else {
+            return Ok(false);
+        };
+        Ok(crate::key::into_raw(key, &salt).matches(held))
+    }
+
+    /// The book's id (DOM-BOOK rule 1).
+    pub fn book_id(&self) -> Result<BookId, StorageError> {
+        Ok(self.read(|r| r.meta())?.book_id)
     }
 
     fn lock(&self) -> MutexGuard<'_, Option<Connection>> {

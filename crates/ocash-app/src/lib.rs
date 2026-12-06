@@ -11,6 +11,8 @@ mod env;
 mod error;
 pub mod history;
 pub mod integrity;
+pub mod library;
+pub mod open;
 pub mod ports;
 pub mod queries;
 pub mod recovery_key;
