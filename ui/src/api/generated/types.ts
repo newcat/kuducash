@@ -40,15 +40,29 @@ export type CommodityDto = { id: IdText,
  */
 namespace: string, symbol: string, name: string, scale: number, is_currency: boolean, };
 
+export type CompactHistoryRequest = { before: DateText, };
+
 export type CompactionDto = { backup: string, removed: number, };
+
+export type CreateAccountRequest = { draft: AccountDraftDto, };
+
+export type CreateSecurityRequest = { draft: SecurityDraftDto, };
+
+export type CreateTransactionRequest = { draft: TransactionDraftDto, };
+
+export type CreateTransactionsRequest = { drafts: Array<TransactionDraftDto>, };
 
 export type DateText = string;
 
 export type DecimalText = string;
 
+export type EmptyRequest = Record<symbol, never>;
+
 export type EntityRefDto = { "kind": "account", id: IdText, } | { "kind": "commodity", id: IdText, } | { "kind": "transaction", id: IdText, } | { "kind": "price", id: IdText, } | { "kind": "book_settings" } | { "kind": "book_meta" };
 
 export type EntityStateDto = { "entity": "account", "state": AccountDto } | { "entity": "commodity", "state": CommodityDto } | { "entity": "transaction", "state": TransactionDto } | { "entity": "price", "state": PriceDto } | { "entity": "book_settings", "state": BookSettingsDto } | { "entity": "book_meta", "state": BookMetaDto };
+
+export type EstimatePassphraseRequest = { passphrase: SecretText, book_name: string, file_name: string, };
 
 export type HistoryEntryDto = { seq: number, id: IdText, recorded_at: TimestampText, kind: HistoryKindDto, command: string, 
 /**
@@ -56,9 +70,13 @@ export type HistoryEntryDto = { seq: number, id: IdText, recorded_at: TimestampT
  */
 origin: string, summary: SummaryDto, target: number | null, changes: Array<ChangeDto>, };
 
+export type HistoryForRequest = { entity: EntityRefDto, before_seq: number | null, limit: number, };
+
 export type HistoryKindDto = "command" | "undo" | "redo" | "audit";
 
 export type HistoryQueryDto = { before_seq: number | null, limit: number, from: TimestampText | null, to: TimestampText | null, origin: string | null, command: string | null, };
+
+export type IdRequest = { id: IdText, };
 
 export type IdText = string;
 
@@ -88,9 +106,17 @@ export type ReconcileDto = { "kind": "not_reconciled" } | { "kind": "cleared" } 
 
 export type RegisterEntryDto = { transaction: TransactionDto, amount: DecimalText, balance: DecimalText, };
 
+export type RegisterGoToDateRequest = { account: IdText, order: RegisterOrderDto, date: DateText, };
+
 export type RegisterOrderDto = "newest_first" | "oldest_first";
 
 export type RegisterPageDto = { total: number, offset: number, rows: Array<RegisterEntryDto>, };
+
+export type RegisterPageRequest = { account: IdText, order: RegisterOrderDto, offset: number, limit: number, };
+
+export type RegisterPositionOfRequest = { account: IdText, order: RegisterOrderDto, transaction: IdText, };
+
+export type RenameBookRequest = { name: string, };
 
 export type RepairDto = { "kind": "ordering_copies", splits: number, } | { "kind": "checkpoints", account: IdText, };
 
@@ -98,7 +124,13 @@ export type SecretText = string;
 
 export type SecurityDraftDto = { namespace: string, symbol: string, name: string, scale: number, };
 
+export type SetCommodityScaleRequest = { id: IdText, scale: number, };
+
+export type SetPriceRequest = { draft: PriceDraftDto, };
+
 export type SidebarBalancesDto = { total: number, offset: number, rows: Array<SidebarRowDto>, net_worth: AggregateValuationDto, };
+
+export type SidebarBalancesRequest = { today: DateText, period: CategoryPeriodDto, sign_mode: SignModeDto, offset: number, limit: number, };
 
 export type SidebarRowDto = { account: IdText, value: SidebarValueDto, };
 
@@ -130,8 +162,48 @@ export type TransactionDto = { id: IdText, currency: IdText, post_date: DateText
 
 export type TransactionEditDto = { transaction: TransactionDto, reconciled_split_changed: boolean, };
 
+export type UpdateAccountRequest = { account: AccountDto, };
+
+export type UpdateSettingsRequest = { settings: BookSettingsDto, };
+
+export type UpdateTransactionRequest = { id: IdText, draft: TransactionDraftDto, };
+
 export type ValuationDto = { status: ValuationStatusDto, amount: MoneyDto | null, prices_used: Array<PriceUseDto>, };
 
 export type ValuationStatusDto = "exact" | "converted" | "stale" | "missing";
 
 export type VoidDto = { reason: string, voided_at: TimestampText, originals: Array<SplitOriginalDto>, };
+
+export type VoidTransactionRequest = { id: IdText, reason: string, };
+
+export interface Operations {
+  create_transaction: { request: CreateTransactionRequest; response: CommittedDto<TransactionDto> };
+  create_transactions: { request: CreateTransactionsRequest; response: CommittedDto<Array<TransactionDto>> };
+  update_transaction: { request: UpdateTransactionRequest; response: CommittedDto<TransactionEditDto> };
+  void_transaction: { request: VoidTransactionRequest; response: CommittedDto<TransactionDto> };
+  unvoid_transaction: { request: IdRequest; response: CommittedDto<TransactionDto> };
+  delete_transaction: { request: IdRequest; response: CommittedDto<null> };
+  create_account: { request: CreateAccountRequest; response: CommittedDto<AccountDto> };
+  update_account: { request: UpdateAccountRequest; response: CommittedDto<AccountDto> };
+  delete_account: { request: IdRequest; response: CommittedDto<null> };
+  create_security: { request: CreateSecurityRequest; response: CommittedDto<CommodityDto> };
+  set_commodity_scale: { request: SetCommodityScaleRequest; response: CommittedDto<CommodityDto> };
+  delete_commodity: { request: IdRequest; response: CommittedDto<null> };
+  set_price: { request: SetPriceRequest; response: CommittedDto<PriceDto> };
+  delete_price: { request: IdRequest; response: CommittedDto<null> };
+  update_settings: { request: UpdateSettingsRequest; response: CommittedDto<BookSettingsDto> };
+  rename_book: { request: RenameBookRequest; response: CommittedDto<null> };
+  check_book: { request: EmptyRequest; response: CommittedDto<IntegrityReportDto> };
+  compact_history: { request: CompactHistoryRequest; response: CommittedDto<CompactionDto> };
+  undo: { request: EmptyRequest; response: CommittedDto<SummaryDto> };
+  redo: { request: EmptyRequest; response: CommittedDto<SummaryDto> };
+  peek_undo: { request: EmptyRequest; response: PreviewDto | null };
+  peek_redo: { request: EmptyRequest; response: PreviewDto | null };
+  register_go_to_date: { request: RegisterGoToDateRequest; response: number };
+  register_position_of: { request: RegisterPositionOfRequest; response: number | null };
+  register_page: { request: RegisterPageRequest; response: RegisterPageDto };
+  history: { request: HistoryQueryDto; response: Array<HistoryEntryDto> };
+  history_for: { request: HistoryForRequest; response: Array<HistoryEntryDto> };
+  sidebar_balances: { request: SidebarBalancesRequest; response: SidebarBalancesDto };
+  estimate_passphrase: { request: EstimatePassphraseRequest; response: StrengthDto };
+}

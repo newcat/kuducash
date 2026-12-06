@@ -11,6 +11,7 @@ pub mod history;
 pub mod lifecycle;
 pub mod price;
 pub mod register;
+pub mod requests;
 pub mod sidebar;
 pub mod transaction;
 

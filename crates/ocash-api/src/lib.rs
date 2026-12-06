@@ -5,10 +5,15 @@
 #![deny(clippy::float_arithmetic, clippy::float_cmp)]
 #![warn(clippy::must_use_candidate, clippy::return_self_not_must_use)]
 
+mod dispatch;
 pub mod dto;
 pub mod error;
+pub mod operations;
 pub mod security;
 pub mod typescript;
 pub mod wire;
 
 pub use error::{ApiError, ErrorKind};
+pub use operations::{
+    OPERATIONS, Operation, Scope, call_any, call_book, parse_request, to_response,
+};

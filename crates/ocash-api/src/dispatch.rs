@@ -1,0 +1,304 @@
+//! The handlers behind `call_book` and `call_any`: each converts its request, calls the
+//! application and converts the result. No logic of their own (ADR 0003).
+
+use ocash_app::history::{EntityRef, HistoryQuery};
+use ocash_app::ports::BookStore;
+use ocash_app::session::{AccountDraft, BookSession, PriceDraft, TransactionDraft};
+use ocash_app::{Origin, strength};
+use ocash_domain::account::Account;
+use ocash_domain::book::{BookName, BookSettings};
+use ocash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
+
+use crate::dto::account::AccountDto;
+use crate::dto::book::BookSettingsDto;
+use crate::dto::commodity::CommodityDto;
+use crate::dto::history::{
+    CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
+};
+use crate::dto::lifecycle::StrengthDto;
+use crate::dto::price::PriceDto;
+use crate::dto::register::RegisterPageDto;
+use crate::dto::requests::*;
+use crate::dto::sidebar::SidebarBalancesDto;
+use crate::dto::transaction::{TransactionDto, TransactionEditDto};
+use crate::dto::{CommittedDto, SummaryDto, id};
+use crate::error::ApiError;
+
+type Session<S> = BookSession<S>;
+type Out<T> = Result<CommittedDto<T>, ApiError>;
+
+fn book_error(e: ocash_domain::book::BookError) -> ApiError {
+    ApiError::new(e.code())
+}
+
+pub(crate) fn create_transaction<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: CreateTransactionRequest,
+) -> Out<TransactionDto> {
+    let draft = TransactionDraft::try_from(r.draft)?;
+    Ok(CommittedDto::map(s.create_transaction(o, draft)?, |t| {
+        (&t).into()
+    }))
+}
+
+pub(crate) fn create_transactions<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: CreateTransactionsRequest,
+) -> Out<Vec<TransactionDto>> {
+    let drafts = r
+        .drafts
+        .into_iter()
+        .map(TransactionDraft::try_from)
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(CommittedDto::map(s.create_transactions(o, drafts)?, |ts| {
+        ts.iter().map(TransactionDto::from).collect()
+    }))
+}
+
+pub(crate) fn update_transaction<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: UpdateTransactionRequest,
+) -> Out<TransactionEditDto> {
+    let txn = id(&r.id, "id", TransactionId::from_uuid)?;
+    let draft = TransactionDraft::try_from(r.draft)?;
+    Ok(CommittedDto::map(
+        s.update_transaction(o, txn, draft)?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn void_transaction<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: VoidTransactionRequest,
+) -> Out<TransactionDto> {
+    let txn = id(&r.id, "id", TransactionId::from_uuid)?;
+    Ok(CommittedDto::map(
+        s.void_transaction(o, txn, &r.reason)?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn unvoid_transaction<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: IdRequest,
+) -> Out<TransactionDto> {
+    let txn = id(&r.id, "id", TransactionId::from_uuid)?;
+    Ok(CommittedDto::map(s.unvoid_transaction(o, txn)?, Into::into))
+}
+
+pub(crate) fn delete_transaction<S: BookStore>(s: &Session<S>, o: Origin, r: IdRequest) -> Out<()> {
+    let txn = id(&r.id, "id", TransactionId::from_uuid)?;
+    Ok(CommittedDto::map(
+        s.delete_transaction(o, txn)?,
+        std::convert::identity,
+    ))
+}
+
+pub(crate) fn create_account<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: CreateAccountRequest,
+) -> Out<AccountDto> {
+    let draft = AccountDraft::try_from(r.draft)?;
+    Ok(CommittedDto::map(s.create_account(o, draft)?, Into::into))
+}
+
+pub(crate) fn update_account<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: UpdateAccountRequest,
+) -> Out<AccountDto> {
+    let account = Account::try_from(r.account)?;
+    Ok(CommittedDto::map(s.update_account(o, account)?, Into::into))
+}
+
+pub(crate) fn delete_account<S: BookStore>(s: &Session<S>, o: Origin, r: IdRequest) -> Out<()> {
+    let account = id(&r.id, "id", AccountId::from_uuid)?;
+    Ok(CommittedDto::map(
+        s.delete_account(o, account)?,
+        std::convert::identity,
+    ))
+}
+
+pub(crate) fn create_security<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: CreateSecurityRequest,
+) -> Out<CommodityDto> {
+    Ok(CommittedDto::map(
+        s.create_security(o, r.draft.into())?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn set_commodity_scale<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: SetCommodityScaleRequest,
+) -> Out<CommodityDto> {
+    let commodity = id(&r.id, "id", CommodityId::from_uuid)?;
+    Ok(CommittedDto::map(
+        s.set_commodity_scale(o, commodity, r.scale)?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn delete_commodity<S: BookStore>(s: &Session<S>, o: Origin, r: IdRequest) -> Out<()> {
+    let commodity = id(&r.id, "id", CommodityId::from_uuid)?;
+    Ok(CommittedDto::map(
+        s.delete_commodity(o, commodity)?,
+        std::convert::identity,
+    ))
+}
+
+pub(crate) fn set_price<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: SetPriceRequest,
+) -> Out<PriceDto> {
+    let draft = PriceDraft::try_from(r.draft)?;
+    Ok(CommittedDto::map(s.set_price(o, draft)?, Into::into))
+}
+
+pub(crate) fn delete_price<S: BookStore>(s: &Session<S>, o: Origin, r: IdRequest) -> Out<()> {
+    let price = id(&r.id, "id", PriceId::from_uuid)?;
+    Ok(CommittedDto::map(
+        s.delete_price(o, price)?,
+        std::convert::identity,
+    ))
+}
+
+pub(crate) fn update_settings<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: UpdateSettingsRequest,
+) -> Out<BookSettingsDto> {
+    let settings = BookSettings::try_from(r.settings)?;
+    Ok(CommittedDto::map(
+        s.update_settings(o, settings)?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn rename_book<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: RenameBookRequest,
+) -> Out<()> {
+    let name = BookName::parse(&r.name).map_err(book_error)?;
+    Ok(CommittedDto::map(
+        s.rename_book(o, name)?,
+        std::convert::identity,
+    ))
+}
+
+pub(crate) fn check_book<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    _: EmptyRequest,
+) -> Out<IntegrityReportDto> {
+    Ok(CommittedDto::map(s.check_book(o)?, Into::into))
+}
+
+pub(crate) fn compact_history<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: CompactHistoryRequest,
+) -> Out<CompactionDto> {
+    let before = r.before.parse("before")?;
+    Ok(CommittedDto::map(s.compact_history(o, before)?, Into::into))
+}
+
+pub(crate) fn undo<S: BookStore>(s: &Session<S>, o: Origin, _: EmptyRequest) -> Out<SummaryDto> {
+    Ok(CommittedDto::map(s.undo(o)?, Into::into))
+}
+
+pub(crate) fn redo<S: BookStore>(s: &Session<S>, o: Origin, _: EmptyRequest) -> Out<SummaryDto> {
+    Ok(CommittedDto::map(s.redo(o)?, Into::into))
+}
+
+pub(crate) fn peek_undo<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    _: EmptyRequest,
+) -> Result<Option<PreviewDto>, ApiError> {
+    Ok(s.peek_undo()?.map(Into::into))
+}
+
+pub(crate) fn peek_redo<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    _: EmptyRequest,
+) -> Result<Option<PreviewDto>, ApiError> {
+    Ok(s.peek_redo()?.map(Into::into))
+}
+
+pub(crate) fn register_go_to_date<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: RegisterGoToDateRequest,
+) -> Result<u64, ApiError> {
+    let account = id(&r.account, "account", AccountId::from_uuid)?;
+    Ok(s.register_go_to_date(account, r.order.into(), r.date.parse("date")?)?)
+}
+
+pub(crate) fn register_position_of<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: RegisterPositionOfRequest,
+) -> Result<Option<u64>, ApiError> {
+    let account = id(&r.account, "account", AccountId::from_uuid)?;
+    let txn = id(&r.transaction, "transaction", TransactionId::from_uuid)?;
+    Ok(s.register_position_of(account, r.order.into(), txn)?)
+}
+
+pub(crate) fn register_page<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: RegisterPageRequest,
+) -> Result<RegisterPageDto, ApiError> {
+    let account = id(&r.account, "account", AccountId::from_uuid)?;
+    Ok(s.register_page(account, r.order.into(), r.offset, r.limit)?
+        .into())
+}
+
+pub(crate) fn history<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: HistoryQueryDto,
+) -> Result<Vec<HistoryEntryDto>, ApiError> {
+    let query = HistoryQuery::try_from(r)?;
+    Ok(s.history(&query)?.into_iter().map(Into::into).collect())
+}
+
+pub(crate) fn history_for<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: HistoryForRequest,
+) -> Result<Vec<HistoryEntryDto>, ApiError> {
+    let entity = EntityRef::try_from(&r.entity)?;
+    Ok(s.history_for(&entity, r.before_seq, r.limit)?
+        .into_iter()
+        .map(Into::into)
+        .collect())
+}
+
+pub(crate) fn sidebar_balances<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: SidebarBalancesRequest,
+) -> Result<SidebarBalancesDto, ApiError> {
+    let balances =
+        s.sidebar_balances(r.today.parse("today")?, r.period.into(), r.sign_mode.into())?;
+    Ok(SidebarBalancesDto::page(&balances, r.offset, r.limit))
+}
+
+pub(crate) fn estimate_passphrase(r: EstimatePassphraseRequest) -> Result<StrengthDto, ApiError> {
+    let passphrase = r.passphrase.into_passphrase()?;
+    Ok(strength::estimate(&passphrase, &r.book_name, &r.file_name).into())
+}

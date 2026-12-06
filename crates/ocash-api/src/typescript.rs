@@ -56,7 +56,10 @@ pub fn types_ts() -> String {
         SidebarBalancesDto,
         KeyInput, BookInfoDto, OpenResultDto, BookFileStatusDto, BookFileDto, StrengthDto,
     ];
+    decls.extend(crate::operations::request_declarations(&cfg));
+    decls.extend(crate::operations::transport_response_declarations(&cfg));
     decls.sort_by(|a, b| a.0.cmp(&b.0));
+    decls.dedup_by(|a, b| a.0 == b.0);
     let mut out = String::from(HEADER);
     for (_, decl) in decls {
         out.push('\n');
@@ -64,5 +67,7 @@ pub fn types_ts() -> String {
         out.push_str(&decl);
         out.push('\n');
     }
+    out.push('\n');
+    out.push_str(&crate::operations::operations_ts(&cfg));
     out
 }
