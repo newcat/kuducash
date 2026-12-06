@@ -21,7 +21,10 @@ use crate::dto::commodity::CommodityDto;
 use crate::dto::history::{
     CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
 };
-use crate::dto::lifecycle::{ServerInfoDto, StrengthDto};
+use crate::dto::lifecycle::{
+    BookListDto, EmptyResponse, ServerInfoDto, SessionStatusDto, StrengthDto, UnlockRequest,
+    UnlockResultDto,
+};
 use crate::dto::price::PriceDto;
 use crate::dto::register::RegisterPageDto;
 use crate::dto::requests::*;
@@ -206,6 +209,12 @@ operations! {
     }
     web {
         server_info: EmptyRequest => ServerInfoDto;
+        list_books: EmptyRequest => BookListDto;
+        unlock: UnlockRequest => UnlockResultDto;
+        lock: EmptyRequest => EmptyResponse;
+        lock_everywhere: EmptyRequest => EmptyResponse;
+        session_touch: EmptyRequest => EmptyResponse;
+        session_status: EmptyRequest => SessionStatusDto;
     }
     desktop {}
 }

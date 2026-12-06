@@ -10,7 +10,7 @@ use ts_rs::TS;
 
 use super::history::IntegrityProblemDto;
 use crate::error::ApiError;
-use crate::wire::{IdText, SecretText};
+use crate::wire::{IdText, SecretText, TimestampText};
 
 /// A passphrase or a recovery key, sent once (NFR-SECURITY 7.2).
 #[derive(Deserialize, TS)]
@@ -153,3 +153,92 @@ pub struct ServerInfoDto {
     pub idle_timeout_minutes: u32,
     pub session_max_hours: u32,
 }
+
+/// The book files a web client may unlock (DOM-BOOK rule 22).
+#[derive(Serialize, Deserialize, TS)]
+pub struct BookListDto {
+    pub books: Vec<BookFileDto>,
+}
+
+/// `unlock`: a file in the books folder and its key.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct UnlockRequest {
+    pub file_name: String,
+    pub key: KeyInput,
+}
+
+/// Failed unlock attempts since the last successful one (NFR-SECURITY 5.2).
+#[derive(Serialize, Deserialize, TS)]
+pub struct FailedAttemptsDto {
+    pub count: u32,
+    pub latest_at: TimestampText,
+    pub latest_address: String,
+}
+
+/// Every outcome of a web unlock. `needs_key` can't happen: the request carries a key.
+#[derive(Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum UnlockResultDto {
+    Unlocked {
+        book: BookInfoDto,
+        failed_attempts: Option<FailedAttemptsDto>,
+    },
+    WrongKey,
+    NotFound,
+    NotAnOcashBook,
+    Unencrypted,
+    InUse,
+    TooNew {
+        format_version: u32,
+    },
+    NeedsMigration {
+        format_version: u32,
+    },
+    Damaged {
+        problems: Vec<IntegrityProblemDto>,
+        latest_backup: Option<String>,
+    },
+}
+
+impl UnlockResultDto {
+    /// Every outcome but `Opened`; `None` for `Opened`, which the caller builds itself.
+    #[must_use]
+    pub fn from_failure<T>(outcome: &OpenOutcome<T>) -> Option<UnlockResultDto> {
+        Some(match outcome {
+            OpenOutcome::Opened(_) => return None,
+            OpenOutcome::NeedsKey | OpenOutcome::WrongKey => UnlockResultDto::WrongKey,
+            OpenOutcome::NotFound => UnlockResultDto::NotFound,
+            OpenOutcome::NotAnOcashBook => UnlockResultDto::NotAnOcashBook,
+            OpenOutcome::InUse => UnlockResultDto::InUse,
+            OpenOutcome::TooNew { format_version } => UnlockResultDto::TooNew {
+                format_version: *format_version,
+            },
+            OpenOutcome::NeedsMigration { format_version } => UnlockResultDto::NeedsMigration {
+                format_version: *format_version,
+            },
+            OpenOutcome::Damaged(report) => UnlockResultDto::Damaged {
+                problems: report
+                    .problems
+                    .iter()
+                    .map(IntegrityProblemDto::from)
+                    .collect(),
+                latest_backup: report
+                    .latest_backup
+                    .as_ref()
+                    .map(|p| p.display().to_string()),
+            },
+        })
+    }
+}
+
+/// Seconds until the idle lock and until the maximum age (NFR-SECURITY 3.2).
+#[derive(Serialize, Deserialize, TS)]
+pub struct SessionStatusDto {
+    pub idle_seconds_left: u64,
+    pub max_seconds_left: u64,
+}
+
+/// No result: `{}`.
+#[derive(Serialize, Deserialize, TS, Default)]
+pub struct EmptyResponse {}

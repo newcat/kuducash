@@ -147,3 +147,119 @@ impl Reply {
             .unwrap_or_default()
     }
 }
+
+/// Creates an encrypted book `file` named `name` in `dir` and returns its recovery key.
+pub fn encrypted_book(dir: &Path, file: &str, name: &str) -> String {
+    use ocash_storage_sqlite::{Encryption, NewBook, Passphrase, create_book};
+    let book = create_book(
+        NewBook {
+            path: &dir.join(file),
+            name: Some(ocash_domain::book::BookName::parse(name).unwrap()),
+            default_currency: "EUR",
+            encryption: Encryption::Passphrase(
+                Passphrase::new("glacier tulip mortar violin").unwrap(),
+            ),
+            origin: ocash_app::Origin::Desktop,
+        },
+        &ocash_app::SystemClock,
+    )
+    .unwrap();
+    let key = ocash_app::recovery_key::encode(book.raw_key().unwrap()).to_string();
+    book.close().unwrap();
+    key
+}
+
+/// Creates an unencrypted book.
+pub fn plain_book(dir: &Path, file: &str) {
+    use ocash_storage_sqlite::{Encryption, NewBook, create_book};
+    create_book(
+        NewBook {
+            path: &dir.join(file),
+            name: None,
+            default_currency: "EUR",
+            encryption: Encryption::None,
+            origin: ocash_app::Origin::Desktop,
+        },
+        &ocash_app::SystemClock,
+    )
+    .unwrap()
+    .close()
+    .unwrap();
+}
+
+pub fn recovery(file: &str, key: &str) -> Value {
+    serde_json::json!({"file_name": file, "key": {"kind": "recovery_key", "recovery_key": key}})
+}
+
+impl Reply {
+    /// The session cookie's value from `Set-Cookie`.
+    pub fn session_cookie(&self) -> String {
+        let set = self.header("set-cookie");
+        set.strip_prefix("ocash_session=")
+            .and_then(|s| s.split(';').next())
+            .unwrap_or_default()
+            .to_owned()
+    }
+}
+
+impl TestApp {
+    /// Unlocks with a recovery key and returns the session cookie.
+    pub async fn unlock(&self, file: &str, key: &str) -> String {
+        let r = self.api("unlock", recovery(file, key)).await;
+        assert_eq!(r.status, 200, "{}", r.text());
+        assert_eq!(r.json()["kind"], "unlocked", "{}", r.text());
+        r.session_cookie()
+    }
+
+    /// An API call with a session cookie.
+    pub async fn call(&self, cookie: &str, name: &str, body: Value) -> Reply {
+        self.api_with(
+            name,
+            body,
+            &[("cookie", &format!("ocash_session={cookie}"))],
+        )
+        .await
+    }
+
+    /// Creates two EUR accounts and returns (from, to, eur).
+    pub async fn accounts(&self, cookie: &str) -> (String, String, String) {
+        let mut ids = Vec::new();
+        let mut eur = String::new();
+        for (name, class) in [("Checking", "asset"), ("Food", "expense")] {
+            let r = self
+                .call(
+                    cookie,
+                    "create_account",
+                    serde_json::json!({"draft": {
+                        "name": name, "class": class, "kind": null,
+                        "commodity": {"kind": "currency", "code": "EUR"},
+                        "parent": null, "placeholder": false, "hidden": false,
+                        "code": null, "description": null, "notes": null
+                    }}),
+                )
+                .await;
+            assert_eq!(r.status, 200, "{}", r.text());
+            ids.push(r.json()["value"]["id"].as_str().unwrap().to_owned());
+            eur = r.json()["value"]["commodity"].as_str().unwrap().to_owned();
+        }
+        (ids[0].clone(), ids[1].clone(), eur)
+    }
+}
+
+pub fn transaction(from: &str, to: &str, eur: &str, description: &str, amount: &str) -> Value {
+    let neg = format!("-{amount}");
+    serde_json::json!({
+        "currency": eur, "post_date": "2026-03-01", "number": null,
+        "description": description, "notes": null,
+        "splits": [
+            {"id": null, "account": from, "value": neg, "amount": neg, "memo": "",
+             "action": null, "reconcile": {"kind": "not_reconciled"}},
+            {"id": null, "account": to, "value": amount, "amount": amount, "memo": "",
+             "action": null, "reconcile": {"kind": "not_reconciled"}}
+        ]
+    })
+}
+
+pub fn page(account: &str) -> Value {
+    serde_json::json!({"account": account, "order": "newest_first", "offset": 0, "limit": 500})
+}

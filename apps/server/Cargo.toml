@@ -25,10 +25,14 @@ serde_json.workspace = true
 toml.workspace = true
 thiserror.workspace = true
 jiff.workspace = true
+sha2.workspace = true
+getrandom.workspace = true
+zeroize.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
 
 [dev-dependencies]
+ocash-domain = { path = "../../crates/ocash-domain" }
 tempfile.workspace = true
 http-body-util.workspace = true

@@ -18,6 +18,8 @@ export type BookFileStatusDto = "unlockable" | "unencrypted" | "not_an_ocash_boo
 
 export type BookInfoDto = { book_id: IdText, name: string, encrypted: boolean, format_version: number, };
 
+export type BookListDto = { books: Array<BookFileDto>, };
+
 export type BookMetaDto = { book_id: IdText, name: string, created_at: TimestampText, created_with: string, };
 
 export type BookSettingsDto = { default_currency: IdText, 
@@ -57,6 +59,8 @@ export type DateText = string;
 export type DecimalText = string;
 
 export type EmptyRequest = Record<symbol, never>;
+
+export type EmptyResponse = Record<symbol, never>;
 
 export type EntityRefDto = { "kind": "account", id: IdText, } | { "kind": "commodity", id: IdText, } | { "kind": "transaction", id: IdText, } | { "kind": "price", id: IdText, } | { "kind": "book_settings" } | { "kind": "book_meta" };
 
@@ -130,6 +134,8 @@ export type ServerInfoDto = { show_book_list: boolean,
  */
 unlock_allowed: boolean, idle_timeout_minutes: number, session_max_hours: number, };
 
+export type SessionStatusDto = { idle_seconds_left: number, max_seconds_left: number, };
+
 export type SetCommodityScaleRequest = { id: IdText, scale: number, };
 
 export type SetPriceRequest = { draft: PriceDraftDto, };
@@ -167,6 +173,10 @@ export type TransactionDraftDto = { currency: IdText, post_date: DateText, numbe
 export type TransactionDto = { id: IdText, currency: IdText, post_date: DateText, entered_at: TimestampText, number: string | null, description: string, notes: string | null, splits: Array<SplitDto>, void: VoidDto | null, };
 
 export type TransactionEditDto = { transaction: TransactionDto, reconciled_split_changed: boolean, };
+
+export type UnlockRequest = { file_name: string, key: KeyInput, };
+
+export type UnlockResultDto = { "kind": "unlocked", book: BookInfoDto, failed_attempts: FailedAttemptsDto | null, } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "unencrypted" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
 
 export type UpdateAccountRequest = { account: AccountDto, };
 
@@ -213,4 +223,10 @@ export interface Operations {
   sidebar_balances: { request: SidebarBalancesRequest; response: SidebarBalancesDto };
   estimate_passphrase: { request: EstimatePassphraseRequest; response: StrengthDto };
   server_info: { request: EmptyRequest; response: ServerInfoDto };
+  list_books: { request: EmptyRequest; response: BookListDto };
+  unlock: { request: UnlockRequest; response: UnlockResultDto };
+  lock: { request: EmptyRequest; response: EmptyResponse };
+  lock_everywhere: { request: EmptyRequest; response: EmptyResponse };
+  session_touch: { request: EmptyRequest; response: EmptyResponse };
+  session_status: { request: EmptyRequest; response: SessionStatusDto };
 }

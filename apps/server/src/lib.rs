@@ -12,6 +12,7 @@ pub mod csrf;
 pub mod hardening;
 pub mod headers;
 pub mod logging;
+pub mod sessions;
 pub mod web_ops;
 
 use std::net::SocketAddr;
@@ -28,6 +29,7 @@ use ocash_storage_sqlite::SqliteBookFiles;
 use tower_http::services::{ServeDir, ServeFile};
 
 use crate::config::Config;
+use crate::sessions::Sessions;
 
 /// The largest request body (NFR-SECURITY: bounded input).
 pub const MAX_BODY: usize = 1024 * 1024;
@@ -37,6 +39,7 @@ pub struct Inner {
     pub config: Config,
     pub library: Library<SqliteBookFiles>,
     pub clock: Arc<dyn Clock>,
+    pub sessions: Sessions,
 }
 
 #[derive(Clone)]
@@ -47,9 +50,16 @@ impl AppState {
     pub fn new(config: Config, clock: Arc<dyn Clock>) -> AppState {
         AppState(Arc::new(Inner {
             library: Library::new(SqliteBookFiles, clock.clone(), Arc::new(RandomIds)),
+            sessions: Sessions::new(config.idle_timeout_minutes, config.session_max_hours),
             config,
             clock,
         }))
+    }
+
+    /// Ends expired sessions; the last one on a book closes it, wiping its key.
+    pub async fn sweep(&self) {
+        let released = self.sessions.sweep(self.clock.now());
+        web_ops::release_all(self, released).await;
     }
 }
 
@@ -81,6 +91,14 @@ pub fn router(state: AppState) -> Router {
 
 /// Serves until the process ends.
 pub async fn serve(listener: tokio::net::TcpListener, state: AppState) -> std::io::Result<()> {
+    let sweeper = state.clone();
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(std::time::Duration::from_secs(30));
+        loop {
+            tick.tick().await;
+            sweeper.sweep().await;
+        }
+    });
     axum::serve(
         listener,
         router(state).into_make_service_with_connect_info::<SocketAddr>(),

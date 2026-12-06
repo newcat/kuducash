@@ -9,11 +9,40 @@ use axum::extract::{ConnectInfo, Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use ocash_api::{ApiError, ErrorKind, OPERATIONS, Scope};
+use ocash_app::Origin;
 use serde_json::Value;
 
 use crate::AppState;
 use crate::client::Client;
 use crate::web_ops;
+
+/// A book operation on the caller's session's book.
+async fn call_book(
+    state: &AppState,
+    headers: &HeaderMap,
+    name: &'static str,
+    request: Value,
+) -> Result<Value, ApiError> {
+    let background = web_ops::is_background(headers);
+    let resolved = web_ops::session(state, headers, background).await?;
+    let s = state.clone();
+    let result = blocking(move || {
+        s.library
+            .with_session(&resolved.handle, |session| {
+                ocash_api::call_book(session, Origin::Web, name, request)
+            })
+            .map_err(ApiError::from)?
+    })
+    .await;
+    match result {
+        // The book was closed under the session (lock everywhere): say why.
+        Err(e) if e.code == "app.book_closed" => Err(web_ops::session(state, headers, true)
+            .await
+            .err()
+            .unwrap_or_else(|| ApiError::new("session.locked_elsewhere"))),
+        other => other,
+    }
+}
 
 /// The HTTP status of an error (decision 9 of the M4 plan).
 #[must_use]
@@ -70,7 +99,7 @@ pub async fn handle(
     let client = Client::resolve(&state.config, peer, &headers);
     let result = match op.scope {
         Scope::Any => blocking(move || ocash_api::call_any(op.name, request)).await,
-        Scope::Book => Err(ApiError::new("session.missing")),
+        Scope::Book => call_book(&state, &headers, op.name, request).await,
         Scope::Web => return web_ops::handle(&state, client, &headers, op.name, request).await,
         Scope::Desktop => Err(ApiError::unknown_operation()),
     };
