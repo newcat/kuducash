@@ -344,7 +344,18 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
 
 ## Open questions
 
-None.
+1. **Currency names in screen-reader text (rule 6.4, AC10).** CLDR names JPY "Japanese
+   yen", so `1000` JPY reads "1,000 Japanese yen", not "1,000 yen" as rule 6.3 shows.
+   Proposal: keep the CLDR names and amend the AC10 example to "1,000 Japanese yen".
+2. **A value copied in the other convention (rule 4.3, 4.4).** Pasting `1,234.50` into a
+   `de-DE` field: the locale's reading is invalid, but the en-US reading is unambiguous
+   (both separators, the last one once and not followed by three digits, the others in
+   valid group positions). The implementation accepts it as `1234.50`, and still
+   rejects `12.34,5`. Proposal: add this to rule 4.3 as an explicit exception.
+3. **The two-digit year window (rule 5.4).** "The 100-year window starting 80 years
+   before the current year" gives 1946–2045 in 2026, but the examples (`46` → 2046,
+   `47` → 1947) need 1947–2046. The implementation follows the examples. Proposal: word
+   the rule as "starting 79 years before the current year".
 
 ## Resolved questions
 

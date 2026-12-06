@@ -1,4 +1,15 @@
 {
+  "amount": {
+    "sign": {
+      "minus": "minus ",
+      "plus": "plus "
+    },
+    "speech": {
+      "minor": "{sign}{major} {unit} {minor}",
+      "security": "{sign}{number} shares of {symbol}",
+      "whole": "{sign}{number} {unit}"
+    }
+  },
   "error": {
     "account": {
       "class_change_with_children": "This account has sub-accounts, so its type can't change. Move or change the sub-accounts first.",
@@ -169,6 +180,24 @@
     "update_settings": "Changed the book settings",
     "update_transaction": "Changed transaction '{description}'",
     "void_transaction": "Voided transaction '{description}'"
+  },
+  "parse": {
+    "amount": {
+      "division_by_zero": "You can't divide by zero. Change the expression.",
+      "invalid": "That doesn't look like an amount. Use {separator} for decimals, e.g. {example}.",
+      "preview": "= {value}",
+      "preview_rounded": "= {value} (rounded)",
+      "too_large": "This amount is too large. Use at most 28 digits.",
+      "too_many_decimals": "This amount can't have decimal places. | This amount can have at most one decimal place. | This amount can have at most {scale} decimal places."
+    },
+    "date": {
+      "invalid": "That isn't a valid date. Enter it like {example}.",
+      "out_of_range": "Use a date between 1900 and 9999."
+    },
+    "separator": {
+      "comma": "a comma",
+      "point": "a point"
+    }
   },
   "strength": {
     "suggestion": {

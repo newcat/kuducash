@@ -19,5 +19,14 @@
   "history.check_book": "{problems}, {repairs}: counts.",
   "history.compact_history": "{before}: a date, already formatted for the user's locale.",
   "history.undo": "{target}: the already translated summary of the change that was undone.",
-  "history.redo": "{target}: the already translated summary of the change that was redone."
+  "history.redo": "{target}: the already translated summary of the change that was redone.",
+  "amount.sign.minus": "Read before a negative amount by screen readers. Keep the trailing space.",
+  "amount.sign.plus": "Read before a positive amount where a sign is shown. Keep the trailing space.",
+  "amount.speech.minor": "Screen-reader text: {sign} the sign word or nothing, {major} whole units, {unit} the CLDR currency name in the right plural, {minor} cents as a number.",
+  "amount.speech.whole": "Screen-reader text without a minor part: {number} the full number, {unit} the CLDR currency name.",
+  "amount.speech.security": "Screen-reader text for a security quantity: {number} with decimals, {symbol} e.g. VWCE.",
+  "parse.amount.invalid": "{separator}: parse.separator.comma or .point; {example}: an amount formatted in the user's Formats locale.",
+  "parse.amount.too_many_decimals": "Plural by {scale}: 0 | 1 | more decimal places allowed.",
+  "parse.amount.preview": "Live result of an expression typed in an amount field, e.g. '= 15,70'.",
+  "parse.date.invalid": "{example}: today's date in the user's short format."
 }

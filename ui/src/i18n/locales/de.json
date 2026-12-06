@@ -1,4 +1,15 @@
 {
+  "amount": {
+    "sign": {
+      "minus": "minus ",
+      "plus": "plus "
+    },
+    "speech": {
+      "minor": "{sign}{major} {unit} {minor}",
+      "security": "{sign}{number} Anteile {symbol}",
+      "whole": "{sign}{number} {unit}"
+    }
+  },
   "error": {
     "account": {
       "class_change_with_children": "Dieses Konto hat Unterkonten, deshalb kann sich seine Art nicht ändern. Verschieben oder ändern Sie zuerst die Unterkonten.",
@@ -169,6 +180,24 @@
     "update_settings": "Bucheinstellungen geändert",
     "update_transaction": "Buchung „{description}“ geändert",
     "void_transaction": "Buchung „{description}“ storniert"
+  },
+  "parse": {
+    "amount": {
+      "division_by_zero": "Durch null kann man nicht teilen. Ändern Sie den Ausdruck.",
+      "invalid": "Das sieht nicht wie ein Betrag aus. Verwenden Sie {separator} für Dezimalstellen, z. B. {example}.",
+      "preview": "= {value}",
+      "preview_rounded": "= {value} (gerundet)",
+      "too_large": "Dieser Betrag ist zu groß. Verwenden Sie höchstens 28 Ziffern.",
+      "too_many_decimals": "Dieser Betrag kann keine Nachkommastellen haben. | Dieser Betrag kann höchstens eine Nachkommastelle haben. | Dieser Betrag kann höchstens {scale} Nachkommastellen haben."
+    },
+    "date": {
+      "invalid": "Das ist kein gültiges Datum. Geben Sie es so ein: {example}.",
+      "out_of_range": "Verwenden Sie ein Datum zwischen 1900 und 9999."
+    },
+    "separator": {
+      "comma": "ein Komma",
+      "point": "einen Punkt"
+    }
   },
   "strength": {
     "suggestion": {
