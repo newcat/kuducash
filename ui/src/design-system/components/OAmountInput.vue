@@ -148,13 +148,6 @@ const describedBy = computed(
   font-variant-numeric: var(--o-font-numeric);
   text-align: end;
 }
-.o-amount-input__input:focus-visible {
-  outline: none;
-}
-.o-amount-input__box:focus-within {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
-}
 .o-amount-input__affix {
   color: var(--o-color-text-muted);
 }

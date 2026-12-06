@@ -110,6 +110,9 @@ function onClick(e: MouseEvent) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .o-button {
+    transition: none;
+  }
   .o-button__spinner {
     animation: none;
   }

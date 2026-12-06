@@ -62,6 +62,11 @@ const id = useId()
 .o-switch__thumb[data-state='checked'] {
   transform: translateX(calc(var(--o-icon-md) - var(--o-space-1)));
 }
+@media (prefers-reduced-motion: reduce) {
+  .o-switch__thumb {
+    transition: none;
+  }
+}
 @media (forced-colors: active) {
   .o-switch__thumb {
     border: 1px solid ButtonText;

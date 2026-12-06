@@ -39,4 +39,13 @@ const model = defineModel<T>({ required: true })
   color: var(--o-color-text);
   font-weight: var(--o-weight-semibold);
 }
+/* A transparent border becomes visible under forced colours: only the active tab keeps one. */
+@media (forced-colors: active) {
+  .o-tabs__tab {
+    border-block-end-color: Canvas;
+  }
+  .o-tabs__tab[data-state='active'] {
+    border-block-end-color: Highlight;
+  }
+}
 </style>

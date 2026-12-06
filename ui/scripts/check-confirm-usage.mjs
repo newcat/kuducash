@@ -6,7 +6,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const ALLOWED_CONFIRM_USERS = ['src/shell/DiscardDraftsDialog.vue']
+export const ALLOWED_CONFIRM_USERS = [
+  'src/shell/DiscardDraftsDialog.vue',
+  // The dev-only gallery shows every component (UX-DESIGN-SYSTEM §12).
+  'src/design-system/gallery/sections/Overlays.vue',
+]
 
 const args = process.argv.slice(2)
 const rootArg = args.indexOf('--root')

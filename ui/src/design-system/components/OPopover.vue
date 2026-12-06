@@ -26,4 +26,9 @@ defineProps<{ label: string }>()
   box-shadow: var(--o-shadow-popover);
   animation: o-overlay-in var(--o-duration-base) var(--o-ease-standard);
 }
+@media (prefers-reduced-motion: reduce) {
+  .o-popover {
+    animation: o-fade-in var(--o-duration-fast) linear;
+  }
+}
 </style>

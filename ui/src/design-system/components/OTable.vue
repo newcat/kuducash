@@ -18,6 +18,7 @@ const props = withDefaults(
 const emit = defineEmits<{ activate: [row: Row]; select: [key: string] }>()
 
 const id = useId()
+// The grid itself scrolls, so the scroll region is keyboard-reachable (WCAG 2.1.1).
 const scroller = ref<HTMLElement | null>(null)
 const active = ref<CellPosition>({ row: 0, col: 0 })
 
@@ -90,7 +91,8 @@ function onClick(row: number, col: number) {
 
 <template>
   <div
-    class="o-table"
+    ref="scroller"
+    class="o-table o-table__scroller"
     role="grid"
     tabindex="0"
     :aria-label="label"
@@ -117,7 +119,7 @@ function onClick(row: number, col: number) {
         </div>
       </div>
     </div>
-    <div ref="scroller" class="o-table__scroller" role="rowgroup">
+    <div class="o-table__body" role="rowgroup">
       <div class="o-table__spacer" :style="{ blockSize: `${String(total)}px` }">
         <div
           v-for="item in items"
@@ -158,14 +160,13 @@ function onClick(row: number, col: number) {
 
 <style scoped>
 .o-table {
-  display: flex;
-  flex-direction: column;
+  box-sizing: border-box;
   min-block-size: 0;
   block-size: 100%;
+  overflow: auto;
   border: 1px solid var(--o-color-border-subtle);
   border-radius: var(--o-radius-md);
   background: var(--o-color-surface);
-  outline: none;
 }
 .o-table:focus-visible .o-cell--active {
   outline: var(--o-focus-ring);
@@ -176,11 +177,6 @@ function onClick(row: number, col: number) {
   inset-block-start: 0;
   z-index: var(--o-layer-sticky);
   background: var(--o-color-surface-sunken);
-}
-.o-table__scroller {
-  flex: 1;
-  min-block-size: 0;
-  overflow: auto;
 }
 .o-table__spacer {
   position: relative;
@@ -227,7 +223,13 @@ function onClick(row: number, col: number) {
 }
 @media (forced-colors: active) {
   .o-table__row[aria-selected='true'] {
-    outline: 1px solid Highlight;
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  /* forced-color-adjust is inherited: cell content (amount tints) must follow the row. */
+  .o-table__row[aria-selected='true'] :deep(*) {
+    color: HighlightText;
   }
 }
 </style>

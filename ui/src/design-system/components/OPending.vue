@@ -69,5 +69,8 @@ const translate = computed(() => `translateX(-${String(100 - (progress ?? 0))}%)
   .o-pending__spinner {
     animation: none;
   }
+  .o-pending__fill {
+    transition: none;
+  }
 }
 </style>

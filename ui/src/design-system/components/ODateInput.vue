@@ -235,7 +235,6 @@ const describedBy = computed(
   border-radius: var(--o-radius-sm);
 }
 .o-date-input__segment:focus {
-  outline: none;
   background: var(--o-color-surface-selected);
 }
 .o-date-input__segment[data-placeholder] {

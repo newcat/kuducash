@@ -64,4 +64,11 @@ const id = useId()
   color: var(--o-color-text-muted);
   font-size: var(--o-text-sm);
 }
+/* Forced colours drop backgrounds: the dot is painted in a system colour (UX-DESIGN-SYSTEM-AC15). */
+@media (forced-colors: active) {
+  .o-radio-group__dot {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
 </style>

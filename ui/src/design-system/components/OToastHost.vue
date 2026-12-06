@@ -58,7 +58,6 @@ const ICONS = { info: Info, success: CircleCheck, warning: TriangleAlert, danger
   margin: 0;
   padding: var(--o-space-5);
   list-style: none;
-  outline: none;
 }
 .o-toast {
   display: flex;
