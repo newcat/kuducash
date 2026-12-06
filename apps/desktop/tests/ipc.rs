@@ -1,0 +1,348 @@
+//! The desktop `api` command (ADR 0003), driven through Tauri's mock runtime.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use ocash_desktop::keychain::{KeyStore, MemoryKeyStore};
+use ocash_desktop::windows::Desktop;
+use serde_json::{Value, json};
+use tauri::test::{INVOKE_KEY, MockRuntime, mock_builder, mock_context, noop_assets};
+use tauri::webview::InvokeRequest;
+use tauri::{App, WebviewWindow, WebviewWindowBuilder};
+
+const PASSPHRASE: &str = "glacier tulip mortar violin";
+
+struct Harness {
+    _dir: tempfile::TempDir,
+    dir: std::path::PathBuf,
+    keys: Arc<MemoryKeyStore>,
+    app: App<MockRuntime>,
+}
+
+impl Harness {
+    fn new() -> Harness {
+        let dir = tempfile::tempdir().unwrap();
+        let keys = Arc::new(MemoryKeyStore::default());
+        let desktop = Desktop::new(Box::new(keys.clone()));
+        let app = ocash_desktop::configure(mock_builder(), desktop)
+            .build(mock_context(noop_assets()))
+            .unwrap();
+        Harness {
+            dir: dir.path().to_owned(),
+            _dir: dir,
+            keys,
+            app,
+        }
+    }
+
+    fn window(&self, label: &str) -> WebviewWindow<MockRuntime> {
+        WebviewWindowBuilder::new(&self.app, label, Default::default())
+            .build()
+            .unwrap()
+    }
+
+    fn desktop(&self) -> &Desktop {
+        use tauri::Manager;
+        self.app.state::<Desktop>().inner()
+    }
+}
+
+fn call(w: &WebviewWindow<MockRuntime>, name: &str, request: Value) -> Result<Value, Value> {
+    let response = tauri::test::get_ipc_response(
+        w,
+        InvokeRequest {
+            cmd: "api".into(),
+            callback: tauri::ipc::CallbackFn(0),
+            error: tauri::ipc::CallbackFn(1),
+            url: if cfg!(windows) {
+                "http://tauri.localhost"
+            } else {
+                "tauri://localhost"
+            }
+            .parse()
+            .unwrap(),
+            body: tauri::ipc::InvokeBody::Json(json!({"name": name, "request": request})),
+            headers: Default::default(),
+            invoke_key: INVOKE_KEY.to_string(),
+        },
+    )?;
+    Ok(response.deserialize::<Value>().unwrap())
+}
+
+fn ok(w: &WebviewWindow<MockRuntime>, name: &str, request: Value) -> Value {
+    call(w, name, request).unwrap_or_else(|e| panic!("{name}: {e}"))
+}
+
+fn code(w: &WebviewWindow<MockRuntime>, name: &str, request: Value) -> String {
+    call(w, name, request).unwrap_err()["code"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+fn plain_book(dir: &Path) -> String {
+    use ocash_storage_sqlite::{Encryption, NewBook, create_book};
+    let path = dir.join("plain.ocash");
+    create_book(
+        NewBook {
+            path: &path,
+            name: None,
+            default_currency: "EUR",
+            encryption: Encryption::None,
+            origin: ocash_app::Origin::Desktop,
+        },
+        &ocash_app::SystemClock,
+    )
+    .unwrap()
+    .close()
+    .unwrap();
+    path.display().to_string()
+}
+
+/// An encrypted book; returns (path, recovery key, raw key bytes, book id).
+fn encrypted_book(dir: &Path) -> (String, String, Vec<u8>, String) {
+    use ocash_storage_sqlite::{Encryption, NewBook, Passphrase, create_book};
+    let path = dir.join("enc.ocash");
+    let book = create_book(
+        NewBook {
+            path: &path,
+            name: None,
+            default_currency: "EUR",
+            encryption: Encryption::Passphrase(Passphrase::new(PASSPHRASE).unwrap()),
+            origin: ocash_app::Origin::Desktop,
+        },
+        &ocash_app::SystemClock,
+    )
+    .unwrap();
+    let raw = book.raw_key().unwrap().as_bytes().to_vec();
+    let recovery = ocash_app::recovery_key::encode(book.raw_key().unwrap()).to_string();
+    let id = book.book_id().unwrap().to_string();
+    book.close().unwrap();
+    (path.display().to_string(), recovery, raw, id)
+}
+
+fn open(path: &str, key: Value, remember: bool) -> Value {
+    json!({"path": path, "key": key, "remember": remember})
+}
+
+fn recovery(key: &str) -> Value {
+    json!({"kind": "recovery_key", "recovery_key": key})
+}
+
+fn account(w: &WebviewWindow<MockRuntime>, name: &str, class: &str) -> String {
+    let r = ok(
+        w,
+        "create_account",
+        json!({"draft": {
+            "name": name, "class": class, "kind": null,
+            "commodity": {"kind": "currency", "code": "EUR"},
+            "parent": null, "placeholder": false, "hidden": false,
+            "code": null, "description": null, "notes": null
+        }}),
+    );
+    r["value"]["id"].as_str().unwrap().to_owned()
+}
+
+#[test]
+fn book_operations_run_on_the_windows_book() {
+    let h = Harness::new();
+    let path = plain_book(&h.dir);
+    let w = h.window("main");
+    let r = ok(&w, "open_book", open(&path, Value::Null, false));
+    assert_eq!(r["result"]["kind"], "opened", "{r}");
+    assert_eq!(r["remembered_key_failed"], false);
+    let checking = account(&w, "Checking", "asset");
+    let page = ok(
+        &w,
+        "register_page",
+        json!({"account": checking, "order": "newest_first", "offset": 0, "limit": 10}),
+    );
+    assert_eq!(page["total"], 0);
+    let history = ok(
+        &w,
+        "history",
+        json!({"before_seq": null, "limit": 5, "from": null, "to": null, "origin": null, "command": null}),
+    );
+    assert_eq!(
+        history.as_array().unwrap().last().unwrap()["origin"],
+        "desktop"
+    );
+}
+
+#[test]
+fn nfr_performance_ac3_desktop_caps_page_sizes() {
+    let h = Harness::new();
+    let path = plain_book(&h.dir);
+    let w = h.window("main");
+    ok(&w, "open_book", open(&path, Value::Null, false));
+    let checking = account(&w, "Checking", "asset");
+    let requests = [
+        (
+            "register_page",
+            json!({"account": checking, "order": "newest_first", "offset": 0, "limit": 501}),
+        ),
+        (
+            "history",
+            json!({"before_seq": null, "limit": 501, "from": null, "to": null, "origin": null, "command": null}),
+        ),
+        (
+            "history_for",
+            json!({"entity": {"kind": "account", "id": checking}, "before_seq": null, "limit": 501}),
+        ),
+        (
+            "sidebar_balances",
+            json!({"today": "2026-03-01", "period": "this_month", "sign_mode": "plain", "offset": 0, "limit": 501}),
+        ),
+    ];
+    let lists: Vec<_> = ocash_api::OPERATIONS
+        .iter()
+        .filter(|o| o.list)
+        .map(|o| o.name)
+        .collect();
+    assert_eq!(lists, requests.iter().map(|r| r.0).collect::<Vec<_>>());
+    for (name, req) in requests {
+        assert_eq!(code(&w, name, req), "app.page_size", "{name}");
+    }
+}
+
+#[test]
+fn web_operations_are_not_exposed() {
+    let h = Harness::new();
+    let w = h.window("main");
+    for name in ["unlock", "server_info", "lock_everywhere", "nope"] {
+        assert_eq!(code(&w, name, json!({})), "api.unknown_operation", "{name}");
+    }
+    let r = ok(
+        &w,
+        "estimate_passphrase",
+        json!({"passphrase": "correcthorse", "book_name": "b", "file_name": "b.ocash"}),
+    );
+    assert_eq!(r["weak"], true);
+}
+
+#[test]
+fn no_book_in_window_is_session_missing() {
+    let h = Harness::new();
+    let w = h.window("main");
+    assert_eq!(code(&w, "peek_undo", json!({})), "session.missing");
+    assert_eq!(code(&w, "forget_device", json!({})), "session.missing");
+}
+
+#[test]
+fn nfr_security_ac21_remember_stores_the_derived_key_under_the_book_id() {
+    let h = Harness::new();
+    let (path, recovery_key, raw, id) = encrypted_book(&h.dir);
+    let w = h.window("main");
+    let r = ok(&w, "open_book", open(&path, recovery(&recovery_key), true));
+    assert_eq!(r["result"]["kind"], "opened", "{r}");
+    let stored = h
+        .keys
+        .get(&id)
+        .unwrap()
+        .expect("an entry under the book id");
+    assert_eq!(stored.as_slice(), raw.as_slice());
+    for (account, secret) in h.keys.entries() {
+        let text = String::from_utf8_lossy(&secret);
+        assert!(!text.contains(PASSPHRASE), "{account}");
+        assert!(
+            !text.contains(&recovery_key) && !text.contains(&recovery_key.replace('-', "")),
+            "{account}"
+        );
+    }
+    assert_eq!(h.keys.entries().len(), 2, "the key and the path index");
+}
+
+#[test]
+fn remembered_book_opens_without_a_key() {
+    let h = Harness::new();
+    let (path, recovery_key, ..) = encrypted_book(&h.dir);
+    let w = h.window("main");
+    ok(&w, "open_book", open(&path, recovery(&recovery_key), true));
+    ok(&w, "close_book", json!({}));
+    assert!(!h.desktop().library.is_open(Path::new(&path)));
+    let r = ok(&w, "open_book", open(&path, Value::Null, false));
+    assert_eq!(r["result"]["kind"], "opened", "{r}");
+}
+
+#[test]
+fn stale_remembered_key_is_removed() {
+    let h = Harness::new();
+    let (path, recovery_key, _, id) = encrypted_book(&h.dir);
+    let w = h.window("main");
+    ok(&w, "open_book", open(&path, recovery(&recovery_key), true));
+    ok(&w, "close_book", json!({}));
+    h.keys.set(&id, &[7u8; 32]).unwrap();
+    let r = ok(&w, "open_book", open(&path, Value::Null, false));
+    assert_eq!(r["result"]["kind"], "needs_key", "{r}");
+    assert_eq!(r["remembered_key_failed"], true);
+    assert!(h.keys.entries().is_empty());
+}
+
+#[test]
+fn forget_device_removes_the_entry() {
+    let h = Harness::new();
+    let (path, recovery_key, ..) = encrypted_book(&h.dir);
+    let w = h.window("main");
+    ok(&w, "open_book", open(&path, recovery(&recovery_key), true));
+    assert_eq!(h.keys.entries().len(), 2);
+    ok(&w, "forget_device", json!({}));
+    assert!(h.keys.entries().is_empty());
+    assert_eq!(ok(&w, "keychain_available", json!({}))["available"], true);
+}
+
+#[test]
+fn lock_book_closes_the_book_for_every_window() {
+    let h = Harness::new();
+    let (path, recovery_key, ..) = encrypted_book(&h.dir);
+    let main = h.window("main");
+    let second = h.window("second");
+    ok(
+        &main,
+        "open_book",
+        open(&path, recovery(&recovery_key), false),
+    );
+    ok(
+        &second,
+        "open_book",
+        open(&path, recovery(&recovery_key), false),
+    );
+    let history = json!({"before_seq": null, "limit": 500, "from": null, "to": null, "origin": null, "command": null});
+    let before = ok(&main, "history", history.clone())
+        .as_array()
+        .unwrap()
+        .len();
+    ok(&main, "lock_book", json!({}));
+    assert!(!h.desktop().library.is_open(Path::new(&path)));
+    assert_eq!(code(&second, "peek_undo", json!({})), "session.locked");
+    assert_eq!(code(&main, "peek_undo", json!({})), "session.missing");
+    ok(
+        &main,
+        "open_book",
+        open(&path, recovery(&recovery_key), false),
+    );
+    let after = ok(&main, "history", history).as_array().unwrap().len();
+    assert_eq!(after, before, "locking writes no history entry");
+}
+
+#[test]
+fn dom_book_ac17_two_windows_share_the_open_book() {
+    let h = Harness::new();
+    let path = plain_book(&h.dir);
+    let main = h.window("main");
+    let second = h.window("second");
+    ok(&main, "open_book", open(&path, Value::Null, false));
+    let r = ok(&second, "open_book", open(&path, Value::Null, false));
+    assert_eq!(r["result"]["kind"], "opened", "no in_use: {r}");
+    let checking = account(&main, "Checking", "asset");
+    let food = account(&main, "Food", "expense");
+    let _ = food;
+    // The second window sees the first window's change and can undo it.
+    let undone = ok(&second, "undo", json!({}));
+    assert_eq!(undone["value"]["key"], "history.undo");
+    let accounts_page = ok(
+        &main,
+        "register_page",
+        json!({"account": checking, "order": "newest_first", "offset": 0, "limit": 1}),
+    );
+    assert_eq!(accounts_page["total"], 0);
+}

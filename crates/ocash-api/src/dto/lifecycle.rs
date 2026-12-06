@@ -242,3 +242,27 @@ pub struct SessionStatusDto {
 /// No result: `{}`.
 #[derive(Serialize, Deserialize, TS, Default)]
 pub struct EmptyResponse {}
+
+/// `open_book` (desktop): a path, an optional key, and whether to remember it in the OS
+/// keychain (NFR-SECURITY 8.1). Without a key, a remembered one is tried.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct OpenBookRequest {
+    pub path: String,
+    pub key: Option<KeyInput>,
+    pub remember: bool,
+}
+
+/// The outcome of `open_book`. `remembered_key_failed` says the keychain's key no longer
+/// opens the book; its entry was removed (FEAT-UNLOCK 4.3).
+#[derive(Serialize, Deserialize, TS)]
+pub struct DesktopOpenDto {
+    pub result: OpenResultDto,
+    pub remembered_key_failed: bool,
+}
+
+/// Whether the OS keychain can be used on this device.
+#[derive(Serialize, Deserialize, TS)]
+pub struct KeychainAvailableDto {
+    pub available: bool,
+}

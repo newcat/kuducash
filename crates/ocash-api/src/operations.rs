@@ -22,8 +22,8 @@ use crate::dto::history::{
     CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
 };
 use crate::dto::lifecycle::{
-    BookListDto, EmptyResponse, ServerInfoDto, SessionStatusDto, StrengthDto, UnlockRequest,
-    UnlockResultDto,
+    BookListDto, DesktopOpenDto, EmptyResponse, KeychainAvailableDto, OpenBookRequest,
+    ServerInfoDto, SessionStatusDto, StrengthDto, UnlockRequest, UnlockResultDto,
 };
 use crate::dto::price::PriceDto;
 use crate::dto::register::RegisterPageDto;
@@ -216,5 +216,11 @@ operations! {
         session_touch: EmptyRequest => EmptyResponse;
         session_status: EmptyRequest => SessionStatusDto;
     }
-    desktop {}
+    desktop {
+        open_book: OpenBookRequest => DesktopOpenDto;
+        close_book: EmptyRequest => EmptyResponse;
+        lock_book: EmptyRequest => EmptyResponse;
+        forget_device: EmptyRequest => EmptyResponse;
+        keychain_available: EmptyRequest => KeychainAvailableDto;
+    }
 }

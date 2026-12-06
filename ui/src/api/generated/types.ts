@@ -58,6 +58,8 @@ export type DateText = string;
 
 export type DecimalText = string;
 
+export type DesktopOpenDto = { result: OpenResultDto, remembered_key_failed: boolean, };
+
 export type EmptyRequest = Record<symbol, never>;
 
 export type EmptyResponse = Record<symbol, never>;
@@ -90,7 +92,11 @@ export type IntegrityReportDto = { problems: Array<IntegrityProblemDto>, repairs
 
 export type KeyInput = { "kind": "passphrase", passphrase: SecretText, } | { "kind": "recovery_key", recovery_key: SecretText, };
 
+export type KeychainAvailableDto = { available: boolean, };
+
 export type MoneyDto = { amount: DecimalText, commodity: IdText, };
+
+export type OpenBookRequest = { path: string, key: KeyInput | null, remember: boolean, };
 
 export type OpenResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "needs_key" } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
 
@@ -229,4 +235,9 @@ export interface Operations {
   lock_everywhere: { request: EmptyRequest; response: EmptyResponse };
   session_touch: { request: EmptyRequest; response: EmptyResponse };
   session_status: { request: EmptyRequest; response: SessionStatusDto };
+  open_book: { request: OpenBookRequest; response: DesktopOpenDto };
+  close_book: { request: EmptyRequest; response: EmptyResponse };
+  lock_book: { request: EmptyRequest; response: EmptyResponse };
+  forget_device: { request: EmptyRequest; response: EmptyResponse };
+  keychain_available: { request: EmptyRequest; response: KeychainAvailableDto };
 }

@@ -31,6 +31,10 @@ gen:
 gen-check:
     cargo test -q -p ocash-api --test generated
 
+# Run the desktop app.
+dev:
+    cargo run -p ocash-desktop
+
 # Run the web server (`just serve --config ocash.toml`).
 serve *ARGS:
     cargo run -p ocash-server -- {{ARGS}}
