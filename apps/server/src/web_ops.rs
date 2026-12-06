@@ -188,6 +188,7 @@ async fn unlock_inner(
     })
     .await?;
     if let OpenOutcome::WrongKey = outcome {
+        tracing::warn!(code = "unlock.wrong_key", client = %client.addr, "failed unlock");
         state.limiter.failure(client.addr, state.clock.now(), &path);
     }
     if let Some(failure) = UnlockResultDto::from_failure(&outcome) {

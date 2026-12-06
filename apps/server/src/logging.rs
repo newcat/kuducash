@@ -12,15 +12,16 @@ use tracing_subscriber::fmt::MakeWriter;
 
 /// Logs to stdout at `info`, unless `RUST_LOG` says otherwise.
 pub fn init() {
-    init_with_writer(std::io::stdout);
+    init_with_writer(std::io::stdout, "info");
 }
 
-/// Logs to `writer`; tests capture the output with it.
-pub fn init_with_writer<W>(writer: W)
+/// Logs to `writer` at `level` unless `RUST_LOG` says otherwise; tests capture the output
+/// with it.
+pub fn init_with_writer<W>(writer: W, level: &str)
 where
     W: for<'a> MakeWriter<'a> + Send + Sync + 'static,
 {
-    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(level));
     let _ = tracing_subscriber::fmt()
         .json()
         .with_env_filter(filter)

@@ -61,7 +61,11 @@ const HEX: &[u8; 16] = b"0123456789abcdef";
 /// The first 8 hex characters of the id's SHA-256: how logs refer to a session (4.6).
 #[must_use]
 pub fn prefix(id: &SessionId) -> String {
-    id.hash()[..4]
+    hash_prefix(&id.hash())
+}
+
+fn hash_prefix(hash: &[u8; 32]) -> String {
+    hash[..4]
         .iter()
         .flat_map(|b| [HEX[usize::from(b >> 4)], HEX[usize::from(b & 0xf)]])
         .map(char::from)
@@ -165,6 +169,7 @@ impl Sessions {
             reason,
             at: now,
         });
+        tracing::info!(session = %hash_prefix(&hash), reason = reason.code(), "session ended");
     }
 
     /// Starts a session on `handle`. A sixth session evicts the oldest; the evicted
@@ -185,6 +190,7 @@ impl Sessions {
             self.remember(&mut state, gone.hash, EndReason::LockedElsewhere, now);
             evicted.push(gone.handle);
         }
+        tracing::info!(session = %prefix(&id), "session started");
         state.live.push(Live {
             hash: id.hash(),
             handle,
