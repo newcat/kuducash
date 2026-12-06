@@ -31,6 +31,10 @@ gen:
 gen-check:
     cargo test -q -p ocash-api --test generated
 
+# Run the web server (`just serve --config ocash.toml`).
+serve *ARGS:
+    cargo run -p ocash-server -- {{ARGS}}
+
 # Generate the reference book of NFR-PERFORMANCE (deterministic from the seed).
 gen-reference-book *ARGS:
     cargo run --release -p ocash-devtools --bin gen-reference-book -- {{ARGS}}

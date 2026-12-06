@@ -143,3 +143,13 @@ impl From<Strength> for StrengthDto {
         }
     }
 }
+
+/// What the start screen needs to know before anyone unlocks (web mode).
+#[derive(Serialize, Deserialize, TS)]
+pub struct ServerInfoDto {
+    pub show_book_list: bool,
+    /// False when this connection may not send a passphrase (NFR-SECURITY 5.4).
+    pub unlock_allowed: bool,
+    pub idle_timeout_minutes: u32,
+    pub session_max_hours: u32,
+}

@@ -124,6 +124,12 @@ export type SecretText = string;
 
 export type SecurityDraftDto = { namespace: string, symbol: string, name: string, scale: number, };
 
+export type ServerInfoDto = { show_book_list: boolean, 
+/**
+ * False when this connection may not send a passphrase (NFR-SECURITY 5.4).
+ */
+unlock_allowed: boolean, idle_timeout_minutes: number, session_max_hours: number, };
+
 export type SetCommodityScaleRequest = { id: IdText, scale: number, };
 
 export type SetPriceRequest = { draft: PriceDraftDto, };
@@ -206,4 +212,5 @@ export interface Operations {
   history_for: { request: HistoryForRequest; response: Array<HistoryEntryDto> };
   sidebar_balances: { request: SidebarBalancesRequest; response: SidebarBalancesDto };
   estimate_passphrase: { request: EstimatePassphraseRequest; response: StrengthDto };
+  server_info: { request: EmptyRequest; response: ServerInfoDto };
 }

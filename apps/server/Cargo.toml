@@ -1,0 +1,34 @@
+[package]
+name = "ocash-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "ocash-server"
+path = "src/main.rs"
+
+[dependencies]
+ocash-api = { path = "../../crates/ocash-api" }
+ocash-app = { path = "../../crates/ocash-app" }
+ocash-storage-sqlite = { path = "../../crates/ocash-storage-sqlite" }
+axum.workspace = true
+tokio.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+thiserror.workspace = true
+jiff.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+http-body-util.workspace = true

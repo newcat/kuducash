@@ -21,7 +21,7 @@ use crate::dto::commodity::CommodityDto;
 use crate::dto::history::{
     CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
 };
-use crate::dto::lifecycle::StrengthDto;
+use crate::dto::lifecycle::{ServerInfoDto, StrengthDto};
 use crate::dto::price::PriceDto;
 use crate::dto::register::RegisterPageDto;
 use crate::dto::requests::*;
@@ -204,6 +204,8 @@ operations! {
     any {
         estimate_passphrase: EstimatePassphraseRequest => StrengthDto;
     }
-    web {}
+    web {
+        server_info: EmptyRequest => ServerInfoDto;
+    }
     desktop {}
 }

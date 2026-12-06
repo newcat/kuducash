@@ -1,0 +1,58 @@
+//! CSRF protection for the API (NFR-SECURITY 5.5): every request must be a JSON `POST`
+//! with `X-Ocash-Request: 1` from the server's own origin. Rejected requests run nothing.
+
+use std::net::SocketAddr;
+
+use axum::extract::{ConnectInfo, Request, State};
+use axum::http::header::{CONTENT_TYPE, HOST, ORIGIN};
+use axum::http::{HeaderMap, Method};
+use axum::middleware::Next;
+use axum::response::Response;
+use ocash_api::ApiError;
+
+use crate::AppState;
+use crate::api::error_response;
+use crate::client::Client;
+
+fn is_json(headers: &HeaderMap) -> bool {
+    headers
+        .get(CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(';').next())
+        .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/json"))
+}
+
+/// The origin browsers send for this server: `public_origin`, or the scheme and `Host`.
+fn expected_origin(state: &AppState, client: Client, headers: &HeaderMap) -> Option<String> {
+    if let Some(o) = &state.config.public_origin {
+        return Some(o.trim_end_matches('/').to_owned());
+    }
+    let host = headers.get(HOST)?.to_str().ok()?;
+    let scheme = if client.https { "https" } else { "http" };
+    Some(format!("{scheme}://{host}"))
+}
+
+pub async fn check(
+    State(state): State<AppState>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let headers = req.headers();
+    let client = Client::resolve(&state.config, peer, headers);
+    let origin_ok = match (
+        headers.get(ORIGIN).and_then(|v| v.to_str().ok()),
+        expected_origin(&state, client, headers),
+    ) {
+        (Some(sent), Some(expected)) => sent == expected,
+        _ => false,
+    };
+    let ok = req.method() == Method::POST
+        && is_json(headers)
+        && headers.get("x-ocash-request").is_some_and(|v| v == "1")
+        && origin_ok;
+    if !ok {
+        return error_response(&ApiError::new("api.csrf"));
+    }
+    next.run(req).await
+}

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/*"]
+members = ["crates/*", "apps/server"]
 resolver = "3"
 
 [workspace.package]
@@ -28,6 +28,15 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ts-rs = { version = "12", features = ["no-serde-warnings"] }
 zxcvbn = { version = "3", default-features = false }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["fs"] }
+http-body-util = "0.1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "json", "env-filter"] }
+toml = "1"
+rustix = { version = "1", features = ["process"] }
 
 # PBKDF2 with 256,000 rounds (SQLCipher 4) takes seconds per derivation in an
 # unoptimised build; optimising dependencies keeps encrypted-book tests fast.

@@ -1,0 +1,163 @@
+//! The server's settings: a TOML file plus `OCASH_<KEY>` environment variables, which
+//! override the file (ADR 0007, NFR-SECURITY UX notes).
+
+use std::net::{IpAddr, SocketAddr};
+use std::path::{Path, PathBuf};
+
+use serde::Deserialize;
+
+/// The server's settings, validated.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Config {
+    /// Where to listen; loopback by default (ADR 0007).
+    pub listen: SocketAddr,
+    /// The folder whose `.ocash` files are served (DOM-BOOK rule 22).
+    pub books_folder: PathBuf,
+    /// The built UI; without it, only the API is served.
+    pub ui_folder: Option<PathBuf>,
+    /// Minutes without activity before a session locks (NFR-SECURITY 3.2).
+    pub idle_timeout_minutes: u32,
+    /// Hours after which a session ends whatever the activity (NFR-SECURITY 3.2).
+    pub session_max_hours: u32,
+    /// Proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` are trusted (5.3).
+    pub trusted_proxies: Vec<IpAddr>,
+    /// The origin browsers use behind a proxy, for the CSRF check (5.5).
+    pub public_origin: Option<String>,
+    /// Allows unlocking over plain HTTP from other machines (5.4).
+    pub allow_insecure_http: bool,
+    /// Lists the book files to clients that haven't unlocked (5.7).
+    pub show_book_list: bool,
+}
+
+/// A setting that can't be used; the message names its key.
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error("can't read the config file {path}: {source}")]
+    Read {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+    #[error("the config file is invalid: {0}")]
+    File(String),
+    #[error("{key}: {reason}")]
+    Invalid { key: &'static str, reason: String },
+}
+
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct FileConfig {
+    listen: Option<SocketAddr>,
+    books_folder: Option<PathBuf>,
+    ui_folder: Option<PathBuf>,
+    idle_timeout_minutes: Option<u32>,
+    session_max_hours: Option<u32>,
+    trusted_proxies: Option<Vec<IpAddr>>,
+    public_origin: Option<String>,
+    allow_insecure_http: Option<bool>,
+    show_book_list: Option<bool>,
+}
+
+fn invalid(key: &'static str, reason: impl Into<String>) -> ConfigError {
+    ConfigError::Invalid {
+        key,
+        reason: reason.into(),
+    }
+}
+
+/// The environment value of `key`, parsed; `None` when unset.
+fn env_value<T: std::str::FromStr>(
+    env: &dyn Fn(&str) -> Option<String>,
+    key: &'static str,
+) -> Result<Option<T>, ConfigError> {
+    let var = format!("OCASH_{}", key.to_ascii_uppercase());
+    match env(&var) {
+        None => Ok(None),
+        Some(text) => text
+            .trim()
+            .parse()
+            .map(Some)
+            .map_err(|_| invalid(key, format!("{var} has an invalid value"))),
+    }
+}
+
+fn in_range(key: &'static str, value: u32, min: u32, max: u32) -> Result<u32, ConfigError> {
+    if (min..=max).contains(&value) {
+        Ok(value)
+    } else {
+        Err(invalid(key, format!("must be between {min} and {max}")))
+    }
+}
+
+impl Config {
+    /// Reads `file` (if any), then applies the environment.
+    pub fn load(
+        file: Option<&Path>,
+        env: &dyn Fn(&str) -> Option<String>,
+    ) -> Result<Config, ConfigError> {
+        let f: FileConfig = match file {
+            None => FileConfig::default(),
+            Some(path) => {
+                let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
+                    path: path.to_owned(),
+                    source,
+                })?;
+                toml::from_str(&text).map_err(|e| ConfigError::File(e.message().to_owned()))?
+            }
+        };
+        let trusted_proxies = match env("OCASH_TRUSTED_PROXIES") {
+            None => f.trusted_proxies.unwrap_or_default(),
+            Some(list) => list
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(|s| {
+                    s.parse()
+                        .map_err(|_| invalid("trusted_proxies", "not an IP address"))
+                })
+                .collect::<Result<_, _>>()?,
+        };
+        let public_origin = env("OCASH_PUBLIC_ORIGIN").or(f.public_origin);
+        if let Some(o) = &public_origin
+            && !(o.starts_with("https://") || o.starts_with("http://"))
+        {
+            return Err(invalid(
+                "public_origin",
+                "must start with https:// or http://",
+            ));
+        }
+        Ok(Config {
+            listen: env_value(env, "listen")?
+                .or(f.listen)
+                .unwrap_or_else(|| SocketAddr::from(([127, 0, 0, 1], 7342))),
+            books_folder: env("OCASH_BOOKS_FOLDER")
+                .map(PathBuf::from)
+                .or(f.books_folder)
+                .unwrap_or_else(|| PathBuf::from("books")),
+            ui_folder: env("OCASH_UI_FOLDER").map(PathBuf::from).or(f.ui_folder),
+            idle_timeout_minutes: in_range(
+                "idle_timeout_minutes",
+                env_value(env, "idle_timeout_minutes")?
+                    .or(f.idle_timeout_minutes)
+                    .unwrap_or(15),
+                5,
+                240,
+            )?,
+            session_max_hours: in_range(
+                "session_max_hours",
+                env_value(env, "session_max_hours")?
+                    .or(f.session_max_hours)
+                    .unwrap_or(1),
+                1,
+                72,
+            )?,
+            trusted_proxies,
+            public_origin,
+            allow_insecure_http: env_value(env, "allow_insecure_http")?
+                .or(f.allow_insecure_http)
+                .unwrap_or(false),
+            show_book_list: env_value(env, "show_book_list")?
+                .or(f.show_book_list)
+                .unwrap_or(true),
+        })
+    }
+}
