@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// UX-DESIGN-SYSTEM-AC13: OConfirmDialog is only for the irreversible operations of
+// UX-PRINCIPLES P5. A feature that needs it adds its file here, in review.
+// Usage: node scripts/check-confirm-usage.mjs [--root <ui folder>]
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const ALLOWED_CONFIRM_USERS = ['src/shell/DiscardDraftsDialog.vue']
+
+const args = process.argv.slice(2)
+const rootArg = args.indexOf('--root')
+const root = rootArg >= 0 ? args[rootArg + 1] : fileURLToPath(new URL('..', import.meta.url))
+const SELF = [
+  'src/design-system/components/OConfirmDialog.vue',
+  'src/design-system/components/index.ts',
+]
+
+function files(dir) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name)
+    if (statSync(path).isDirectory()) return name === 'node_modules' ? [] : files(path)
+    return /\.(ts|vue)$/.test(name) && !/\.test(-d)?\.ts$/.test(name) ? [path] : []
+  })
+}
+
+const failures = []
+for (const file of files(join(root, 'src'))) {
+  const rel = relative(root, file).split('\\').join('/')
+  if (SELF.includes(rel) || ALLOWED_CONFIRM_USERS.includes(rel)) continue
+  if (/\bOConfirmDialog\b/.test(readFileSync(file, 'utf8'))) {
+    failures.push(
+      `confirm: ${rel}: OConfirmDialog is reserved for the operations in ALLOWED_CONFIRM_USERS`,
+    )
+  }
+}
+if (failures.length > 0) {
+  console.error(failures.join('\n'))
+  process.exit(1)
+}

@@ -11,6 +11,15 @@
     }
   },
   "ds": {
+    "combobox": {
+      "empty": "No matches"
+    },
+    "confirm": {
+      "cancel": "Cancel"
+    },
+    "dialog": {
+      "close": "Close"
+    },
     "kbd": {
       "alt": "Alt",
       "ctrl": "Ctrl",
@@ -24,6 +33,10 @@
     "pending": {
       "cancel": "Cancel",
       "label": "Working…"
+    },
+    "toast": {
+      "dismiss": "Dismiss",
+      "region": "Notifications"
     }
   },
   "error": {
