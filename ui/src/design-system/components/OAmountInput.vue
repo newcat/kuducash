@@ -1,0 +1,168 @@
+<script setup lang="ts">
+import { computed, inject, ref, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { DecimalText } from '@/api/generated/types'
+import { useFormat } from '@/i18n/context'
+import type { CommodityView } from '@/i18n/format/commodity'
+import { commodityMarker } from '@/i18n/format/money'
+import { formatDecimal } from '@/i18n/format/number'
+import { parseAmount, type AmountParse } from '@/i18n/parse/amount'
+import { separatorsFor } from '@/i18n/parse/separators'
+import type { OAmountInputEmits } from './amount'
+import { fieldKey } from './field'
+import OFieldError from './OFieldError.vue'
+
+const props = defineProps<{
+  modelValue: DecimalText | null
+  commodity: CommodityView
+  label?: string
+}>()
+const emit = defineEmits<OAmountInputEmits>()
+const { t } = useI18n()
+const ctx = useFormat()
+const field = inject(fieldKey, null)
+const ownId = useId()
+const errorId = `amount-${ownId}-error`
+
+const formatted = (v: DecimalText | null) =>
+  v === null ? '' : formatDecimal(v, ctx.value.formats, props.commodity.scale)
+
+const text = ref(formatted(props.modelValue))
+const focused = ref(false)
+const error = ref<string | null>(null)
+
+// The model can change from outside (undo, another window); show it unless the user types.
+watch(
+  () => [props.modelValue, ctx.value.formats] as const,
+  ([v]) => {
+    if (!focused.value) text.value = formatted(v)
+  },
+)
+
+const parsed = computed<AmountParse | null>(() =>
+  text.value.trim() === '' ? null : parseAmount(text.value, ctx.value.formats, props.commodity),
+)
+
+/** The live result of an expression (NFR-I18N 4.8); the core's result is authoritative. */
+const preview = computed(() => {
+  const p = parsed.value
+  if (!focused.value || !p?.ok || !p.expression) return null
+  const value = formatDecimal(p.value, ctx.value.formats, props.commodity.scale)
+  return t(p.rounded ? 'parse.amount.preview_rounded' : 'parse.amount.preview', { value })
+})
+
+const marker = computed(() => commodityMarker(props.commodity, ctx.value))
+
+function message(p: Extract<AmountParse, { ok: false }>): string {
+  const scale = props.commodity.scale
+  switch (p.error) {
+    case 'too_many_decimals':
+      return t('parse.amount.too_many_decimals', { scale: String(scale) }, Math.min(scale, 2))
+    case 'division_by_zero':
+      return t('parse.amount.division_by_zero')
+    case 'too_large':
+      return t('parse.amount.too_large')
+    default: {
+      const comma = separatorsFor(ctx.value.formats).decimal === ','
+      return t('parse.amount.invalid', {
+        separator: t(comma ? 'parse.separator.comma' : 'parse.separator.point'),
+        example: formatDecimal('1234.50', ctx.value.formats, 2),
+      })
+    }
+  }
+}
+
+function onBlur() {
+  focused.value = false
+  const p = parsed.value
+  if (p === null) {
+    error.value = null
+    emit('update:modelValue', null)
+    return
+  }
+  if (!p.ok) {
+    // The text stays as typed, for correction (NFR-I18N 4.9).
+    error.value = message(p)
+    return
+  }
+  error.value = null
+  text.value = formatted(p.value)
+  emit('update:modelValue', p.value)
+}
+
+const describedBy = computed(
+  () =>
+    [field?.describedBy.value, error.value ? errorId : null].filter(Boolean).join(' ') || undefined,
+)
+</script>
+
+<template>
+  <div class="o-amount-input">
+    <div class="o-amount-input__box" :class="{ 'o-amount-input__box--invalid': error }">
+      <input
+        :id="field?.id"
+        v-model="text"
+        class="o-amount-input__input"
+        inputmode="decimal"
+        autocomplete="off"
+        :aria-label="field ? undefined : label"
+        :aria-describedby="describedBy"
+        :aria-invalid="error || field?.invalid.value ? 'true' : undefined"
+        @focus="focused = true"
+        @blur="onBlur"
+      />
+      <span class="o-amount-input__affix" aria-hidden="true">{{ marker }}</span>
+    </div>
+    <p v-if="preview" class="o-amount-input__preview" aria-live="polite">{{ preview }}</p>
+    <OFieldError v-if="error" :id="errorId">{{ error }}</OFieldError>
+  </div>
+</template>
+
+<style scoped>
+.o-amount-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o-space-2);
+}
+.o-amount-input__box {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-space-3);
+  block-size: var(--o-control-height);
+  padding-inline: var(--o-control-padding-x);
+  border: 1px solid var(--o-color-border-strong);
+  border-radius: var(--o-radius-md);
+  background: var(--o-color-surface);
+}
+.o-amount-input__box--invalid {
+  border-color: var(--o-color-danger);
+}
+.o-amount-input__input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--o-color-text);
+  font: inherit;
+  font-size: var(--o-text-body);
+  font-variant-numeric: var(--o-font-numeric);
+  text-align: end;
+}
+.o-amount-input__input:focus-visible {
+  outline: none;
+}
+.o-amount-input__box:focus-within {
+  outline: var(--o-focus-ring);
+  outline-offset: var(--o-focus-ring-offset);
+}
+.o-amount-input__affix {
+  color: var(--o-color-text-muted);
+}
+.o-amount-input__preview {
+  margin: 0;
+  color: var(--o-color-text-muted);
+  font-size: var(--o-text-sm);
+  font-variant-numeric: var(--o-font-numeric);
+  text-align: end;
+}
+</style>

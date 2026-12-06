@@ -1,0 +1,233 @@
+<script setup lang="ts" generic="Row">
+import { useVirtualizer } from '@tanstack/vue-virtual'
+import { computed, nextTick, ref, useId, watch, type VNode } from 'vue'
+import { moveCell, type CellPosition, type OColumn } from './table'
+
+const props = withDefaults(
+  defineProps<{
+    rows: readonly Row[]
+    columns: readonly OColumn<Row>[]
+    rowKey: (row: Row) => string
+    label: string
+    selected?: string | null
+    /** The estimate in px before rows are measured; rows follow --o-row-height. */
+    rowHeight?: number
+  }>(),
+  { selected: null, rowHeight: 36 },
+)
+const emit = defineEmits<{ activate: [row: Row]; select: [key: string] }>()
+
+const id = useId()
+const scroller = ref<HTMLElement | null>(null)
+const active = ref<CellPosition>({ row: 0, col: 0 })
+
+const virtualizer = useVirtualizer(
+  computed(() => ({
+    count: props.rows.length,
+    getScrollElement: () => scroller.value,
+    estimateSize: () => props.rowHeight,
+    overscan: 8,
+  })),
+)
+const items = computed(() => virtualizer.value.getVirtualItems())
+const total = computed(() => virtualizer.value.getTotalSize())
+
+const cellId = (row: number, col: number) => `${id}-r${String(row)}-c${String(col)}`
+const activeId = computed(() =>
+  props.rows.length > 0 ? cellId(active.value.row, active.value.col) : undefined,
+)
+
+const template = computed(() => props.columns.map((c) => c.width ?? 'minmax(0, 1fr)').join(' '))
+
+/** Renders a cell's text or node. */
+const Cell = (p: { content: string | VNode }) => p.content
+
+// Keep the active cell inside the data when the rows change.
+watch(
+  () => props.rows.length,
+  (n) => {
+    if (active.value.row >= n) active.value = { ...active.value, row: Math.max(n - 1, 0) }
+  },
+)
+
+function pageSize(): number {
+  const height = scroller.value?.clientHeight ?? 0
+  return Math.max(Math.floor(height / props.rowHeight), 1)
+}
+
+async function moveTo(next: CellPosition) {
+  const rowChanged = next.row !== active.value.row
+  active.value = next
+  virtualizer.value.scrollToIndex(next.row, { align: 'auto' })
+  const row = props.rows[next.row]
+  if (rowChanged && row !== undefined) emit('select', props.rowKey(row))
+  await nextTick()
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (props.rows.length === 0) return
+  if (e.key === 'Enter') {
+    const row = props.rows[active.value.row]
+    if (row !== undefined) emit('activate', row)
+    e.preventDefault()
+    return
+  }
+  const next = moveCell(active.value, e, {
+    rows: props.rows.length,
+    cols: props.columns.length,
+    page: pageSize(),
+  })
+  if (next) {
+    e.preventDefault()
+    void moveTo(next)
+  }
+}
+
+function onClick(row: number, col: number) {
+  void moveTo({ row, col })
+}
+</script>
+
+<template>
+  <div
+    class="o-table"
+    role="grid"
+    tabindex="0"
+    :aria-label="label"
+    :aria-rowcount="rows.length + 1"
+    :aria-colcount="columns.length"
+    :aria-activedescendant="activeId"
+    @keydown="onKeydown"
+  >
+    <div class="o-table__head" role="rowgroup">
+      <div
+        class="o-table__row o-table__row--head"
+        role="row"
+        aria-rowindex="1"
+        :style="{ gridTemplateColumns: template }"
+      >
+        <div
+          v-for="col in columns"
+          :key="col.id"
+          class="o-table__header"
+          :class="{ 'o-cell--numeric': col.numeric }"
+          role="columnheader"
+        >
+          {{ col.header }}
+        </div>
+      </div>
+    </div>
+    <div ref="scroller" class="o-table__scroller" role="rowgroup">
+      <div class="o-table__spacer" :style="{ blockSize: `${String(total)}px` }">
+        <div
+          v-for="item in items"
+          :key="rowKey(rows[item.index] as Row)"
+          :ref="(el) => virtualizer.measureElement(el as HTMLElement | null)"
+          class="o-table__row"
+          role="row"
+          :data-index="item.index"
+          :aria-rowindex="item.index + 2"
+          :aria-selected="
+            selected !== null ? rowKey(rows[item.index] as Row) === selected : undefined
+          "
+          :style="{
+            gridTemplateColumns: template,
+            transform: `translateY(${String(item.start)}px)`,
+          }"
+          @dblclick="emit('activate', rows[item.index] as Row)"
+        >
+          <div
+            v-for="(col, c) in columns"
+            :id="cellId(item.index, c)"
+            :key="col.id"
+            class="o-table__cell"
+            :class="{
+              'o-cell--numeric': col.numeric,
+              'o-cell--active': active.row === item.index && active.col === c,
+            }"
+            role="gridcell"
+            @click="onClick(item.index, c)"
+          >
+            <Cell :content="col.cell(rows[item.index] as Row)" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.o-table {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  block-size: 100%;
+  border: 1px solid var(--o-color-border-subtle);
+  border-radius: var(--o-radius-md);
+  background: var(--o-color-surface);
+  outline: none;
+}
+.o-table:focus-visible .o-cell--active {
+  outline: var(--o-focus-ring);
+  outline-offset: var(--o-focus-ring-offset-inset);
+}
+.o-table__head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--o-layer-sticky);
+  background: var(--o-color-surface-sunken);
+}
+.o-table__scroller {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+.o-table__spacer {
+  position: relative;
+  inline-size: 100%;
+}
+.o-table__row {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  display: grid;
+  min-block-size: var(--o-row-height);
+  border-block-end: 1px solid var(--o-color-border-subtle);
+}
+.o-table__row--head {
+  position: static;
+}
+.o-table__row:hover {
+  background: var(--o-color-surface-hover);
+}
+.o-table__row[aria-selected='true'] {
+  background: var(--o-color-surface-selected);
+  box-shadow: inset var(--o-space-1) 0 0 var(--o-color-accent);
+}
+.o-table__header,
+.o-table__cell {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  padding-inline: var(--o-cell-padding-x);
+  font-size: var(--o-text-body);
+  line-height: var(--o-text-body-lh);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-table__header {
+  font-weight: var(--o-weight-semibold);
+  color: var(--o-color-text-muted);
+}
+.o-cell--numeric {
+  justify-content: flex-end;
+  text-align: end;
+  font-variant-numeric: var(--o-font-numeric);
+}
+@media (forced-colors: active) {
+  .o-table__row[aria-selected='true'] {
+    outline: 1px solid Highlight;
+  }
+}
+</style>

@@ -35,3 +35,25 @@ export function formatMoney(
   })
   return joinParts(f.formatToParts(exact(v)))
 }
+
+/** The marker formatMoney would show: symbol, ISO code or security symbol (NFR-I18N 3.2). */
+export function commodityMarker(
+  commodity: CommodityView,
+  ctx: FormatContext,
+  expert = false,
+): string {
+  if (commodity.kind === 'security') {
+    return expert ? `${commodity.namespace}:${commodity.symbol}` : commodity.symbol
+  }
+  const parts = numberFormat(ctx.formats, {
+    style: 'currency',
+    currency: commodity.code,
+    currencyDisplay: commodity.code === ctx.defaultCurrency ? 'narrowSymbol' : 'code',
+  }).formatToParts(0)
+  return parts.find((p) => p.type === 'currency')?.value ?? commodity.code
+}
+
+/** Positive means not negative and not zero, decided on the string (no float). */
+export function isPositive(value: DecimalText): boolean {
+  return !value.startsWith('-') && /[1-9]/.test(value)
+}

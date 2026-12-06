@@ -17,6 +17,9 @@
     "confirm": {
       "cancel": "Cancel"
     },
+    "date": {
+      "open_calendar": "Open calendar"
+    },
     "dialog": {
       "close": "Close"
     },

@@ -8,6 +8,35 @@ if (typeof window !== 'undefined') {
     setPointerCapture: () => undefined,
   }
   for (const [name, fn] of Object.entries(missing)) if (!(name in proto)) proto[name] = fn
+  // jsdom has no layout, so scrollTop is always 0; keep what was set.
+  const offsets = new WeakMap<Element, { top: number; left: number }>()
+  const offset = (el: Element) => offsets.get(el) ?? { top: 0, left: 0 }
+  Object.defineProperty(Element.prototype, 'scrollTop', {
+    configurable: true,
+    get(this: Element) {
+      return offset(this).top
+    },
+    set(this: Element, top: number) {
+      offsets.set(this, { ...offset(this), top })
+    },
+  })
+  Object.defineProperty(Element.prototype, 'scrollLeft', {
+    configurable: true,
+    get(this: Element) {
+      return offset(this).left
+    },
+    set(this: Element, left: number) {
+      offsets.set(this, { ...offset(this), left })
+    },
+  })
+  // Scrolling moves scrollTop and fires `scroll`, as in a browser (virtualised lists rely on it).
+  proto.scrollTo = function scrollTo(this: Element, a?: ScrollToOptions | number, b?: number) {
+    const top = typeof a === 'number' ? b : a?.top
+    const left = typeof a === 'number' ? a : a?.left
+    if (top !== undefined) this.scrollTop = top
+    if (left !== undefined) this.scrollLeft = left
+    this.dispatchEvent(new Event('scroll'))
+  }
   if (!('ResizeObserver' in globalThis)) {
     Object.assign(globalThis, {
       ResizeObserver: class {

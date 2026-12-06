@@ -1,0 +1,51 @@
+import type { VNode } from 'vue'
+
+/** A column of OTable. Cells come back as text or a node; numbers are decimal strings. */
+export interface OColumn<Row> {
+  id: string
+  header: string
+  cell: (row: Row) => string | VNode
+  numeric?: boolean
+  /** A CSS width from a token, e.g. `var(--o-space-9)`; columns share the rest. */
+  width?: string
+}
+
+export interface CellPosition {
+  row: number
+  col: number
+}
+
+/**
+ * Where a grid key moves the active cell (UX-DESIGN-SYSTEM §11: arrows, Home and End,
+ * Mod+Home and Mod+End, Page Up and Page Down). Returns null for keys it doesn't handle.
+ */
+export function moveCell(
+  at: CellPosition,
+  e: { key: string; ctrlKey?: boolean; metaKey?: boolean },
+  size: { rows: number; cols: number; page: number },
+): CellPosition | null {
+  const mod = e.ctrlKey === true || e.metaKey === true
+  const lastRow = Math.max(size.rows - 1, 0)
+  const lastCol = Math.max(size.cols - 1, 0)
+  const clampRow = (r: number) => Math.min(Math.max(r, 0), lastRow)
+  switch (e.key) {
+    case 'ArrowUp':
+      return { ...at, row: clampRow(at.row - 1) }
+    case 'ArrowDown':
+      return { ...at, row: clampRow(at.row + 1) }
+    case 'ArrowLeft':
+      return { ...at, col: Math.max(at.col - 1, 0) }
+    case 'ArrowRight':
+      return { ...at, col: Math.min(at.col + 1, lastCol) }
+    case 'Home':
+      return mod ? { row: 0, col: 0 } : { ...at, col: 0 }
+    case 'End':
+      return mod ? { row: lastRow, col: lastCol } : { ...at, col: lastCol }
+    case 'PageUp':
+      return { ...at, row: clampRow(at.row - size.page) }
+    case 'PageDown':
+      return { ...at, row: clampRow(at.row + size.page) }
+    default:
+      return null
+  }
+}
