@@ -1,0 +1,194 @@
+import { VueQueryPlugin } from '@tanstack/vue-query'
+import { render } from '@testing-library/vue'
+import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { vi } from 'vitest'
+import { createMemoryHistory } from 'vue-router'
+import App from '@/App.vue'
+import { clientKey } from '@/api'
+import { OcashError } from '@/api/errors'
+import type { AccountDto, AccountClassDto, AccountKindDto } from '@/api/generated/types'
+import { createMockClient, type MockHandlers } from '@/api/mock'
+import { createQueryClient } from '@/api/queries'
+import { createOcashI18n } from '@/i18n'
+import { createFakePlatform } from '@/platform/fake'
+import { platformKey, type Platform } from '@/platform/platform'
+import { createOcashRouter, installShellGuards } from '@/shell/router'
+import { useShellStore } from '@/stores/shell'
+
+export const BOOK = { book_id: 'book-1', name: 'Household', encrypted: true, format_version: 1 }
+const EUR = 'c-eur'
+
+function acct(
+  id: string,
+  name: string,
+  cls: AccountClassDto,
+  kind: AccountKindDto,
+  extra: Partial<AccountDto> = {},
+): AccountDto {
+  return {
+    id,
+    name,
+    class: cls,
+    kind,
+    commodity: EUR,
+    parent: null,
+    placeholder: false,
+    hidden: false,
+    code: null,
+    description: null,
+    notes: null,
+    last_statement: null,
+    pending_statement: null,
+    ...extra,
+  }
+}
+
+/** The e2e book's accounts (make-e2e-book), with readable ids. */
+export const ACCOUNTS: AccountDto[] = [
+  acct('checking', 'Checking', 'asset', 'bank'),
+  acct('savings', 'Savings', 'asset', 'bank'),
+  acct('cash', 'Cash', 'asset', 'cash'),
+  acct('aerzte', 'Ärzte', 'asset', 'bank'),
+  acct('auto', 'Auto', 'asset', 'bank'),
+  acct('bank10', 'Bank 10', 'asset', 'bank'),
+  acct('bank2', 'Bank 2', 'asset', 'bank'),
+  acct('card', 'Credit card', 'liability', 'credit_card'),
+  acct('salary', 'Salary', 'income', 'category'),
+  acct('food', 'Food', 'expense', 'category', { placeholder: true }),
+  acct('groceries', 'Groceries', 'expense', 'category', { parent: 'food' }),
+  acct('old', 'Old savings', 'asset', 'bank', { hidden: true }),
+  acct('adjust', 'Adjustments', 'equity', 'other'),
+  acct('opening', 'Opening balances', 'equity', 'opening_balance'),
+]
+
+/** Handlers for an open book; override any of them. */
+export function openBookHandlers(over: MockHandlers = {}): MockHandlers {
+  return {
+    book_overview: () => ({
+      book: BOOK,
+      settings: {
+        default_currency: EUR,
+        fiscal_year_start: '01-01',
+        price_policy: 'latest_on_or_before',
+        stale_securities_days: 7,
+        stale_currencies_days: 7,
+      },
+    }),
+    list_accounts: (r) => ({
+      total: ACCOUNTS.length,
+      offset: r.offset,
+      rows: ACCOUNTS.slice(r.offset, r.offset + r.limit),
+    }),
+    list_commodities: () => ({
+      total: 1,
+      offset: 0,
+      rows: [
+        {
+          id: EUR,
+          namespace: 'CURRENCY',
+          symbol: 'EUR',
+          name: 'Euro',
+          scale: 2,
+          is_currency: true,
+        },
+      ],
+    }),
+    sidebar_balances: () => ({
+      total: 1,
+      offset: 0,
+      rows: [
+        {
+          account: 'checking',
+          value: { kind: 'balance', money: { amount: '3180.25', commodity: EUR } },
+        },
+      ],
+      net_worth: {
+        status: 'exact',
+        known: { amount: '3180.25', commodity: EUR },
+        unconverted: [],
+        prices_used: [],
+      },
+    }),
+    ...over,
+  }
+}
+
+export const failWith = (code: string) => () => {
+  throw new OcashError(code)
+}
+
+/** Mounts the whole app on memory history, booted against `handlers`. */
+export async function mountShell(
+  opts: {
+    handlers?: MockHandlers
+    mode?: 'desktop' | 'web'
+    path?: string
+    platform?: Partial<Platform>
+  } = {},
+) {
+  const mode = opts.mode ?? 'web'
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const client = createMockClient(opts.handlers ?? openBookHandlers(), mode)
+  const router = createOcashRouter(createMemoryHistory())
+  const shell = useShellStore(pinia)
+  shell.attach(client, router)
+  installShellGuards(router, shell, mode)
+  const platform = createFakePlatform({ mode, ...opts.platform })
+  void shell.boot()
+  // Navigate before installing the router: installing it starts a navigation of its own.
+  await router.push(opts.path ?? '/')
+  const result = render(App, {
+    global: {
+      plugins: [
+        pinia,
+        router,
+        createOcashI18n('en'),
+        [VueQueryPlugin, { queryClient: createQueryClient() }],
+      ],
+      provide: { [clientKey as symbol]: client, [platformKey as symbol]: platform },
+    },
+  })
+  await router.isReady()
+  await settle()
+  return { ...result, router, shell, client, platform }
+}
+
+/** Lets lazy routes, queries and microtasks finish. */
+export async function settle(): Promise<void> {
+  for (let i = 0; i < 6; i++) {
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    await new Promise((r) => setTimeout(r, 0))
+  }
+}
+
+/**
+ * jsdom has no layout: virtualised lists (the account tree) measure their scroller as 0 px and
+ * render nothing. This gives every element a 640 px tall box until `restore` is called.
+ */
+export function stubLayout(height = 640): () => void {
+  const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    top: 0,
+    left: 0,
+    bottom: height,
+    right: 260,
+    width: 260,
+    height,
+    toJSON: () => ({}),
+  })
+  const offset = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height)
+  const offsetW = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(260)
+  const client = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(height)
+  const scroll = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(height)
+  return () => {
+    client.mockRestore()
+    scroll.mockRestore()
+    rect.mockRestore()
+    offset.mockRestore()
+    offsetW.mockRestore()
+  }
+}

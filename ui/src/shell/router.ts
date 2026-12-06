@@ -1,14 +1,114 @@
-import { createRouter, createWebHistory, type RouteRecordRaw, type Router } from 'vue-router'
+import {
+  createRouter,
+  createWebHistory,
+  type RouteRecordRaw,
+  type Router,
+  type RouterHistory,
+} from 'vue-router'
+import type { MessageKey } from '@/i18n/msg'
+import type { useShellStore } from '@/stores/shell'
 
-/** The app's routes. The gallery exists only in `--mode gallery` builds (UX-DESIGN-SYSTEM-AC17). */
-export function createOcashRouter(): Router {
-  const routes: RouteRecordRaw[] = []
+/** Which shell state a route belongs to; `any` routes are shown in every state. */
+export type RouteState = 'open' | 'start' | 'unlock' | 'migration' | 'any'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    state: RouteState
+    titleKey?: MessageKey
+    /** Rendered without the shell and without waiting for boot (the dev gallery). */
+    bare?: boolean
+  }
+}
+
+const Empty = { render: () => null }
+
+/** The app's routes (UX-APP-SHELL 4.1). Routes carry ids, never financial data. */
+export function createOcashRouter(history: RouterHistory = createWebHistory()): Router {
+  const routes: RouteRecordRaw[] = [
+    { path: '/', component: Empty, meta: { state: 'any' } },
+    {
+      path: '/start',
+      component: () => import('./StartScreen.vue'),
+      meta: { state: 'start', titleKey: 'shell.start.title' },
+    },
+    {
+      path: '/unlock',
+      component: () => import('./UnlockPlaceholder.vue'),
+      meta: { state: 'unlock', titleKey: 'shell.unlock.title' },
+    },
+    {
+      path: '/migration',
+      component: () => import('./MigrationPlaceholder.vue'),
+      meta: { state: 'migration', titleKey: 'shell.migration.title' },
+    },
+    {
+      path: '/overview',
+      component: () => import('@/features/overview/OverviewView.vue'),
+      meta: { state: 'open', titleKey: 'shell.area.overview' },
+    },
+    {
+      path: '/accounts/:accountId',
+      component: () => import('@/features/accounts/AccountView.vue'),
+      meta: { state: 'open', titleKey: 'shell.account.title' },
+    },
+    {
+      // M5 shows the account; FEAT-REGISTER opens the transaction.
+      path: '/accounts/:accountId/transactions/:transactionId',
+      component: () => import('@/features/accounts/AccountView.vue'),
+      meta: { state: 'open', titleKey: 'shell.account.title' },
+    },
+    {
+      path: '/settings/:section?',
+      component: () => import('@/features/settings/SettingsView.vue'),
+      meta: { state: 'open', titleKey: 'shell.settings' },
+    },
+  ]
   if (import.meta.env.VITE_GALLERY === 'true') {
     routes.push({
       path: '/_design',
       component: () => import('@/design-system/gallery/GalleryView.vue'),
+      meta: { state: 'any', bare: true },
     })
   }
-  routes.push({ path: '/:pathMatch(.*)*', component: { render: () => null } })
-  return createRouter({ history: createWebHistory(), routes })
+  routes.push({
+    path: '/:pathMatch(.*)*',
+    component: () => import('./NotFoundView.vue'),
+    meta: { state: 'any', titleKey: 'shell.not_found.title' },
+  })
+  return createRouter({
+    history,
+    routes,
+    // The main area scrolls, not the window; AppShell restores its position itself.
+    scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
+  })
+}
+
+/**
+ * Keeps routes in step with the shell state (plan decision 12). An open route without an open
+ * book goes to unlock with `next` in web mode or when a book waits for its key; otherwise to
+ * the start screen.
+ */
+export function installShellGuards(
+  router: Router,
+  shell: ReturnType<typeof useShellStore>,
+  mode: 'desktop' | 'web',
+): void {
+  router.beforeEach(async (to) => {
+    if (to.meta.bare) return true
+    await shell.ready.promise
+    const kind = shell.state.kind
+    if (kind === 'fatal' || to.meta.state === 'any') {
+      if (to.path === '/') return kind === 'open' ? '/overview' : '/start'
+      return true
+    }
+    if (kind === 'open') return to.meta.state === 'open' ? true : '/overview'
+    if (to.meta.state === 'open') {
+      if (kind === 'migration') return '/migration'
+      if (kind === 'unlock' || mode === 'web')
+        return { path: '/unlock', query: { next: to.fullPath } }
+      return '/start'
+    }
+    if (to.meta.state === 'migration' && kind !== 'migration') return '/start'
+    return true
+  })
 }

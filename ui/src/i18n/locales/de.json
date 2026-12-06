@@ -231,6 +231,84 @@
       "point": "einen Punkt"
     }
   },
+  "shell": {
+    "account": {
+      "title": "Konto"
+    },
+    "area": {
+      "import": "Import",
+      "overview": "Übersicht",
+      "reports": "Berichte"
+    },
+    "area_coming": "Noch nicht verfügbar",
+    "areas": "Bereiche",
+    "back_to_start": "Zurück zum Start",
+    "book_menu": "Buchmenü: {name}",
+    "fatal": {
+      "retry": "Erneut versuchen",
+      "title": "ocash kann nicht weiterarbeiten"
+    },
+    "loading": "Wird geladen …",
+    "migration": {
+      "title": "Buch aktualisieren"
+    },
+    "not_found": {
+      "text": "Diese Seite gibt es nicht, oder ihr Inhalt wurde gelöscht.",
+      "title": "Nicht gefunden",
+      "to_overview": "Zur Übersicht",
+      "to_start": "Zum Start"
+    },
+    "placeholder": "Dieser Bildschirm ist noch nicht verfügbar.",
+    "resize": "Breite der Seitenleiste ändern",
+    "search": "Suchen oder Befehl ausführen",
+    "settings": "Einstellungen",
+    "sidebar": "Seitenleiste",
+    "skip_to_main": "Zum Hauptinhalt springen",
+    "start": {
+      "books": "Bücher",
+      "create": "Buch anlegen",
+      "empty_text": "Legen Sie eines an, um loszulegen, oder importieren Sie Ihr GnuCash-Buch.",
+      "empty_title": "Noch keine Bücher.",
+      "import": "Aus GnuCash importieren …",
+      "not_an_ocash_book": "Diese Datei ist kein ocash-Buch.",
+      "open": "Buch öffnen …",
+      "title": "Bücher",
+      "unencrypted": "Dieses Buch ist nicht verschlüsselt. Im Webmodus lassen sich nur verschlüsselte Bücher öffnen. Schützen Sie es zuerst in der Desktop-App."
+    },
+    "toggle_sidebar": "Seitenleiste ein- oder ausblenden",
+    "tree": {
+      "add_account": "Konto hinzufügen",
+      "empty_text": "Legen Sie ein Konto an, um Ihr Geld im Blick zu behalten.",
+      "empty_title": "Noch keine Konten.",
+      "error": "ocash konnte Ihre Konten nicht laden.",
+      "group": {
+        "accounts": "Konten",
+        "asset": {
+          "expert": "Aktiva"
+        },
+        "categories": "Kategorien",
+        "equity": {
+          "expert": "Eigenkapital"
+        },
+        "expense": {
+          "expert": "Aufwendungen"
+        },
+        "income": {
+          "expert": "Erträge"
+        },
+        "liability": {
+          "expert": "Passiva"
+        },
+        "other": "Sonstige"
+      },
+      "hidden": "Ausgeblendet",
+      "label": "Konten und Kategorien",
+      "show_hidden": "Ausgeblendete Konten anzeigen"
+    },
+    "unlock": {
+      "title": "Buch entsperren"
+    }
+  },
   "strength": {
     "suggestion": {
       "add_another_word": "Fügen Sie ein oder zwei weitere Wörter hinzu. Ungewöhnliche Wörter sind besser.",

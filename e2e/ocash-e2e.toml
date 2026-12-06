@@ -1,0 +1,6 @@
+# ocash-server for the Playwright `app` project. Paths are relative to the server's working
+# directory, which Playwright sets to this folder.
+listen = "127.0.0.1:7343"
+books_folder = ".books"
+ui_folder = "../ui/dist"
+show_book_list = true

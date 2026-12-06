@@ -6,6 +6,13 @@ html {
   background: var(--o-color-canvas);
 }
 
+/* The app fills the window; the shell's main area scrolls, not the document. */
+html,
+body,
+#app {
+  block-size: 100%;
+}
+
 body {
   margin: 0;
   font-size: var(--o-text-body);

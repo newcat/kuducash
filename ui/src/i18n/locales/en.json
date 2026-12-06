@@ -231,6 +231,84 @@
       "point": "a point"
     }
   },
+  "shell": {
+    "account": {
+      "title": "Account"
+    },
+    "area": {
+      "import": "Import",
+      "overview": "Overview",
+      "reports": "Reports"
+    },
+    "area_coming": "Not available yet",
+    "areas": "Areas",
+    "back_to_start": "Back to start",
+    "book_menu": "Book menu: {name}",
+    "fatal": {
+      "retry": "Try again",
+      "title": "ocash can't continue"
+    },
+    "loading": "Loading…",
+    "migration": {
+      "title": "Update book"
+    },
+    "not_found": {
+      "text": "This page doesn't exist, or what it showed was deleted.",
+      "title": "Not found",
+      "to_overview": "Go to Overview",
+      "to_start": "Go to start"
+    },
+    "placeholder": "This screen isn't available yet.",
+    "resize": "Resize sidebar",
+    "search": "Search or run a command",
+    "settings": "Settings",
+    "sidebar": "Sidebar",
+    "skip_to_main": "Skip to main content",
+    "start": {
+      "books": "Books",
+      "create": "Create a book",
+      "empty_text": "Create one to get started, or import your GnuCash book.",
+      "empty_title": "No books yet.",
+      "import": "Import from GnuCash…",
+      "not_an_ocash_book": "This file isn't an ocash book.",
+      "open": "Open a book…",
+      "title": "Books",
+      "unencrypted": "This book isn't encrypted. Web mode opens only encrypted books; protect it in the desktop app first."
+    },
+    "toggle_sidebar": "Toggle sidebar",
+    "tree": {
+      "add_account": "Add account",
+      "empty_text": "Add an account to start tracking your money.",
+      "empty_title": "No accounts yet.",
+      "error": "ocash couldn't load your accounts.",
+      "group": {
+        "accounts": "Accounts",
+        "asset": {
+          "expert": "Assets"
+        },
+        "categories": "Categories",
+        "equity": {
+          "expert": "Equity"
+        },
+        "expense": {
+          "expert": "Expenses"
+        },
+        "income": {
+          "expert": "Income"
+        },
+        "liability": {
+          "expert": "Liabilities"
+        },
+        "other": "Other"
+      },
+      "hidden": "Hidden",
+      "label": "Accounts and categories",
+      "show_hidden": "Show hidden accounts"
+    },
+    "unlock": {
+      "title": "Unlock book"
+    }
+  },
   "strength": {
     "suggestion": {
       "add_another_word": "Add another word or two. Uncommon words are better.",

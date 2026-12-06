@@ -1,0 +1,167 @@
+<script setup lang="ts">
+import { BarChart3, Download, LayoutDashboard, Search, Settings } from '@lucide/vue'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink, useRouter } from 'vue-router'
+import type { BookInfoDto } from '@/api/generated/types'
+import OButton from '@/design-system/components/OButton.vue'
+import OIcon from '@/design-system/components/OIcon.vue'
+import OKbd from '@/design-system/components/OKbd.vue'
+import OMenu from '@/design-system/components/OMenu.vue'
+import OTooltip from '@/design-system/components/OTooltip.vue'
+import type { MenuItem } from '@/design-system/components/menu'
+import { useShellStore } from '@/stores/shell'
+import AccountTree from './AccountTree.vue'
+
+/** The sidebar (UX-APP-SHELL 3.2), top to bottom: book menu, search, areas, tree, settings. */
+const props = defineProps<{ book: BookInfoDto }>()
+const emit = defineEmits<{ navigate: [] }>()
+const { t } = useI18n()
+const router = useRouter()
+const shell = useShellStore()
+
+// Lock book and Close book join through the command registry (Task 12).
+const bookItems = computed<MenuItem[]>(() => [
+  { id: 'settings', label: t('shell.settings'), run: () => void router.push('/settings') },
+])
+const unavailable = [
+  { id: 'reports', icon: BarChart3, label: 'shell.area.reports' },
+  { id: 'import', icon: Download, label: 'shell.area.import' },
+] as const
+</script>
+
+<template>
+  <nav
+    class="sidebar"
+    :aria-label="t('shell.sidebar')"
+    @click="(e) => (e.target as Element).closest('a') && emit('navigate')"
+  >
+    <OMenu :items="bookItems" :label="t('shell.book_menu', { name: props.book.name })">
+      <template #trigger>
+        <OButton variant="ghost" class="sidebar__book">
+          <span class="sidebar__book-name">{{ props.book.name }}</span>
+        </OButton>
+      </template>
+    </OMenu>
+    <button type="button" class="sidebar__search" @click="shell.paletteOpen = true">
+      <OIcon :icon="Search" size="sm" />
+      <span class="sidebar__search-text">{{ t('shell.search') }}</span>
+      <OKbd shortcut="Mod+K" />
+    </button>
+    <ul class="sidebar__areas" :aria-label="t('shell.areas')">
+      <li>
+        <RouterLink to="/overview" class="sidebar__area" active-class="sidebar__area--current">
+          <OIcon :icon="LayoutDashboard" size="sm" />{{ t('shell.area.overview') }}
+        </RouterLink>
+      </li>
+      <!-- Reports and Import are listed (UX-APP-SHELL 3.2.3) but unavailable until their specs. -->
+      <li v-for="area in unavailable" :key="area.id">
+        <OTooltip :text="t('shell.area_coming')">
+          <button type="button" class="sidebar__area" aria-disabled="true">
+            <OIcon :icon="area.icon" size="sm" />{{ t(area.label) }}
+          </button>
+        </OTooltip>
+      </li>
+    </ul>
+    <AccountTree :book-id="props.book.book_id" />
+    <RouterLink
+      to="/settings"
+      class="sidebar__area sidebar__settings"
+      active-class="sidebar__area--current"
+    >
+      <OIcon :icon="Settings" size="sm" />{{ t('shell.settings') }}
+    </RouterLink>
+  </nav>
+</template>
+
+<style scoped>
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o-space-3);
+  block-size: 100%;
+  box-sizing: border-box;
+  padding: var(--o-space-4) var(--o-space-3);
+  background: var(--o-color-canvas);
+}
+.sidebar__book {
+  justify-content: flex-start;
+  inline-size: 100%;
+  font-weight: var(--o-weight-semibold);
+}
+.sidebar__book-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar__search {
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-2);
+  min-block-size: var(--o-control-height);
+  padding-inline: var(--o-space-3);
+  border: 1px solid var(--o-color-border);
+  border-radius: var(--o-radius-md);
+  background: var(--o-color-surface);
+  color: var(--o-color-text-muted);
+  font: inherit;
+  font-size: var(--o-text-sm);
+  cursor: text;
+}
+.sidebar__search-text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar__areas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sidebar__area {
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-3);
+  inline-size: 100%;
+  min-block-size: var(--o-row-height);
+  padding-inline: var(--o-space-3);
+  border: 0;
+  border-radius: var(--o-radius-sm);
+  background: transparent;
+  color: var(--o-color-text);
+  font: inherit;
+  font-size: var(--o-text-sm);
+  text-decoration: none;
+  cursor: pointer;
+}
+.sidebar__area:hover {
+  background: var(--o-color-surface-hover);
+}
+.sidebar__area[aria-disabled='true'] {
+  color: var(--o-color-text-muted);
+  cursor: default;
+}
+.sidebar__area--current {
+  background: var(--o-color-surface-selected);
+  box-shadow: inset var(--o-space-1) 0 0 var(--o-color-accent);
+}
+.sidebar__search:focus-visible,
+.sidebar__area:focus-visible {
+  outline: var(--o-focus-ring);
+  outline-offset: var(--o-focus-ring-offset);
+}
+.sidebar__settings {
+  margin-block-start: auto;
+}
+@media (forced-colors: active) {
+  .sidebar__area--current {
+    outline: 1px solid Highlight;
+  }
+}
+</style>
