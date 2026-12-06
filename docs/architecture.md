@@ -57,7 +57,7 @@ adapter differs.
 | `ocash-domain`         | std, `rust_decimal`, small pure crates | I/O, clock, SQL, serde-for-transport, Tauri, axum |
 | `ocash-app`            | `ocash-domain`                        | concrete storage, Tauri, axum |
 | `ocash-storage-sqlite` | `ocash-app` (ports), `ocash-domain`, rusqlite | Tauri, axum |
-| `ocash-api`            | `ocash-app`, `ocash-domain`, serde, specta | Tauri, axum, rusqlite |
+| `ocash-api`            | `ocash-app`, `ocash-domain`, serde, ts-rs | Tauri, axum, rusqlite |
 | `ocash-devtools`       | `ocash-app`, `ocash-storage-sqlite`, `ocash-domain` (nothing depends on it) | Tauri, axum |
 | `apps/desktop`         | `ocash-api`, `ocash-storage-sqlite`, Tauri | axum |
 | `apps/server`          | `ocash-api`, `ocash-storage-sqlite`, axum | Tauri |
@@ -65,11 +65,25 @@ adapter differs.
 
 Changing these rules requires an ADR.
 
+## Book lifecycle
+
+`ocash-app` owns the books open in a process. Its `BookFiles` port opens, probes and
+closes book files; `ocash-storage-sqlite` implements it as `SqliteBookFiles`. On top of
+it, `Library` keeps one `BookSession` per open book, keyed by canonical path, and hands out
+`BookHandle`s: every desktop window, browser tab and web session on a book holds a handle
+to the same session, so they share one history (DOM-HISTORY rule 12). An open encrypted
+book is handed out only with its key. The last handle released, or `close_all` (Lock
+everywhere, desktop Lock book), closes the book cleanly, which drops its key.
+
 ## Request flow (example: create a transaction)
 
 1. The UI calls `client.createTransaction(dto)` on its `OcashClient`.
-2. The transport (a Tauri command or `POST /api/v1/create_transaction`) deserialises the
-   DTO and calls `ocash-app`.
+2. The transport receives the call: the Tauri command `api` (desktop) or
+   `POST /api/v1/create_transaction` (web). The web server first checks CSRF, then
+   resolves the session cookie to the session's `BookHandle`, applying the idle and
+   maximum-age limits; the desktop shell looks up the window's `BookHandle`. Both then
+   call `ocash_api::call_book` on that book's session, which deserialises the DTO and
+   calls `ocash-app`.
 3. `ocash-app` maps the DTO to domain types. The domain validates its invariants
    (balanced splits, valid commodities and scales).
 4. The repository persists the change in one SQL transaction and records an undo/audit

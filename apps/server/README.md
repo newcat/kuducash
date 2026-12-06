@@ -1,0 +1,85 @@
+# ocash-server
+
+The web mode of ocash (ADR 0007): a **single-user** server that serves the ocash UI and
+its API (`POST /api/v1/<operation>`) for the books in one folder. **Unlocking a book is
+the login.** There are no user accounts and no stored passwords. The book's key is held
+in memory for the session only (ADR 0010).
+
+Only **encrypted** books can be opened in web mode. Unencrypted books in the folder are
+listed as unavailable and can't be unlocked.
+
+```sh
+just serve --config ocash.toml      # or: ocash-server --config ocash.toml
+```
+
+## Threat model
+
+Encryption protects against theft or loss of the device or disk, copies of the book file
+(backups, cloud sync, shared machines), and other OS users. It does **not** protect
+against an attacker who controls the machine or the server process while the book is
+unlocked.
+
+## HTTPS and reverse proxies
+
+`ocash-server` has no TLS of its own. It listens on `127.0.0.1:7342` by default, so only
+the same machine can reach it. To use it from other devices:
+
+1. Put it behind a reverse proxy that terminates HTTPS (Caddy, nginx, Traefik …).
+2. Set `trusted_proxies` to the proxy's address. Only then are `X-Forwarded-For` (the
+   client's address, used for rate limits) and `X-Forwarded-Proto` (HTTPS, used for the
+   `Secure` cookie) believed.
+3. Set `public_origin` to the address browsers use, e.g. `https://books.example.org`. It
+   is checked against each request's `Origin` header (CSRF protection).
+
+Over plain HTTP, unlocking is refused for every client except the same machine
+(`127.0.0.1`, `::1`). `allow_insecure_http = true` turns that refusal off. Use it only if
+you understand that passphrases then cross the network unencrypted. Listening on a
+non-loopback address logs a warning at startup.
+
+## Settings
+
+Settings come from a TOML file (`--config <file>` or `OCASH_CONFIG`). Each key can also
+be set with an environment variable `OCASH_<KEY>`, which overrides the file. A value out
+of range stops startup with a message that names the key. Unknown keys are an error.
+
+| Key | Default | Range / format | Variable |
+|-----|---------|----------------|----------|
+| `listen` | `127.0.0.1:7342` | `address:port` | `OCASH_LISTEN` |
+| `books_folder` | `books` (relative to the working directory) | path | `OCASH_BOOKS_FOLDER` |
+| `ui_folder` | none (API only) | path to the built UI | `OCASH_UI_FOLDER` |
+| `idle_timeout_minutes` | `15` | 5–240 | `OCASH_IDLE_TIMEOUT_MINUTES` |
+| `session_max_hours` | `1` | 1–72 | `OCASH_SESSION_MAX_HOURS` |
+| `trusted_proxies` | none | list of IP addresses; comma-separated in the variable | `OCASH_TRUSTED_PROXIES` |
+| `public_origin` | none (derived from `Host`) | `https://…` or `http://…` | `OCASH_PUBLIC_ORIGIN` |
+| `allow_insecure_http` | `false` | `true` / `false` | `OCASH_ALLOW_INSECURE_HTTP` |
+| `show_book_list` | `true` | `true` / `false` | `OCASH_SHOW_BOOK_LIST` |
+
+Example:
+
+```toml
+listen = "127.0.0.1:7342"
+books_folder = "/srv/ocash/books"
+ui_folder = "/srv/ocash/ui"
+trusted_proxies = ["127.0.0.1"]
+public_origin = "https://books.example.org"
+```
+
+## Sessions and limits
+
+- A session ends after `idle_timeout_minutes` without activity, and after
+  `session_max_hours` in any case. Up to 5 sessions (devices) can be unlocked at once; a
+  sixth ends the oldest. When the last session on a book ends, the book is closed and its
+  key is wiped from memory. A restart ends all sessions.
+- Unlock attempts are rate-limited by client address. After 5 failures, each further
+  attempt waits 1 s, 2 s, 4 s … up to 15 minutes, until 15 minutes pass without a
+  failure. There is never a permanent lockout.
+- At most 2 key derivations run at once, and at most 10 more wait. Beyond that, the
+  server answers 503.
+- `show_book_list = false` hides the folder's file names from clients that haven't
+  unlocked. They then type the file name.
+
+## Logs
+
+Structured JSON lines on stdout, at `info` unless `RUST_LOG` says otherwise. Logs never
+contain passphrases, keys, recovery keys, cookies, book names or financial data. Sessions
+appear only as the first 8 hex characters of their id's SHA-256.
