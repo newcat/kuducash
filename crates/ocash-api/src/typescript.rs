@@ -54,7 +54,7 @@ pub fn types_ts() -> String {
         CategoryPeriodDto, SignModeDto, MoneyDto, ValuationStatusDto, PriceUseDto,
         ValuationDto, AggregateValuationDto, SidebarValueDto, SidebarRowDto,
         SidebarBalancesDto,
-        KeyInput, BookInfoDto, OpenResultDto, BookFileStatusDto, BookFileDto, StrengthDto,
+        KeyInput, BookInfoDto, FailedAttemptsDto, OpenResultDto, BookFileStatusDto, BookFileDto, StrengthDto,
     ];
     decls.extend(crate::operations::request_declarations(&cfg));
     decls.extend(crate::operations::transport_response_declarations(&cfg));

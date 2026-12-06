@@ -2,3 +2,8 @@
 node_modules/
 .superpowers/
 apps/desktop/gen/
+ui/dist/
+ui/dist-gallery/
+e2e/.books/
+e2e/test-results/
+e2e/playwright-report/

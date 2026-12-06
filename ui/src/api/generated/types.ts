@@ -70,6 +70,8 @@ export type EntityStateDto = { "entity": "account", "state": AccountDto } | { "e
 
 export type EstimatePassphraseRequest = { passphrase: SecretText, book_name: string, file_name: string, };
 
+export type FailedAttemptsDto = { count: number, latest_at: TimestampText, latest_address: string, };
+
 export type HistoryEntryDto = { seq: number, id: IdText, recorded_at: TimestampText, kind: HistoryKindDto, command: string, 
 /**
  * `desktop`, `web`, `import:<name>` or `system`.

@@ -15,13 +15,38 @@ fmt:
 test:
     cargo test --workspace
 
-# The quality gate: formatting, lints, tests, dependency policy.
-check:
+# The quality gate: the UI gate, then formatting, lints, tests, dependency policy.
+check: ui-check
     cargo fmt --all --check
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace
     just gen-check
     cargo deny check
+
+# Install the UI dependencies exactly as locked.
+ui-install:
+    pnpm install --frozen-lockfile
+
+# The UI gate (ADR 0009). It builds ui/dist, which the desktop crate embeds.
+ui-check: ui-install
+    pnpm -C ui lint
+    pnpm -C ui typecheck
+    pnpm -C ui test
+    pnpm -C ui check:i18n
+    pnpm -C ui check:styles
+    pnpm -C ui build
+    pnpm -C ui check:bundle
+
+# Run the UI dev server (web mode; start `just serve` for the API).
+dev-ui:
+    pnpm -C ui dev
+
+# End-to-end tests (Playwright) against the built UI and the gallery build.
+e2e: ui-install
+    pnpm -C ui build
+    pnpm -C ui build:gallery
+    pnpm -C e2e exec playwright install chromium
+    pnpm -C e2e exec playwright test
 
 # Regenerate the TypeScript types of the API contract (ADR 0003).
 gen:
@@ -31,8 +56,9 @@ gen:
 gen-check:
     cargo test -q -p ocash-api --test generated
 
-# Run the desktop app.
-dev:
+# Run the desktop app (it embeds the built UI).
+dev: ui-install
+    pnpm -C ui build
     cargo run -p ocash-desktop
 
 # Run the web server (`just serve --config ocash.toml`).

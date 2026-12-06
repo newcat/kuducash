@@ -3,7 +3,7 @@
   "productName": "ocash",
   "identifier": "app.ocash.desktop",
   "build": {
-    "frontendDist": "placeholder"
+    "frontendDist": "../../ui/dist"
   },
   "app": {
     "withGlobalTauri": false,

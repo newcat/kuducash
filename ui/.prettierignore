@@ -1,0 +1,4 @@
+dist
+dist-gallery
+src/api/generated
+pnpm-lock.yaml

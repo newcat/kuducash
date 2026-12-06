@@ -16,7 +16,7 @@ fn nfr_security_csp_matches_the_server() {
         ocash_api::security::CONTENT_SECURITY_POLICY
     );
     assert_eq!(conf["app"]["withGlobalTauri"], false);
-    assert_eq!(conf["build"]["frontendDist"], "placeholder");
+    assert_eq!(conf["build"]["frontendDist"], "../../ui/dist");
 }
 
 #[test]

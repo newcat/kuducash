@@ -31,3 +31,29 @@ fn generated_types_have_no_number_for_money() {
         assert!(!ts.contains(&format!("{field}: number")), "{field}");
     }
 }
+
+#[test]
+fn every_referenced_type_is_declared() {
+    let ts = ocash_api::typescript::types_ts();
+    let declared: std::collections::BTreeSet<&str> = ts
+        .lines()
+        .filter_map(|l| l.strip_prefix("export type "))
+        .filter_map(|l| l.split([' ', '<']).next())
+        .collect();
+    let builtins = ["Array", "Record", "Partial", "Operations"];
+    let mut missing = std::collections::BTreeSet::new();
+    for word in ts.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+        let starts_upper = word.chars().next().is_some_and(|c| c.is_ascii_uppercase());
+        if starts_upper && !declared.contains(word) && !builtins.contains(&word) {
+            missing.insert(word.to_owned());
+        }
+    }
+    // Doc comments contain capitalised words too; keep only names shaped like DTO types.
+    missing.retain(|w| {
+        ["Dto", "Request", "Text", "Input", "Error"]
+            .iter()
+            .any(|s| w.ends_with(s))
+            || w.starts_with("KeyInput")
+    });
+    assert!(missing.is_empty(), "undeclared types: {missing:?}");
+}
