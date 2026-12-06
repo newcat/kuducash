@@ -219,3 +219,38 @@ fn a_page_size_over_500_or_of_zero_is_rejected() {
         assert_eq!(err.code(), "app.page_size");
     }
 }
+
+#[test]
+fn register_rows_and_drafts_keep_amounts_and_names_out_of_debug_output() {
+    let f = Fixture::new();
+    f.session
+        .create_transaction(Origin::Desktop, payment(&f, d(2026, 3, 1), dec!(42.57)))
+        .unwrap();
+    let page = f
+        .session
+        .register_page(f.checking, RegisterOrder::NewestFirst, 0, 10)
+        .unwrap();
+    let text = format!("{:?}", page.rows[0]);
+    assert!(!text.contains("42.57"), "{text}");
+    let row = ocash_app::ports::RegisterRow {
+        transaction: page.rows[0].transaction.id,
+        amount: dec!(42.57),
+        balance: dec!(1234.56),
+    };
+    let text = format!("{row:?}");
+    assert!(
+        !text.contains("42.57") && !text.contains("1234.56"),
+        "{text}"
+    );
+    let draft = ocash_app::session::SecurityDraft {
+        namespace: "XETRA".into(),
+        symbol: "SECRETSYM".into(),
+        name: "Secret Holdings".into(),
+        scale: 4,
+    };
+    let text = format!("{draft:?}");
+    assert!(
+        !text.contains("SECRETSYM") && !text.contains("Secret Holdings"),
+        "{text}"
+    );
+}

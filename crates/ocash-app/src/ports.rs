@@ -23,11 +23,21 @@ use crate::{AppError, BackupReason, Clock};
 
 /// One register row: a transaction with splits in the account, the sum of their amounts
 /// and the running balance after it, in canonical order (FEAT-REGISTER 2.1).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct RegisterRow {
     pub transaction: TransactionId,
     pub amount: Decimal,
     pub balance: Decimal,
+}
+
+impl std::fmt::Debug for RegisterRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RegisterRow")
+            .field("transaction", &self.transaction)
+            .field("amount", &"[redacted]")
+            .field("balance", &"[redacted]")
+            .finish()
+    }
 }
 
 /// Read access to one book.
@@ -108,9 +118,10 @@ pub trait StoreWrite: StoreRead {
     /// The full integrity check (DOM-BOOK rule 20): SQLite's checks, the domain
     /// invariants, and derived data, which is repaired when wrong (DOM-DATA-MODEL 3.4).
     fn check_integrity(&self) -> Result<IntegrityReport, AppError>;
-    /// Removes every history entry recorded before `cutoff` (DOM-HISTORY rule 15) and
-    /// sets the history floor to the lowest `seq` left. Returns (floor, entries removed).
-    fn compact_before(&self, cutoff: Timestamp) -> Result<(Seq, u64), AppError>;
+    /// Removes the history up to the newest entry recorded before `cutoff`, as a prefix by
+    /// `seq` and never `keep_from` or later (DOM-HISTORY rule 15), and sets the history
+    /// floor to the lowest `seq` left. Returns (floor, entries removed).
+    fn compact_before(&self, cutoff: Timestamp, keep_from: Seq) -> Result<(Seq, u64), AppError>;
 }
 
 /// One open book.

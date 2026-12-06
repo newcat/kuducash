@@ -194,7 +194,9 @@ fn dom_history_ac11_and_dom_data_model_ac14_compaction_removes_old_history_for_g
         .session
         .compact_history(Origin::Desktop, d(2026, 1, 1))
         .unwrap();
-    assert_eq!(c.value.removed, 2);
+    // The fixture's creation entry (recorded 2026-03-01, before the clock was set back)
+    // comes before the 2025 entries, so the removed prefix holds it too.
+    assert_eq!(c.value.removed, 3);
     assert!(c.value.backup.exists());
     assert!(
         c.value
@@ -265,4 +267,28 @@ fn compaction_in_the_future_is_rejected() {
         .unwrap_err();
     assert_eq!(err.code(), "app.compaction_in_future");
     assert_eq!(f.history_count(), n);
+}
+
+#[test]
+fn compaction_removes_a_prefix_of_the_history_even_after_the_clock_went_backwards() {
+    let f = Fixture::new();
+    f.clock.set("2026-02-01T08:00:00Z");
+    f.session
+        .create_transaction(Origin::Desktop, payment(&f, "T"))
+        .unwrap();
+    f.clock.set("2025-12-15T08:00:00Z");
+    f.session.undo(Origin::Desktop).unwrap();
+    f.clock.set("2026-03-01T08:00:00Z");
+    f.session
+        .compact_history(Origin::Desktop, d(2026, 1, 1))
+        .unwrap();
+    // The command and its undo go together: nothing is left to undo, and undo isn't stuck.
+    assert_eq!(f.session.peek_undo().unwrap(), None);
+    assert!(matches!(
+        f.session.undo(Origin::Desktop),
+        Err(AppError::NothingToUndo)
+    ));
+    let remaining = f.session.history(&query(500)).unwrap();
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].command, "compact_history");
 }

@@ -47,7 +47,7 @@ impl<S: BookStore> BookSession<S> {
             )?;
             // The entry goes in first, so the floor counts it when nothing else is left.
             let seq = w.record(&entry, &[])?;
-            let (_, removed) = w.compact_before(cutoff)?;
+            let (_, removed) = w.compact_before(cutoff, seq)?;
             Ok(Committed {
                 value: Compaction { backup, removed },
                 seq,

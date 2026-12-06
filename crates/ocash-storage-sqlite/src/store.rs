@@ -302,8 +302,12 @@ impl StoreWrite for BookWriter<'_> {
         Ok(IntegrityReport { problems, repairs })
     }
 
-    fn compact_before(&self, cutoff: jiff::Timestamp) -> Result<(Seq, u64), AppError> {
-        Ok(history::compact_before(self.conn(), cutoff)?)
+    fn compact_before(
+        &self,
+        cutoff: jiff::Timestamp,
+        keep_from: Seq,
+    ) -> Result<(Seq, u64), AppError> {
+        Ok(history::compact_before(self.conn(), cutoff, keep_from)?)
     }
 }
 

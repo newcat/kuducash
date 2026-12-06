@@ -213,10 +213,11 @@ pub(crate) fn for_entity(
 pub(crate) fn compact_before(
     conn: &Connection,
     cutoff: jiff::Timestamp,
+    keep_from: Seq,
 ) -> Result<(Seq, u64), StorageError> {
     let removed = conn.execute(
         queries::DELETE_HISTORY_BEFORE,
-        [codec::format_timestamp(cutoff)?],
+        params![codec::format_timestamp(cutoff)?, keep_from],
     )?;
     let floor: Seq = conn.query_row(queries::SELECT_LOWEST_SEQ, [], |r| r.get(0))?;
     conn.execute(queries::SET_HISTORY_FLOOR, [floor])?;

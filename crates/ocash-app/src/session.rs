@@ -115,12 +115,22 @@ impl fmt::Debug for AccountDraft {
 }
 
 /// A new security (DOM-MONEY rule 3).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct SecurityDraft {
     pub namespace: String,
     pub symbol: String,
     pub name: String,
     pub scale: u8,
+}
+
+impl fmt::Debug for SecurityDraft {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SecurityDraft")
+            .field("symbol", &"[redacted]")
+            .field("name", &"[redacted]")
+            .field("scale", &self.scale)
+            .finish_non_exhaustive()
+    }
 }
 
 /// A price entered by the user or brought in by an import or a quote source.

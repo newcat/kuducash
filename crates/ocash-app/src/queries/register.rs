@@ -24,11 +24,22 @@ pub enum RegisterOrder {
 
 /// One register row: the transaction, the sum of its splits in this account, and the
 /// running balance after it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct RegisterEntry {
     pub transaction: Transaction,
     pub amount: Decimal,
     pub balance: Decimal,
+}
+
+impl std::fmt::Debug for RegisterEntry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // The transaction's own Debug is redacted (ocash-domain).
+        f.debug_struct("RegisterEntry")
+            .field("transaction", &self.transaction)
+            .field("amount", &"[redacted]")
+            .field("balance", &"[redacted]")
+            .finish()
+    }
 }
 
 /// A page of a register. `total` is the number of rows in the whole register.

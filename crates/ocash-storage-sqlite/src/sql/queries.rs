@@ -338,7 +338,13 @@ pub(crate) const SELECT_HISTORY_FOR_ENTITY: &str = "SELECT DISTINCT e.seq, e.id,
     FROM history_change c JOIN history_entry e ON e.seq = c.entry_seq
     WHERE c.entity_type = ?1 AND c.entity_id = ?2 ORDER BY e.seq";
 
-pub(crate) const DELETE_HISTORY_BEFORE: &str = "DELETE FROM history_entry WHERE recorded_at < ?1";
+/// Removes a prefix of the history: every entry up to the newest one recorded before ?1,
+/// but never entry ?2 or later. By `seq`, not by time: after the clock went backwards an
+/// entry recorded "earlier" may come later, and removing it alone would leave the history
+/// with holes (DOM-HISTORY-AC12).
+pub(crate) const DELETE_HISTORY_BEFORE: &str = "DELETE FROM history_entry
+    WHERE seq < ?2
+      AND seq <= coalesce((SELECT max(seq) FROM history_entry WHERE recorded_at < ?1), 0)";
 
 pub(crate) const SELECT_LOWEST_SEQ: &str = "SELECT coalesce(min(seq), 0) FROM history_entry";
 
