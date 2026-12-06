@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { nextTick, watch } from 'vue'
 import { resolveFormats, resolveLanguage, SHIPPED, type UiLanguage } from '@/i18n/locale'
 
 /** App preferences (DOM-BOOK rule 4; UX-APP-SHELL 12), stored on this device. */
@@ -87,8 +88,12 @@ export const usePrefsStore = defineStore('prefs', {
     prefs: loadPrefs(readStorage()),
     /** The platform's preferred locales (Platform.preferredLocales). */
     preferred: defaultPreferred(),
+    /** Whether the OS asks for a dark theme; kept current by installPrefsEffects. */
+    osDark: false,
   }),
   getters: {
+    effectiveTheme: (s): 'light' | 'dark' =>
+      s.prefs.theme === 'system' ? (s.osDark ? 'dark' : 'light') : s.prefs.theme,
     language: (s): UiLanguage => resolveLanguage(s.prefs.language, s.preferred),
     formats: (s): string => resolveFormats(s.prefs.formats, s.preferred),
   },
@@ -101,5 +106,68 @@ export const usePrefsStore = defineStore('prefs', {
         // Storage can be unavailable (private mode); the preference still applies now.
       }
     },
+    /** Takes preferences another tab stored. */
+    reload(raw: string | null) {
+      this.prefs = loadPrefs(raw)
+    },
   },
 })
+
+const DARK_QUERY = '(prefers-color-scheme: dark)'
+
+/**
+ * Applies theme and density to `<html>` and keeps them current: the OS theme while the
+ * preference is "system", and preferences changed in other tabs. Returns the cleanup.
+ */
+export function installPrefsEffects(store: ReturnType<typeof usePrefsStore>): () => void {
+  const root = document.documentElement
+  const media = typeof window.matchMedia === 'function' ? window.matchMedia(DARK_QUERY) : null
+  store.osDark = media?.matches ?? false
+  const onMedia = (e: MediaQueryListEvent) => {
+    store.osDark = e.matches
+  }
+  media?.addEventListener('change', onMedia)
+
+  const stopTheme = watch(
+    () => store.effectiveTheme,
+    (theme) => {
+      root.dataset.theme = theme
+    },
+    { immediate: true, flush: 'sync' },
+  )
+  // A density switch changes every row height: keep focus and the main area's scroll
+  // position where they were (UX-DESIGN-SYSTEM 6.1).
+  const stopDensity = watch(
+    () => store.prefs.density,
+    (density, previous) => {
+      if (previous === undefined) {
+        root.dataset.density = density
+        return
+      }
+      const focused = document.activeElement
+      const main = document.querySelector<HTMLElement>('main')
+      const top = main?.scrollTop ?? 0
+      root.dataset.density = density
+      void nextTick(() => {
+        if (main) main.scrollTop = top
+        if (
+          focused instanceof HTMLElement &&
+          focused !== document.activeElement &&
+          focused.isConnected
+        )
+          focused.focus()
+      })
+    },
+    { immediate: true, flush: 'sync' },
+  )
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === PREFS_KEY) store.reload(e.newValue)
+  }
+  window.addEventListener('storage', onStorage)
+  return () => {
+    stopTheme()
+    stopDensity()
+    media?.removeEventListener('change', onMedia)
+    window.removeEventListener('storage', onStorage)
+  }
+}

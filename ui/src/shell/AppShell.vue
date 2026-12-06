@@ -9,6 +9,7 @@ import { useCommandRegistry } from '@/commands/registry'
 import CommandPalette from '@/commands/palette/CommandPalette.vue'
 import ShortcutHelp from '@/commands/ShortcutHelp.vue'
 import { installUndo, useUndoRedo } from '@/commands/undo'
+import { prefsCommands } from '@/features/settings/commands'
 import { formatContextFrom, formatKey } from '@/i18n/context'
 import { usePlatform } from '@/platform/platform'
 import { usePrefsStore } from '@/stores/prefs'
@@ -42,6 +43,7 @@ const unregister = registry.register(
     },
   }),
 )
+const unregisterPrefs = registry.register(prefsCommands(prefs))
 installUndo({ undo: () => undo.undo(), t: (key) => t(key) })
 // M5 views have no commands of their own; FEAT specs add `meta.view`.
 const currentView = (): string | null => null
@@ -114,6 +116,7 @@ const stopAfter = router.afterEach((to, from, failure) => {
 onBeforeUnmount(() => {
   stopKeyboard()
   unregister()
+  unregisterPrefs()
   installUndo(null)
   stopListening()
   stopBefore()

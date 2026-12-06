@@ -44,6 +44,21 @@
     "palette": {
       "open": "Befehlspalette öffnen"
     },
+    "prefs": {
+      "density": {
+        "comfortable": "Zu komfortabler Dichte wechseln",
+        "compact": "Zu kompakter Dichte wechseln"
+      },
+      "expert": {
+        "off": "Buchhaltungsdetails ausblenden",
+        "on": "Buchhaltungsdetails anzeigen"
+      },
+      "theme": {
+        "dark": "Dunkles Design verwenden",
+        "light": "Helles Design verwenden",
+        "system": "Systemdesign verwenden"
+      }
+    },
     "region": {
       "next": "Fokus in den nächsten Bereich",
       "previous": "Fokus in den vorherigen Bereich"
@@ -299,6 +314,60 @@
     "separator": {
       "comma": "ein Komma",
       "point": "einen Punkt"
+    }
+  },
+  "settings": {
+    "date_format": {
+      "iso": "ISO 8601 ({example})",
+      "label": "Datumsformat",
+      "region": "Wie die Region"
+    },
+    "density": {
+      "comfortable": "Komfortabel",
+      "compact": "Kompakt",
+      "label": "Dichte"
+    },
+    "expert": {
+      "description": "Verwendet Fachbegriffe der Buchhaltung und gruppiert Konten nach Kontenklasse.",
+      "label": "Buchhaltungsdetails anzeigen"
+    },
+    "first_day": {
+      "label": "Erster Tag der Woche",
+      "monday": "Montag",
+      "region": "Wie die Region",
+      "sunday": "Sonntag"
+    },
+    "formats": {
+      "example": "Beispiel",
+      "label": "Formate",
+      "system": "Systemstandard ({name})"
+    },
+    "language": {
+      "label": "Sprache",
+      "system": "Systemstandard"
+    },
+    "lock_after": {
+      "description": "Gilt für verschlüsselte Bücher. Ist der Schlüssel des Buchs auf diesem Gerät gespeichert, genügt zum Entsperren ein Klick; eine Sperre verwirft also vor allem unfertige Buchungen.",
+      "label": "Nach Inaktivität sperren",
+      "minutes": "{n} Minuten",
+      "never": "Nie"
+    },
+    "preferences": {
+      "intro": "Auf diesem Gerät gespeichert. Änderungen gelten sofort."
+    },
+    "section": {
+      "preferences": "Einstellungen der App"
+    },
+    "sections": "Einstellungsbereiche",
+    "single_key": {
+      "description": "Tasten wie ? und G O, außerhalb von Textfeldern.",
+      "label": "Kurzbefehle mit einer Taste"
+    },
+    "theme": {
+      "dark": "Dunkel",
+      "label": "Design",
+      "light": "Hell",
+      "system": "System"
     }
   },
   "shell": {

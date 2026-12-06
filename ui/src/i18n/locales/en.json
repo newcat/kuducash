@@ -44,6 +44,21 @@
     "palette": {
       "open": "Open command palette"
     },
+    "prefs": {
+      "density": {
+        "comfortable": "Switch to comfortable density",
+        "compact": "Switch to compact density"
+      },
+      "expert": {
+        "off": "Hide accounting details",
+        "on": "Show accounting details"
+      },
+      "theme": {
+        "dark": "Use dark theme",
+        "light": "Use light theme",
+        "system": "Use system theme"
+      }
+    },
     "region": {
       "next": "Move focus to next region",
       "previous": "Move focus to previous region"
@@ -299,6 +314,60 @@
     "separator": {
       "comma": "a comma",
       "point": "a point"
+    }
+  },
+  "settings": {
+    "date_format": {
+      "iso": "ISO 8601 ({example})",
+      "label": "Date format",
+      "region": "Region default"
+    },
+    "density": {
+      "comfortable": "Comfortable",
+      "compact": "Compact",
+      "label": "Density"
+    },
+    "expert": {
+      "description": "Uses accounting terms and groups accounts by account class.",
+      "label": "Show accounting details"
+    },
+    "first_day": {
+      "label": "First day of the week",
+      "monday": "Monday",
+      "region": "Region default",
+      "sunday": "Sunday"
+    },
+    "formats": {
+      "example": "Example",
+      "label": "Formats",
+      "system": "System default ({name})"
+    },
+    "language": {
+      "label": "Language",
+      "system": "System default"
+    },
+    "lock_after": {
+      "description": "Applies to encrypted books. If the book's key is remembered on this device, unlocking again takes one click, so a lock mostly discards unfinished transactions.",
+      "label": "Lock after inactivity",
+      "minutes": "{n} minutes",
+      "never": "Never"
+    },
+    "preferences": {
+      "intro": "Stored on this device. Changes apply at once."
+    },
+    "section": {
+      "preferences": "Preferences"
+    },
+    "sections": "Settings sections",
+    "single_key": {
+      "description": "Keys like ? and G O, outside text fields.",
+      "label": "Single-key shortcuts"
+    },
+    "theme": {
+      "dark": "Dark",
+      "label": "Theme",
+      "light": "Light",
+      "system": "System"
     }
   },
   "shell": {
