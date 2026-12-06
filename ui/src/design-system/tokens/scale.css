@@ -1,0 +1,53 @@
+/* Typography, spacing, radius, layers, icons and focus (UX-DESIGN-SYSTEM §4, §5, §8). rem at 16 px. */
+:root {
+  --o-font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --o-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+  --o-font-numeric: tabular-nums;
+  --o-text-xs: 0.75rem;
+  --o-text-xs-lh: 1rem;
+  --o-text-sm: 0.8125rem;
+  --o-text-sm-lh: 1.125rem;
+  --o-text-md: 0.875rem;
+  --o-text-md-lh: 1.25rem;
+  --o-text-lg: 1rem;
+  --o-text-lg-lh: 1.5rem;
+  --o-text-xl: 1.25rem;
+  --o-text-xl-lh: 1.75rem;
+  --o-text-2xl: 1.5rem;
+  --o-text-2xl-lh: 2rem;
+  --o-text-display: 1.875rem;
+  --o-text-display-lh: 2.25rem;
+  --o-weight-regular: 400;
+  --o-weight-semibold: 600;
+  --o-measure: 70ch;
+
+  --o-space-0: 0;
+  --o-space-1: 0.125rem;
+  --o-space-2: 0.25rem;
+  --o-space-3: 0.5rem;
+  --o-space-4: 0.75rem;
+  --o-space-5: 1rem;
+  --o-space-6: 1.5rem;
+  --o-space-7: 2rem;
+  --o-space-8: 3rem;
+  --o-space-9: 4rem;
+
+  --o-radius-sm: 0.25rem;
+  --o-radius-md: 0.375rem;
+  --o-radius-lg: 0.625rem;
+  --o-radius-full: 9999px;
+
+  --o-layer-sticky: 10;
+  --o-layer-popover: 100;
+  --o-layer-dialog: 200;
+  --o-layer-toast: 300;
+  --o-layer-tooltip: 400;
+
+  --o-icon-sm: 1rem;
+  --o-icon-md: 1.25rem;
+
+  --o-focus-ring-width: 2px;
+  --o-focus-ring-offset: 2px;
+  --o-focus-ring-offset-inset: -2px;
+  --o-focus-ring: var(--o-focus-ring-width) solid var(--o-color-focus);
+}

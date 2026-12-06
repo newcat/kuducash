@@ -1,3 +1,5 @@
+import '@fontsource-variable/inter'
+import './design-system/tokens/index.css'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
 import { createApp, watch } from 'vue'

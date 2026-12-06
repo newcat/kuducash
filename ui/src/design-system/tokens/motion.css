@@ -1,0 +1,14 @@
+/* Motion (UX-DESIGN-SYSTEM §7; UX-PRINCIPLES-AC9). */
+:root {
+  --o-duration-fast: 100ms;
+  --o-duration-base: 150ms;
+  --o-duration-slow: 200ms;
+  --o-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --o-duration-base: 0ms;
+    --o-duration-slow: 0ms;
+  }
+}

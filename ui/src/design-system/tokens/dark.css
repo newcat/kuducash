@@ -1,0 +1,39 @@
+/* Dark theme (UX-DESIGN-SYSTEM §3.1, §3.4). Shadows are weaker; floating layers also get a border (§5.3). */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --o-color-canvas: var(--o-gray-925);
+  --o-color-surface: var(--o-gray-900);
+  --o-color-surface-sunken: var(--o-gray-950);
+  --o-color-surface-raised: var(--o-gray-850);
+  --o-color-surface-hover: var(--o-gray-860);
+  --o-color-surface-selected: var(--o-teal-900);
+  --o-color-border-subtle: var(--o-gray-800);
+  --o-color-border: var(--o-gray-750);
+  --o-color-border-strong: var(--o-gray-550);
+  --o-color-text: var(--o-gray-100);
+  --o-color-text-muted: var(--o-gray-300);
+  --o-color-text-subtle: var(--o-gray-400);
+  --o-color-accent: var(--o-teal-300);
+  --o-color-accent-hover: var(--o-teal-200);
+  --o-color-on-accent: var(--o-teal-975);
+  --o-color-focus: var(--o-teal-300);
+  --o-color-danger: var(--o-red-300);
+  --o-color-danger-bg: var(--o-red-950);
+  --o-color-warning: var(--o-amber-300);
+  --o-color-warning-bg: var(--o-amber-950);
+  --o-color-success: var(--o-green-300);
+  --o-color-success-bg: var(--o-green-950);
+  --o-color-info-bg: var(--o-teal-900);
+  --o-color-positive: var(--o-green-250);
+  --o-color-scrim: rgb(0 0 0 / 60%);
+  --o-color-chart-1: var(--o-blue-300);
+  --o-color-chart-2: var(--o-orange-300);
+  --o-color-chart-3: var(--o-emerald-300);
+  --o-color-chart-4: var(--o-purple-300);
+  --o-color-chart-5: var(--o-pink-300);
+  --o-color-chart-6: var(--o-olive-300);
+  --o-color-chart-7: var(--o-indigo-300);
+  --o-color-chart-8: var(--o-gold-300);
+  --o-shadow-popover: 0 0.25rem 0.75rem color-mix(in srgb, var(--o-black) 30%, transparent);
+  --o-shadow-dialog: 0 1rem 2.5rem color-mix(in srgb, var(--o-black) 40%, transparent);
+}

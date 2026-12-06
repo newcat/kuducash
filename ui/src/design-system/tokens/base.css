@@ -1,0 +1,25 @@
+/* Document defaults, focus rings and forced colours (UX-DESIGN-SYSTEM §3.5, §4, §8). */
+html {
+  font-family: var(--o-font-sans);
+  font-size: 100%;
+  color: var(--o-color-text);
+  background: var(--o-color-canvas);
+}
+
+body {
+  margin: 0;
+  font-size: var(--o-text-body);
+  line-height: var(--o-text-body-lh);
+  font-weight: var(--o-weight-regular);
+}
+
+:focus-visible {
+  outline: var(--o-focus-ring);
+  outline-offset: var(--o-focus-ring-offset);
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}

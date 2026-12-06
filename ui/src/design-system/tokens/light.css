@@ -1,0 +1,44 @@
+/* Light theme (UX-DESIGN-SYSTEM §3.1, §3.4, §5.3). */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --o-color-canvas: var(--o-gray-25);
+  --o-color-surface: var(--o-gray-0);
+  --o-color-surface-sunken: var(--o-gray-75);
+  --o-color-surface-raised: var(--o-gray-0);
+  --o-color-surface-hover: var(--o-gray-50);
+  --o-color-surface-selected: var(--o-teal-50);
+  --o-color-border-subtle: var(--o-gray-125);
+  --o-color-border: var(--o-gray-200);
+  --o-color-border-strong: var(--o-gray-500);
+  --o-color-text: var(--o-gray-875);
+  --o-color-text-muted: var(--o-gray-650);
+  --o-color-text-subtle: var(--o-gray-600);
+  --o-color-accent: var(--o-teal-600);
+  --o-color-accent-hover: var(--o-teal-700);
+  --o-color-on-accent: var(--o-gray-0);
+  --o-color-focus: var(--o-teal-600);
+  --o-color-danger: var(--o-red-700);
+  --o-color-danger-bg: var(--o-red-50);
+  --o-color-warning: var(--o-amber-700);
+  --o-color-warning-bg: var(--o-amber-50);
+  --o-color-success: var(--o-green-700);
+  --o-color-success-bg: var(--o-green-50);
+  --o-color-info-bg: var(--o-teal-50);
+  --o-color-positive: var(--o-green-650);
+  --o-color-scrim: rgb(16 19 24 / 40%);
+  --o-color-chart-1: var(--o-blue-600);
+  --o-color-chart-2: var(--o-orange-600);
+  --o-color-chart-3: var(--o-emerald-600);
+  --o-color-chart-4: var(--o-purple-600);
+  --o-color-chart-5: var(--o-pink-600);
+  --o-color-chart-6: var(--o-olive-600);
+  --o-color-chart-7: var(--o-indigo-600);
+  --o-color-chart-8: var(--o-gold-600);
+  --o-shadow-popover:
+    0 0.25rem 0.75rem color-mix(in srgb, var(--o-gray-925) 12%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--o-gray-925) 6%, transparent);
+  --o-shadow-dialog:
+    0 1rem 2.5rem color-mix(in srgb, var(--o-gray-925) 18%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--o-gray-925) 6%, transparent);
+}
