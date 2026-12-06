@@ -13,7 +13,10 @@ pub mod history;
 pub mod integrity;
 pub mod ports;
 pub mod queries;
+pub mod recovery_key;
+pub mod secret;
 pub mod session;
+pub mod strength;
 pub mod summary;
 
 pub use commands::compaction::Compaction;

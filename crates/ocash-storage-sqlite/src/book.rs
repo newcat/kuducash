@@ -313,7 +313,7 @@ pub(crate) fn connect(path: &Path, key: Option<BookKey>) -> Result<Stage<Connect
         (true, Some(key)) => match header {
             // Too short to hold a salt: no key can open it.
             None => return Ok(Done(OpenOutcome::WrongKey)),
-            Some(salt) => Some(key.into_raw(&salt)),
+            Some(salt) => Some(crate::key::into_raw(key, &salt)),
         },
     };
     let wal = wal_path(path);

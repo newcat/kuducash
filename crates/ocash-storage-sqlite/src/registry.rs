@@ -46,7 +46,7 @@ impl BookRegistry {
             let Some(salt) = connection::read_header(&canonical)? else {
                 return Ok(OpenOutcome::WrongKey);
             };
-            return Ok(if key.into_raw(&salt).matches(held) {
+            return Ok(if crate::key::into_raw(key, &salt).matches(held) {
                 OpenOutcome::Opened(book)
             } else {
                 OpenOutcome::WrongKey
