@@ -17,6 +17,7 @@ use crate::dto::CommittedDto;
 use crate::dto::SummaryDto;
 use crate::dto::account::AccountDto;
 use crate::dto::book::BookSettingsDto;
+use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, PageRequest};
 use crate::dto::commodity::CommodityDto;
 use crate::dto::history::{
     CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
@@ -203,6 +204,9 @@ operations! {
         history [list]: HistoryQueryDto => Vec<HistoryEntryDto>;
         history_for [list]: HistoryForRequest => Vec<HistoryEntryDto>;
         sidebar_balances [list]: SidebarBalancesRequest => SidebarBalancesDto;
+        book_overview: EmptyRequest => BookOverviewDto;
+        list_accounts [list]: PageRequest => AccountPageDto;
+        list_commodities [list]: PageRequest => CommodityPageDto;
     }
     any {
         estimate_passphrase: EstimatePassphraseRequest => StrengthDto;

@@ -193,6 +193,8 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
             "sidebar_balances",
             json!({"today": "2026-03-01", "period": "this_month", "sign_mode": "plain", "offset": 0, "limit": 501}),
         ),
+        ("list_accounts", json!({"offset": 0, "limit": 501})),
+        ("list_commodities", json!({"offset": 0, "limit": 501})),
     ];
     let lists: Vec<_> = ocash_api::OPERATIONS
         .iter()

@@ -333,4 +333,12 @@ impl BookStore for Book {
     fn vacuum(&self) -> Result<(), AppError> {
         Ok(Book::vacuum(self)?)
     }
+
+    fn encrypted(&self) -> bool {
+        self.raw_key().is_some()
+    }
+
+    fn format_version(&self) -> Result<u32, AppError> {
+        self.read_with(|r| Ok::<_, AppError>(r.meta()?.format_version))
+    }
 }

@@ -8,6 +8,8 @@ export type AccountDto = { id: IdText, name: string, class: AccountClassDto, kin
 
 export type AccountKindDto = "bank" | "cash" | "investment" | "receivable" | "credit_card" | "loan" | "payable" | "opening_balance" | "category" | "other";
 
+export type AccountPageDto = { total: number, offset: number, rows: Array<AccountDto>, };
+
 export type AggregateValuationDto = { status: ValuationStatusDto, known: MoneyDto, unconverted: Array<MoneyDto>, prices_used: Array<PriceUseDto>, };
 
 export type ApiError = { code: string, params?: { [key in string]: string }, details?: Array<ApiError>, };
@@ -21,6 +23,8 @@ export type BookInfoDto = { book_id: IdText, name: string, encrypted: boolean, f
 export type BookListDto = { books: Array<BookFileDto>, };
 
 export type BookMetaDto = { book_id: IdText, name: string, created_at: TimestampText, created_with: string, };
+
+export type BookOverviewDto = { book: BookInfoDto, settings: BookSettingsDto, };
 
 export type BookSettingsDto = { default_currency: IdText, 
 /**
@@ -41,6 +45,8 @@ export type CommodityDto = { id: IdText,
  * `CURRENCY` for currencies, otherwise the security's namespace (an exchange).
  */
 namespace: string, symbol: string, name: string, scale: number, is_currency: boolean, };
+
+export type CommodityPageDto = { total: number, offset: number, rows: Array<CommodityDto>, };
 
 export type CompactHistoryRequest = { before: DateText, };
 
@@ -101,6 +107,8 @@ export type MoneyDto = { amount: DecimalText, commodity: IdText, };
 export type OpenBookRequest = { path: string, key: KeyInput | null, remember: boolean, };
 
 export type OpenResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "needs_key" } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
+
+export type PageRequest = { offset: number, limit: number, };
 
 export type PreviewDto = { seq: number, command: string, summary: SummaryDto, };
 
@@ -229,6 +237,9 @@ export interface Operations {
   history: { request: HistoryQueryDto; response: Array<HistoryEntryDto> };
   history_for: { request: HistoryForRequest; response: Array<HistoryEntryDto> };
   sidebar_balances: { request: SidebarBalancesRequest; response: SidebarBalancesDto };
+  book_overview: { request: EmptyRequest; response: BookOverviewDto };
+  list_accounts: { request: PageRequest; response: AccountPageDto };
+  list_commodities: { request: PageRequest; response: CommodityPageDto };
   estimate_passphrase: { request: EstimatePassphraseRequest; response: StrengthDto };
   server_info: { request: EmptyRequest; response: ServerInfoDto };
   list_books: { request: EmptyRequest; response: BookListDto };

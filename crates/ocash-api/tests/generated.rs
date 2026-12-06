@@ -24,6 +24,14 @@ fn generated_types_are_up_to_date() {
 }
 
 #[test]
+fn generated_message_keys_are_up_to_date() {
+    assert!(
+        committed("message-keys.json") == ocash_api::message_keys::scan(&repo_root()).to_json(),
+        "ui/src/api/generated/message-keys.json is out of date: run `just gen`"
+    );
+}
+
+#[test]
 fn generated_types_have_no_number_for_money() {
     let ts = ocash_api::typescript::types_ts();
     assert!(ts.contains("export type DecimalText = string;"), "{ts}");

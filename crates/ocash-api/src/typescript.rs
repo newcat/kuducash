@@ -6,6 +6,7 @@ use ts_rs::{Config, TS};
 
 use crate::dto::account::*;
 use crate::dto::book::*;
+use crate::dto::catalog::*;
 use crate::dto::commodity::*;
 use crate::dto::history::*;
 use crate::dto::lifecycle::*;
@@ -54,7 +55,7 @@ pub fn types_ts() -> String {
         CategoryPeriodDto, SignModeDto, MoneyDto, ValuationStatusDto, PriceUseDto,
         ValuationDto, AggregateValuationDto, SidebarValueDto, SidebarRowDto,
         SidebarBalancesDto,
-        KeyInput, BookInfoDto, FailedAttemptsDto, OpenResultDto, BookFileStatusDto, BookFileDto, StrengthDto,
+        KeyInput, BookInfoDto, FailedAttemptsDto, BookOverviewDto, AccountPageDto, CommodityPageDto, OpenResultDto, BookFileStatusDto, BookFileDto, StrengthDto,
     ];
     decls.extend(crate::operations::request_declarations(&cfg));
     decls.extend(crate::operations::transport_response_declarations(&cfg));

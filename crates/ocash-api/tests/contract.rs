@@ -24,6 +24,7 @@ fn list_request(name: &str, account: &str, limit: u32) -> Value {
         "sidebar_balances" => {
             json!({"today": "2026-03-01", "period": "this_month", "sign_mode": "plain", "offset": 0, "limit": limit})
         }
+        "list_accounts" | "list_commodities" => json!({"offset": 0, "limit": limit}),
         other => panic!("add a request for the list operation {other}"),
     }
 }
@@ -50,7 +51,7 @@ fn nfr_performance_ac3_every_list_operation_takes_a_page_size() {
         )
         .unwrap_or_else(|e| panic!("{}: {e:?}", op.name));
     }
-    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 4);
+    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 6);
 }
 
 #[test]

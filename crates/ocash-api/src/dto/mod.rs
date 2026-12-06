@@ -6,6 +6,7 @@
 
 pub mod account;
 pub mod book;
+pub mod catalog;
 pub mod commodity;
 pub mod history;
 pub mod lifecycle;

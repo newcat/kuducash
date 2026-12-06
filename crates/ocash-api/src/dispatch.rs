@@ -11,6 +11,7 @@ use ocash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
 
 use crate::dto::account::AccountDto;
 use crate::dto::book::BookSettingsDto;
+use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, PageRequest};
 use crate::dto::commodity::CommodityDto;
 use crate::dto::history::{
     CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
@@ -296,6 +297,40 @@ pub(crate) fn sidebar_balances<S: BookStore>(
     let balances =
         s.sidebar_balances(r.today.parse("today")?, r.period.into(), r.sign_mode.into())?;
     Ok(SidebarBalancesDto::page(&balances, r.offset, r.limit))
+}
+
+pub(crate) fn book_overview<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    _: EmptyRequest,
+) -> Result<BookOverviewDto, ApiError> {
+    Ok(s.overview()?.into())
+}
+
+pub(crate) fn list_accounts<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: PageRequest,
+) -> Result<AccountPageDto, ApiError> {
+    let p = s.accounts_page(r.offset, r.limit)?;
+    Ok(AccountPageDto {
+        total: p.total,
+        offset: p.offset,
+        rows: p.rows.iter().map(AccountDto::from).collect(),
+    })
+}
+
+pub(crate) fn list_commodities<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: PageRequest,
+) -> Result<CommodityPageDto, ApiError> {
+    let p = s.commodities_page(r.offset, r.limit)?;
+    Ok(CommodityPageDto {
+        total: p.total,
+        offset: p.offset,
+        rows: p.rows.iter().map(CommodityDto::from).collect(),
+    })
 }
 
 pub(crate) fn estimate_passphrase(r: EstimatePassphraseRequest) -> Result<StrengthDto, ApiError> {

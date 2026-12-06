@@ -141,6 +141,10 @@ pub trait BookStore: Send + Sync {
     /// Rewrites the file so that deleted data doesn't stay in free pages, and folds the
     /// write-ahead log into it (DOM-HISTORY rule 15).
     fn vacuum(&self) -> Result<(), AppError>;
+    /// Whether the book is encrypted at rest (ADR 0010); "Lock book" needs it.
+    fn encrypted(&self) -> bool;
+    /// The file's format version (DOM-BOOK rule 17).
+    fn format_version(&self) -> Result<u32, AppError>;
 }
 
 impl<B: BookStore> BookStore for Arc<B> {
@@ -164,6 +168,14 @@ impl<B: BookStore> BookStore for Arc<B> {
 
     fn vacuum(&self) -> Result<(), AppError> {
         (**self).vacuum()
+    }
+
+    fn encrypted(&self) -> bool {
+        (**self).encrypted()
+    }
+
+    fn format_version(&self) -> Result<u32, AppError> {
+        (**self).format_version()
     }
 }
 
