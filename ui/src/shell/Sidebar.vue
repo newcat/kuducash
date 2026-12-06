@@ -2,14 +2,15 @@
 import { BarChart3, Download, LayoutDashboard, Search, Settings } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import type { BookInfoDto } from '@/api/generated/types'
 import OButton from '@/design-system/components/OButton.vue'
 import OIcon from '@/design-system/components/OIcon.vue'
 import OKbd from '@/design-system/components/OKbd.vue'
 import OMenu from '@/design-system/components/OMenu.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
-import type { MenuItem } from '@/design-system/components/menu'
+import { toMenuItem, useCommandRegistry } from '@/commands/registry'
+import { usePlatform } from '@/platform/platform'
 import { useShellStore } from '@/stores/shell'
 import AccountTree from './AccountTree.vue'
 
@@ -17,13 +18,17 @@ import AccountTree from './AccountTree.vue'
 const props = defineProps<{ book: BookInfoDto }>()
 const emit = defineEmits<{ navigate: [] }>()
 const { t } = useI18n()
-const router = useRouter()
 const shell = useShellStore()
+const registry = useCommandRegistry()
+const platform = usePlatform()
 
-// Lock book and Close book join through the command registry (Task 12).
-const bookItems = computed<MenuItem[]>(() => [
-  { id: 'settings', label: t('shell.settings'), run: () => void router.push('/settings') },
-])
+// The book menu reads the registry (UX-APP-SHELL 5.2); commands that don't apply aren't listed.
+const bookItems = computed(() =>
+  ['settings.open', 'book.lock', 'book.close'].flatMap((id) => {
+    const c = registry.byId(id)
+    return c && c.available() ? [toMenuItem(c, platform, t)] : []
+  }),
+)
 const unavailable = [
   { id: 'reports', icon: BarChart3, label: 'shell.area.reports' },
   { id: 'import', icon: Download, label: 'shell.area.import' },

@@ -61,6 +61,8 @@ function skipToMain(e: Event) {
     <a href="#main" class="open-layout__skip" @click="skipToMain">{{ t('shell.skip_to_main') }}</a>
     <aside
       v-if="inline"
+      data-region="sidebar"
+      tabindex="-1"
       class="open-layout__sidebar"
       :style="{ inlineSize: `${String(prefs.prefs.sidebarWidth)}px` }"
     >
@@ -71,6 +73,7 @@ function skipToMain(e: Event) {
       <DialogPortal>
         <DialogOverlay class="open-layout__scrim" />
         <DialogContent
+          data-region="sidebar"
           class="open-layout__drawer"
           :aria-describedby="undefined"
           @close-auto-focus="returnFocus"
@@ -80,7 +83,7 @@ function skipToMain(e: Event) {
         </DialogContent>
       </DialogPortal>
     </DialogRoot>
-    <main id="main" ref="mainEl" class="open-layout__main" tabindex="-1">
+    <main id="main" ref="mainEl" data-region="main" class="open-layout__main" tabindex="-1">
       <div v-if="!inline" class="open-layout__bar">
         <OIconButton
           data-sidebar-toggle
@@ -128,6 +131,7 @@ function skipToMain(e: Event) {
 }
 .open-layout__sidebar {
   position: relative;
+  outline-offset: calc(var(--o-focus-ring-offset) * -1);
   flex: none;
   min-block-size: 0;
   border-inline-end: 1px solid var(--o-color-border-subtle);
@@ -139,8 +143,11 @@ function skipToMain(e: Event) {
   padding: var(--o-space-6) var(--o-space-7);
   background: var(--o-color-surface);
 }
-.open-layout__main:focus {
+.open-layout__main:focus:not(:focus-visible) {
   outline: none;
+}
+.open-layout__main:focus-visible {
+  outline-offset: calc(var(--o-focus-ring-offset) * -1);
 }
 .open-layout__bar {
   margin-block-end: var(--o-space-3);

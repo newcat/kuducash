@@ -45,6 +45,10 @@ export const useShellStore = defineStore('shell', {
     drawerOpen: false,
     /** The command palette (Task 13 opens it from the search field and Mod+K). */
     paletteOpen: false,
+    /** The palette's initial query: `@` for Go to account (UX-APP-SHELL 7.2). */
+    paletteQuery: '',
+    /** The shortcut help (UX-APP-SHELL 7.3). */
+    helpOpen: false,
     /** ISO code of the open book's default currency, for the format context. */
     defaultCurrency: null as string | null,
     /** The current view's title, set by its view header. */

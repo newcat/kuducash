@@ -10,6 +10,59 @@
       "whole": "{sign}{number} {unit}"
     }
   },
+  "command": {
+    "book": {
+      "close": "Buch schließen",
+      "lock": "Buch sperren"
+    },
+    "go": {
+      "account": "Zu Konto oder Kategorie …",
+      "import": "Zum Import",
+      "overview": "Zur Übersicht",
+      "reports": "Zu den Berichten"
+    },
+    "help": {
+      "filter": "Tastenkürzel filtern",
+      "global": "Überall",
+      "none": "Keine Tastenkürzel gefunden.",
+      "open": "Tastenkürzel",
+      "single_key_off": "Aus",
+      "single_key_off_hint": "Einzeltasten-Kürzel sind in den Einstellungen ausgeschaltet.",
+      "title": "Tastenkürzel",
+      "view": "Aktuelle Ansicht"
+    },
+    "history": {
+      "redo": "Wiederholen",
+      "redo_summary": "Wiederholen: {summary}",
+      "undo": "Rückgängig",
+      "undo_summary": "Rückgängig: {summary}"
+    },
+    "nav": {
+      "back": "Zurück",
+      "forward": "Vorwärts"
+    },
+    "palette": {
+      "open": "Befehlspalette öffnen"
+    },
+    "region": {
+      "next": "Fokus in den nächsten Bereich",
+      "previous": "Fokus in den vorherigen Bereich"
+    },
+    "settings": {
+      "open": "Einstellungen"
+    },
+    "sidebar": {
+      "toggle": "Seitenleiste ein- oder ausblenden"
+    },
+    "toast": {
+      "focus": "Neueste Benachrichtigung fokussieren"
+    },
+    "zoom": {
+      "in": "Vergrößern",
+      "out": "Verkleinern",
+      "reset": "Zoom zurücksetzen"
+    }
+  },
   "ds": {
     "combobox": {
       "empty": "Keine Treffer"

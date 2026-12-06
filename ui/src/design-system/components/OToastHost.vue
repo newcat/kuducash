@@ -42,7 +42,7 @@ const ICONS = { info: Info, success: CircleCheck, warning: TriangleAlert, danger
         <OIcon :icon="X" />
       </ToastClose>
     </ToastRoot>
-    <ToastViewport class="o-toast-viewport" :hotkey="['F8']" />
+    <ToastViewport class="o-toast-viewport" data-region="toasts" :hotkey="['F8']" />
   </ToastProvider>
 </template>
 

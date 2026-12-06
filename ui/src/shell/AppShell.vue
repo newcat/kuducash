@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, provide, ref, watch, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch, watchEffect } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterView, START_LOCATION, useRoute, useRouter } from 'vue-router'
+import { useClient } from '@/api'
+import { globalCommands } from '@/commands/global'
+import { cycleRegion, installKeyboard } from '@/commands/keyboard'
+import { useCommandRegistry } from '@/commands/registry'
+import ShortcutHelp from '@/commands/ShortcutHelp.vue'
+import { installUndo, useUndoRedo } from '@/commands/undo'
 import { formatContextFrom, formatKey } from '@/i18n/context'
 import { usePlatform } from '@/platform/platform'
 import { usePrefsStore } from '@/stores/prefs'
@@ -17,6 +24,30 @@ const prefs = usePrefsStore()
 const platform = usePlatform()
 const router = useRouter()
 const route = useRoute()
+const { t } = useI18n()
+
+// Commands and the keyboard model (UX-APP-SHELL 5, 7).
+const registry = useCommandRegistry()
+const undo = useUndoRedo(() => shell.state.kind === 'open')
+const unregister = registry.register(
+  globalCommands({
+    router,
+    shell,
+    client: useClient(),
+    platform,
+    undo,
+    cycleRegion: (backwards) => {
+      cycleRegion(backwards, platform.mode)
+    },
+  }),
+)
+installUndo({ undo: () => undo.undo(), t: (key) => t(key) })
+// M5 views have no commands of their own; FEAT specs add `meta.view`.
+const currentView = (): string | null => null
+let stopKeyboard: () => void = () => undefined
+onMounted(() => {
+  stopKeyboard = installKeyboard({ registry, platform, prefs, currentView })
+})
 
 provide(
   formatKey,
@@ -80,6 +111,9 @@ const stopAfter = router.afterEach((to, from, failure) => {
   })
 })
 onBeforeUnmount(() => {
+  stopKeyboard()
+  unregister()
+  installUndo(null)
   stopListening()
   stopBefore()
   stopAfter()
@@ -96,6 +130,7 @@ onBeforeUnmount(() => {
   <main v-else id="main" class="app-shell__plain" tabindex="-1">
     <RouterView />
   </main>
+  <ShortcutHelp :view="currentView()" />
   <div class="o-visually-hidden" aria-live="polite">{{ announcement }}</div>
 </template>
 

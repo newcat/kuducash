@@ -10,6 +10,59 @@
       "whole": "{sign}{number} {unit}"
     }
   },
+  "command": {
+    "book": {
+      "close": "Close book",
+      "lock": "Lock book"
+    },
+    "go": {
+      "account": "Go to account or category…",
+      "import": "Go to Import",
+      "overview": "Go to Overview",
+      "reports": "Go to Reports"
+    },
+    "help": {
+      "filter": "Filter shortcuts",
+      "global": "Global",
+      "none": "No shortcuts match.",
+      "open": "Keyboard shortcuts",
+      "single_key_off": "Off",
+      "single_key_off_hint": "Single-key shortcuts are turned off in Settings.",
+      "title": "Keyboard shortcuts",
+      "view": "Current view"
+    },
+    "history": {
+      "redo": "Redo",
+      "redo_summary": "Redo: {summary}",
+      "undo": "Undo",
+      "undo_summary": "Undo: {summary}"
+    },
+    "nav": {
+      "back": "Back",
+      "forward": "Forward"
+    },
+    "palette": {
+      "open": "Open command palette"
+    },
+    "region": {
+      "next": "Move focus to next region",
+      "previous": "Move focus to previous region"
+    },
+    "settings": {
+      "open": "Settings"
+    },
+    "sidebar": {
+      "toggle": "Toggle sidebar"
+    },
+    "toast": {
+      "focus": "Focus the newest notification"
+    },
+    "zoom": {
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "reset": "Reset zoom"
+    }
+  },
   "ds": {
     "combobox": {
       "empty": "No matches"
