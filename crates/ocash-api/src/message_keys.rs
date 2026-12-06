@@ -4,7 +4,8 @@
 //!
 //! Rust can't enumerate the codes of error enums with payloads, so `just gen` finds them
 //! in the workspace sources (M5 plan, decision 4):
-//! - literals passed to `ApiError::new("…")`;
+//! - literals on a line that builds an `ApiError::new(…)`, so that
+//!   `ApiError::new(reason.map_or("session.unknown", …))` counts too;
 //! - literals returned by match arms, `=> "a.b"`;
 //! - every literal that starts with `history.`.
 //!
@@ -92,15 +93,13 @@ fn literals(line: &str) -> Vec<(&str, &str)> {
 
 fn scan_source(text: &str, keys: &mut MessageKeys) {
     for line in text.lines() {
+        let builds_error = line.contains("ApiError::new(");
         for (before, lit) in literals(line) {
             if !is_key(lit) {
                 continue;
             }
             let before = before.trim_end();
-            if before.ends_with("ApiError::new(")
-                || before.ends_with("=>")
-                || lit.starts_with("history.")
-            {
+            if builds_error || before.ends_with("=>") || lit.starts_with("history.") {
                 keys.add(lit);
             }
         }
@@ -153,6 +152,7 @@ mod tests {
         scan_source(
             r#"Foo::A => "money.scale",
             let e = ApiError::new("api.bad_request");
+            ApiError::new(reason.map_or("session.unknown", code)),
             let file = "book.ocash"; // not a key position
             summary("history.undo", x) // "ignored.comment"
             Foo::B => "Not.a_key","#,
@@ -160,7 +160,7 @@ mod tests {
         );
         assert_eq!(
             k.errors.iter().map(String::as_str).collect::<Vec<_>>(),
-            ["api.bad_request", "money.scale"]
+            ["api.bad_request", "money.scale", "session.unknown"]
         );
         assert!(k.history.contains("history.undo"));
     }

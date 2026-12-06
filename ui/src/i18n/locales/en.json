@@ -1,0 +1,197 @@
+{
+  "error": {
+    "account": {
+      "class_change_with_children": "This account has sub-accounts, so its type can't change. Move or change the sub-accounts first.",
+      "class_mismatch": "A sub-account must have the same type as the account it belongs to. Choose a matching parent.",
+      "commodity_change_with_splits": "This account already has transactions, so its currency can't change. Create a new account instead.",
+      "commodity_must_be_currency": "This kind of account holds money, so it needs a currency. Choose a currency.",
+      "cycle": "An account can't be placed inside itself or one of its sub-accounts. Choose another parent.",
+      "delete_with_children": "This account has sub-accounts. Move or delete them first.",
+      "delete_with_splits": "This account has transactions. Move or delete them first, or hide the account.",
+      "duplicate_name": "Another account in the same place already has this name. Choose a different name.",
+      "duplicate_opening_balance": "This book already has a starting balances account for this currency. Use that one instead.",
+      "field_too_long": "This text is too long. Shorten it and try again.",
+      "invalid_name": "That name can't be used. Names can't be empty or contain a colon.",
+      "kind_not_allowed": "This kind doesn't fit the account's type. Choose another kind.",
+      "not_found": "This account no longer exists. It may have been deleted in another window.",
+      "parent_not_found": "The chosen parent account no longer exists. Choose another one.",
+      "placeholder_with_splits": "This account has transactions, so it can't become a group. Move the transactions first."
+    },
+    "api": {
+      "bad_request": "ocash couldn't understand this request. Reload the page and try again.",
+      "csrf": "The server refused this request because it didn't come from the ocash page. Reload the page and try again.",
+      "internal": "Something went wrong inside ocash. Try again; if it keeps happening, the details below help to report it.",
+      "serialize": "ocash couldn't prepare the answer to this request. Try again.",
+      "unknown_operation": "This ocash page doesn't match the server's version. Reload the page."
+    },
+    "app": {
+      "batch": "One of the transactions couldn't be saved, so none were. Check the marked transaction and try again.",
+      "book_closed": "This book was closed. Open it again to continue.",
+      "commodity_in_use": "This currency or security is still used by accounts, transactions or prices. Remove those uses first.",
+      "compaction_in_future": "The history can only be shortened up to today. Choose an earlier date.",
+      "derived_price": "This exchange rate comes from a transaction. Change the transaction instead.",
+      "history_mismatch": "The book changed in the meantime, so this can't be undone safely. Check the history and try again.",
+      "not_found": "This item no longer exists. It may have been deleted in another window.",
+      "nothing_to_redo": "There's nothing to redo.",
+      "nothing_to_undo": "There's nothing to undo.",
+      "page_size": "ocash asked for too many rows at once. Reload the page.",
+      "random_source": "Your system couldn't provide secure random numbers. Restart ocash and try again.",
+      "unknown_split": "A line of this transaction no longer exists. Reload the transaction and try again."
+    },
+    "book": {
+      "default_currency_not_a_currency": "The book's main currency must be a currency, not a security. Choose a currency.",
+      "invalid_fiscal_year_start": "That isn't a valid start of the financial year. Choose a day and month.",
+      "invalid_name": "That book name can't be used. Names can't be empty or too long.",
+      "threshold_out_of_range": "That number of days is out of range. Choose a value between 1 and 3650.",
+      "unknown_commodity": "That currency isn't in this book. Add it first."
+    },
+    "client": {
+      "network": "ocash can't reach its server. Check that it's running, then try again.",
+      "offline": "Changes can't be saved while the connection to the server is lost. Wait until it's back.",
+      "unexpected": "ocash got an answer it didn't expect. Try again; if it keeps happening, the details below help to report it."
+    },
+    "details": "Code: {code}",
+    "id": {
+      "invalid": "ocash received an invalid reference. Reload the page and try again."
+    },
+    "key": {
+      "empty": "Enter your passphrase or recovery key.",
+      "too_long": "That passphrase is too long. Use at most 1,024 characters."
+    },
+    "money": {
+      "commodity_mismatch": "These amounts are in different currencies and can't be combined without an exchange rate. Enter an exchange rate.",
+      "currency_scale_fixed": "A currency's decimal places are fixed. Only a security's can change.",
+      "duplicate_commodity": "This currency or security already exists in the book. Use the existing one.",
+      "invalid_name": "That name can't be used. Enter a name of up to 100 characters.",
+      "invalid_namespace": "That exchange name can't be used. Use letters, digits and dashes.",
+      "invalid_scale": "That number of decimal places isn't possible. Choose 0 to 18.",
+      "invalid_symbol": "That symbol can't be used. Use letters, digits, dots and dashes.",
+      "not_canonical": "ocash received an amount in an unexpected form. Reload the page and try again.",
+      "overflow": "This amount is too large to calculate exactly. Use a smaller amount.",
+      "scale_decrease_blocked": "Some stored amounts use more decimal places than that. Keep at least as many decimal places.",
+      "scale_exceeded": "This amount has more decimal places than its currency allows. Remove the extra digits.",
+      "unknown_currency": "That isn't a known currency code. Use a three-letter ISO code such as EUR."
+    },
+    "price": {
+      "currency_not_a_currency": "A price must be stated in a currency. Choose a currency.",
+      "date_out_of_range": "That date is out of range. Use a date between 1900 and 9999.",
+      "invalid": "That isn't a valid price. Enter a number greater than zero.",
+      "not_positive": "A price must be greater than zero. Enter a positive number.",
+      "overflow": "This price is too large to calculate exactly. Check the number.",
+      "same_commodity": "A price compares two different currencies or securities. Choose another currency.",
+      "too_many_digits": "This price has too many digits. Use at most 28.",
+      "transaction_link": "This price belongs to a transaction. Change it there.",
+      "unknown_account": "An account this price refers to no longer exists. Reload and try again.",
+      "unknown_commodity": "A currency or security this price refers to no longer exists. Reload and try again."
+    },
+    "recovery_key": {
+      "checksum": "That recovery key has a typo. Check each group of characters.",
+      "invalid_char": "That recovery key contains a character it can't have. Check what you typed.",
+      "length": "That recovery key is too short or too long. Check that you copied all of it."
+    },
+    "session": {
+      "idle": "This book locked because it wasn't used for a while. Unlock it to continue.",
+      "locked": "This book is locked. Unlock it to continue.",
+      "locked_elsewhere": "This book was locked from another device or tab. Unlock it to continue.",
+      "max_age": "This book locked because the session reached its time limit. Unlock it to continue.",
+      "missing": "No book is unlocked. Choose a book to continue.",
+      "unknown": "The ocash server was restarted, so the book is locked. Unlock it to continue."
+    },
+    "storage": {
+      "already_exists": "A file with this name already exists. Choose another name.",
+      "constraint": "The book refused this change because it would make its data inconsistent. Reload and try again.",
+      "corrupt_row": "Part of this book can't be read. Run Check book, or restore a backup.",
+      "invalid_input": "This value can't be stored. Check what you entered.",
+      "io": "ocash couldn't read or write the book file. Check that the disk has space and the file is accessible.",
+      "migration_failed": "Updating the book failed. Your book is unchanged, and a backup was made before the update.",
+      "not_found": "The book file can't be found. It may have been moved or deleted.",
+      "sqlite": "The book file couldn't be accessed. Try again; if it keeps happening, run Check book.",
+      "timestamp_precision": "ocash received a time in an unexpected form. Reload and try again.",
+      "wrong_state": "The book isn't ready for this right now. Try again in a moment."
+    },
+    "transaction": {
+      "already_voided": "This transaction is already voided.",
+      "amount_not_equal_value": "For an account in the transaction's currency, both amounts must be the same. Correct one of them.",
+      "amount_precision": "An amount has more decimal places than its account allows. Remove the extra digits.",
+      "currency_not_a_currency": "A transaction must be in a currency, not a security. Choose a currency.",
+      "duplicate_split_id": "This transaction has the same line twice. Reload it and try again.",
+      "empty_void_reason": "Enter a reason for voiding this transaction.",
+      "entered_at_changed": "When a transaction was entered can't be changed. Reload the transaction and try again.",
+      "field_too_long": "This text is too long. Shorten it and try again.",
+      "id_changed": "This transaction's identity can't be changed. Reload it and try again.",
+      "inconsistent_signs": "An amount and its converted amount point in opposite directions. Make both money in or both money out.",
+      "invalid": "This transaction isn't valid. Check the marked fields.",
+      "invalid_void_record": "This transaction's void details are inconsistent. Run Check book.",
+      "not_voided": "This transaction isn't voided.",
+      "overflow": "These amounts are too large to add up exactly. Use smaller amounts.",
+      "placeholder_account": "A group can't hold transactions. Choose one of its accounts or categories.",
+      "post_date_out_of_range": "That date is out of range. Use a date between 1900 and 9999.",
+      "too_few_splits": "A transaction needs at least two lines: where the money comes from and where it goes.",
+      "unbalanced": "Money in and money out don't add up to the same total. Adjust an amount so the difference is zero.",
+      "unknown_account": "An account or category in this transaction no longer exists. Choose another one.",
+      "unknown_commodity": "The currency of this transaction no longer exists in the book. Choose another currency.",
+      "value_precision": "An amount has more decimal places than the transaction's currency allows. Remove the extra digits.",
+      "void_changed": "The void details of a transaction can't be edited. Restore the transaction first.",
+      "voided_not_editable": "A voided transaction can't be edited. Restore it first.",
+      "voided_with_values": "A voided transaction must have zero amounts. Restore it first."
+    },
+    "unknown": "Something went wrong. Try again; if it keeps happening, the details below help to report it.",
+    "unlock": {
+      "busy": "ocash is busy unlocking other books. Wait a moment and try again.",
+      "insecure_http": "For your safety, books can't be unlocked over an unencrypted connection. Open ocash through HTTPS.",
+      "too_many_attempts": "Too many unlock attempts. Wait {retry_after_seconds} seconds and try again."
+    },
+    "web": {
+      "bad_file_name": "That isn't a book in the server's books folder. Choose a book from the list.",
+      "book_list_hidden": "This server doesn't list its books. Enter the book's file name."
+    }
+  },
+  "history": {
+    "check_book": "Checked the book: {problems} problems, {repairs} repairs",
+    "compact_history": "Shortened the history before {before}",
+    "create_account": "Added '{name}'",
+    "create_book": "Created the book '{name}'",
+    "create_security": "Added the security {symbol}",
+    "create_transaction": "Added transaction '{description}'",
+    "create_transactions": "Added {count} transaction | Added {count} transactions",
+    "delete_account": "Deleted '{name}'",
+    "delete_commodity": "Deleted {symbol}",
+    "delete_price": "Deleted a price",
+    "delete_transaction": "Deleted transaction '{description}'",
+    "migrate_book": "Updated the book from version {from} to {to}",
+    "redo": "Redid: {target}",
+    "rename_book": "Renamed the book to '{name}'",
+    "set_commodity_scale": "Set {symbol} to {scale} decimal places",
+    "set_price": "Set a price",
+    "undo": "Undid: {target}",
+    "unvoid_transaction": "Restored transaction '{description}'",
+    "update_account": "Changed '{name}'",
+    "update_settings": "Changed the book settings",
+    "update_transaction": "Changed transaction '{description}'",
+    "void_transaction": "Voided transaction '{description}'"
+  },
+  "strength": {
+    "suggestion": {
+      "add_another_word": "Add another word or two. Uncommon words are better.",
+      "avoid_own_years": "Avoid years that are associated with you.",
+      "avoid_recent_years": "Avoid recent years.",
+      "avoid_repeats": "Avoid repeated words and characters.",
+      "avoid_sequences": "Avoid sequences such as abc or 6543.",
+      "capitalization": "Capital letters don't help much on their own.",
+      "reversed_words": "Reversed words aren't much harder to guess.",
+      "use_a_few_words": "Use a few words, and avoid common phrases."
+    },
+    "warning": {
+      "common_names": "Common names and surnames are easy to guess.",
+      "common_password": "This is a commonly used password.",
+      "dates": "Dates are often easy to guess.",
+      "recent_years": "Recent years are easy to guess.",
+      "repeats_like_aaa": "Repeats like aaa are easy to guess.",
+      "sequences": "Sequences like abc or 6543 are easy to guess.",
+      "short_keyboard_patterns": "Short keyboard patterns are easy to guess.",
+      "similar_to_common": "This is similar to a commonly used password.",
+      "single_word": "A single word is easy to guess.",
+      "straight_rows_of_keys": "Straight rows of keys are easy to guess."
+    }
+  }
+}

@@ -13,7 +13,7 @@
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:perf": "vitest run --config vitest.perf.config.ts",
-    "check:i18n": "node -e \"process.exit(0)\"",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "check:styles": "node -e \"process.exit(0)\"",
     "check:bundle": "node -e \"process.exit(0)\""
   },

@@ -18,6 +18,7 @@ fn the_scan_finds_codes_of_every_layer() {
         "web.book_list_hidden",
         "app.book_closed",
         "app.page_size",
+        "session.unknown",
     ] {
         assert!(keys.errors.contains(code), "{code}");
     }

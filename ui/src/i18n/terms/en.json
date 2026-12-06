@@ -1,0 +1,20 @@
+{
+  "forbidden": [
+    "debit",
+    "credit",
+    "split",
+    "ledger",
+    "journal",
+    "equity",
+    "placeholder",
+    "commodity"
+  ],
+  "labels": {
+    "Account class equity": { "plain": "Other", "expert": "Equity" },
+    "Commodity": { "plain": "Currency / Security", "expert": "Commodity" },
+    "Placeholder account": { "plain": "Group", "expert": "Placeholder" },
+    "Split": { "plain": "Line", "expert": "Split" },
+    "Opening balances": { "plain": "Starting balances", "expert": "Opening balances" },
+    "Debit / Credit": { "plain": "Money in / Money out", "expert": "Debit / Credit" }
+  }
+}

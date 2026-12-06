@@ -1,0 +1,23 @@
+{
+  "error.details": "Shown under a 'Details' disclosure below an error. {code} is the technical error code with its parameters; don't translate it.",
+  "error.unlock.too_many_attempts": "{retry_after_seconds}: whole seconds until the next unlock attempt is allowed.",
+  "history.create_book": "Past-tense summary of a change, also read after 'Undo: '. {name}: the book name.",
+  "history.migrate_book": "{from}, {to}: book format version numbers.",
+  "history.create_transaction": "{description}: the transaction's description as the user typed it.",
+  "history.update_transaction": "{description}: the transaction's description.",
+  "history.void_transaction": "{description}: the transaction's description.",
+  "history.unvoid_transaction": "{description}: the transaction's description.",
+  "history.delete_transaction": "{description}: the transaction's description.",
+  "history.create_transactions": "Plural by {count}: the number of transactions added at once (for example by an import).",
+  "history.create_account": "{name}: the account or category name.",
+  "history.update_account": "{name}: the account or category name.",
+  "history.delete_account": "{name}: the account or category name.",
+  "history.create_security": "{symbol}: the security's symbol, for example VWCE.",
+  "history.delete_commodity": "{symbol}: a currency code or security symbol.",
+  "history.set_commodity_scale": "{symbol}: a security symbol; {scale}: number of decimal places.",
+  "history.rename_book": "{name}: the new book name.",
+  "history.check_book": "{problems}, {repairs}: counts.",
+  "history.compact_history": "{before}: a date, already formatted for the user's locale.",
+  "history.undo": "{target}: the already translated summary of the change that was undone.",
+  "history.redo": "{target}: the already translated summary of the change that was redone."
+}

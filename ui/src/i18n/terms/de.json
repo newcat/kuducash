@@ -1,0 +1,22 @@
+{
+  "caseSensitive": true,
+  "forbidden": [
+    "Soll",
+    "Haben",
+    "Buchungszeile",
+    "Hauptbuch",
+    "Journal",
+    "Eigenkapital",
+    "Platzhalter",
+    "Commodity",
+    "Ware"
+  ],
+  "labels": {
+    "Account class equity": { "plain": "Sonstige", "expert": "Eigenkapital" },
+    "Commodity": { "plain": "Währung / Wertpapier", "expert": "Commodity" },
+    "Placeholder account": { "plain": "Gruppe", "expert": "Platzhalter" },
+    "Split": { "plain": "Zeile", "expert": "Buchungszeile" },
+    "Opening balances": { "plain": "Anfangsbestände", "expert": "Eröffnungsbilanz" },
+    "Debit / Credit": { "plain": "Einnahmen / Ausgaben", "expert": "Soll / Haben" }
+  }
+}

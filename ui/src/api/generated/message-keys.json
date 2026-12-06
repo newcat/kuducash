@@ -70,6 +70,7 @@
     "session.locked_elsewhere",
     "session.max_age",
     "session.missing",
+    "session.unknown",
     "storage.already_exists",
     "storage.constraint",
     "storage.corrupt_row",

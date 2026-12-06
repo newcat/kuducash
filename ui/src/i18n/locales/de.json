@@ -1,0 +1,197 @@
+{
+  "error": {
+    "account": {
+      "class_change_with_children": "Dieses Konto hat Unterkonten, deshalb kann sich seine Art nicht ändern. Verschieben oder ändern Sie zuerst die Unterkonten.",
+      "class_mismatch": "Ein Unterkonto muss dieselbe Art haben wie sein übergeordnetes Konto. Wählen Sie ein passendes übergeordnetes Konto.",
+      "commodity_change_with_splits": "Dieses Konto hat bereits Buchungen, deshalb kann sich seine Währung nicht ändern. Legen Sie stattdessen ein neues Konto an.",
+      "commodity_must_be_currency": "Diese Kontoart enthält Geld und braucht deshalb eine Währung. Wählen Sie eine Währung.",
+      "cycle": "Ein Konto kann nicht in sich selbst oder einem seiner Unterkonten liegen. Wählen Sie ein anderes übergeordnetes Konto.",
+      "delete_with_children": "Dieses Konto hat Unterkonten. Verschieben oder löschen Sie diese zuerst.",
+      "delete_with_splits": "Dieses Konto hat Buchungen. Verschieben oder löschen Sie diese zuerst, oder blenden Sie das Konto aus.",
+      "duplicate_name": "Ein anderes Konto an derselben Stelle hat bereits diesen Namen. Wählen Sie einen anderen Namen.",
+      "duplicate_opening_balance": "Dieses Buch hat für diese Währung bereits ein Konto für Anfangsbestände. Verwenden Sie dieses.",
+      "field_too_long": "Dieser Text ist zu lang. Kürzen Sie ihn und versuchen Sie es noch einmal.",
+      "invalid_name": "Dieser Name ist nicht möglich. Namen dürfen nicht leer sein und keinen Doppelpunkt enthalten.",
+      "kind_not_allowed": "Diese Kontoart passt nicht zum Typ des Kontos. Wählen Sie eine andere Art.",
+      "not_found": "Dieses Konto gibt es nicht mehr. Vielleicht wurde es in einem anderen Fenster gelöscht.",
+      "parent_not_found": "Das gewählte übergeordnete Konto gibt es nicht mehr. Wählen Sie ein anderes.",
+      "placeholder_with_splits": "Dieses Konto hat Buchungen und kann deshalb keine Gruppe werden. Verschieben Sie zuerst die Buchungen."
+    },
+    "api": {
+      "bad_request": "ocash konnte diese Anfrage nicht verstehen. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+      "csrf": "Der Server hat diese Anfrage abgelehnt, weil sie nicht von der ocash-Seite kam. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+      "internal": "In ocash ist etwas schiefgegangen. Versuchen Sie es noch einmal; falls es wieder passiert, helfen die Details unten bei einer Meldung.",
+      "serialize": "ocash konnte die Antwort auf diese Anfrage nicht vorbereiten. Versuchen Sie es noch einmal.",
+      "unknown_operation": "Diese ocash-Seite passt nicht zur Version des Servers. Laden Sie die Seite neu."
+    },
+    "app": {
+      "batch": "Eine der Buchungen konnte nicht gespeichert werden, deshalb wurde keine gespeichert. Prüfen Sie die markierte Buchung und versuchen Sie es noch einmal.",
+      "book_closed": "Dieses Buch wurde geschlossen. Öffnen Sie es erneut, um weiterzuarbeiten.",
+      "commodity_in_use": "Diese Währung oder dieses Wertpapier wird noch von Konten, Buchungen oder Kursen verwendet. Entfernen Sie diese zuerst.",
+      "compaction_in_future": "Der Verlauf kann nur bis heute gekürzt werden. Wählen Sie ein früheres Datum.",
+      "derived_price": "Dieser Kurs stammt aus einer Buchung. Ändern Sie stattdessen die Buchung.",
+      "history_mismatch": "Das Buch hat sich inzwischen geändert, deshalb lässt sich das nicht sicher rückgängig machen. Prüfen Sie den Verlauf und versuchen Sie es noch einmal.",
+      "not_found": "Diesen Eintrag gibt es nicht mehr. Vielleicht wurde er in einem anderen Fenster gelöscht.",
+      "nothing_to_redo": "Es gibt nichts zu wiederholen.",
+      "nothing_to_undo": "Es gibt nichts rückgängig zu machen.",
+      "page_size": "ocash hat zu viele Zeilen auf einmal angefordert. Laden Sie die Seite neu.",
+      "random_source": "Ihr System konnte keine sicheren Zufallszahlen liefern. Starten Sie ocash neu und versuchen Sie es noch einmal.",
+      "unknown_split": "Eine Zeile dieser Buchung gibt es nicht mehr. Laden Sie die Buchung neu und versuchen Sie es noch einmal."
+    },
+    "book": {
+      "default_currency_not_a_currency": "Die Hauptwährung des Buchs muss eine Währung sein, kein Wertpapier. Wählen Sie eine Währung.",
+      "invalid_fiscal_year_start": "Das ist kein gültiger Beginn des Geschäftsjahres. Wählen Sie Tag und Monat.",
+      "invalid_name": "Dieser Buchname ist nicht möglich. Namen dürfen nicht leer oder zu lang sein.",
+      "threshold_out_of_range": "Diese Anzahl Tage liegt außerhalb des erlaubten Bereichs. Wählen Sie einen Wert zwischen 1 und 3650.",
+      "unknown_commodity": "Diese Währung ist nicht in diesem Buch. Fügen Sie sie zuerst hinzu."
+    },
+    "client": {
+      "network": "ocash erreicht seinen Server nicht. Prüfen Sie, ob er läuft, und versuchen Sie es dann noch einmal.",
+      "offline": "Solange die Verbindung zum Server unterbrochen ist, lassen sich Änderungen nicht speichern. Warten Sie, bis sie wieder steht.",
+      "unexpected": "ocash hat eine unerwartete Antwort erhalten. Versuchen Sie es noch einmal; falls es wieder passiert, helfen die Details unten bei einer Meldung."
+    },
+    "details": "Code: {code}",
+    "id": {
+      "invalid": "ocash hat einen ungültigen Verweis erhalten. Laden Sie die Seite neu und versuchen Sie es noch einmal."
+    },
+    "key": {
+      "empty": "Geben Sie Ihre Passphrase oder Ihren Wiederherstellungsschlüssel ein.",
+      "too_long": "Diese Passphrase ist zu lang. Verwenden Sie höchstens 1.024 Zeichen."
+    },
+    "money": {
+      "commodity_mismatch": "Diese Beträge sind in verschiedenen Währungen und lassen sich ohne Kurs nicht verrechnen. Geben Sie einen Kurs ein.",
+      "currency_scale_fixed": "Die Nachkommastellen einer Währung sind fest. Nur die eines Wertpapiers lassen sich ändern.",
+      "duplicate_commodity": "Diese Währung oder dieses Wertpapier gibt es bereits im Buch. Verwenden Sie das vorhandene.",
+      "invalid_name": "Dieser Name ist nicht möglich. Geben Sie einen Namen mit höchstens 100 Zeichen ein.",
+      "invalid_namespace": "Dieser Börsenname ist nicht möglich. Verwenden Sie Buchstaben, Ziffern und Bindestriche.",
+      "invalid_scale": "Diese Anzahl Nachkommastellen ist nicht möglich. Wählen Sie 0 bis 18.",
+      "invalid_symbol": "Dieses Symbol ist nicht möglich. Verwenden Sie Buchstaben, Ziffern, Punkte und Bindestriche.",
+      "not_canonical": "ocash hat einen Betrag in unerwarteter Form erhalten. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+      "overflow": "Dieser Betrag ist zu groß, um ihn exakt zu berechnen. Verwenden Sie einen kleineren Betrag.",
+      "scale_decrease_blocked": "Einige gespeicherte Beträge haben mehr Nachkommastellen. Behalten Sie mindestens so viele Nachkommastellen.",
+      "scale_exceeded": "Dieser Betrag hat mehr Nachkommastellen, als seine Währung erlaubt. Entfernen Sie die überzähligen Ziffern.",
+      "unknown_currency": "Das ist kein bekannter Währungscode. Verwenden Sie einen dreistelligen ISO-Code wie EUR."
+    },
+    "price": {
+      "currency_not_a_currency": "Ein Kurs muss in einer Währung angegeben sein. Wählen Sie eine Währung.",
+      "date_out_of_range": "Dieses Datum liegt außerhalb des erlaubten Bereichs. Verwenden Sie ein Datum zwischen 1900 und 9999.",
+      "invalid": "Das ist kein gültiger Kurs. Geben Sie eine Zahl größer als null ein.",
+      "not_positive": "Ein Kurs muss größer als null sein. Geben Sie eine positive Zahl ein.",
+      "overflow": "Dieser Kurs ist zu groß, um ihn exakt zu berechnen. Prüfen Sie die Zahl.",
+      "same_commodity": "Ein Kurs vergleicht zwei verschiedene Währungen oder Wertpapiere. Wählen Sie eine andere Währung.",
+      "too_many_digits": "Dieser Kurs hat zu viele Ziffern. Verwenden Sie höchstens 28.",
+      "transaction_link": "Dieser Kurs gehört zu einer Buchung. Ändern Sie ihn dort.",
+      "unknown_account": "Ein Konto, auf das sich dieser Kurs bezieht, gibt es nicht mehr. Laden Sie neu und versuchen Sie es noch einmal.",
+      "unknown_commodity": "Eine Währung oder ein Wertpapier, auf das sich dieser Kurs bezieht, gibt es nicht mehr. Laden Sie neu und versuchen Sie es noch einmal."
+    },
+    "recovery_key": {
+      "checksum": "Dieser Wiederherstellungsschlüssel enthält einen Tippfehler. Prüfen Sie jede Zeichengruppe.",
+      "invalid_char": "Dieser Wiederherstellungsschlüssel enthält ein Zeichen, das darin nicht vorkommt. Prüfen Sie Ihre Eingabe.",
+      "length": "Dieser Wiederherstellungsschlüssel ist zu kurz oder zu lang. Prüfen Sie, ob Sie ihn vollständig kopiert haben."
+    },
+    "session": {
+      "idle": "Dieses Buch wurde gesperrt, weil es eine Weile nicht benutzt wurde. Entsperren Sie es, um weiterzuarbeiten.",
+      "locked": "Dieses Buch ist gesperrt. Entsperren Sie es, um weiterzuarbeiten.",
+      "locked_elsewhere": "Dieses Buch wurde von einem anderen Gerät oder Tab aus gesperrt. Entsperren Sie es, um weiterzuarbeiten.",
+      "max_age": "Dieses Buch wurde gesperrt, weil die Sitzung ihr Zeitlimit erreicht hat. Entsperren Sie es, um weiterzuarbeiten.",
+      "missing": "Es ist kein Buch entsperrt. Wählen Sie ein Buch, um weiterzuarbeiten.",
+      "unknown": "Der ocash-Server wurde neu gestartet, deshalb ist das Buch gesperrt. Entsperren Sie es, um weiterzuarbeiten."
+    },
+    "storage": {
+      "already_exists": "Eine Datei mit diesem Namen gibt es bereits. Wählen Sie einen anderen Namen.",
+      "constraint": "Das Buch hat diese Änderung abgelehnt, weil sie seine Daten widersprüchlich machen würde. Laden Sie neu und versuchen Sie es noch einmal.",
+      "corrupt_row": "Ein Teil dieses Buchs lässt sich nicht lesen. Führen Sie „Buch prüfen“ aus oder stellen Sie eine Sicherung wieder her.",
+      "invalid_input": "Dieser Wert lässt sich nicht speichern. Prüfen Sie Ihre Eingabe.",
+      "io": "ocash konnte die Buchdatei nicht lesen oder schreiben. Prüfen Sie, ob auf dem Datenträger Platz ist und die Datei erreichbar ist.",
+      "migration_failed": "Das Aktualisieren des Buchs ist fehlgeschlagen. Ihr Buch ist unverändert, und vor der Aktualisierung wurde eine Sicherung angelegt.",
+      "not_found": "Die Buchdatei wurde nicht gefunden. Vielleicht wurde sie verschoben oder gelöscht.",
+      "sqlite": "Auf die Buchdatei konnte nicht zugegriffen werden. Versuchen Sie es noch einmal; falls es wieder passiert, führen Sie „Buch prüfen“ aus.",
+      "timestamp_precision": "ocash hat eine Zeitangabe in unerwarteter Form erhalten. Laden Sie neu und versuchen Sie es noch einmal.",
+      "wrong_state": "Das Buch ist dafür gerade nicht bereit. Versuchen Sie es gleich noch einmal."
+    },
+    "transaction": {
+      "already_voided": "Diese Buchung ist bereits storniert.",
+      "amount_not_equal_value": "Bei einem Konto in der Währung der Buchung müssen beide Beträge gleich sein. Korrigieren Sie einen davon.",
+      "amount_precision": "Ein Betrag hat mehr Nachkommastellen, als sein Konto erlaubt. Entfernen Sie die überzähligen Ziffern.",
+      "currency_not_a_currency": "Eine Buchung muss in einer Währung sein, nicht in einem Wertpapier. Wählen Sie eine Währung.",
+      "duplicate_split_id": "Diese Buchung enthält dieselbe Zeile zweimal. Laden Sie sie neu und versuchen Sie es noch einmal.",
+      "empty_void_reason": "Geben Sie einen Grund für das Stornieren dieser Buchung ein.",
+      "entered_at_changed": "Wann eine Buchung erfasst wurde, lässt sich nicht ändern. Laden Sie die Buchung neu und versuchen Sie es noch einmal.",
+      "field_too_long": "Dieser Text ist zu lang. Kürzen Sie ihn und versuchen Sie es noch einmal.",
+      "id_changed": "Die Identität dieser Buchung lässt sich nicht ändern. Laden Sie sie neu und versuchen Sie es noch einmal.",
+      "inconsistent_signs": "Ein Betrag und sein umgerechneter Betrag zeigen in entgegengesetzte Richtungen. Machen Sie beide zu Einnahmen oder beide zu Ausgaben.",
+      "invalid": "Diese Buchung ist nicht gültig. Prüfen Sie die markierten Felder.",
+      "invalid_void_record": "Die Stornoangaben dieser Buchung sind widersprüchlich. Führen Sie „Buch prüfen“ aus.",
+      "not_voided": "Diese Buchung ist nicht storniert.",
+      "overflow": "Diese Beträge sind zu groß, um sie exakt zu addieren. Verwenden Sie kleinere Beträge.",
+      "placeholder_account": "Eine Gruppe kann keine Buchungen enthalten. Wählen Sie eines ihrer Konten oder eine ihrer Kategorien.",
+      "post_date_out_of_range": "Dieses Datum liegt außerhalb des erlaubten Bereichs. Verwenden Sie ein Datum zwischen 1900 und 9999.",
+      "too_few_splits": "Eine Buchung braucht mindestens zwei Zeilen: woher das Geld kommt und wohin es geht.",
+      "unbalanced": "Einnahmen und Ausgaben ergeben nicht dieselbe Summe. Passen Sie einen Betrag an, bis die Differenz null ist.",
+      "unknown_account": "Ein Konto oder eine Kategorie dieser Buchung gibt es nicht mehr. Wählen Sie ein anderes Konto.",
+      "unknown_commodity": "Die Währung dieser Buchung gibt es im Buch nicht mehr. Wählen Sie eine andere Währung.",
+      "value_precision": "Ein Betrag hat mehr Nachkommastellen, als die Währung der Buchung erlaubt. Entfernen Sie die überzähligen Ziffern.",
+      "void_changed": "Die Stornoangaben einer Buchung lassen sich nicht bearbeiten. Stellen Sie die Buchung zuerst wieder her.",
+      "voided_not_editable": "Eine stornierte Buchung lässt sich nicht bearbeiten. Stellen Sie sie zuerst wieder her.",
+      "voided_with_values": "Eine stornierte Buchung muss Beträge von null haben. Stellen Sie sie zuerst wieder her."
+    },
+    "unknown": "Etwas ist schiefgegangen. Versuchen Sie es noch einmal; falls es wieder passiert, helfen die Details unten bei einer Meldung.",
+    "unlock": {
+      "busy": "ocash entsperrt gerade andere Bücher. Warten Sie einen Moment und versuchen Sie es noch einmal.",
+      "insecure_http": "Zu Ihrer Sicherheit lassen sich Bücher nicht über eine unverschlüsselte Verbindung entsperren. Öffnen Sie ocash über HTTPS.",
+      "too_many_attempts": "Zu viele Entsperrversuche. Warten Sie {retry_after_seconds} Sekunden und versuchen Sie es noch einmal."
+    },
+    "web": {
+      "bad_file_name": "Das ist kein Buch im Buchordner des Servers. Wählen Sie ein Buch aus der Liste.",
+      "book_list_hidden": "Dieser Server zeigt seine Bücher nicht an. Geben Sie den Dateinamen des Buchs ein."
+    }
+  },
+  "history": {
+    "check_book": "Buch geprüft: {problems} Probleme, {repairs} Reparaturen",
+    "compact_history": "Verlauf vor dem {before} gekürzt",
+    "create_account": "„{name}“ hinzugefügt",
+    "create_book": "Buch „{name}“ angelegt",
+    "create_security": "Wertpapier {symbol} hinzugefügt",
+    "create_transaction": "Buchung „{description}“ hinzugefügt",
+    "create_transactions": "{count} Buchung hinzugefügt | {count} Buchungen hinzugefügt",
+    "delete_account": "„{name}“ gelöscht",
+    "delete_commodity": "{symbol} gelöscht",
+    "delete_price": "Kurs gelöscht",
+    "delete_transaction": "Buchung „{description}“ gelöscht",
+    "migrate_book": "Buch von Version {from} auf {to} aktualisiert",
+    "redo": "Wiederholt: {target}",
+    "rename_book": "Buch in „{name}“ umbenannt",
+    "set_commodity_scale": "{symbol} auf {scale} Nachkommastellen gesetzt",
+    "set_price": "Kurs festgelegt",
+    "undo": "Rückgängig gemacht: {target}",
+    "unvoid_transaction": "Buchung „{description}“ wiederhergestellt",
+    "update_account": "„{name}“ geändert",
+    "update_settings": "Bucheinstellungen geändert",
+    "update_transaction": "Buchung „{description}“ geändert",
+    "void_transaction": "Buchung „{description}“ storniert"
+  },
+  "strength": {
+    "suggestion": {
+      "add_another_word": "Fügen Sie ein oder zwei weitere Wörter hinzu. Ungewöhnliche Wörter sind besser.",
+      "avoid_own_years": "Vermeiden Sie Jahreszahlen, die mit Ihnen zu tun haben.",
+      "avoid_recent_years": "Vermeiden Sie Jahreszahlen der letzten Zeit.",
+      "avoid_repeats": "Vermeiden Sie wiederholte Wörter und Zeichen.",
+      "avoid_sequences": "Vermeiden Sie Folgen wie abc oder 6543.",
+      "capitalization": "Großbuchstaben allein helfen wenig.",
+      "reversed_words": "Rückwärts geschriebene Wörter sind kaum schwerer zu erraten.",
+      "use_a_few_words": "Verwenden Sie mehrere Wörter und vermeiden Sie gängige Redewendungen."
+    },
+    "warning": {
+      "common_names": "Häufige Vor- und Nachnamen sind leicht zu erraten.",
+      "common_password": "Das ist ein häufig verwendetes Passwort.",
+      "dates": "Datumsangaben sind oft leicht zu erraten.",
+      "recent_years": "Jahreszahlen der letzten Zeit sind leicht zu erraten.",
+      "repeats_like_aaa": "Wiederholungen wie aaa sind leicht zu erraten.",
+      "sequences": "Folgen wie abc oder 6543 sind leicht zu erraten.",
+      "short_keyboard_patterns": "Kurze Tastaturmuster sind leicht zu erraten.",
+      "similar_to_common": "Das ähnelt einem häufig verwendeten Passwort.",
+      "single_word": "Ein einzelnes Wort ist leicht zu erraten.",
+      "straight_rows_of_keys": "Gerade Tastenreihen sind leicht zu erraten."
+    }
+  }
+}
