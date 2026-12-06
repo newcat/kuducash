@@ -169,3 +169,39 @@ async fn dom_history_ac15_two_tabs_share_one_history() {
         0
     );
 }
+
+#[tokio::test]
+async fn unlocking_again_ends_the_previous_session_of_this_browser() {
+    let books = tempfile::tempdir().unwrap();
+    let a_key = encrypted_book(books.path(), "a.ocash", "A");
+    let b_key = encrypted_book(books.path(), "b.ocash", "B");
+    let app = TestApp::new(config(books.path()));
+    let a = app.unlock("a.ocash", &a_key).await;
+    let r = app
+        .api_with(
+            "unlock",
+            recovery("b.ocash", &b_key),
+            &[("cookie", &format!("ocash_session={a}"))],
+        )
+        .await;
+    assert_eq!(r.json()["kind"], "unlocked", "{}", r.text());
+    assert_eq!(
+        app.call(&a, "peek_undo", json!({})).await.code(),
+        "session.locked"
+    );
+    assert!(
+        !app.state.library.is_open(&books.path().join("a.ocash")),
+        "book A's key is gone"
+    );
+    // A failed unlock doesn't end the session.
+    let b = r.session_cookie();
+    let wrong = app
+        .api_with(
+            "unlock",
+            recovery("a.ocash", &b_key),
+            &[("cookie", &format!("ocash_session={b}"))],
+        )
+        .await;
+    assert_eq!(wrong.json()["kind"], "wrong_key");
+    assert_eq!(app.call(&b, "peek_undo", json!({})).await.status, 200);
+}

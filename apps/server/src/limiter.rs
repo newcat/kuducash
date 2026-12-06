@@ -45,6 +45,8 @@ struct State {
     /// The same entries ordered by last failure, for pruning and eviction.
     by_last: BTreeSet<(Timestamp, IpAddr)>,
     books: HashMap<PathBuf, FailedAttempts>,
+    /// Attempts under way per address, so parallel requests can't pass one check together.
+    in_flight: HashMap<IpAddr, u32>,
 }
 
 #[derive(Default)]
@@ -55,6 +57,50 @@ pub struct Limiter {
 fn delay(failures: u32) -> SignedDuration {
     let exponent = failures.saturating_sub(FREE_FAILURES).min(10);
     SignedDuration::from_secs((1i64 << exponent).min(MAX_DELAY_SECONDS))
+}
+
+/// How many attempts `addr` may have in flight now, or how long it must wait.
+fn allowance(state: &State, addr: IpAddr, now: Timestamp) -> Result<u32, RetryAfter> {
+    let Some(s) = state.streaks.get(&addr) else {
+        return Ok(FREE_FAILURES);
+    };
+    if now >= s.last + STREAK_WINDOW {
+        return Ok(FREE_FAILURES);
+    }
+    if s.failures < FREE_FAILURES {
+        return Ok(FREE_FAILURES - s.failures);
+    }
+    let allowed = s.last + delay(s.failures);
+    if now >= allowed {
+        return Ok(1);
+    }
+    let millis = u64::try_from(allowed.duration_since(now).as_millis()).unwrap_or(1);
+    Err(RetryAfter(millis.div_ceil(1000).max(1)))
+}
+
+/// An unlock attempt under way.
+pub struct Attempt<'a> {
+    limiter: &'a Limiter,
+    addr: IpAddr,
+}
+
+impl Attempt<'_> {
+    /// The attempt used a wrong key.
+    pub fn failed(self, now: Timestamp, book: &Path) {
+        self.limiter.failure(self.addr, now, book);
+    }
+}
+
+impl Drop for Attempt<'_> {
+    fn drop(&mut self) {
+        let mut state = self.limiter.lock();
+        if let Some(n) = state.in_flight.get_mut(&self.addr) {
+            *n -= 1;
+            if *n == 0 {
+                state.in_flight.remove(&self.addr);
+            }
+        }
+    }
 }
 
 impl Limiter {
@@ -69,21 +115,24 @@ impl Limiter {
 
     /// Whether `addr` may attempt an unlock now.
     pub fn check(&self, addr: IpAddr, now: Timestamp) -> Result<(), RetryAfter> {
-        let state = self.lock();
-        let Some(s) = state.streaks.get(&addr) else {
-            return Ok(());
-        };
-        if s.failures < FREE_FAILURES || now >= s.last + STREAK_WINDOW {
-            return Ok(());
+        allowance(&self.lock(), addr, now).map(|_| ())
+    }
+
+    /// Starts an attempt from `addr`. Attempts in flight count against the allowance: at
+    /// most the free failures left in the streak, or one once delays apply. Record the
+    /// outcome with `Attempt::failed`; dropping the attempt ends it.
+    pub fn begin(&self, addr: IpAddr, now: Timestamp) -> Result<Attempt<'_>, RetryAfter> {
+        let mut state = self.lock();
+        let allowed = allowance(&state, addr, now)?;
+        let running = state.in_flight.entry(addr).or_insert(0);
+        if *running >= allowed {
+            return Err(RetryAfter(1));
         }
-        let allowed = s.last + delay(s.failures);
-        if now >= allowed {
-            return Ok(());
-        }
-        let millis = allowed.duration_since(now).as_millis();
-        let millis = u64::try_from(millis).unwrap_or(1);
-        let seconds = millis.div_ceil(1000).max(1);
-        Err(RetryAfter(seconds))
+        *running += 1;
+        Ok(Attempt {
+            limiter: self,
+            addr,
+        })
     }
 
     /// Records a failed unlock of `book` from `addr`.

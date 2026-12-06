@@ -92,7 +92,7 @@ pub async fn handle(
     let result = match name {
         "server_info" => server_info(state, client, request),
         "list_books" => list_books(state, request).await,
-        "unlock" => return unlock(state, client, request).await,
+        "unlock" => return unlock(state, client, headers, request).await,
         "lock" => return lock(state, headers, request).await,
         "lock_everywhere" => lock_everywhere(state, headers, request).await,
         "session_touch" => match parse_request::<ocash_api::dto::requests::EmptyRequest>(request) {
@@ -143,8 +143,8 @@ fn cookie_header(value: &str, client: Client) -> HeaderValue {
     .expect("a hex cookie is a valid header value")
 }
 
-async fn unlock(state: &AppState, client: Client, request: Value) -> Response {
-    match unlock_inner(state, client, request).await {
+async fn unlock(state: &AppState, client: Client, headers: &HeaderMap, request: Value) -> Response {
+    match unlock_inner(state, client, headers, request).await {
         Ok((body, cookie)) => {
             let mut resp = respond(to_response(&body));
             if let Some(c) = cookie {
@@ -159,16 +159,20 @@ async fn unlock(state: &AppState, client: Client, request: Value) -> Response {
 async fn unlock_inner(
     state: &AppState,
     client: Client,
+    headers: &HeaderMap,
     request: Value,
 ) -> Result<(UnlockResultDto, Option<HeaderValue>), ApiError> {
     let req: UnlockRequest = parse_request(request)?;
     if !client.unlock_allowed(&state.config) {
         return Err(ApiError::new("unlock.insecure_http"));
     }
-    if let Err(RetryAfter(seconds)) = state.limiter.check(client.addr, state.clock.now()) {
-        return Err(ApiError::new("unlock.too_many_attempts")
-            .with("retry_after_seconds", seconds.to_string()));
-    }
+    let attempt = match state.limiter.begin(client.addr, state.clock.now()) {
+        Ok(a) => a,
+        Err(RetryAfter(seconds)) => {
+            return Err(ApiError::new("unlock.too_many_attempts")
+                .with("retry_after_seconds", seconds.to_string()));
+        }
+    };
     let path = resolve_in_folder(&state.config.books_folder, &req.file_name)?;
     let probe_path = path.clone();
     match blocking(move || Ok(SqliteBookFiles.probe(&probe_path)?)).await? {
@@ -189,7 +193,9 @@ async fn unlock_inner(
     .await?;
     if let OpenOutcome::WrongKey = outcome {
         tracing::warn!(code = "unlock.wrong_key", client = %client.addr, "failed unlock");
-        state.limiter.failure(client.addr, state.clock.now(), &path);
+        attempt.failed(state.clock.now(), &path);
+    } else {
+        drop(attempt);
     }
     if let Some(failure) = UnlockResultDto::from_failure(&outcome) {
         return Ok((failure, None));
@@ -226,6 +232,14 @@ async fn unlock_inner(
         latest_at: f.latest_at.into(),
         latest_address: f.latest_address.to_string(),
     });
+    // This browser's previous session ends: its cookie is about to be replaced, and
+    // nobody could lock it afterwards.
+    if let Some(previous) = session_cookie(headers) {
+        let ended = state
+            .sessions
+            .end(&previous, EndReason::Locked, state.clock.now());
+        release_all(state, ended.into_iter().collect()).await;
+    }
     let (id, evicted) = state.sessions.create(handle, state.clock.now());
     release_all(state, evicted).await;
     let cookie = cookie_header(id.as_str(), client);

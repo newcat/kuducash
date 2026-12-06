@@ -22,12 +22,28 @@ fn is_json(headers: &HeaderMap) -> bool {
         .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/json"))
 }
 
+/// Whether `host` (with an optional port) is an IP literal or `localhost`.
+fn is_address_or_localhost(host: &str) -> bool {
+    let name = if let Some(rest) = host.strip_prefix('[') {
+        rest.split_once(']').map_or("", |(inside, _)| inside)
+    } else {
+        host.rsplit_once(':').map_or(host, |(name, _)| name)
+    };
+    name.eq_ignore_ascii_case("localhost") || name.parse::<std::net::IpAddr>().is_ok()
+}
+
 /// The origin browsers send for this server: `public_origin`, or the scheme and `Host`.
 fn expected_origin(state: &AppState, client: Client, headers: &HeaderMap) -> Option<String> {
     if let Some(o) = &state.config.public_origin {
         return Some(o.trim_end_matches('/').to_owned());
     }
     let host = headers.get(HOST)?.to_str().ok()?;
+    // Without a configured origin, only an address or `localhost` is accepted as the
+    // host: a DNS name could be rebound to this server by a hostile site, which would
+    // then pass as same-origin.
+    if !is_address_or_localhost(host) {
+        return None;
+    }
     let scheme = if client.https { "https" } else { "http" };
     Some(format!("{scheme}://{host}"))
 }

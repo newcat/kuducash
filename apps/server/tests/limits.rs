@@ -163,3 +163,27 @@ async fn failed_attempts_are_reported_after_unlock() {
         again.text()
     );
 }
+
+#[test]
+fn concurrent_attempts_cannot_exceed_the_allowance() {
+    let limiter = Limiter::new();
+    let t0: Timestamp = "2026-03-01T08:00:00Z".parse().unwrap();
+    let addr: IpAddr = "10.0.0.1".parse().unwrap();
+    let book = Path::new("/books/enc.ocash");
+    // Before any failure, at most 5 attempts may be in flight at once.
+    let free: Vec<_> = (0..5).map(|_| limiter.begin(addr, t0).unwrap()).collect();
+    assert!(limiter.begin(addr, t0).is_err());
+    for attempt in free {
+        attempt.failed(t0, book);
+    }
+    // After 5 failures, once the delay is over, exactly one attempt gets through.
+    let later = t0 + secs(1);
+    let first = limiter.begin(addr, later).unwrap();
+    assert!(limiter.begin(addr, later).is_err());
+    assert!(limiter.begin(addr, later).is_err());
+    drop(first);
+    assert!(
+        limiter.begin(addr, later).is_ok(),
+        "a finished attempt frees its place"
+    );
+}

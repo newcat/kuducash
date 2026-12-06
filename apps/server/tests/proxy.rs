@@ -146,3 +146,25 @@ async fn nfr_security_ac14_plain_http_from_another_machine_is_refused() {
     let allowed = TestApp::new(open).from("192.168.1.20:4000");
     allowed.unlock("enc.ocash", &s3.right).await;
 }
+
+#[tokio::test]
+async fn a_local_proxy_without_forwarded_headers_gets_no_loopback_exemption() {
+    let (s, mut c) = books();
+    c.trusted_proxies = vec!["127.0.0.1".parse().unwrap()];
+    let app = TestApp::new(c);
+    let r = app.api("unlock", recovery("enc.ocash", &s.right)).await;
+    assert_eq!(r.status, 403, "{}", r.text());
+    assert_eq!(r.code(), "unlock.insecure_http");
+    let r = app
+        .api_with(
+            "unlock",
+            recovery("enc.ocash", &s.right),
+            &[("x-forwarded-for", "127.0.0.1")],
+        )
+        .await;
+    assert_eq!(
+        r.code(),
+        "unlock.insecure_http",
+        "a forwarded client is never local"
+    );
+}

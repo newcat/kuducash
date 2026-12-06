@@ -145,3 +145,37 @@ async fn book_operations_need_a_session() {
     assert_eq!(r.status, 401);
     assert_eq!(r.code(), "session.missing");
 }
+
+#[tokio::test]
+async fn dns_rebinding_host_is_rejected() {
+    let books = tempfile::tempdir().unwrap();
+    let app = TestApp::new(config(books.path()));
+    let r = app
+        .send(req(
+            "POST",
+            &[
+                ("host", "evil.example:7342"),
+                ("origin", "http://evil.example:7342"),
+                ("content-type", "application/json"),
+                ("x-ocash-request", "1"),
+            ],
+        ))
+        .await;
+    assert_eq!(r.status, 403);
+    assert_eq!(r.code(), "api.csrf");
+    for host in ["localhost:7342", "192.168.1.5:7342", "[::1]:7342"] {
+        let origin = format!("http://{host}");
+        let r = app
+            .send(req(
+                "POST",
+                &[
+                    ("host", host),
+                    ("origin", &origin),
+                    ("content-type", "application/json"),
+                    ("x-ocash-request", "1"),
+                ],
+            ))
+            .await;
+        assert_eq!(r.status, 200, "{host}");
+    }
+}
