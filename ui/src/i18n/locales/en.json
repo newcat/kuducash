@@ -10,6 +10,22 @@
       "whole": "{sign}{number} {unit}"
     }
   },
+  "ds": {
+    "kbd": {
+      "alt": "Alt",
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "then": "then"
+    },
+    "message": {
+      "details": "Details",
+      "dismiss": "Dismiss"
+    },
+    "pending": {
+      "cancel": "Cancel",
+      "label": "Working…"
+    }
+  },
   "error": {
     "account": {
       "class_change_with_children": "This account has sub-accounts, so its type can't change. Move or change the sub-accounts first.",

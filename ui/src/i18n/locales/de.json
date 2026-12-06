@@ -10,6 +10,22 @@
       "whole": "{sign}{number} {unit}"
     }
   },
+  "ds": {
+    "kbd": {
+      "alt": "Alt",
+      "ctrl": "Strg",
+      "shift": "Umschalt",
+      "then": "dann"
+    },
+    "message": {
+      "details": "Details",
+      "dismiss": "Schließen"
+    },
+    "pending": {
+      "cancel": "Abbrechen",
+      "label": "Wird bearbeitet …"
+    }
+  },
   "error": {
     "account": {
       "class_change_with_children": "Dieses Konto hat Unterkonten, deshalb kann sich seine Art nicht ändern. Verschieben oder ändern Sie zuerst die Unterkonten.",
