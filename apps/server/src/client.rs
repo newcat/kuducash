@@ -1,5 +1,5 @@
 //! Who is asking: the client's address and whether the request arrived over HTTPS
-//! (NFR-SECURITY 5.3).
+//! (NFR-SECURITY 5.3, 5.4).
 
 use std::net::{IpAddr, SocketAddr};
 
@@ -13,14 +13,60 @@ pub struct Client {
     pub https: bool,
 }
 
+/// The address an IPv4-mapped IPv6 address stands for.
+fn canonical(ip: IpAddr) -> IpAddr {
+    match ip {
+        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(ip, IpAddr::V4),
+        IpAddr::V4(_) => ip,
+    }
+}
+
 impl Client {
-    /// The socket's peer and the server's own scheme (plain HTTP: TLS comes from a
-    /// reverse proxy).
+    /// From a trusted proxy: the right-most `X-Forwarded-For` entry that isn't a trusted
+    /// proxy, and HTTPS if `X-Forwarded-Proto` says so. From anyone else: the socket's
+    /// peer over plain HTTP (the server has no TLS of its own).
     #[must_use]
-    pub fn resolve(_config: &Config, peer: SocketAddr, _headers: &HeaderMap) -> Client {
-        Client {
-            addr: peer.ip(),
-            https: false,
+    pub fn resolve(config: &Config, peer: SocketAddr, headers: &HeaderMap) -> Client {
+        let peer_ip = canonical(peer.ip());
+        let trusted = |ip: &IpAddr| config.trusted_proxies.iter().any(|t| canonical(*t) == *ip);
+        if !trusted(&peer_ip) {
+            return Client {
+                addr: peer_ip,
+                https: false,
+            };
         }
+        let forwarded: Vec<&str> = headers
+            .get_all("x-forwarded-for")
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .flat_map(|v| v.split(','))
+            .map(str::trim)
+            .collect();
+        let mut addr = peer_ip;
+        for entry in forwarded.iter().rev() {
+            // An entry that isn't an address ends the search: what's left of it can't be
+            // trusted.
+            let Ok(ip) = entry.parse::<IpAddr>().map(canonical) else {
+                break;
+            };
+            addr = ip;
+            if !trusted(&ip) {
+                break;
+            }
+        }
+        let https = headers
+            .get_all("x-forwarded-proto")
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .flat_map(|v| v.split(','))
+            .next_back()
+            .is_some_and(|p| p.trim().eq_ignore_ascii_case("https"));
+        Client { addr, https }
+    }
+
+    /// Whether this client may send a passphrase or key (NFR-SECURITY 5.4).
+    #[must_use]
+    pub fn unlock_allowed(&self, config: &Config) -> bool {
+        self.https || self.addr.is_loopback() || config.allow_insecure_http
     }
 }

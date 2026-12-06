@@ -5,8 +5,8 @@ use axum::http::header::{COOKIE, SET_COOKIE};
 use axum::http::{HeaderMap, HeaderValue};
 use axum::response::{IntoResponse, Response};
 use ocash_api::dto::lifecycle::{
-    BookFileDto, BookInfoDto, BookListDto, EmptyResponse, ServerInfoDto, SessionStatusDto,
-    UnlockRequest, UnlockResultDto,
+    BookFileDto, BookInfoDto, BookListDto, EmptyResponse, FailedAttemptsDto, ServerInfoDto,
+    SessionStatusDto, UnlockRequest, UnlockResultDto,
 };
 use ocash_api::{ApiError, parse_request, to_response};
 use ocash_app::library::{BookHandle, resolve_in_folder};
@@ -18,6 +18,8 @@ use serde_json::Value;
 use crate::AppState;
 use crate::api::{blocking, error_response, respond};
 use crate::client::Client;
+use crate::gate::Busy;
+use crate::limiter::RetryAfter;
 use crate::sessions::{EndReason, Rejected, Resolved, SessionId};
 
 pub const COOKIE_NAME: &str = "ocash_session";
@@ -88,7 +90,7 @@ pub async fn handle(
     request: Value,
 ) -> Response {
     let result = match name {
-        "server_info" => server_info(state, request),
+        "server_info" => server_info(state, client, request),
         "list_books" => list_books(state, request).await,
         "unlock" => return unlock(state, client, request).await,
         "lock" => return lock(state, headers, request).await,
@@ -105,11 +107,11 @@ pub async fn handle(
     respond(result)
 }
 
-fn server_info(state: &AppState, request: Value) -> Result<Value, ApiError> {
+fn server_info(state: &AppState, client: Client, request: Value) -> Result<Value, ApiError> {
     parse_request::<ocash_api::dto::requests::EmptyRequest>(request)?;
     to_response(&ServerInfoDto {
         show_book_list: state.config.show_book_list,
-        unlock_allowed: true,
+        unlock_allowed: client.unlock_allowed(&state.config),
         idle_timeout_minutes: state.config.idle_timeout_minutes,
         session_max_hours: state.config.session_max_hours,
     })
@@ -160,6 +162,13 @@ async fn unlock_inner(
     request: Value,
 ) -> Result<(UnlockResultDto, Option<HeaderValue>), ApiError> {
     let req: UnlockRequest = parse_request(request)?;
+    if !client.unlock_allowed(&state.config) {
+        return Err(ApiError::new("unlock.insecure_http"));
+    }
+    if let Err(RetryAfter(seconds)) = state.limiter.check(client.addr, state.clock.now()) {
+        return Err(ApiError::new("unlock.too_many_attempts")
+            .with("retry_after_seconds", seconds.to_string()));
+    }
     let path = resolve_in_folder(&state.config.books_folder, &req.file_name)?;
     let probe_path = path.clone();
     match blocking(move || Ok(SqliteBookFiles.probe(&probe_path)?)).await? {
@@ -169,7 +178,18 @@ async fn unlock_inner(
     }
     let key = req.key.into_book_key()?;
     let s = state.clone();
-    let outcome = blocking(move || Ok(s.library.open(&path, Some(key))?)).await?;
+    let open_path = path.clone();
+    let outcome = blocking(move || {
+        let _permit = s
+            .gate
+            .enter()
+            .map_err(|Busy| ApiError::new("unlock.busy"))?;
+        Ok(s.library.open(&open_path, Some(key))?)
+    })
+    .await?;
+    if let OpenOutcome::WrongKey = outcome {
+        state.limiter.failure(client.addr, state.clock.now(), &path);
+    }
     if let Some(failure) = UnlockResultDto::from_failure(&outcome) {
         return Ok((failure, None));
     }
@@ -200,13 +220,18 @@ async fn unlock_inner(
             return Err(e);
         }
     };
+    let failed_attempts = state.limiter.success(&path).map(|f| FailedAttemptsDto {
+        count: f.count,
+        latest_at: f.latest_at.into(),
+        latest_address: f.latest_address.to_string(),
+    });
     let (id, evicted) = state.sessions.create(handle, state.clock.now());
     release_all(state, evicted).await;
     let cookie = cookie_header(id.as_str(), client);
     Ok((
         UnlockResultDto::Unlocked {
             book: info,
-            failed_attempts: None,
+            failed_attempts,
         },
         Some(cookie),
     ))

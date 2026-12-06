@@ -9,8 +9,10 @@ pub mod api;
 pub mod client;
 pub mod config;
 pub mod csrf;
+pub mod gate;
 pub mod hardening;
 pub mod headers;
+pub mod limiter;
 pub mod logging;
 pub mod sessions;
 pub mod web_ops;
@@ -40,6 +42,8 @@ pub struct Inner {
     pub library: Library<SqliteBookFiles>,
     pub clock: Arc<dyn Clock>,
     pub sessions: Sessions,
+    pub gate: gate::DerivationGate,
+    pub limiter: limiter::Limiter,
 }
 
 #[derive(Clone)]
@@ -50,6 +54,8 @@ impl AppState {
     pub fn new(config: Config, clock: Arc<dyn Clock>) -> AppState {
         AppState(Arc::new(Inner {
             library: Library::new(SqliteBookFiles, clock.clone(), Arc::new(RandomIds)),
+            gate: gate::DerivationGate::new(),
+            limiter: limiter::Limiter::new(),
             sessions: Sessions::new(config.idle_timeout_minutes, config.session_max_hours),
             config,
             clock,

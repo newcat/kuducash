@@ -6,7 +6,8 @@ use std::net::SocketAddr;
 use axum::Json;
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, Path, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::header::RETRY_AFTER;
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use ocash_api::{ApiError, ErrorKind, OPERATIONS, Scope};
 use ocash_app::Origin;
@@ -59,10 +60,37 @@ pub fn status_of(e: &ApiError) -> StatusCode {
     }
 }
 
-/// An error as an HTTP response with the `ApiError` body.
+/// An error as an HTTP response with the `ApiError` body; a rate limit also gets
+/// `Retry-After` (NFR-SECURITY 5.1).
 #[must_use]
 pub fn error_response(e: &ApiError) -> Response {
-    (status_of(e), Json(e)).into_response()
+    let mut resp = (status_of(e), Json(e)).into_response();
+    if let Some(value) = e
+        .params
+        .get("retry_after_seconds")
+        .and_then(|s| HeaderValue::from_str(s).ok())
+    {
+        resp.headers_mut().insert(RETRY_AFTER, value);
+    }
+    resp
+}
+
+/// The strength estimate sees a passphrase, so it follows the unlock rules: refused over
+/// plain HTTP from another machine, and run through the derivation gate (NFR-SECURITY 5).
+async fn estimate_passphrase(
+    state: &AppState,
+    client: Client,
+    request: Value,
+) -> Result<Value, ApiError> {
+    if !client.unlock_allowed(&state.config) {
+        return Err(ApiError::new("unlock.insecure_http"));
+    }
+    let s = state.clone();
+    blocking(move || {
+        let _permit = s.gate.enter().map_err(|_| ApiError::new("unlock.busy"))?;
+        ocash_api::call_any("estimate_passphrase", request)
+    })
+    .await
 }
 
 /// A call's result as an HTTP response.
@@ -98,6 +126,9 @@ pub async fn handle(
     };
     let client = Client::resolve(&state.config, peer, &headers);
     let result = match op.scope {
+        Scope::Any if op.name == "estimate_passphrase" => {
+            estimate_passphrase(&state, client, request).await
+        }
         Scope::Any => blocking(move || ocash_api::call_any(op.name, request)).await,
         Scope::Book => call_book(&state, &headers, op.name, request).await,
         Scope::Web => return web_ops::handle(&state, client, &headers, op.name, request).await,
