@@ -266,6 +266,23 @@
     "update_transaction": "Buchung „{description}“ geändert",
     "void_transaction": "Buchung „{description}“ storniert"
   },
+  "palette": {
+    "empty": "Keine Ergebnisse für „{query}“. Versuchen Sie ein anderes Wort oder durchsuchen Sie alle Buchungen.",
+    "group": {
+      "commands": "Befehle",
+      "goto": "Gehe zu",
+      "recent": "Zuletzt verwendet",
+      "view": "Befehle in dieser Ansicht"
+    },
+    "hidden": "Ausgeblendet",
+    "hint": {
+      "prefixes": "Tippen Sie > für Befehle, {'@'} für Konten und Kategorien, # für Buchungen"
+    },
+    "label": "Befehle, Konten und Kategorien suchen",
+    "placeholder": "Suchen oder springen zu …",
+    "title": "Befehlspalette",
+    "transactions_later": "Die Suche nach Buchungen ist noch nicht verfügbar."
+  },
   "parse": {
     "amount": {
       "division_by_zero": "Durch null kann man nicht teilen. Ändern Sie den Ausdruck.",

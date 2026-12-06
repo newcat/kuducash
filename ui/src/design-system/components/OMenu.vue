@@ -30,6 +30,7 @@ defineProps<{ items: readonly MenuItem[]; label: string }>()
           <DropdownMenuSeparator v-if="isSeparator(item)" class="o-menu__separator" />
           <DropdownMenuItem
             v-else
+            :data-item-id="item.id"
             class="o-menu__item"
             :class="{ 'o-menu__item--danger': item.danger }"
             :disabled="item.disabled ?? false"

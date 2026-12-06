@@ -46,6 +46,7 @@ function onKeydown(e: KeyboardEvent) {
           <ContextMenuSeparator v-if="isSeparator(item)" class="o-menu__separator" />
           <ContextMenuItem
             v-else
+            :data-item-id="item.id"
             class="o-menu__item"
             :class="{ 'o-menu__item--danger': item.danger }"
             :disabled="item.disabled ?? false"

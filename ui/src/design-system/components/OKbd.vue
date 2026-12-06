@@ -34,7 +34,7 @@ const then = computed(() => ` ${t('ds.kbd.then')} `)
 </script>
 
 <template>
-  <kbd class="o-kbd"
+  <kbd class="o-kbd" :data-shortcut="shortcut"
     ><template v-for="(chord, i) in chords" :key="i"
       ><template v-if="i > 0">{{ then }}</template
       ><kbd class="o-kbd__key">{{ chord }}</kbd></template

@@ -46,4 +46,17 @@ if (typeof window !== 'undefined') {
       },
     })
   }
+  // Floating UI watches anchors with it once elements have a size (stubLayout).
+  if (!('IntersectionObserver' in globalThis)) {
+    Object.assign(globalThis, {
+      IntersectionObserver: class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return []
+        }
+      },
+    })
+  }
 }

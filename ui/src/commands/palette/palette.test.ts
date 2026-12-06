@@ -1,0 +1,238 @@
+import { cleanup, screen, within } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PreviewDto } from '@/api/generated/types'
+import type { Platform } from '@/platform/platform'
+import { useShellStore } from '@/stores/shell'
+import { openBookHandlers, mountShell, settle, stubLayout } from '@/test/shell'
+import { shortcutText, useCommandRegistry } from '../registry'
+
+const current: { platform: Platform } = { platform: undefined as unknown as Platform }
+const PATHS = { overview: '/overview', account: '/accounts/checking', settings: '/settings' }
+
+async function openPalette() {
+  await userEvent.keyboard('{Control>}k{/Control}')
+  await settle()
+  return screen.getByRole('dialog', { name: 'Command palette' })
+}
+const input = () =>
+  screen.getByRole('combobox', { name: 'Search commands, accounts and categories' })
+const groupItems = (dialog: HTMLElement, group: string) =>
+  [...dialog.querySelectorAll<HTMLElement>(`[data-group="${group}"] [data-palette-id]`)].map(
+    (el) => el.dataset.paletteId,
+  )
+
+/** label and shortcut per command id, as a surface shows them. */
+function read(
+  rows: Iterable<Element>,
+  idAttr: string,
+  labelSel: string,
+): Map<string, { label: string; shortcut: string | null }> {
+  const out = new Map<string, { label: string; shortcut: string | null }>()
+  for (const row of rows) {
+    const id = (row.getAttribute(idAttr) ?? '').replace(/^command:/, '')
+    out.set(id, {
+      label: row.querySelector(labelSel)?.textContent.trim() ?? '',
+      shortcut: row.querySelector('[data-shortcut]')?.getAttribute('data-shortcut') ?? null,
+    })
+  }
+  return out
+}
+function expected(ids: Iterable<string>, t: (k: string, p?: Record<string, string>) => string) {
+  const registry = useCommandRegistry()
+  const platform = current.platform
+  return new Map(
+    [...ids].map((id) => {
+      const c = registry.byId(id)
+      if (!c) throw new Error(id)
+      return [
+        id,
+        {
+          label: t(c.label, c.labelParams?.() ?? {}),
+          shortcut: shortcutText(c.shortcut, platform),
+        },
+      ]
+    }),
+  )
+}
+
+describe('command palette', () => {
+  let restore: () => void = () => undefined
+  beforeEach(() => {
+    localStorage.clear()
+    restore = stubLayout()
+  })
+  afterEach(() => {
+    cleanup()
+    restore()
+  })
+
+  it('UX-APP-SHELL-AC9: Mod+K opens Recent, view commands and global commands; Esc returns focus', async () => {
+    const { router } = await mountShell({ path: '/settings' })
+    // Use one destination so Recent has an entry.
+    let dialog = await openPalette()
+    expect(document.activeElement).toBe(input())
+    await userEvent.type(input(), 'groc')
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/accounts/groceries')
+    // Navigation moves focus to the new view's heading once it has loaded.
+    await vi.waitFor(() => {
+      expect(document.activeElement?.tagName).toBe('H1')
+    })
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull()
+
+    const heading = document.activeElement
+    dialog = await openPalette()
+    expect(
+      within(dialog).getByText(
+        'Type > for commands, @ for accounts and categories, # for transactions',
+      ),
+    ).toBeTruthy()
+    expect(within(dialog).getByText('Recent')).toBeTruthy()
+    expect(groupItems(dialog, 'recent')).toEqual(['account:groceries'])
+    expect(within(dialog).getByText('Commands')).toBeTruthy()
+    expect(groupItems(dialog, 'commands')).toContain('command:go.overview')
+    // M5 views have no commands of their own, so "Commands in this view" is empty and not shown.
+    expect(dialog.querySelector('[data-group="view"]')).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await settle()
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull()
+    expect(document.activeElement).toBe(heading)
+  })
+
+  it('UX-APP-SHELL-AC9: Mod+K opens the palette while typing in a field', async () => {
+    await mountShell({ path: '/settings' })
+    const field = document.createElement('input')
+    document.body.appendChild(field)
+    field.focus()
+    await openPalette()
+    expect(document.activeElement).toBe(input())
+    field.remove()
+  })
+
+  it('UX-APP-SHELL-AC10: "ccard" lists Credit card first, @cash lists only accounts and categories', async () => {
+    await mountShell({ path: '/settings' })
+    const dialog = await openPalette()
+    await userEvent.type(input(), 'ccard')
+    expect(groupItems(dialog, 'goto')[0]).toBe('account:card')
+    await userEvent.clear(input())
+    await userEvent.type(input(), '@cash')
+    expect(dialog.querySelector('[data-group="commands"]')).toBeNull()
+    const found = groupItems(dialog, 'goto')
+    expect(found[0]).toBe('account:cash')
+    expect(found.every((id) => id?.startsWith('account:'))).toBe(true)
+    await userEvent.clear(input())
+    await userEvent.type(input(), '>overview')
+    expect(dialog.querySelector('[data-group="goto"]')).toBeNull()
+    expect(groupItems(dialog, 'commands')).toContain('command:go.overview')
+  })
+
+  it('# explains that transaction search comes later; no match shows the empty text', async () => {
+    await mountShell({ path: '/settings' })
+    const dialog = await openPalette()
+    await userEvent.type(input(), '#rewe')
+    expect(within(dialog).getByText("Searching transactions isn't available yet.")).toBeTruthy()
+    await userEvent.clear(input())
+    await userEvent.type(input(), 'qqxz')
+    expect(
+      within(dialog).getByText(
+        "No results for 'qqxz'. Try another word, or search all transactions.",
+      ),
+    ).toBeTruthy()
+  })
+
+  it('UX-APP-SHELL-AC4: a hidden account is found by the palette and marked hidden', async () => {
+    await mountShell({ path: '/settings' })
+    const dialog = await openPalette()
+    await userEvent.type(input(), 'old sav')
+    const row = dialog.querySelector('[data-palette-id="account:old"]')
+    expect(row).not.toBeNull()
+    expect(row?.textContent).toContain('Hidden')
+    // The path shows the parent: Food › Groceries.
+    await userEvent.clear(input())
+    await userEvent.type(input(), 'groceries')
+    expect(dialog.querySelector('[data-palette-id="account:groceries"]')?.textContent).toContain(
+      'Food › Groceries',
+    )
+  })
+
+  for (const [view, path] of Object.entries(PATHS)) {
+    it(`UX-PRINCIPLES-AC1: every command available in the ${view} view is listed with its shortcut`, async () => {
+      const { i18n, platform } = await mountShell({ path })
+      current.platform = platform
+      const dialog = await openPalette()
+      const listed = read(
+        dialog.querySelectorAll(
+          '[data-group="commands"] [data-palette-id], [data-group="view"] [data-palette-id]',
+        ),
+        'data-palette-id',
+        '.palette__label',
+      )
+      const available = useCommandRegistry()
+        .inContext(null)
+        .filter((c) => c.available())
+        .map((c) => c.id)
+      expect(listed).toEqual(expected(available, (k, p) => i18n.global.t(k, p ?? {})))
+    })
+  }
+
+  it('UX-APP-SHELL-AC12: palette, book menu and shortcut help show the same label and shortcut per command', async () => {
+    const { i18n, platform } = await mountShell({ path: '/settings' })
+    current.platform = platform
+    const t = (k: string, p?: Record<string, string>) => i18n.global.t(k, p ?? {})
+    const palette = read(
+      (await openPalette()).querySelectorAll('[data-palette-id^="command:"]'),
+      'data-palette-id',
+      '.palette__label',
+    )
+    expect(palette).toEqual(expected(palette.keys(), t))
+    await userEvent.keyboard('{Escape}')
+    await settle()
+
+    const trigger = document.querySelector<HTMLElement>('.sidebar__book')
+    if (!trigger) throw new Error('no book menu')
+    await userEvent.click(trigger)
+    await settle()
+    const menu = read(
+      screen.getByRole('menu').querySelectorAll('[data-item-id]'),
+      'data-item-id',
+      'span',
+    )
+    expect(menu.size).toBeGreaterThan(0)
+    expect(menu).toEqual(expected(menu.keys(), t))
+    await userEvent.keyboard('{Escape}')
+    await settle()
+
+    useShellStore().helpOpen = true
+    await settle()
+    const help = read(
+      screen
+        .getByRole('dialog', { name: 'Keyboard shortcuts' })
+        .querySelectorAll('[data-command-id]'),
+      'data-command-id',
+      'dt',
+    )
+    expect(help.size).toBeGreaterThan(0)
+    // The help lists every shortcut, the primary one first.
+    for (const [id, row] of help) expect(row).toEqual(expected([id], t).get(id))
+  })
+
+  it("UX-APP-SHELL-AC11: the palette's Undo reads the preview", async () => {
+    const rewe: PreviewDto = {
+      seq: 7,
+      command: 'delete_transaction',
+      summary: { key: 'history.delete_transaction', params: { description: 'REWE Markt' } },
+    }
+    await mountShell({
+      path: '/settings',
+      handlers: openBookHandlers({ peek_undo: () => rewe, peek_redo: () => null }),
+    })
+    const dialog = await openPalette()
+    expect(
+      dialog.querySelector('[data-palette-id="command:history.undo"] .palette__label')?.textContent,
+    ).toBe("Undo: Deleted transaction 'REWE Markt'")
+    // Nothing to redo: Redo isn't listed.
+    expect(dialog.querySelector('[data-palette-id="command:history.redo"]')).toBeNull()
+  })
+})

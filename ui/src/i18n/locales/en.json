@@ -266,6 +266,23 @@
     "update_transaction": "Changed transaction '{description}'",
     "void_transaction": "Voided transaction '{description}'"
   },
+  "palette": {
+    "empty": "No results for '{query}'. Try another word, or search all transactions.",
+    "group": {
+      "commands": "Commands",
+      "goto": "Go to",
+      "recent": "Recent",
+      "view": "Commands in this view"
+    },
+    "hidden": "Hidden",
+    "hint": {
+      "prefixes": "Type > for commands, {'@'} for accounts and categories, # for transactions"
+    },
+    "label": "Search commands, accounts and categories",
+    "placeholder": "Search or jump to…",
+    "title": "Command palette",
+    "transactions_later": "Searching transactions isn't available yet."
+  },
   "parse": {
     "amount": {
       "division_by_zero": "You can't divide by zero. Change the expression.",

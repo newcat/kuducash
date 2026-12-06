@@ -59,6 +59,7 @@ const entries = computed(() => {
             <div
               v-for="e in entries[section]"
               :key="e.id"
+              :data-command-id="e.id"
               class="shortcut-help__row"
               :class="{ 'shortcut-help__row--off': e.off }"
             >

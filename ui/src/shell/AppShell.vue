@@ -6,6 +6,7 @@ import { useClient } from '@/api'
 import { globalCommands } from '@/commands/global'
 import { cycleRegion, installKeyboard } from '@/commands/keyboard'
 import { useCommandRegistry } from '@/commands/registry'
+import CommandPalette from '@/commands/palette/CommandPalette.vue'
 import ShortcutHelp from '@/commands/ShortcutHelp.vue'
 import { installUndo, useUndoRedo } from '@/commands/undo'
 import { formatContextFrom, formatKey } from '@/i18n/context'
@@ -130,6 +131,7 @@ onBeforeUnmount(() => {
   <main v-else id="main" class="app-shell__plain" tabindex="-1">
     <RouterView />
   </main>
+  <CommandPalette v-if="shell.state.kind === 'open'" :view="currentView()" />
   <ShortcutHelp :view="currentView()" />
   <div class="o-visually-hidden" aria-live="polite">{{ announcement }}</div>
 </template>

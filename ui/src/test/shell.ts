@@ -136,23 +136,19 @@ export async function mountShell(
   shell.attach(client, router)
   installShellGuards(router, shell, mode)
   const platform = createFakePlatform({ mode, ...opts.platform })
+  const i18n = createOcashI18n('en')
   void shell.boot()
   // Navigate before installing the router: installing it starts a navigation of its own.
   await router.push(opts.path ?? '/')
   const result = render(App, {
     global: {
-      plugins: [
-        pinia,
-        router,
-        createOcashI18n('en'),
-        [VueQueryPlugin, { queryClient: createQueryClient() }],
-      ],
+      plugins: [pinia, router, i18n, [VueQueryPlugin, { queryClient: createQueryClient() }]],
       provide: { [clientKey as symbol]: client, [platformKey as symbol]: platform },
     },
   })
   await router.isReady()
   await settle()
-  return { ...result, router, shell, client, platform }
+  return { ...result, router, shell, client, platform, i18n }
 }
 
 /** Lets lazy routes, queries and microtasks finish. */

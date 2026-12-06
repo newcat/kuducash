@@ -21,6 +21,7 @@ import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OSwitch from '@/design-system/components/OSwitch.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
+import { readBookState, stringList, writeBookState } from '@/stores/book-storage'
 import { usePrefsStore } from '@/stores/prefs'
 import { buildTree, flattenVisible, type TreeGroup, type TreeNode } from './tree'
 
@@ -45,17 +46,10 @@ const tree = computed(() =>
 )
 
 // Expansion is remembered per book on this device (UX-APP-SHELL 3.1.5).
-const storageKey = computed(() => `ocash.book.${bookId}.v1`)
 const GROUP = 'group:'
 function loadExpanded(): Set<string> {
-  try {
-    const raw = localStorage.getItem(storageKey.value)
-    const parsed: unknown = raw === null ? null : JSON.parse(raw)
-    const list = (parsed as { expanded?: unknown } | null)?.expanded
-    if (Array.isArray(list)) return new Set(list.filter((x): x is string => typeof x === 'string'))
-  } catch {
-    // Unreadable storage falls back to the default below.
-  }
+  const list = stringList(readBookState(bookId).expanded)
+  if (list) return new Set(list)
   const groups: TreeGroup[] = [
     'accounts',
     'categories',
@@ -69,19 +63,18 @@ function loadExpanded(): Set<string> {
   return new Set(groups.map((g) => GROUP + g))
 }
 const expanded = ref(loadExpanded())
-watch(storageKey, () => {
-  expanded.value = loadExpanded()
-})
+watch(
+  () => bookId,
+  () => {
+    expanded.value = loadExpanded()
+  },
+)
 function setExpanded(id: string, open: boolean) {
   const next = new Set(expanded.value)
   if (open) next.add(id)
   else next.delete(id)
   expanded.value = next
-  try {
-    localStorage.setItem(storageKey.value, JSON.stringify({ expanded: [...next] }))
-  } catch {
-    // The state still applies for this session.
-  }
+  writeBookState(bookId, { expanded: [...next] })
 }
 
 type Row =
