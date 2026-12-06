@@ -38,6 +38,10 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       'vue/no-v-html': 'error',
       'vue/multi-word-component-names': 'off',
       'vue/max-attributes-per-line': 'off',
@@ -75,6 +79,14 @@ export default tseslint.config(
         },
       ],
       'no-restricted-imports': ['error', tauriImports],
+    },
+  },
+  {
+    // Tests assert on known shapes and reject with ApiError-shaped values on purpose.
+    files: ['**/*.test.ts', '**/*.test-d.ts', '**/*.perf.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/prefer-promise-reject-errors': 'off',
     },
   },
   {
