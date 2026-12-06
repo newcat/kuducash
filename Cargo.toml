@@ -26,6 +26,7 @@ sha2 = "0.11"
 regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+ts-rs = { version = "12", features = ["no-serde-warnings"] }
 zxcvbn = { version = "3", default-features = false }
 
 # PBKDF2 with 256,000 rounds (SQLCipher 4) takes seconds per derivation in an

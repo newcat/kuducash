@@ -1,0 +1,14 @@
+//! The API contract of ocash (ADR 0003): request and response types, the error type, and
+//! the TypeScript types generated from them. Both transports (Tauri IPC and
+//! `POST /api/v1/<name>`) expose exactly this contract.
+#![forbid(unsafe_code)]
+#![deny(clippy::float_arithmetic, clippy::float_cmp)]
+#![warn(clippy::must_use_candidate, clippy::return_self_not_must_use)]
+
+pub mod dto;
+pub mod error;
+pub mod security;
+pub mod typescript;
+pub mod wire;
+
+pub use error::{ApiError, ErrorKind};

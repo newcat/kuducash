@@ -20,7 +20,16 @@ check:
     cargo fmt --all --check
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace
+    just gen-check
     cargo deny check
+
+# Regenerate the TypeScript types of the API contract (ADR 0003).
+gen:
+    cargo run -q -p ocash-api --bin gen-ts
+
+# Fail when the committed TypeScript types are out of date.
+gen-check:
+    cargo test -q -p ocash-api --test generated
 
 # Generate the reference book of NFR-PERFORMANCE (deterministic from the seed).
 gen-reference-book *ARGS:

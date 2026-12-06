@@ -1,0 +1,145 @@
+//! Opening, unlocking and listing books, and passphrase strength (DOM-BOOK rules 11 and
+//! 22, NFR-SECURITY §1–2, FEAT-UNLOCK).
+
+use ocash_app::open::OpenOutcome;
+use ocash_app::ports::FileKind;
+use ocash_app::secret::BookKey;
+use ocash_app::strength::Strength;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::history::IntegrityProblemDto;
+use crate::error::ApiError;
+use crate::wire::{IdText, SecretText};
+
+/// A passphrase or a recovery key, sent once (NFR-SECURITY 7.2).
+#[derive(Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum KeyInput {
+    Passphrase { passphrase: SecretText },
+    RecoveryKey { recovery_key: SecretText },
+}
+
+impl KeyInput {
+    /// The key, checked before any decryption attempt: an empty passphrase or a recovery
+    /// key with a typo is an error here.
+    pub fn into_book_key(self) -> Result<BookKey, ApiError> {
+        Ok(match self {
+            KeyInput::Passphrase { passphrase } => {
+                BookKey::Passphrase(passphrase.into_passphrase()?)
+            }
+            KeyInput::RecoveryKey { recovery_key } => {
+                BookKey::Raw(recovery_key.into_recovery_key()?)
+            }
+        })
+    }
+}
+
+/// The open book, once unlocked.
+#[derive(Serialize, Deserialize, TS)]
+pub struct BookInfoDto {
+    pub book_id: IdText,
+    pub name: String,
+    pub encrypted: bool,
+    pub format_version: u32,
+}
+
+/// Every outcome of opening a book (DOM-BOOK rule 11).
+#[derive(Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum OpenResultDto {
+    Opened {
+        book: BookInfoDto,
+    },
+    NeedsKey,
+    WrongKey,
+    NotFound,
+    NotAnOcashBook,
+    InUse,
+    TooNew {
+        format_version: u32,
+    },
+    NeedsMigration {
+        format_version: u32,
+    },
+    Damaged {
+        problems: Vec<IntegrityProblemDto>,
+        latest_backup: Option<String>,
+    },
+}
+
+impl OpenResultDto {
+    /// Converts an outcome; `info` describes the opened book.
+    pub fn from_outcome<T>(
+        outcome: OpenOutcome<T>,
+        info: impl FnOnce(T) -> Result<BookInfoDto, ApiError>,
+    ) -> Result<OpenResultDto, ApiError> {
+        Ok(match outcome {
+            OpenOutcome::Opened(t) => OpenResultDto::Opened { book: info(t)? },
+            OpenOutcome::NeedsKey => OpenResultDto::NeedsKey,
+            OpenOutcome::WrongKey => OpenResultDto::WrongKey,
+            OpenOutcome::NotFound => OpenResultDto::NotFound,
+            OpenOutcome::NotAnOcashBook => OpenResultDto::NotAnOcashBook,
+            OpenOutcome::InUse => OpenResultDto::InUse,
+            OpenOutcome::TooNew { format_version } => OpenResultDto::TooNew { format_version },
+            OpenOutcome::NeedsMigration { format_version } => {
+                OpenResultDto::NeedsMigration { format_version }
+            }
+            OpenOutcome::Damaged(report) => OpenResultDto::Damaged {
+                problems: report
+                    .problems
+                    .iter()
+                    .map(IntegrityProblemDto::from)
+                    .collect(),
+                latest_backup: report.latest_backup.map(|p| p.display().to_string()),
+            },
+        })
+    }
+}
+
+/// Whether a file in the books folder can be unlocked in web mode (DOM-BOOK rule 22).
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum BookFileStatusDto {
+    Unlockable,
+    Unencrypted,
+    NotAnOcashBook,
+}
+
+impl From<FileKind> for BookFileStatusDto {
+    fn from(k: FileKind) -> Self {
+        match k {
+            FileKind::Encrypted => BookFileStatusDto::Unlockable,
+            FileKind::Plain => BookFileStatusDto::Unencrypted,
+            FileKind::NotAnOcashBook => BookFileStatusDto::NotAnOcashBook,
+        }
+    }
+}
+
+/// A book file by its file name; the book name of an encrypted book isn't readable.
+#[derive(Serialize, Deserialize, TS)]
+pub struct BookFileDto {
+    pub file_name: String,
+    pub status: BookFileStatusDto,
+}
+
+/// zxcvbn's score (0–4) and feedback codes (NFR-SECURITY 1.3–1.4).
+#[derive(Serialize, Deserialize, TS)]
+pub struct StrengthDto {
+    pub score: u8,
+    /// True for a score of 2 or lower: the form asks for "use anyway".
+    pub weak: bool,
+    pub warning: Option<String>,
+    pub suggestions: Vec<String>,
+}
+
+impl From<Strength> for StrengthDto {
+    fn from(s: Strength) -> Self {
+        StrengthDto {
+            score: s.score,
+            weak: ocash_app::strength::is_weak(s.score),
+            warning: s.warning.map(str::to_owned),
+            suggestions: s.suggestions.into_iter().map(str::to_owned).collect(),
+        }
+    }
+}

@@ -1,0 +1,24 @@
+[package]
+name = "ocash-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+ocash-app = { path = "../ocash-app" }
+ocash-domain = { path = "../ocash-domain" }
+serde.workspace = true
+serde_json.workspace = true
+ts-rs.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+jiff.workspace = true
+rust_decimal.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+ocash-storage-sqlite = { path = "../ocash-storage-sqlite" }
+tempfile.workspace = true
+rust_decimal_macros.workspace = true
