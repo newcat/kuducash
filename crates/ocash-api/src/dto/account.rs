@@ -1,12 +1,17 @@
 //! Accounts.
 
-use ocash_app::session::{AccountDraft, CommodityChoice};
+use ocash_app::queries::accounts::{AccountUsage, TargetPurpose};
+use ocash_app::session::{
+    AccountDraft, CommodityChoice, ParentChoice, StartingBalance, StartingBalanceRow,
+};
 use ocash_domain::account::{Account, AccountClass, AccountKind, AccountName, Statement};
 use ocash_domain::ids::{AccountId, CommodityId};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::id;
+use super::setup::StartingBalanceLabelsDto;
+use super::sidebar::MoneyDto;
 use crate::error::ApiError;
 use crate::wire::{DateText, DecimalText, IdText};
 
@@ -247,6 +252,101 @@ impl TryFrom<AccountDraftDto> for AccountDraft {
             code: a.code,
             description: a.description,
             notes: a.notes,
+        })
+    }
+}
+
+/// A starting balance entered with a new account (FEAT-ACCOUNTS 4.1): the balance in
+/// plain sign, which is the raw split amount for Asset and Liability accounts.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct StartingBalanceDto {
+    pub amount: DecimalText,
+    pub as_of: DateText,
+    pub labels: StartingBalanceLabelsDto,
+}
+
+impl StartingBalanceDto {
+    pub(crate) fn parse(self) -> Result<StartingBalance, ApiError> {
+        Ok(StartingBalance {
+            amount: self.amount.parse("starting_balance.amount")?,
+            as_of: self.as_of.parse("starting_balance.as_of")?,
+            labels: self.labels.into(),
+        })
+    }
+}
+
+/// One starting-balance transaction (FEAT-ACCOUNTS 4.4).
+#[derive(Serialize, TS)]
+pub struct StartingBalanceRowDto {
+    pub account: IdText,
+    pub transaction: IdText,
+    pub amount: DecimalText,
+    pub date: DateText,
+}
+
+impl From<&StartingBalanceRow> for StartingBalanceRowDto {
+    fn from(r: &StartingBalanceRow) -> Self {
+        StartingBalanceRowDto {
+            account: r.account.as_uuid().into(),
+            transaction: r.transaction.as_uuid().into(),
+            amount: r.amount.into(),
+            date: r.date.into(),
+        }
+    }
+}
+
+/// How much an account holds (FEAT-ACCOUNTS 2.3, 6.2, 7.2).
+#[derive(Serialize, TS)]
+pub struct AccountUsageDto {
+    pub transactions: u64,
+    pub children: u64,
+    pub balances: Vec<MoneyDto>,
+}
+
+impl From<&AccountUsage> for AccountUsageDto {
+    fn from(u: &AccountUsage) -> Self {
+        AccountUsageDto {
+            transactions: u.transactions,
+            children: u.children,
+            balances: u.balances.iter().map(MoneyDto::from).collect(),
+        }
+    }
+}
+
+#[derive(Deserialize, TS, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+pub enum TargetPurposeDto {
+    Parent,
+    Transactions,
+    Children,
+}
+
+impl From<TargetPurposeDto> for TargetPurpose {
+    fn from(p: TargetPurposeDto) -> Self {
+        match p {
+            TargetPurposeDto::Parent => TargetPurpose::Parent,
+            TargetPurposeDto::Transactions => TargetPurpose::Transactions,
+            TargetPurposeDto::Children => TargetPurpose::Children,
+        }
+    }
+}
+
+/// Where the sub-accounts of a deleted account go.
+#[derive(Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ParentChoiceDto {
+    TopLevel,
+    Account { id: IdText },
+}
+
+impl ParentChoiceDto {
+    pub(crate) fn parse(&self) -> Result<ParentChoice, ApiError> {
+        Ok(match self {
+            ParentChoiceDto::TopLevel => ParentChoice::TopLevel,
+            ParentChoiceDto::Account { id: i } => {
+                ParentChoice::Account(id(i, "children_to.id", AccountId::from_uuid)?)
+            }
         })
     }
 }

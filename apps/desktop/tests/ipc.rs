@@ -170,6 +170,27 @@ fn book_operations_run_on_the_windows_book() {
 }
 
 #[test]
+fn m6b_account_operations_are_routed() {
+    let h = Harness::new();
+    let path = plain_book(&h.dir);
+    let w = h.window("main");
+    ok(&w, "open_book", open(&path, Value::Null, false));
+    let checking = account(&w, "Checking", "asset");
+    let usage = ok(
+        &w,
+        "account_usage",
+        json!({"id": checking, "today": "2026-12-07"}),
+    );
+    assert_eq!(usage["children"], 0);
+    let r = ok(
+        &w,
+        "rename_account",
+        json!({"id": checking, "name": "Giro"}),
+    );
+    assert_eq!(r["value"]["name"], "Giro");
+}
+
+#[test]
 fn nfr_performance_ac3_desktop_caps_page_sizes() {
     let h = Harness::new();
     let path = plain_book(&h.dir);

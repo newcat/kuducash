@@ -4,15 +4,18 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::account::{AccountDraftDto, AccountDto};
+use super::account::{
+    AccountDraftDto, AccountDto, ParentChoiceDto, StartingBalanceDto, TargetPurposeDto,
+};
 use super::book::BookSettingsDto;
 use super::commodity::SecurityDraftDto;
 use super::history::EntityRefDto;
 use super::price::PriceDraftDto;
 use super::register::RegisterOrderDto;
+use super::setup::StartingBalanceLabelsDto;
 use super::sidebar::{CategoryPeriodDto, SignModeDto};
 use super::transaction::TransactionDraftDto;
-use crate::wire::{DateText, IdText, SecretText};
+use crate::wire::{DateText, DecimalText, IdText, SecretText};
 
 /// No parameters: `{}`.
 #[derive(Serialize, Deserialize, TS, Default)]
@@ -52,10 +55,76 @@ pub struct VoidTransactionRequest {
     pub reason: String,
 }
 
-#[derive(Serialize, Deserialize, TS)]
+#[derive(Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct CreateAccountRequest {
     pub draft: AccountDraftDto,
+    pub starting_balance: Option<StartingBalanceDto>,
+}
+
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct RenameAccountRequest {
+    pub id: IdText,
+    pub name: String,
+}
+
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct MoveAccountRequest {
+    pub id: IdText,
+    pub parent: Option<IdText>,
+}
+
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct SetAccountHiddenRequest {
+    pub id: IdText,
+    pub hidden: bool,
+}
+
+/// Delete account… / Merge into… (FEAT-ACCOUNTS 7.2): where the account's splits and
+/// sub-accounts go.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct DeleteAccountMovingRequest {
+    pub id: IdText,
+    pub transactions_to: Option<IdText>,
+    pub children_to: Option<ParentChoiceDto>,
+}
+
+/// `today` is the device's local date.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct AccountUsageRequest {
+    pub id: IdText,
+    pub today: DateText,
+}
+
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct AccountTargetsRequest {
+    pub id: IdText,
+    pub purpose: TargetPurposeDto,
+}
+
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct AccountNameFreeRequest {
+    pub parent: Option<IdText>,
+    pub name: String,
+    pub except: Option<IdText>,
+}
+
+/// Adds (`transaction` null) or changes a starting balance; an amount of zero removes it.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct SetStartingBalanceRequest {
+    pub account: IdText,
+    pub transaction: Option<IdText>,
+    pub amount: DecimalText,
+    pub as_of: DateText,
+    pub labels: StartingBalanceLabelsDto,
 }
 
 #[derive(Serialize, Deserialize, TS)]

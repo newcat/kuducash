@@ -14,7 +14,9 @@ use ocash_domain::account::{Account, AccountName};
 use ocash_domain::book::{BookName, BookSettings};
 use ocash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
 
-use crate::dto::account::AccountDto;
+use crate::dto::account::{
+    AccountDto, AccountUsageDto, ParentChoiceDto, StartingBalanceDto, StartingBalanceRowDto,
+};
 use crate::dto::book::BookSettingsDto;
 use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, PageRequest};
 use crate::dto::commodity::CommodityDto;
@@ -38,7 +40,7 @@ use crate::dto::sidebar::SidebarBalancesDto;
 use crate::dto::transaction::{TransactionDto, TransactionEditDto};
 use crate::dto::{CommittedDto, SummaryDto, id};
 use crate::error::ApiError;
-use crate::wire::RecoveryKeyText;
+use crate::wire::{IdText, RecoveryKeyText};
 
 type Session<S> = BookSession<S>;
 type Out<T> = Result<CommittedDto<T>, ApiError>;
@@ -121,7 +123,144 @@ pub(crate) fn create_account<S: BookStore>(
     r: CreateAccountRequest,
 ) -> Out<AccountDto> {
     let draft = AccountDraft::try_from(r.draft)?;
-    Ok(CommittedDto::map(s.create_account(o, draft)?, Into::into))
+    let starting = r
+        .starting_balance
+        .map(StartingBalanceDto::parse)
+        .transpose()?;
+    Ok(CommittedDto::map(
+        s.create_account_starting(o, draft, starting)?,
+        Into::into,
+    ))
+}
+
+fn account_name(name: &str) -> Result<AccountName, ApiError> {
+    AccountName::parse(name).map_err(|e| ApiError::new(e.code()))
+}
+
+fn optional_account(v: Option<&IdText>, field: &str) -> Result<Option<AccountId>, ApiError> {
+    v.map(|p| id(p, field, AccountId::from_uuid)).transpose()
+}
+
+pub(crate) fn rename_account<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: RenameAccountRequest,
+) -> Out<AccountDto> {
+    let account = id(&r.id, "id", AccountId::from_uuid)?;
+    let name = account_name(&r.name)?;
+    Ok(CommittedDto::map(
+        s.rename_account(o, account, name)?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn move_account<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: MoveAccountRequest,
+) -> Out<AccountDto> {
+    let account = id(&r.id, "id", AccountId::from_uuid)?;
+    let parent = optional_account(r.parent.as_ref(), "parent")?;
+    Ok(CommittedDto::map(
+        s.move_account(o, account, parent)?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn set_account_hidden<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: SetAccountHiddenRequest,
+) -> Out<AccountDto> {
+    let account = id(&r.id, "id", AccountId::from_uuid)?;
+    Ok(CommittedDto::map(
+        s.set_account_hidden(o, account, r.hidden)?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn delete_account_moving<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: DeleteAccountMovingRequest,
+) -> Out<()> {
+    let account = id(&r.id, "id", AccountId::from_uuid)?;
+    let to = optional_account(r.transactions_to.as_ref(), "transactions_to")?;
+    let children = r
+        .children_to
+        .as_ref()
+        .map(ParentChoiceDto::parse)
+        .transpose()?;
+    Ok(CommittedDto::map(
+        s.delete_account_moving(o, account, to, children)?,
+        std::convert::identity,
+    ))
+}
+
+pub(crate) fn account_usage<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: AccountUsageRequest,
+) -> Result<AccountUsageDto, ApiError> {
+    let account = id(&r.id, "id", AccountId::from_uuid)?;
+    Ok((&s.account_usage(account, r.today.parse("today")?)?).into())
+}
+
+pub(crate) fn account_targets<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: AccountTargetsRequest,
+) -> Result<Vec<IdText>, ApiError> {
+    let account = id(&r.id, "id", AccountId::from_uuid)?;
+    Ok(s.account_targets(account, r.purpose.into())?
+        .into_iter()
+        .map(|a| a.as_uuid().into())
+        .collect())
+}
+
+pub(crate) fn account_name_free<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: AccountNameFreeRequest,
+) -> Result<bool, ApiError> {
+    let parent = optional_account(r.parent.as_ref(), "parent")?;
+    let except = optional_account(r.except.as_ref(), "except")?;
+    Ok(s.account_name_free(parent, &account_name(&r.name)?, except)?)
+}
+
+pub(crate) fn starting_balances<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    _: EmptyRequest,
+) -> Result<Vec<StartingBalanceRowDto>, ApiError> {
+    Ok(s.starting_balances()?
+        .iter()
+        .map(StartingBalanceRowDto::from)
+        .collect())
+}
+
+pub(crate) fn set_starting_balance<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: SetStartingBalanceRequest,
+) -> Out<Option<IdText>> {
+    let account = id(&r.account, "account", AccountId::from_uuid)?;
+    let txn = r
+        .transaction
+        .as_ref()
+        .map(|t| id(t, "transaction", TransactionId::from_uuid))
+        .transpose()?;
+    Ok(CommittedDto::map(
+        s.set_starting_balance(
+            o,
+            account,
+            txn,
+            r.amount.parse("amount")?,
+            r.as_of.parse("as_of")?,
+            r.labels.into(),
+        )?,
+        |t| t.map(|t| t.as_uuid().into()),
+    ))
 }
 
 pub(crate) fn update_account<S: BookStore>(

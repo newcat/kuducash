@@ -8,7 +8,15 @@ export type AccountDto = { id: IdText, name: string, class: AccountClassDto, kin
 
 export type AccountKindDto = "bank" | "cash" | "investment" | "receivable" | "credit_card" | "loan" | "payable" | "opening_balance" | "category" | "other";
 
+export type AccountNameFreeRequest = { parent: IdText | null, name: string, except: IdText | null, };
+
 export type AccountPageDto = { total: number, offset: number, rows: Array<AccountDto>, };
+
+export type AccountTargetsRequest = { id: IdText, purpose: TargetPurposeDto, };
+
+export type AccountUsageDto = { transactions: number, children: number, balances: Array<MoneyDto>, };
+
+export type AccountUsageRequest = { id: IdText, today: DateText, };
 
 export type AggregateValuationDto = { status: ValuationStatusDto, known: MoneyDto, unconverted: Array<MoneyDto>, prices_used: Array<PriceUseDto>, };
 
@@ -64,7 +72,7 @@ export type CompactionDto = { backup: string, removed: number, };
 
 export type CopySecretRequest = { text: SecretText, };
 
-export type CreateAccountRequest = { draft: AccountDraftDto, };
+export type CreateAccountRequest = { draft: AccountDraftDto, starting_balance: StartingBalanceDto | null, };
 
 export type CreateBookDto = { book: BookInfoDto, file_name: string, recovery_key: RecoveryKeyText | null, };
 
@@ -81,6 +89,8 @@ export type CreateTransactionsRequest = { drafts: Array<TransactionDraftDto>, };
 export type DateText = string;
 
 export type DecimalText = string;
+
+export type DeleteAccountMovingRequest = { id: IdText, transactions_to: IdText | null, children_to: ParentChoiceDto | null, };
 
 export type DesktopOpenDto = { result: OpenResultDto, remembered_key_failed: boolean, };
 
@@ -112,6 +122,8 @@ export type HistoryKindDto = "command" | "undo" | "redo" | "audit";
 
 export type HistoryQueryDto = { before_seq: number | null, limit: number, from: TimestampText | null, to: TimestampText | null, origin: string | null, command: string | null, };
 
+export type HoldingDto = { quantity: MoneyDto, unit_price: MoneyDto | null, price_date: DateText | null, };
+
 export type IdRequest = { id: IdText, };
 
 export type IdText = string;
@@ -128,11 +140,15 @@ export type MigrateResultDto = { "kind": "opened", book: BookInfoDto, } | { "kin
 
 export type MoneyDto = { amount: DecimalText, commodity: IdText, };
 
+export type MoveAccountRequest = { id: IdText, parent: IdText | null, };
+
 export type OpenBookRequest = { path: string, key: KeyInput | null, remember: boolean, };
 
 export type OpenResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "needs_key" } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, backup_file_name: string, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
 
 export type PageRequest = { offset: number, limit: number, };
+
+export type ParentChoiceDto = { "kind": "top_level" } | { "kind": "account", id: IdText, };
 
 export type PathRequest = { path: string, };
 
@@ -184,6 +200,8 @@ export type RememberDeviceRequest = { on: boolean, };
 
 export type RemoveProtectionRequest = { current: KeyInput, };
 
+export type RenameAccountRequest = { id: IdText, name: string, };
+
 export type RenameBookRequest = { name: string, };
 
 export type RepairDto = { "kind": "ordering_copies", splits: number, } | { "kind": "checkpoints", account: IdText, };
@@ -212,9 +230,13 @@ unlock_allowed: boolean, idle_timeout_minutes: number, session_max_hours: number
 
 export type SessionStatusDto = { idle_seconds_left: number, max_seconds_left: number, file_name: string, };
 
+export type SetAccountHiddenRequest = { id: IdText, hidden: boolean, };
+
 export type SetCommodityScaleRequest = { id: IdText, scale: number, };
 
 export type SetPriceRequest = { draft: PriceDraftDto, };
+
+export type SetStartingBalanceRequest = { account: IdText, transaction: IdText | null, amount: DecimalText, as_of: DateText, labels: StartingBalanceLabelsDto, };
 
 export type SetUpAccountRowDto = { name: string, class: AccountClassDto, kind: AccountKindDto, currency: string, starting_balance: DecimalText | null, };
 
@@ -230,7 +252,7 @@ export type SidebarBalancesRequest = { today: DateText, period: CategoryPeriodDt
 
 export type SidebarRowDto = { account: IdText, value: SidebarValueDto, };
 
-export type SidebarValueDto = { "kind": "balance", money: MoneyDto, } | { "kind": "valued", valuation: ValuationDto, } | { "kind": "aggregate", aggregate: AggregateValuationDto, } | { "kind": "not_shown" };
+export type SidebarValueDto = { "kind": "balance", money: MoneyDto, } | { "kind": "valued", valuation: ValuationDto, holding: HoldingDto, } | { "kind": "aggregate", aggregate: AggregateValuationDto, } | { "kind": "not_shown" };
 
 export type SignModeDto = "plain" | "expert";
 
@@ -244,7 +266,11 @@ export type StarterTemplateDto = { nodes: Array<TemplateNodeDto>, };
 
 export type StarterTemplateRequest = { template: TemplateKeyDto, };
 
+export type StartingBalanceDto = { amount: DecimalText, as_of: DateText, labels: StartingBalanceLabelsDto, };
+
 export type StartingBalanceLabelsDto = { account_name: string, description: string, };
+
+export type StartingBalanceRowDto = { account: IdText, transaction: IdText, amount: DecimalText, date: DateText, };
 
 export type StatementDto = { date: DateText, ending_balance: DecimalText, };
 
@@ -255,6 +281,8 @@ export type StrengthDto = { score: number,
 weak: boolean, warning: string | null, suggestions: Array<string>, };
 
 export type SummaryDto = { key: string, params: { [key in string]: string }, };
+
+export type TargetPurposeDto = "parent" | "transactions" | "children";
 
 export type TemplateCategoryDto = { slug: string, name: string, };
 
@@ -302,6 +330,15 @@ export interface Operations {
   create_account: { request: CreateAccountRequest; response: CommittedDto<AccountDto> };
   update_account: { request: UpdateAccountRequest; response: CommittedDto<AccountDto> };
   delete_account: { request: IdRequest; response: CommittedDto<null> };
+  rename_account: { request: RenameAccountRequest; response: CommittedDto<AccountDto> };
+  move_account: { request: MoveAccountRequest; response: CommittedDto<AccountDto> };
+  set_account_hidden: { request: SetAccountHiddenRequest; response: CommittedDto<AccountDto> };
+  delete_account_moving: { request: DeleteAccountMovingRequest; response: CommittedDto<null> };
+  account_usage: { request: AccountUsageRequest; response: AccountUsageDto };
+  account_targets: { request: AccountTargetsRequest; response: Array<IdText> };
+  account_name_free: { request: AccountNameFreeRequest; response: boolean };
+  starting_balances: { request: EmptyRequest; response: Array<StartingBalanceRowDto> };
+  set_starting_balance: { request: SetStartingBalanceRequest; response: CommittedDto<IdText | null> };
   create_security: { request: CreateSecurityRequest; response: CommittedDto<CommodityDto> };
   set_commodity_scale: { request: SetCommodityScaleRequest; response: CommittedDto<CommodityDto> };
   delete_commodity: { request: IdRequest; response: CommittedDto<null> };

@@ -100,6 +100,8 @@ impl From<AppError> for ApiError {
                 ..base
             },
             AppError::NotFound { entity } => base.with("entity", entity.as_text()),
+            // The child's id, not its name: names are user data (M6b ledger, Task 3).
+            AppError::ChildNameTaken { child } => base.with("account", child.to_string()),
             // A byte count; the UI formats it (FEAT-BOOK-ENCRYPTION 7.1.1).
             AppError::NotEnoughSpace { missing } => base.with("size", missing.to_string()),
             AppError::Batch { index, error } => ApiError {

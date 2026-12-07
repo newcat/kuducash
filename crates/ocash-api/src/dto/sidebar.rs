@@ -1,6 +1,8 @@
 //! Sidebar balances (FEAT-ACCOUNTS §3.3–3.6).
 
-use ocash_app::queries::sidebar::{CategoryPeriod, SidebarBalances, SidebarValue, SignMode};
+use ocash_app::queries::sidebar::{
+    CategoryPeriod, Holding, SidebarBalances, SidebarValue, SignMode,
+};
 use ocash_domain::money::Money;
 use ocash_domain::price::{AggregateValuation, PriceUse, Valuation, ValuationStatus};
 use serde::{Deserialize, Serialize};
@@ -131,12 +133,37 @@ impl From<&AggregateValuation> for AggregateValuationDto {
     }
 }
 
+/// A holding's quantity and the price it was valued with (FEAT-ACCOUNTS 3.3).
+#[derive(Serialize, Deserialize, TS)]
+pub struct HoldingDto {
+    pub quantity: MoneyDto,
+    pub unit_price: Option<MoneyDto>,
+    pub price_date: Option<DateText>,
+}
+
+impl From<&Holding> for HoldingDto {
+    fn from(h: &Holding) -> Self {
+        HoldingDto {
+            quantity: (&h.quantity).into(),
+            unit_price: h.unit_price.as_ref().map(MoneyDto::from),
+            price_date: h.price_date.map(Into::into),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SidebarValueDto {
-    Balance { money: MoneyDto },
-    Valued { valuation: ValuationDto },
-    Aggregate { aggregate: AggregateValuationDto },
+    Balance {
+        money: MoneyDto,
+    },
+    Valued {
+        valuation: ValuationDto,
+        holding: HoldingDto,
+    },
+    Aggregate {
+        aggregate: AggregateValuationDto,
+    },
     NotShown,
 }
 
@@ -174,8 +201,9 @@ impl SidebarBalancesDto {
                     account: r.account.as_uuid().into(),
                     value: match &r.value {
                         SidebarValue::Balance(m) => SidebarValueDto::Balance { money: m.into() },
-                        SidebarValue::Valued { valuation, .. } => SidebarValueDto::Valued {
+                        SidebarValue::Valued { valuation, holding } => SidebarValueDto::Valued {
                             valuation: valuation.into(),
+                            holding: holding.into(),
                         },
                         SidebarValue::Aggregate(a) => SidebarValueDto::Aggregate {
                             aggregate: a.into(),

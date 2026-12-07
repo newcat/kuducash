@@ -16,7 +16,7 @@ use ts_rs::{Config, TS};
 use crate::dispatch as handlers;
 use crate::dto::CommittedDto;
 use crate::dto::SummaryDto;
-use crate::dto::account::AccountDto;
+use crate::dto::account::{AccountDto, AccountUsageDto, StartingBalanceRowDto};
 use crate::dto::book::BookSettingsDto;
 use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, PageRequest};
 use crate::dto::commodity::CommodityDto;
@@ -45,6 +45,7 @@ use crate::dto::setup::{
 use crate::dto::sidebar::SidebarBalancesDto;
 use crate::dto::transaction::{TransactionDto, TransactionEditDto};
 use crate::error::ApiError;
+use crate::wire::IdText;
 
 /// Who can run an operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -262,6 +263,15 @@ operations! {
         create_account: CreateAccountRequest => CommittedDto<AccountDto>;
         update_account: UpdateAccountRequest => CommittedDto<AccountDto>;
         delete_account: IdRequest => CommittedDto<()>;
+        rename_account: RenameAccountRequest => CommittedDto<AccountDto>;
+        move_account: MoveAccountRequest => CommittedDto<AccountDto>;
+        set_account_hidden: SetAccountHiddenRequest => CommittedDto<AccountDto>;
+        delete_account_moving: DeleteAccountMovingRequest => CommittedDto<()>;
+        account_usage: AccountUsageRequest => AccountUsageDto;
+        account_targets: AccountTargetsRequest => Vec<IdText>;
+        account_name_free: AccountNameFreeRequest => bool;
+        starting_balances: EmptyRequest => Vec<StartingBalanceRowDto>;
+        set_starting_balance: SetStartingBalanceRequest => CommittedDto<Option<IdText>>;
         create_security: CreateSecurityRequest => CommittedDto<CommodityDto>;
         set_commodity_scale: SetCommodityScaleRequest => CommittedDto<CommodityDto>;
         delete_commodity: IdRequest => CommittedDto<()>;
