@@ -78,25 +78,28 @@ pub trait StoreRead {
     /// changes, DOM-MONEY rule 4).
     fn commodity_amounts(&self, id: CommodityId)
     -> Result<Vec<(TransactionId, Decimal)>, AppError>;
-    /// The number of rows in the account's register.
-    fn register_len(&self, account: AccountId) -> Result<u64, AppError>;
-    /// Rows `offset .. offset + limit` of the register, oldest first.
+    /// The number of rows in the register of a set of accounts (FEAT-REGISTER 8): the
+    /// distinct transactions with a split in any of them.
+    fn register_len(&self, accounts: &[AccountId]) -> Result<u64, AppError>;
+    /// Rows `offset .. offset + limit` of the set's register, oldest first. A row's
+    /// amount and balance sum over the set; they are meaningful only when the accounts
+    /// share a commodity.
     fn register_rows(
         &self,
-        account: AccountId,
+        accounts: &[AccountId],
         offset: u64,
         limit: u32,
     ) -> Result<Vec<RegisterRow>, AppError>;
     /// The position (oldest first) of the last row dated on or before `date`.
     fn register_position_of_date(
         &self,
-        account: AccountId,
+        accounts: &[AccountId],
         date: Date,
     ) -> Result<Option<u64>, AppError>;
     /// The position (oldest first) of a transaction's row, if it has one.
     fn register_position_of_txn(
         &self,
-        account: AccountId,
+        accounts: &[AccountId],
         txn: TransactionId,
     ) -> Result<Option<u64>, AppError>;
     /// Every account's own balance as of `date`; accounts with no splits by then are

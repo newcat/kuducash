@@ -305,13 +305,13 @@ pub(crate) struct Row {
     pub balance: Decimal,
 }
 
-pub(crate) fn register_len(conn: &Connection, account: AccountId) -> Result<u64, StorageError> {
+fn register_len_one(conn: &Connection, account: AccountId) -> Result<u64, StorageError> {
     let n: i64 = conn.query_row(queries::REGISTER_LEN, [account.to_string()], |r| r.get(0))?;
     to_u64(n)
 }
 
 /// Rows `offset .. offset + limit` in canonical order (oldest first).
-pub(crate) fn register_rows(
+fn register_rows_one(
     conn: &Connection,
     account: AccountId,
     offset: u64,
@@ -374,7 +374,7 @@ pub(crate) fn register_rows(
 }
 
 /// The position of the last row dated on or before `date`, if any.
-pub(crate) fn position_of_date(
+fn position_of_date_one(
     conn: &Connection,
     account: AccountId,
     date: Date,
@@ -388,7 +388,7 @@ pub(crate) fn position_of_date(
 }
 
 /// The position of a transaction's row, if it has splits in the account.
-pub(crate) fn position_of_txn(
+fn position_of_txn_one(
     conn: &Connection,
     account: AccountId,
     txn: TransactionId,
@@ -406,6 +406,176 @@ pub(crate) fn position_of_txn(
     let n: i64 = conn.query_row(
         queries::COUNT_ROWS_BEFORE_KEY,
         params![account.to_string(), post_date, entered_at, txn.to_string()],
+        |r| r.get(0),
+    )?;
+    Ok(Some(to_u64(n)?))
+}
+
+/// The ids of a set of accounts as a JSON array, for `json_each` (ids are UUIDs, so
+/// they need no escaping).
+fn id_list(accounts: &[AccountId]) -> String {
+    let quoted: Vec<String> = accounts.iter().map(|a| format!("\"{a}\"")).collect();
+    format!("[{}]", quoted.join(","))
+}
+
+/// The number of rows in the register of a set of accounts: distinct transactions with a
+/// split in any of them. A set of one uses the account's own index path.
+pub(crate) fn register_len(conn: &Connection, accounts: &[AccountId]) -> Result<u64, StorageError> {
+    if let [one] = accounts {
+        return register_len_one(conn, *one);
+    }
+    let n: i64 = conn.query_row(queries::SET_REGISTER_LEN, [id_list(accounts)], |r| r.get(0))?;
+    to_u64(n)
+}
+
+/// Rows `offset .. offset + limit` of a set's register, oldest first. A row's amount is
+/// the sum of the set's split amounts in it, and the balance the running sum over the
+/// set; both are meaningful only when the accounts share a commodity.
+pub(crate) fn register_rows(
+    conn: &Connection,
+    accounts: &[AccountId],
+    offset: u64,
+    limit: u32,
+) -> Result<Vec<Row>, StorageError> {
+    if let [one] = accounts {
+        return register_rows_one(conn, *one, offset, limit);
+    }
+    let ids = id_list(accounts);
+    let mut stmt = conn.prepare_cached(queries::SET_REGISTER_KEYS)?;
+    let keys = stmt
+        .query_map(params![ids, limit, to_i64(offset)?], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    let (Some(first), Some(last)) = (keys.first(), keys.last()) else {
+        return Ok(Vec::new());
+    };
+    let first = (first.0.as_str(), first.1.as_str(), first.2.as_str());
+    let last = (last.0.as_str(), last.1.as_str(), last.2.as_str());
+    let scales = set_scales(conn, accounts)?;
+    let balance = set_balance_before(conn, &scales, first)?;
+    set_rows_between(conn, &ids, &scales, balance, first, last)
+}
+
+/// Each account's commodity scale.
+fn set_scales(
+    conn: &Connection,
+    accounts: &[AccountId],
+) -> Result<HashMap<String, Scale>, StorageError> {
+    accounts
+        .iter()
+        .map(|a| {
+            let id = a.to_string();
+            let scale = account_scale(conn, &id)?;
+            Ok((id, scale))
+        })
+        .collect()
+}
+
+/// The set's summed balance just before a transaction place, from each account's
+/// checkpoints.
+fn set_balance_before(
+    conn: &Connection,
+    scales: &HashMap<String, Scale>,
+    key: (&str, &str, &str),
+) -> Result<Decimal, StorageError> {
+    let mut balance = Decimal::ZERO;
+    for (account, scale) in scales {
+        balance = add(balance, balance_before(conn, account, *scale, key)?)?;
+    }
+    Ok(balance)
+}
+
+/// The set's rows from `first` to `last` (inclusive), with running balances starting
+/// from `balance`.
+fn set_rows_between(
+    conn: &Connection,
+    ids: &str,
+    scales: &HashMap<String, Scale>,
+    mut balance: Decimal,
+    first: (&str, &str, &str),
+    last: (&str, &str, &str),
+) -> Result<Vec<Row>, StorageError> {
+    let mut stmt = conn.prepare_cached(queries::SET_REGISTER_SPLITS_BETWEEN)?;
+    let splits = stmt
+        .query_map(
+            params![ids, first.0, first.1, first.2, last.0, last.1, last.2],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            },
+        )?
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut rows: Vec<(String, Decimal)> = Vec::new();
+    for (txn, account, amount) in splits {
+        let scale = *scales
+            .get(&account)
+            .ok_or_else(|| corrupt("split", "account_id"))?;
+        let amount = codec::parse_amount_column(&amount, scale, "split", "amount")?;
+        match rows.last_mut() {
+            Some((current, sum)) if *current == txn => *sum = add(*sum, amount)?,
+            _ => rows.push((txn, amount)),
+        }
+    }
+    let mut out = Vec::with_capacity(rows.len());
+    for (txn, amount) in rows {
+        balance = add(balance, amount)?;
+        out.push(Row {
+            transaction: parse_id(&txn, TransactionId::parse, "split", "txn_id")?,
+            amount,
+            balance,
+        });
+    }
+    Ok(out)
+}
+
+/// The position of the set's last row dated on or before `date`, if any.
+pub(crate) fn position_of_date(
+    conn: &Connection,
+    accounts: &[AccountId],
+    date: Date,
+) -> Result<Option<u64>, StorageError> {
+    if let [one] = accounts {
+        return position_of_date_one(conn, *one, date);
+    }
+    let n: i64 = conn.query_row(
+        queries::SET_COUNT_ROWS_ON_OR_BEFORE_DATE,
+        params![id_list(accounts), codec::format_date(date)],
+        |r| r.get(0),
+    )?;
+    Ok(if n == 0 { None } else { Some(to_u64(n - 1)?) })
+}
+
+/// The position of a transaction's row in the set's register, if it has one.
+pub(crate) fn position_of_txn(
+    conn: &Connection,
+    accounts: &[AccountId],
+    txn: TransactionId,
+) -> Result<Option<u64>, StorageError> {
+    if let [one] = accounts {
+        return position_of_txn_one(conn, *one, txn);
+    }
+    let ids = id_list(accounts);
+    let key: Option<(String, String)> = conn
+        .query_row(
+            queries::SET_SELECT_TXN_KEY,
+            params![ids, txn.to_string()],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    let Some((post_date, entered_at)) = key else {
+        return Ok(None);
+    };
+    let n: i64 = conn.query_row(
+        queries::SET_COUNT_ROWS_BEFORE_KEY,
+        params![ids, post_date, entered_at, txn.to_string()],
         |r| r.get(0),
     )?;
     Ok(Some(to_u64(n)?))

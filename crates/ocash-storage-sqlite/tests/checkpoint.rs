@@ -129,11 +129,11 @@ fn insert_all(book: &Book, txns: &[Transaction]) {
 
 fn rows(book: &Book, account: u128) -> Vec<RegisterRow> {
     book.read_with(|r| -> Result<_, AppError> {
-        let len = r.register_len(aid(account))?;
+        let len = r.register_len(&[aid(account)])?;
         let mut out = Vec::new();
         let mut offset = 0;
         while offset < len {
-            out.extend(r.register_rows(aid(account), offset, 500)?);
+            out.extend(r.register_rows(&[aid(account)], offset, 500)?);
             offset += 500;
         }
         Ok(out)
@@ -382,7 +382,7 @@ fn positions_of_dates_and_transactions() {
         .collect();
     insert_all(&book, &txns);
     let pos = |d: Date| {
-        book.read_with(|r| r.register_position_of_date(aid(CHECKING), d))
+        book.read_with(|r| r.register_position_of_date(&[aid(CHECKING)], d))
             .unwrap()
     };
     assert_eq!(pos(date(2026, 2, 28)), None);
@@ -390,11 +390,90 @@ fn positions_of_dates_and_transactions() {
     assert_eq!(pos(date(2026, 12, 31)), Some(4));
     let of = |id: u128, account: u128| {
         book.read_with(|r| {
-            r.register_position_of_txn(aid(account), TransactionId::from_uuid(Uuid::from_u128(id)))
+            r.register_position_of_txn(
+                &[aid(account)],
+                TransactionId::from_uuid(Uuid::from_u128(id)),
+            )
         })
         .unwrap()
     };
     assert_eq!(of(4, CHECKING), Some(3));
     assert_eq!(of(4, SAVINGS), None);
     assert_eq!(of(99, CHECKING), None);
+}
+
+/// The register of a set of accounts computed the slow way.
+fn naive_set_rows(txns: &[Transaction], accounts: &[AccountId]) -> Vec<RegisterRow> {
+    let mut mine: Vec<&Transaction> = txns
+        .iter()
+        .filter(|t| t.splits.iter().any(|s| accounts.contains(&s.account)))
+        .collect();
+    mine.sort_by_key(|t| (t.post_date, t.entered_at, t.id));
+    let mut balance = Decimal::ZERO;
+    mine.into_iter()
+        .map(|t| {
+            let amount: Decimal = t
+                .splits
+                .iter()
+                .filter(|s| accounts.contains(&s.account))
+                .map(|s| s.amount)
+                .sum();
+            balance += amount;
+            RegisterRow {
+                transaction: t.id,
+                amount,
+                balance,
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn set_register_rows_match_a_naive_sum_across_checkpoints() {
+    let dir = tempfile::tempdir().unwrap();
+    let book = book_with_accounts(dir.path());
+    let start = date(2020, 1, 1);
+    let txns: Vec<Transaction> = (1..=3000u128)
+        .map(|i| {
+            let day = start
+                .checked_add(jiff::Span::new().days(i64::try_from(i / 3).unwrap()))
+                .unwrap();
+            let account = if i % 2 == 0 { CHECKING } else { SAVINGS };
+            let amount = Decimal::new(i64::try_from(i % 97).unwrap() + 1, 2);
+            txn(
+                i,
+                day,
+                0,
+                vec![
+                    split(i * 10, account, amount),
+                    split(i * 10 + 1, GROCERIES, -amount),
+                ],
+            )
+        })
+        .collect();
+    insert_all(&book, &txns);
+    let set = [aid(CHECKING), aid(SAVINGS)];
+    let naive = naive_set_rows(&txns, &set);
+    let (len, got) = book
+        .read_with(|r| -> Result<_, AppError> {
+            let len = r.register_len(&set)?;
+            let mut got = Vec::new();
+            for offset in [0u64, 1023, 1024, 2999] {
+                got.push((offset, r.register_rows(&set, offset, 1)?.remove(0)));
+            }
+            Ok((len, got))
+        })
+        .unwrap();
+    assert_eq!(len, 3000);
+    for (offset, row) in got {
+        assert_eq!(
+            row,
+            naive[usize::try_from(offset).unwrap()],
+            "offset {offset}"
+        );
+    }
+    let pos = book
+        .read_with(|r| r.register_position_of_txn(&set, naive[1500].transaction))
+        .unwrap();
+    assert_eq!(pos, Some(1500));
 }

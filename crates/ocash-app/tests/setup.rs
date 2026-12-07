@@ -123,12 +123,12 @@ fn feat_book_create_ac6_accounts_with_and_without_starting_balance_in_one_entry(
     assert_eq!(b.balance(checking.id), dec!(1250.00));
     assert_eq!(b.balance(equity.id), dec!(-1250.00));
     assert_eq!(b.balance(cash.id), Decimal::ZERO);
-    let rows = b.port(|r| r.register_rows(checking.id, 0, 10));
+    let rows = b.port(|r| r.register_rows(&[checking.id], 0, 10));
     assert_eq!(rows.len(), 1);
     let txn = b.port(|r| r.transaction(rows[0].transaction)).unwrap();
     assert_eq!(txn.post_date, today());
     assert_eq!(txn.description, "Starting balance");
-    assert_eq!(b.port(|r| r.register_len(cash.id)), 0);
+    assert_eq!(b.port(|r| r.register_len(&[cash.id])), 0);
 
     b.session.undo(Origin::Desktop).unwrap();
     assert!(b.accounts().is_empty(), "one undo removes everything");

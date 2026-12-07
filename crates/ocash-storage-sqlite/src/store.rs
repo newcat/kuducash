@@ -120,17 +120,17 @@ macro_rules! store_read {
             ) -> Result<Vec<(TransactionId, Decimal)>, AppError> {
                 Ok(self.r().commodity_amounts(id)?)
             }
-            fn register_len(&self, account: AccountId) -> Result<u64, AppError> {
-                Ok(checkpoint::register_len(self.r().conn(), account)?)
+            fn register_len(&self, accounts: &[AccountId]) -> Result<u64, AppError> {
+                Ok(checkpoint::register_len(self.r().conn(), accounts)?)
             }
             fn register_rows(
                 &self,
-                account: AccountId,
+                accounts: &[AccountId],
                 offset: u64,
                 limit: u32,
             ) -> Result<Vec<RegisterRow>, AppError> {
                 Ok(
-                    checkpoint::register_rows(self.r().conn(), account, offset, limit)?
+                    checkpoint::register_rows(self.r().conn(), accounts, offset, limit)?
                         .into_iter()
                         .map(|row| RegisterRow {
                             transaction: row.transaction,
@@ -142,21 +142,21 @@ macro_rules! store_read {
             }
             fn register_position_of_date(
                 &self,
-                account: AccountId,
+                accounts: &[AccountId],
                 date: Date,
             ) -> Result<Option<u64>, AppError> {
                 Ok(checkpoint::position_of_date(
                     self.r().conn(),
-                    account,
+                    accounts,
                     date,
                 )?)
             }
             fn register_position_of_txn(
                 &self,
-                account: AccountId,
+                accounts: &[AccountId],
                 txn: TransactionId,
             ) -> Result<Option<u64>, AppError> {
-                Ok(checkpoint::position_of_txn(self.r().conn(), account, txn)?)
+                Ok(checkpoint::position_of_txn(self.r().conn(), accounts, txn)?)
             }
             fn own_balances_as_of(
                 &self,

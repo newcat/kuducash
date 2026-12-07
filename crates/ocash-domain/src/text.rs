@@ -15,6 +15,21 @@ pub fn normalized_key(s: &str) -> String {
     nfc.normalize(&folded).into_owned()
 }
 
+/// The key under which text search matches (NFR-I18N 8.3): canonical decomposition,
+/// without combining marks, fully case-folded. "Café", "CAFE\u{301}" and "cafe" share it.
+/// The UI's `normalise` does the same in JavaScript; matching itself happens here.
+#[must_use]
+pub fn search_key(s: &str) -> String {
+    let nfd = icu_normalizer::DecomposingNormalizer::new_nfd();
+    let ccc = icu_normalizer::properties::CanonicalCombiningClassMap::new();
+    let bare: String = nfd
+        .normalize(s)
+        .chars()
+        .filter(|&c| ccc.get_u8(c) == 0)
+        .collect();
+    CaseMapper::new().fold_string(&bare).into_owned()
+}
+
 /// The length of `s` in Unicode code points, which is what field limits count.
 #[must_use]
 pub fn char_len(s: &str) -> usize {

@@ -4,7 +4,8 @@ use common::*;
 use ocash_app::Origin;
 use ocash_app::history::HistoryKind;
 use ocash_app::integrity::Repair;
-use ocash_app::queries::register::RegisterOrder;
+use ocash_app::queries::register::{RegisterOrder, RegisterQuery, RegisterScope};
+use ocash_app::queries::sidebar::SignMode;
 use ocash_app::session::TransactionDraft;
 use rust_decimal_macros::dec;
 
@@ -26,10 +27,23 @@ fn payments(f: &Fixture, n: i64) -> Vec<TransactionDraft> {
 
 fn top_balance(f: &Fixture) -> rust_decimal::Decimal {
     f.session
-        .register_page(f.checking, RegisterOrder::NewestFirst, 0, 1)
+        .register_page(
+            &RegisterQuery {
+                scope: RegisterScope {
+                    account: f.checking,
+                    include_subaccounts: false,
+                },
+                order: RegisterOrder::NewestFirst,
+                sign: SignMode::Plain,
+                filter: None,
+            },
+            0,
+            1,
+        )
         .unwrap()
         .rows[0]
         .balance
+        .unwrap()
 }
 
 #[test]

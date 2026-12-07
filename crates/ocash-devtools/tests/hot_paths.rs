@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use jiff::civil::{Date, date};
 use ocash_app::ports::BookStore;
-use ocash_app::queries::register::{RegisterOrder, RegisterPage};
+use ocash_app::queries::register::{RegisterOrder, RegisterPage, RegisterQuery, RegisterScope};
 use ocash_app::queries::sidebar::{CategoryPeriod, SignMode};
 use ocash_app::session::{BookSession, SplitDraft, TransactionDraft};
 use ocash_app::{Origin, RandomIds, SystemClock};
@@ -43,7 +43,7 @@ fn largest(s: &BookSession<Book>) -> AccountId {
     BookStore::read(s.store(), |r| {
         let mut best = (0, None);
         for a in r.accounts()? {
-            let n = r.register_len(a.id)?;
+            let n = r.register_len(&[a.id])?;
             if n > best.0 {
                 best = (n, Some(a.id));
             }
@@ -69,7 +69,8 @@ fn timed<T>(name: &str, budget_ms: u64, f: impl FnOnce() -> T) -> T {
 /// Running balances step by the row amounts (newest first).
 fn assert_consistent(page: &RegisterPage) {
     for pair in page.rows.windows(2) {
-        assert_eq!(pair[0].balance - pair[0].amount, pair[1].balance);
+        let (a, b) = (pair[0].balance.unwrap(), pair[1].balance.unwrap());
+        assert_eq!(a - pair[0].amounts[0].amount(), b);
     }
 }
 
@@ -79,17 +80,23 @@ fn p1_largest_register_opens_and_jumps_15_years_back() {
     let (_dir, path) = copy();
     let s = open(&path);
     let account = largest(&s);
+    // Raw signs, so the balances compare with the naive debit-positive sums below.
+    let q = RegisterQuery {
+        scope: RegisterScope {
+            account,
+            include_subaccounts: false,
+        },
+        order: RegisterOrder::NewestFirst,
+        sign: SignMode::Expert,
+        filter: None,
+    };
     let newest = timed("P1 open largest register", 1000, || {
-        s.register_page(account, RegisterOrder::NewestFirst, 0, 100)
-            .unwrap()
+        s.register_page(&q, 0, 100).unwrap()
     });
     let back = date(2010, 12, 31);
     let earlier = timed("P1 go to date 15 years back", 1000, || {
-        let position = s
-            .register_go_to_date(account, RegisterOrder::NewestFirst, back)
-            .unwrap();
-        s.register_page(account, RegisterOrder::NewestFirst, position, 100)
-            .unwrap()
+        let position = s.register_go_to_date(&q, back).unwrap();
+        s.register_page(&q, position, 100).unwrap()
     });
     assert!(newest.total >= 39_000);
     assert_consistent(&newest);
@@ -100,9 +107,9 @@ fn p1_largest_register_opens_and_jumps_15_years_back() {
         .read(|r| r.account_split_amounts(account))
         .unwrap();
     let naive = own_balance(splits.clone(), date(9999, 12, 31)).unwrap();
-    assert_eq!(newest.rows[0].balance, naive);
+    assert_eq!(newest.rows[0].balance, Some(naive));
     let naive_back = own_balance(splits, earlier.rows[0].transaction.post_date).unwrap();
-    assert_eq!(earlier.rows[0].balance, naive_back);
+    assert_eq!(earlier.rows[0].balance, Some(naive_back));
 }
 
 #[test]

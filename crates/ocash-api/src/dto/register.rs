@@ -49,8 +49,13 @@ impl From<RegisterPage> for RegisterPageDto {
                 .into_iter()
                 .map(|r: RegisterEntry| RegisterEntryDto {
                     transaction: (&r.transaction).into(),
-                    amount: r.amount.into(),
-                    balance: r.balance.into(),
+                    // Until M7a Task 4 replaces this DTO with the full row.
+                    amount: r
+                        .amounts
+                        .first()
+                        .map_or(rust_decimal::Decimal::ZERO, |m| m.amount())
+                        .into(),
+                    balance: r.balance.unwrap_or_default().into(),
                 })
                 .collect(),
         }

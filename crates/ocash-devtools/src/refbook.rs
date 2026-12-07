@@ -670,7 +670,7 @@ pub fn measure(path: &Path) -> Result<Counts, AppError> {
     let largest = BookStore::read(&book, |r| {
         let mut most = 0;
         for a in &accounts {
-            most = most.max(r.register_len(a.id)?);
+            most = most.max(r.register_len(&[a.id])?);
         }
         Ok(most)
     })?;

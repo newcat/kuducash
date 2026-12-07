@@ -399,7 +399,7 @@ pub(crate) fn register_go_to_date<S: BookStore>(
     r: RegisterGoToDateRequest,
 ) -> Result<u64, ApiError> {
     let account = id(&r.account, "account", AccountId::from_uuid)?;
-    Ok(s.register_go_to_date(account, r.order.into(), r.date.parse("date")?)?)
+    Ok(s.register_go_to_date(&single(account, r.order), r.date.parse("date")?)?)
 }
 
 pub(crate) fn register_position_of<S: BookStore>(
@@ -409,7 +409,7 @@ pub(crate) fn register_position_of<S: BookStore>(
 ) -> Result<Option<u64>, ApiError> {
     let account = id(&r.account, "account", AccountId::from_uuid)?;
     let txn = id(&r.transaction, "transaction", TransactionId::from_uuid)?;
-    Ok(s.register_position_of(account, r.order.into(), txn)?)
+    Ok(s.register_position_of(&single(account, r.order), txn)?)
 }
 
 pub(crate) fn register_page<S: BookStore>(
@@ -418,8 +418,26 @@ pub(crate) fn register_page<S: BookStore>(
     r: RegisterPageRequest,
 ) -> Result<RegisterPageDto, ApiError> {
     let account = id(&r.account, "account", AccountId::from_uuid)?;
-    Ok(s.register_page(account, r.order.into(), r.offset, r.limit)?
-        .into())
+    Ok(
+        s.register_page(&single(account, r.order), r.offset, r.limit)?
+            .into(),
+    )
+}
+
+/// The request shape before M7a Task 4: one account, plain signs, no filter.
+fn single(
+    account: AccountId,
+    order: crate::dto::register::RegisterOrderDto,
+) -> ocash_app::queries::register::RegisterQuery {
+    ocash_app::queries::register::RegisterQuery {
+        scope: ocash_app::queries::register::RegisterScope {
+            account,
+            include_subaccounts: false,
+        },
+        order: order.into(),
+        sign: ocash_app::queries::sidebar::SignMode::Plain,
+        filter: None,
+    }
 }
 
 pub(crate) fn history<S: BookStore>(

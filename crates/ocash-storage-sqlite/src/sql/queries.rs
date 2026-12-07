@@ -314,6 +314,33 @@ pub(crate) const COUNT_ROWS_BEFORE_KEY: &str = "SELECT count(*) FROM (SELECT DIS
 pub(crate) const SELECT_TXN_KEY_IN_ACCOUNT: &str = "SELECT ord_post_date, ord_entered_at
     FROM split WHERE account_id = ?1 AND txn_id = ?2 LIMIT 1";
 
+// Registers of a set of accounts (FEAT-REGISTER 8): ?1 is a JSON array of account ids.
+
+pub(crate) const SET_REGISTER_LEN: &str = "SELECT count(*) FROM (SELECT DISTINCT ord_post_date,
+    ord_entered_at, txn_id FROM split WHERE account_id IN (SELECT value FROM json_each(?1)))";
+
+pub(crate) const SET_REGISTER_KEYS: &str = "SELECT DISTINCT ord_post_date, ord_entered_at,
+    txn_id FROM split WHERE account_id IN (SELECT value FROM json_each(?1))
+    ORDER BY ord_post_date, ord_entered_at, txn_id LIMIT ?2 OFFSET ?3";
+
+pub(crate) const SET_REGISTER_SPLITS_BETWEEN: &str = "SELECT txn_id, account_id, amount
+    FROM split WHERE account_id IN (SELECT value FROM json_each(?1))
+      AND (ord_post_date, ord_entered_at, txn_id) >= (?2, ?3, ?4)
+      AND (ord_post_date, ord_entered_at, txn_id) <= (?5, ?6, ?7)
+    ORDER BY ord_post_date, ord_entered_at, txn_id, position";
+
+pub(crate) const SET_COUNT_ROWS_ON_OR_BEFORE_DATE: &str = "SELECT count(*) FROM (SELECT
+    DISTINCT ord_post_date, ord_entered_at, txn_id FROM split
+    WHERE account_id IN (SELECT value FROM json_each(?1)) AND ord_post_date <= ?2)";
+
+pub(crate) const SET_COUNT_ROWS_BEFORE_KEY: &str = "SELECT count(*) FROM (SELECT DISTINCT
+    ord_post_date, ord_entered_at, txn_id FROM split
+    WHERE account_id IN (SELECT value FROM json_each(?1))
+      AND (ord_post_date, ord_entered_at, txn_id) < (?2, ?3, ?4))";
+
+pub(crate) const SET_SELECT_TXN_KEY: &str = "SELECT ord_post_date, ord_entered_at FROM split
+    WHERE account_id IN (SELECT value FROM json_each(?1)) AND txn_id = ?2 LIMIT 1";
+
 pub(crate) const SELECT_ACCOUNT_SCALES: &str = "SELECT a.id, c.scale
     FROM account a JOIN commodity c ON c.id = a.commodity_id ORDER BY a.id";
 
