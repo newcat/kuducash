@@ -1,7 +1,7 @@
 ---
 id: UX-DESIGN-SYSTEM
 title: Design system — tokens, themes, density and base components
-status: accepted
+status: implemented
 depends_on: [UX-PRINCIPLES, DOM-GLOSSARY, DOM-HISTORY]
 ---
 

@@ -41,7 +41,10 @@ adapter differs.
 │   └── src/
 │       ├── api/               # OcashClient interface, Tauri and HTTP impls, generated types
 │       ├── platform/          # Platform interface (file dialogs, ...), desktop and web impls
-│       ├── design-system/     # tokens and O* base components
+│       ├── design-system/     # tokens and O* base components, gallery
+│       ├── shell/             # app shell: states, routes, layout, sidebar, sessions
+│       ├── commands/          # command registry, keyboard model, palette, undo/redo
+│       ├── stores/            # Pinia stores: shell, preferences, drafts, connection
 │       ├── features/          # one folder per feature spec area (register, reconcile, ...)
 │       └── i18n/
 ├── e2e/                       # Playwright end-to-end tests (run against the web build)
@@ -61,9 +64,22 @@ adapter differs.
 | `ocash-devtools`       | `ocash-app`, `ocash-storage-sqlite`, `ocash-domain` (nothing depends on it) | Tauri, axum |
 | `apps/desktop`         | `ocash-api`, `ocash-storage-sqlite`, Tauri | axum |
 | `apps/server`          | `ocash-api`, `ocash-storage-sqlite`, axum | Tauri |
-| `ui`                   | generated API types, Vue ecosystem    | Tauri APIs outside `api/` and `platform/` |
+| `ui`                   | generated API types, Vue ecosystem    | Tauri APIs outside `api/` and `platform/` (ESLint `no-restricted-imports`); floats for amounts (ESLint `no-restricted-syntax`) |
 
 Changing these rules requires an ADR.
+
+## UI structure
+
+The UI has one entry point for every action: the **command registry** (`commands/`).
+Global and view commands are registered there with their label key, shortcut and
+availability; the palette, menus, the shortcut help and the keyboard handler all read it, so
+a command shows the same label and shortcut everywhere (UX-APP-SHELL 5). The **shell**
+(`shell/`) owns the shell state (start, unlock, migration, open, fatal) in the `shell` store
+and moves the router to match; session errors from any query or mutation return it to
+Unlock or Start. **Stores** (`stores/`) hold only state several components share:
+preferences (on this device), drafts (in memory only, never stored), the connection state,
+and per-book device state such as tree expansion and recent palette entries. Server data
+lives in TanStack Query, never in a store.
 
 ## Book lifecycle
 
@@ -77,7 +93,8 @@ everywhere, desktop Lock book), closes the book cleanly, which drops its key.
 
 ## Request flow (example: create a transaction)
 
-1. The UI calls `client.createTransaction(dto)` on its `OcashClient`.
+1. The UI calls `client.call('create_transaction', dto)` on its `OcashClient`, inside a
+   `useOcashMutation` (which refuses while the web server is unreachable).
 2. The transport receives the call: the Tauri command `api` (desktop) or
    `POST /api/v1/create_transaction` (web). The web server first checks CSRF, then
    resolves the session cookie to the session's `BookHandle`, applying the idle and
