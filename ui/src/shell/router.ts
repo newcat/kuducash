@@ -32,6 +32,11 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
       meta: { state: 'start', titleKey: 'shell.start.title' },
     },
     {
+      path: '/start/create',
+      component: () => import('@/features/book/create/SetupFlow.vue'),
+      meta: { state: 'start', titleKey: 'setup.title' },
+    },
+    {
       path: '/unlock',
       component: () => import('@/features/unlock/UnlockScreen.vue'),
       meta: { state: 'unlock', titleKey: 'shell.unlock.title' },

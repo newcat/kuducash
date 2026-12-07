@@ -1,0 +1,147 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useClient } from '@/api'
+import { OcashError } from '@/api/errors'
+import type { CreateBookDto } from '@/api/generated/types'
+import { presentError } from '@/api/present'
+import OCheckbox from '@/design-system/components/OCheckbox.vue'
+import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import ORadioGroup from '@/design-system/components/ORadioGroup.vue'
+import OPassphraseFields from '@/features/protection/OPassphraseFields.vue'
+import { usePlatform } from '@/platform/platform'
+
+/**
+ * Step 2, "Protection" (FEAT-BOOK-CREATE 2): creates the book. The passphrase lives only
+ * in its inputs and is cleared the moment it's sent (NFR-SECURITY 7.2).
+ */
+const props = defineProps<{
+  name: string
+  currency: string
+  /** Desktop: the chosen folder. */
+  folder: string
+  fileName: string
+}>()
+const emit = defineEmits<{ created: [book: CreateBookDto, remembered: boolean] }>()
+
+const i18n = useI18n()
+const { t } = i18n
+const client = useClient()
+const platform = usePlatform()
+const desktop = platform.mode === 'desktop'
+
+type Choice = 'passphrase' | 'none'
+const choice = ref<Choice>('passphrase')
+const options = computed(() => [
+  {
+    value: 'passphrase' as const,
+    label: t('setup.protection.protect'),
+    description: t('setup.protection.protect_text'),
+  },
+  // Web books must be protected (ADR 0010).
+  ...(desktop
+    ? [
+        {
+          value: 'none' as const,
+          label: t('setup.protection.none'),
+          description: t('setup.protection.none_text'),
+        },
+      ]
+    : []),
+])
+const valid = ref(false)
+const remember = ref(false)
+const keychainAvailable = ref(true)
+const pending = ref(false)
+const error = ref<string | null>(null)
+/** The passphrase fields' exposed methods. */
+interface PassphraseFields {
+  value(): string
+  clear(): void
+  showErrors(): void
+  focus(): void
+}
+const fields = useTemplateRef<PassphraseFields>('fields')
+
+async function create(): Promise<void> {
+  if (pending.value) return
+  const protect = choice.value === 'passphrase'
+  if (protect && !valid.value) {
+    fields.value?.showErrors()
+    fields.value?.focus()
+    return
+  }
+  pending.value = true
+  error.value = null
+  const passphrase = protect ? (fields.value?.value() ?? '') : ''
+  fields.value?.clear()
+  const remembered = desktop && protect && remember.value
+  try {
+    const book = await client.call('create_book', {
+      folder: desktop ? props.folder : null,
+      name: props.name,
+      default_currency: props.currency,
+      protection: protect ? { kind: 'passphrase', passphrase } : { kind: 'none' },
+      remember: remembered,
+    })
+    emit('created', book, remembered)
+  } catch (e) {
+    error.value = presentError(
+      OcashError.from(e),
+      (k, p) => t(k, p ?? {}),
+      (k) => i18n.te(k),
+    ).message
+    pending.value = false
+  }
+}
+
+onMounted(async () => {
+  if (!desktop) return
+  try {
+    keychainAvailable.value = (
+      await client.call('keychain_available', {}, { background: true })
+    ).available
+  } catch {
+    keychainAvailable.value = false
+  }
+})
+</script>
+
+<template>
+  <form class="setup-step" novalidate @submit.prevent="create">
+    <ORadioGroup v-model="choice" :options="options" :label="t('setup.steps.protection')" />
+    <template v-if="choice === 'passphrase'">
+      <OPassphraseFields
+        ref="fields"
+        v-model:valid="valid"
+        :book-name="name"
+        :file-name="fileName"
+      />
+      <template v-if="desktop">
+        <OCheckbox
+          v-model="remember"
+          :label="t('unlock.remember')"
+          :disabled="!keychainAvailable"
+        />
+        <p v-if="!keychainAvailable" class="setup-step__hint">{{ t('unlock.no_keychain') }}</p>
+      </template>
+    </template>
+    <div aria-live="polite">
+      <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+    </div>
+    <slot name="actions" :pending="pending" />
+  </form>
+</template>
+
+<style scoped>
+.setup-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o-space-4);
+}
+.setup-step__hint {
+  margin: 0;
+  font-size: var(--o-text-sm);
+  color: var(--o-color-text-muted);
+}
+</style>

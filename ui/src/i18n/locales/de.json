@@ -660,5 +660,36 @@
     "use_recovery": "Stattdessen Wiederherstellungsschlüssel verwenden",
     "wrong_passphrase": "Diese Passphrase entsperrt dieses Buch nicht.",
     "wrong_recovery_key": "Dieser Wiederherstellungsschlüssel entsperrt dieses Buch nicht."
+  },
+  "setup": {
+    "back": "Zurück",
+    "book": {
+      "change": "Ändern…",
+      "currency": "Hauptwährung",
+      "currency_hint": "Für Summen und Berichte. Konten in anderen Währungen können Sie jederzeit hinzufügen.",
+      "currency_missing": "Wählen Sie eine Hauptwährung.",
+      "default_name": "Meine Finanzen",
+      "location": "Speicherort",
+      "name": "Name",
+      "name_invalid": "Geben Sie einen Namen mit höchstens 200 Zeichen ein.",
+      "saved_as": "Gespeichert als {file}"
+    },
+    "cancel": "Abbrechen",
+    "continue": "Weiter",
+    "protection": {
+      "create": "Buch anlegen",
+      "none": "Dieses Buch nicht schützen",
+      "none_text": "Jeder mit Zugriff auf die Datei kann sie lesen. Eine Passphrase können Sie später in den Bucheinstellungen hinzufügen.",
+      "protect": "Mit einer Passphrase schützen (empfohlen)",
+      "protect_text": "Ihr Buch wird auf dem Datenträger verschlüsselt. Nur wer die Passphrase kennt, kann es öffnen."
+    },
+    "step": "Schritt {n} von 4: {step}",
+    "steps": {
+      "accounts": "Ihre Konten",
+      "book": "Ihr Buch",
+      "categories": "Kategorien",
+      "protection": "Schutz"
+    },
+    "title": "Buch anlegen"
   }
 }

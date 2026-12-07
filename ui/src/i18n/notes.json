@@ -49,5 +49,8 @@
   "unlock.status.max_age": "{n}: whole hours. Plural forms: one | other.",
   "banner.failed_attempts": "{count}: number of failed attempts; {time}: date and time of the latest, formatted; {address}: the IP address it came from. Plural forms: one | other.",
   "book.problem.too_new": "{version}: the book format version number.",
-  "book.problem.damaged_backup": "{backup}: the path of the latest backup file."
+  "book.problem.damaged_backup": "{backup}: the path of the latest backup file.",
+  "setup.step": "Step indicator of the setup flow. {n}: the step number, 1 to 4; {step}: the step title, e.g. \"Protection\".",
+  "setup.book.saved_as": "{file}: the file name the new book gets, e.g. \"My finances.ocash\".",
+  "setup.book.default_name": "Default name of a new book; the user can change it."
 }

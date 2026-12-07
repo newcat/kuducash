@@ -660,5 +660,36 @@
     "use_recovery": "Use recovery key instead",
     "wrong_passphrase": "That passphrase doesn't unlock this book.",
     "wrong_recovery_key": "That recovery key doesn't unlock this book."
+  },
+  "setup": {
+    "back": "Back",
+    "book": {
+      "change": "Change…",
+      "currency": "Main currency",
+      "currency_hint": "Used for totals and reports. You can add accounts in other currencies any time.",
+      "currency_missing": "Choose a main currency.",
+      "default_name": "My finances",
+      "location": "Location",
+      "name": "Name",
+      "name_invalid": "Enter a name of up to 200 characters.",
+      "saved_as": "Saved as {file}"
+    },
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "protection": {
+      "create": "Create book",
+      "none": "Don't protect this book",
+      "none_text": "Anyone with access to the file can read it. You can add a passphrase later in Book settings.",
+      "protect": "Protect with a passphrase (recommended)",
+      "protect_text": "Your book is encrypted on disk. Only someone with the passphrase can open it."
+    },
+    "step": "Step {n} of 4: {step}",
+    "steps": {
+      "accounts": "Your accounts",
+      "book": "Your book",
+      "categories": "Categories",
+      "protection": "Protection"
+    },
+    "title": "Create a book"
   }
 }
