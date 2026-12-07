@@ -58,8 +58,8 @@ merge undoable single actions.
    | Income category | Income | `category` | `tag` | Categories |
 
 2. **Expert mode** shows *Class* and *Kind* as two fields instead of Type, and also allows
-   creating Equity accounts (kind `other`). Opening-balance accounts are created only by
-   ocash (section 4).
+   creating Equity accounts (kind `other`), with the icon `scale`. Opening-balance accounts
+   are created only by ocash (section 4).
 3. A **Group** isn't a type. It's the placeholder option (section 2.1) available for
    every type: "Use only to group other accounts".
 
@@ -81,8 +81,8 @@ merge undoable single actions.
    | Hidden | Hide from lists | Edit only (section 6) |
 
 2. **Choosing a type limits the parent list** to accounts of the matching class.
-   Choosing a parent first limits the type list to types of the parent's class. Picking a
-   different class after choosing a parent asks nothing: the parent field is reset to
+   Choosing a parent first makes a type of the parent's class the default, but every type
+   stays available. Picking a different class after choosing a parent asks nothing: the parent field is reset to
    "Top level", and an inline hint says so.
 3. **Disabled fields explain themselves** (UX-PRINCIPLES P8):
    - Currency, when the account has transactions: "The currency can't change because
@@ -142,7 +142,8 @@ merge undoable single actions.
 1. When creating an Asset or Liability account, users may enter a **Starting balance**
    (an `OAmountInput` with the direction labels of FEAT-REGISTER 4.1, defaulting to
    "Money in" for assets and "Borrowed" or "Charge" for debts) and an **As of** date
-   (default: today).
+   (default: today). Accounts holding a security have no Starting balance field: an
+   opening position needs a price and a value, which belong to FEAT-INVESTMENTS.
 2. Saving creates the account **and** a starting-balance transaction **as one command**
    (one history entry, DOM-HISTORY rule 4):
    - The transaction has the date "As of", the description "Starting balance", and two
@@ -154,8 +155,8 @@ merge undoable single actions.
 3. A starting balance of zero, or an empty one, creates no transaction.
 4. **Settings → Book → Starting balances** (UX-APP-SHELL 3.1.2) lists every account with
    a starting-balance transaction (an account, amount and date), and lets users edit or
-   remove each one. Editing changes that transaction. Removing deletes it. Both are
-   undoable. Accounts without one have an **Add** action.
+   remove each one. Editing changes that transaction. Removing deletes it, and so does
+   saving a zero or empty amount. Both are undoable. Accounts without one have an **Add** action.
 5. In the register, starting-balance transactions appear like any other transaction.
    Their Category cell reads "Starting balance" in plain mode, instead of the equity
    account's name.
@@ -320,25 +321,7 @@ Delete account…. `Delete` and `F2` aren't browser-reserved (UX-APP-SHELL 7.4).
 
 ## Open questions
 
-These came up while implementing M6b. The implementation follows each proposal; none
-changes an acceptance criterion.
-
-1. **Starting balance for security accounts.** An account holding a security (an
-   Investment in VWCE) has no Starting balance field, and the core refuses one
-   (`account.starting_balance_needs_currency`). An opening position needs a price and a
-   value, which belong to FEAT-INVESTMENTS. Leave it out until then? (Proposal: yes.)
-2. **Icon for Equity accounts.** Section 1.1 gives no icon for Equity, which is visible in
-   expert mode and in plain mode's "Other" group. Use Lucide `scale`? (Proposal: yes.)
-3. **Zero when editing a starting balance.** Section 4.3 says a zero or empty starting
-   balance creates no transaction. When editing an existing one in Settings → Starting
-   balances, does saving zero remove it, like **Remove**? (Proposal: yes, and it's
-   undoable.)
-4. **A parent limits the type list (section 2.2) versus AC5.** Section 2.2 says choosing
-   a parent first limits the Type list to the parent's class. AC5 then chooses "Bank
-   account" after "Inside: Food" (Expense), which a limited list wouldn't offer, and
-   expects Inside to reset. Both can't hold. The implementation offers every type after a
-   parent is chosen and resets Inside, with the hint, when the class changes. Should
-   section 2.2 say instead that the parent limits only the default type? (Proposal: yes.)
+None.
 
 ## Resolved questions
 
@@ -360,4 +343,24 @@ changes an acceptance criterion.
 5. **Security creation before FEAT-COMMODITIES.** Allow "Add security…" inline in the
    Currency field in expert mode only? (Proposal: yes, with namespace, symbol, name and
    scale per DOM-MONEY rule 1.)
+   _Proposal accepted_
+6. **Starting balance for security accounts.** An account holding a security (an
+   Investment in VWCE) has no Starting balance field, and the core refuses one
+   (`account.starting_balance_needs_currency`). An opening position needs a price and a
+   value, which belong to FEAT-INVESTMENTS. Leave it out until then? (Proposal: yes.)
+   _Proposal accepted_
+7. **Icon for Equity accounts.** Section 1.1 gives no icon for Equity, which is visible in
+   expert mode and in plain mode's "Other" group. Use Lucide `scale`? (Proposal: yes.)
+   _Proposal accepted_
+8. **Zero when editing a starting balance.** Section 4.3 says a zero or empty starting
+   balance creates no transaction. When editing an existing one in Settings → Starting
+   balances, does saving zero remove it, like **Remove**? (Proposal: yes, and it's
+   undoable.)
+   _Proposal accepted_
+9. **A parent limits the type list (section 2.2) versus AC5.** Section 2.2 says choosing
+   a parent first limits the Type list to the parent's class. AC5 then chooses "Bank
+   account" after "Inside: Food" (Expense), which a limited list wouldn't offer, and
+   expects Inside to reset. Both can't hold. The implementation offers every type after a
+   parent is chosen and resets Inside, with the hint, when the class changes. Should
+   section 2.2 say instead that the parent limits only the default type? (Proposal: yes.)
    _Proposal accepted_
