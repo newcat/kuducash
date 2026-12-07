@@ -84,7 +84,7 @@ export function useAccountActions() {
       await refresh()
       const name = done.value.name
       const text = hidden ? t('accounts.toast.hid', { name }) : t('accounts.toast.unhid', { name })
-      withUndo(hint ? `${text} ${hint}` : text)
+      withUndo(hint ? t('accounts.toast.with_hint', { text, hint }) : text)
       return done.value
     },
     /** §7.1: "Deleted 'Coffee'", with Undo. */

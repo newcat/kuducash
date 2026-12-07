@@ -542,6 +542,8 @@
     "toggle_sidebar": "Toggle sidebar",
     "tree": {
       "add_account": "Add account",
+      "drop_class": "Only accounts of the same type group can hold it.",
+      "drop_cycle": "An account can't go inside itself.",
       "empty_text": "Add an account to start tracking your money.",
       "empty_title": "No accounts yet.",
       "error": "ocash couldn't load your accounts.",
@@ -866,7 +868,9 @@
       "hid": "Hid '{name}'",
       "moved": "Moved '{name}' into {parent}",
       "moved_top": "Moved '{name}' to the top level",
-      "unhid": "Unhid '{name}'"
+      "still_holds": "It still holds {amount}, which keeps counting in your totals.",
+      "unhid": "Unhid '{name}'",
+      "with_hint": "{text}. {hint}"
     },
     "dialog": {
       "add_category_title": "Add category",
@@ -959,6 +963,12 @@
       "scale_invalid": "Enter the decimal places as a whole number, for example 4.",
       "symbol": "Symbol",
       "title": "Add security"
+    },
+    "move": {
+      "submit": "Move",
+      "taken_inside": "There's already an account called '{name}' inside {parent}.",
+      "taken_top": "There's already an account called '{name}' at the top level.",
+      "title": "Move '{name}'"
     }
   }
 }

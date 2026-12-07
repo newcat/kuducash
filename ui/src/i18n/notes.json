@@ -76,5 +76,10 @@
   "accounts.toast.unhid": "{name}: the account.",
   "accounts.toast.deleted": "{name}: the deleted account.",
   "accounts.dialog.name_taken": "{name}: the name typed.",
-  "accounts.dialog.parent_reset": "{parent}: the account chosen before, e.g. Food."
+  "accounts.dialog.parent_reset": "{parent}: the account chosen before, e.g. Food.",
+  "accounts.move.title": "{name}: the account being moved.",
+  "accounts.move.taken_inside": "{name}: the moved account; {parent}: the chosen target.",
+  "accounts.move.taken_top": "{name}: the moved account.",
+  "accounts.toast.still_holds": "{amount}: one or more amounts, separated by commas.",
+  "accounts.toast.with_hint": "A toast followed by a hint sentence. {text}: e.g. Hid 'Old savings'; {hint}: a full sentence."
 }

@@ -34,7 +34,9 @@ const VIRTUAL_ABOVE = 200
 const search = ref('')
 const filtered = computed(() => {
   const q = search.value.trim().toLocaleLowerCase()
-  if (q === '') return props.options
+  // The input shows the chosen option's label; that text alone isn't a search.
+  const chosen = props.options.find((o) => o.value === model.value)?.label.toLocaleLowerCase()
+  if (q === '' || q === chosen) return props.options
   const match =
     props.filter ?? ((s: string, o: ComboOption<T>) => o.label.toLocaleLowerCase().includes(s))
   return props.options.filter((o) => match(q, o))

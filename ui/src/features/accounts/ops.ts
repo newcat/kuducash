@@ -1,0 +1,93 @@
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { useClient } from '@/api'
+import type { AccountDto } from '@/api/generated/types'
+import { localToday, useAllAccounts, useAllCommodities } from '@/api/queries'
+import { useFormat } from '@/i18n/context'
+import { commodityView } from '@/i18n/format/commodity'
+import { formatMoney } from '@/i18n/format/money'
+import { useFailureReport } from '@/shell/session'
+import { usePrefsStore } from '@/stores/prefs'
+import { useAccountActions } from './actions'
+import type { AccountOps } from './commands'
+import { useAccountDialogs } from './dialogs'
+
+/** The account operations that commands, the tree and its menu share (FEAT-ACCOUNTS 5–8). */
+export function useAccountOps(): AccountOps & { actions: ReturnType<typeof useAccountActions> } {
+  const client = useClient()
+  const dialogs = useAccountDialogs()
+  const actions = useAccountActions()
+  const prefs = usePrefsStore()
+  const router = useRouter()
+  const report = useFailureReport()
+  const { t } = useI18n()
+  const format = useFormat()
+  const accounts = useAllAccounts()
+  const commodities = useAllCommodities()
+  const byId = computed(() => new Map((accounts.data.value ?? []).map((a) => [a.id, a])))
+  const account = (id: string): AccountDto | null => byId.value.get(id) ?? null
+  const usage = (id: string) =>
+    client.call('account_usage', { id, today: localToday() }, { background: true })
+
+  /** §6.2: "It still holds €120.00, which keeps counting in your totals." */
+  const holdsHint = async (id: string): Promise<string | undefined> => {
+    const { balances } = await usage(id)
+    const views = new Map((commodities.data.value ?? []).map((c) => [c.id, commodityView(c)]))
+    const amounts = balances.flatMap((m) => {
+      const c = views.get(m.commodity)
+      return c ? [formatMoney(m.amount, c, format.value)] : []
+    })
+    return amounts.length > 0
+      ? t('accounts.toast.still_holds', { amount: amounts.join(', ') })
+      : undefined
+  }
+
+  return {
+    actions,
+    open: (id) => void router.push(`/accounts/${id}`),
+    add: (o) => {
+      dialogs.openAdd(o)
+    },
+    edit: (id) => {
+      dialogs.openEdit(id)
+    },
+    rename: (id) => {
+      dialogs.startRename(id)
+    },
+    move: (id) => {
+      dialogs.openMove(id)
+    },
+    merge: (id) => {
+      dialogs.openDelete(id, { merge: true })
+    },
+    setHidden: (id, hidden) => {
+      void (async () => {
+        try {
+          const hint = hidden ? await holdsHint(id) : undefined
+          await actions.setHidden(id, hidden, hint)
+        } catch (e) {
+          report(e)
+        }
+      })()
+    },
+    // §7.1: an account without transactions and sub-accounts goes at once; any other asks.
+    remove: (id) => {
+      void (async () => {
+        try {
+          const a = account(id)
+          if (!a) return
+          const u = await usage(id)
+          if (u.transactions === 0 && u.children === 0) await actions.remove(a)
+          else dialogs.openDelete(id)
+        } catch (e) {
+          report(e)
+        }
+      })()
+    },
+    toggleShowHidden: () => {
+      prefs.set('showHidden', !prefs.prefs.showHidden)
+    },
+    startingBalances: () => void router.push('/settings/book#starting-balances'),
+  }
+}

@@ -542,6 +542,8 @@
     "toggle_sidebar": "Seitenleiste ein- oder ausblenden",
     "tree": {
       "add_account": "Konto hinzufügen",
+      "drop_class": "Nur Konten derselben Typgruppe können es aufnehmen.",
+      "drop_cycle": "Ein Konto kann nicht in sich selbst liegen.",
       "empty_text": "Legen Sie ein Konto an, um Ihr Geld im Blick zu behalten.",
       "empty_title": "Noch keine Konten.",
       "error": "ocash konnte Ihre Konten nicht laden.",
@@ -866,7 +868,9 @@
       "hid": "„{name}“ ausgeblendet",
       "moved": "„{name}“ nach {parent} verschoben",
       "moved_top": "„{name}“ auf die oberste Ebene verschoben",
-      "unhid": "„{name}“ eingeblendet"
+      "still_holds": "Es enthält noch {amount}, die weiter in deinen Summen zählen.",
+      "unhid": "„{name}“ eingeblendet",
+      "with_hint": "{text}. {hint}"
     },
     "dialog": {
       "add_category_title": "Kategorie hinzufügen",
@@ -959,6 +963,12 @@
       "scale_invalid": "Gib die Nachkommastellen als ganze Zahl ein, zum Beispiel 4.",
       "symbol": "Symbol",
       "title": "Wertpapier hinzufügen"
+    },
+    "move": {
+      "submit": "Verschieben",
+      "taken_inside": "In {parent} gibt es schon ein Konto namens „{name}“.",
+      "taken_top": "Auf der obersten Ebene gibt es schon ein Konto namens „{name}“.",
+      "title": "„{name}“ verschieben"
     }
   }
 }

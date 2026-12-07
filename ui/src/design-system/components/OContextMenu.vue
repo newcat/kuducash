@@ -10,14 +10,15 @@ import {
 import { isSeparator, type MenuItem } from './menu'
 import OKbd from './OKbd.vue'
 
-defineProps<{ items: readonly MenuItem[] }>()
+/** `disabled` lets the browser's own menu through, e.g. where nothing applies. */
+const props = defineProps<{ items: readonly MenuItem[]; disabled?: boolean }>()
 
 /**
  * Shift+F10 and the Menu key open the menu at the focused element (§11). Reka listens
  * for `contextmenu`; the keys don't send one everywhere, so they are turned into one.
  */
 function onKeydown(e: KeyboardEvent) {
-  if (!((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu')) return
+  if (props.disabled || !((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu')) return
   const target = e.target as HTMLElement
   e.preventDefault()
   const r = target.getBoundingClientRect()
@@ -34,7 +35,7 @@ function onKeydown(e: KeyboardEvent) {
 
 <template>
   <ContextMenuRoot>
-    <ContextMenuTrigger as-child>
+    <ContextMenuTrigger as-child :disabled="disabled">
       <div class="o-context-menu" @keydown="onKeydown"><slot /></div>
     </ContextMenuTrigger>
     <ContextMenuPortal>

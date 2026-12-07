@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight, TriangleAlert } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MoneyDto } from '@/api/generated/types'
 import OAmount from '@/design-system/components/OAmount.vue'
@@ -24,10 +24,46 @@ const props = defineProps<{
   draft: boolean
   value: RowValue | null
   commodities: ReadonlyMap<string, CommodityView>
+  /** The name is an inline field (FEAT-ACCOUNTS 2.5). */
+  renaming?: boolean
+  renameError?: string | null
 }>()
-const emit = defineEmits<{ chevron: [] }>()
+const emit = defineEmits<{ chevron: []; rename: [name: string]; cancelRename: [] }>()
 const { t } = useI18n()
 const ctx = useFormat()
+
+// Inline rename: Enter saves, Esc cancels; the tree's own keys pause meanwhile.
+const draftName = ref(props.label)
+const input = useTemplateRef<HTMLInputElement>('input')
+const errorId = `rename-${useId()}`
+async function focusInput(): Promise<void> {
+  await nextTick()
+  input.value?.focus()
+  input.value?.select()
+}
+watch(
+  () => props.renaming,
+  (on) => {
+    if (on) {
+      draftName.value = props.label
+      void focusInput()
+    }
+  },
+)
+onMounted(() => {
+  if (props.renaming) void focusInput()
+})
+function onRenameKey(e: KeyboardEvent): void {
+  e.stopPropagation()
+  if (e.isComposing) return
+  if (e.key === 'Enter') {
+    e.preventDefault()
+    emit('rename', draftName.value)
+  } else if (e.key === 'Escape') {
+    e.preventDefault()
+    emit('cancelRename')
+  }
+}
 
 const view = (m: MoneyDto | null) => (m ? (props.commodities.get(m.commodity) ?? null) : null)
 const money = (m: MoneyDto) => {
@@ -88,7 +124,22 @@ const markerText = computed(() => {
     size="sm"
     :data-icon="icon.name"
   />
-  <span class="account-tree__name">{{ label }}</span>
+  <span v-if="renaming" class="account-tree__rename">
+    <input
+      ref="input"
+      v-model="draftName"
+      class="account-tree__rename-input"
+      :aria-label="t('accounts.dialog.name')"
+      :aria-invalid="renameError ? 'true' : undefined"
+      :aria-describedby="renameError ? errorId : undefined"
+      @keydown="onRenameKey"
+      @click.stop
+    />
+    <span v-if="renameError" :id="errorId" role="alert" class="account-tree__rename-error">
+      {{ renameError }}
+    </span>
+  </span>
+  <span v-else class="account-tree__name">{{ label }}</span>
   <OBadge v-if="hidden">{{ t('shell.tree.hidden') }}</OBadge>
   <OBadge v-if="draft">{{ t('drafts.badge') }}</OBadge>
   <OTooltip v-if="markerText" :text="markerText">
@@ -133,6 +184,37 @@ const markerText = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.account-tree__rename {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+}
+.account-tree__rename-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding-inline: var(--o-space-1);
+  border: 1px solid var(--o-color-border-strong);
+  border-radius: var(--o-radius-sm);
+  background: var(--o-color-surface);
+  color: var(--o-color-text);
+  font: inherit;
+}
+.account-tree__rename-input[aria-invalid='true'] {
+  border-color: var(--o-color-danger);
+}
+.account-tree__rename-error {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 1;
+  padding: var(--o-space-1) var(--o-space-2);
+  border-radius: var(--o-radius-sm);
+  background: var(--o-color-surface-raised);
+  box-shadow: var(--o-shadow-popover);
+  color: var(--o-color-danger);
+  font-size: var(--o-text-sm);
+  white-space: normal;
 }
 .account-tree__marker {
   display: inline-flex;

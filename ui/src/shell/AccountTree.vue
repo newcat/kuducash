@@ -3,26 +3,38 @@ import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import type { CategoryPeriodDto, SignModeDto } from '@/api/generated/types'
+import { useClient } from '@/api'
+import { OcashError } from '@/api/errors'
+import type { AccountDto, CategoryPeriodDto, SignModeDto } from '@/api/generated/types'
+import { presentError } from '@/api/present'
 import { useAllAccounts, useAllCommodities, useSidebarBalances } from '@/api/queries'
 import OButton from '@/design-system/components/OButton.vue'
+import OContextMenu from '@/design-system/components/OContextMenu.vue'
 import OEmptyState from '@/design-system/components/OEmptyState.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OSwitch from '@/design-system/components/OSwitch.vue'
 import { iconFor } from '@/features/accounts/account-types'
+import { treeMenuItems } from '@/features/accounts/commands'
 import { useAccountDialogs } from '@/features/accounts/dialogs'
+import { useAccountOps } from '@/features/accounts/ops'
 import { commodityView } from '@/i18n/format/commodity'
 import { readBookState, stringList, writeBookState } from '@/stores/book-storage'
 import { useDraftsStore } from '@/stores/drafts'
 import { usePrefsStore, type Prefs } from '@/stores/prefs'
 import AccountTreeRow from './AccountTreeRow.vue'
+import { announce } from './announce'
+import { useFailureReport } from './session'
 import { presentValue, type RowValue } from './sidebar-values'
 import { buildTree, flattenVisible, type TreeGroup, type TreeNode } from './tree'
 
 const { bookId } = defineProps<{ bookId: string }>()
 
-const { t } = useI18n()
+const i18n = useI18n()
+const { t } = i18n
+const client = useClient()
+const ops = useAccountOps()
+const report = useFailureReport()
 const drafts = useDraftsStore()
 const accountDialogs = useAccountDialogs()
 const prefs = usePrefsStore()
@@ -207,7 +219,8 @@ function activate(r: Row) {
 }
 function onKeydown(e: KeyboardEvent) {
   const r = rows.value[active.value]
-  if (!r || e.isComposing) return
+  // An inline rename handles its own keys (FEAT-ACCOUNTS 2.5).
+  if (!r || e.isComposing || accountDialogs.renaming !== null) return
   const open = expanded.value.has(r.id)
   let action: (() => void) | null = null
   switch (e.key) {
@@ -248,6 +261,19 @@ function onKeydown(e: KeyboardEvent) {
       action = () => {
         activate(r)
       }
+      break
+    // FEAT-ACCOUNTS 8: F2 renames, Delete deletes (or asks, §7.2) the focused row.
+    case 'F2':
+      if (r.kind === 'node')
+        action = () => {
+          ops.rename(r.id)
+        }
+      break
+    case 'Delete':
+      if (r.kind === 'node')
+        action = () => {
+          ops.remove(r.id)
+        }
       break
     default:
       action = typeAhead(e)
@@ -301,6 +327,166 @@ function onChevron(i: number) {
   active.value = i
   setExpanded(r.id, !expanded.value.has(r.id))
 }
+
+// The context menu of the active row (FEAT-ACCOUNTS 8), also on Shift+F10 and the Menu key.
+const accountById = computed(
+  () => new Map((accounts.data.value ?? []).map((a): [string, AccountDto] => [a.id, a])),
+)
+const menuItems = computed(() => {
+  const r = rows.value[active.value]
+  const a = r?.kind === 'node' ? accountById.value.get(r.id) : undefined
+  return a ? treeMenuItems(a, ops, (k) => t(k)) : []
+})
+function onRowContextMenu(i: number) {
+  active.value = i
+}
+
+// Inline rename (FEAT-ACCOUNTS 2.5): the row's name becomes a field.
+const renameError = ref<string | null>(null)
+watch(
+  () => accountDialogs.renaming,
+  async (id) => {
+    renameError.value = null
+    if (id === null) return
+    // A row inside collapsed parents (from the palette) is shown first.
+    const opens: string[] = []
+    for (let n = tree.value.byId.get(id); n;) {
+      const parent = accountById.value.get(n.id)?.parent ?? null
+      if (parent === null) {
+        opens.push(GROUP + n.group)
+        break
+      }
+      opens.push(parent)
+      n = tree.value.byId.get(parent)
+    }
+    for (const o of opens) if (!expanded.value.has(o)) setExpanded(o, true)
+    await nextTick()
+    const i = rows.value.findIndex((r) => r.id === id)
+    if (i < 0) accountDialogs.renaming = null
+    else moveTo(i)
+  },
+)
+async function endRename() {
+  accountDialogs.renaming = null
+  await nextTick()
+  scroller.value?.focus()
+}
+async function onRename(id: string, name: string) {
+  if (name.trim() === '') {
+    renameError.value = t('accounts.dialog.name_missing')
+    return
+  }
+  try {
+    await ops.actions.rename(id, name.trim())
+    await endRename()
+  } catch (e) {
+    const err = OcashError.from(e)
+    if (err.isSession) {
+      report(e)
+      return
+    }
+    renameError.value = presentError(
+      err,
+      (k, p) => t(k, p ?? {}),
+      (k) => i18n.te(k),
+    ).message
+  }
+}
+
+// Drag and drop (FEAT-ACCOUNTS 5.1, plan decision 13).
+interface DragState {
+  id: string
+  group: TreeGroup
+  className: string
+  parent: string | null
+  inside: Set<string>
+  targets: Set<string> | null
+}
+const drag = ref<DragState | null>(null)
+const drop = ref<{ index: number; valid: boolean; reason: string | null } | null>(null)
+function descendants(id: string): Set<string> {
+  const out = new Set<string>([id])
+  const walk = (n: TreeNode | undefined) => {
+    for (const c of n?.childIds ?? []) {
+      out.add(c)
+      walk(tree.value.byId.get(c))
+    }
+  }
+  walk(tree.value.byId.get(id))
+  return out
+}
+function onDragStart(e: DragEvent, r: Row) {
+  if (r.kind !== 'node' || accountDialogs.renaming !== null) return
+  e.dataTransfer?.setData('text/plain', r.id)
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+  const state: DragState = {
+    id: r.id,
+    group: r.node.group,
+    className: r.node.class,
+    parent: accountById.value.get(r.id)?.parent ?? null,
+    inside: descendants(r.id),
+    targets: null,
+  }
+  drag.value = state
+  void client
+    .call('account_targets', { id: r.id, purpose: 'parent' }, { background: true })
+    .then((ids) => {
+      // `drag.value` is a reactive proxy of `state`, so compare the dragged id.
+      if (drag.value?.id === state.id) drag.value = { ...state, targets: new Set(ids) }
+    })
+    .catch(() => undefined)
+}
+/** Whether the dragged account may go into `r`, and why not. */
+function dropCheck(r: Row): { valid: boolean; reason: string | null } {
+  const d = drag.value
+  if (!d) return { valid: false, reason: null }
+  if (r.kind === 'group') {
+    // The group header is the drop zone for the top level.
+    return { valid: r.group === d.group && d.parent !== null, reason: null }
+  }
+  if (d.inside.has(r.id)) return { valid: false, reason: t('shell.tree.drop_cycle') }
+  if (r.node.class !== d.className) return { valid: false, reason: t('shell.tree.drop_class') }
+  return { valid: d.targets?.has(r.id) ?? false, reason: null }
+}
+function onDragOver(e: DragEvent, i: number) {
+  const r = rows.value[i]
+  if (!drag.value || !r) return
+  const check = dropCheck(r)
+  if (check.valid) e.preventDefault()
+  if (e.dataTransfer) e.dataTransfer.dropEffect = check.valid ? 'move' : 'none'
+  drop.value = { index: i, ...check }
+}
+async function onDrop(e: DragEvent, i: number) {
+  const d = drag.value
+  const r = rows.value[i]
+  e.preventDefault()
+  const check = r ? dropCheck(r) : { valid: false }
+  endDrag()
+  if (!d || !r || !check.valid) return
+  const parent = r.kind === 'node' ? { id: r.id, name: r.node.name } : null
+  try {
+    await ops.actions.move(d.id, parent)
+  } catch (err) {
+    report(err)
+  }
+}
+function endDrag() {
+  drag.value = null
+  drop.value = null
+}
+// Screen readers hear why a drop isn't allowed (FEAT-ACCOUNTS 5.1).
+watch(
+  () => drop.value?.reason ?? null,
+  (reason) => {
+    if (reason) announce(reason)
+  },
+)
+const dropReason = computed(() => {
+  const d = drop.value
+  if (!d?.reason) return null
+  const item = visible.value.find((v) => v.index === d.index)
+  return item ? { text: d.reason, top: item.start } : null
+})
 </script>
 
 <template>
@@ -321,51 +507,72 @@ function onChevron(i: number) {
         <OButton @click="accountDialogs.openAdd()">{{ t('shell.tree.add_account') }}</OButton>
       </template>
     </OEmptyState>
-    <div
-      v-else
-      ref="scroller"
-      class="account-tree__scroller"
-      role="tree"
-      tabindex="0"
-      :aria-label="t('shell.tree.label')"
-      :aria-activedescendant="rows.length > 0 ? rowId(active) : undefined"
-      @keydown="onKeydown"
-    >
+    <OContextMenu v-else :items="menuItems" :disabled="menuItems.length === 0">
       <div
-        class="account-tree__inner"
-        :style="{ blockSize: `${String(virtualizer.getTotalSize())}px` }"
+        ref="scroller"
+        class="account-tree__scroller"
+        role="tree"
+        tabindex="0"
+        :aria-label="t('shell.tree.label')"
+        :aria-activedescendant="rows.length > 0 ? rowId(active) : undefined"
+        @keydown="onKeydown"
       >
         <div
-          v-for="v in visible"
-          :id="rowId(v.index)"
-          :key="v.row.id"
-          role="treeitem"
-          class="account-tree__row"
-          :class="{
-            'account-tree__row--group': v.row.kind === 'group',
-            'account-tree__row--placeholder': v.placeholder,
-            'account-tree__row--active': v.index === active,
-          }"
-          :style="{ transform: `translateY(${String(v.start)}px)`, '--depth': v.depth }"
-          :aria-level="v.depth + 1"
-          :aria-expanded="v.row.hasChildren ? expanded.has(v.row.id) : undefined"
-          :aria-selected="v.row.kind === 'node' ? v.row.id === selectedId : undefined"
-          @click="onRowClick(v.index)"
+          class="account-tree__inner"
+          :style="{ blockSize: `${String(virtualizer.getTotalSize())}px` }"
         >
-          <AccountTreeRow
-            :label="v.row.label"
-            :has-children="v.row.hasChildren"
-            :expanded="expanded.has(v.row.id)"
-            :icon="v.icon"
-            :hidden="v.hidden"
-            :draft="drafts.accountsWithDrafts.has(v.row.id)"
-            :value="v.value"
-            :commodities="commodityById"
-            @chevron="onChevron(v.index)"
-          />
+          <div
+            v-for="v in visible"
+            :id="rowId(v.index)"
+            :key="v.row.id"
+            role="treeitem"
+            class="account-tree__row"
+            :class="{
+              'account-tree__row--group': v.row.kind === 'group',
+              'account-tree__row--placeholder': v.placeholder,
+              'account-tree__row--active': v.index === active,
+            }"
+            :style="{ transform: `translateY(${String(v.start)}px)`, '--depth': v.depth }"
+            :aria-level="v.depth + 1"
+            :aria-expanded="v.row.hasChildren ? expanded.has(v.row.id) : undefined"
+            :aria-selected="v.row.kind === 'node' ? v.row.id === selectedId : undefined"
+            :draggable="v.row.kind === 'node' ? 'true' : undefined"
+            :aria-dropeffect="drag && dropCheck(v.row).valid ? 'move' : undefined"
+            :data-drop="drop?.index === v.index ? (drop.valid ? 'valid' : 'invalid') : undefined"
+            @click="onRowClick(v.index)"
+            @contextmenu="onRowContextMenu(v.index)"
+            @dragstart="onDragStart($event, v.row)"
+            @dragover="onDragOver($event, v.index)"
+            @drop="onDrop($event, v.index)"
+            @dragend="endDrag"
+          >
+            <AccountTreeRow
+              :label="v.row.label"
+              :has-children="v.row.hasChildren"
+              :expanded="expanded.has(v.row.id)"
+              :icon="v.icon"
+              :hidden="v.hidden"
+              :draft="drafts.accountsWithDrafts.has(v.row.id)"
+              :value="v.value"
+              :commodities="commodityById"
+              :renaming="accountDialogs.renaming === v.row.id"
+              :rename-error="accountDialogs.renaming === v.row.id ? renameError : null"
+              @chevron="onChevron(v.index)"
+              @rename="(name: string) => onRename(v.row.id, name)"
+              @cancel-rename="endRename"
+            />
+          </div>
+          <div
+            v-if="dropReason"
+            role="tooltip"
+            class="account-tree__drop-reason"
+            :style="{ transform: `translateY(${String(dropReason.top)}px)` }"
+          >
+            {{ dropReason.text }}
+          </div>
         </div>
       </div>
-    </div>
+    </OContextMenu>
     <div class="account-tree__footer">
       <OSwitch
         :model-value="prefs.prefs.showHidden"
@@ -389,6 +596,25 @@ function onChevron(i: number) {
   min-block-size: 0;
   overflow: auto;
   border-radius: var(--o-radius-md);
+}
+.account-tree__row[data-drop='valid'] {
+  outline: var(--o-focus-ring-width) solid var(--o-color-accent);
+  outline-offset: calc(var(--o-focus-ring-width) * -1);
+}
+.account-tree__row[data-drop='invalid'] {
+  cursor: not-allowed;
+}
+.account-tree__drop-reason {
+  position: absolute;
+  inset-block-start: var(--o-row-height);
+  inset-inline-start: var(--o-space-5);
+  z-index: 1;
+  padding: var(--o-space-1) var(--o-space-2);
+  border-radius: var(--o-radius-sm);
+  background: var(--o-color-surface-raised);
+  box-shadow: var(--o-shadow-popover);
+  font-size: var(--o-text-sm);
+  pointer-events: none;
 }
 .account-tree__inner {
   position: relative;

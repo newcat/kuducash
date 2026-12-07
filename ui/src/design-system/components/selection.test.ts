@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { testGlobal } from '@/test/global'
 import OCheckbox from './OCheckbox.vue'
@@ -49,6 +50,30 @@ describe('selection', () => {
     expect(options.map((o) => o.textContent.trim())).toEqual(['Salary'])
     await userEvent.click(options[0] as HTMLElement)
     expect(r.emitted('update:modelValue')[0]).toEqual(['salary'])
+  })
+
+  it('OCombobox opened with a value lists every option, not only the chosen one', async () => {
+    render(OCombobox, {
+      props: {
+        modelValue: 'rent',
+        label: 'Category',
+        options: [
+          { value: 'food', label: 'Food' },
+          { value: 'rent', label: 'Rent' },
+          { value: 'salary', label: 'Salary' },
+        ],
+      },
+      global: testGlobal(),
+    })
+    const box = screen.getByRole<HTMLInputElement>('combobox', { name: 'Category' })
+    await flushPromises()
+    expect(box.value).toBe('Rent')
+    await userEvent.click(box)
+    expect(screen.getAllByRole('option').map((o) => o.textContent.trim())).toEqual([
+      'Food',
+      'Rent',
+      'Salary',
+    ])
   })
 
   it('OTabs uses manual activation', async () => {
