@@ -8,7 +8,8 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const here = fileURLToPath(new URL('.', import.meta.url))
 
 /**
- * Builds the encrypted e2e book "Household" twice, as Household.ocash and Accounts.ocash
+ * Builds the encrypted e2e book "Household" three times, as Household.ocash, Accounts.ocash
+ * and Register.ocash
  * (crates/ocash-devtools, make-e2e-book), then starts
  * the gallery preview and ocash-server. The returned function is Playwright's teardown.
  */
@@ -21,9 +22,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       if (name !== 'Household.ocash') rmSync(join(books, name), { recursive: true, force: true })
     }
   }
-  // Household for most tests; Accounts, the same book under another file name, for the
-  // accounts journey, whose changes would otherwise show in other tests.
-  for (const file of ['Household.ocash', 'Accounts.ocash'])
+  // Household for most tests; Accounts and Register, the same book under other file names,
+  // for the accounts and register journeys, whose changes would otherwise show elsewhere.
+  for (const file of ['Household.ocash', 'Accounts.ocash', 'Register.ocash'])
     execFileSync(
       'cargo',
       [

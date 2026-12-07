@@ -62,11 +62,13 @@ export const SHELL_VIEWS: ShellView[] = [
     },
   },
   {
-    name: 'account',
+    // The account view is its register (FEAT-REGISTER): rows, divider, summary and filters.
+    name: 'register',
     open: async (page) => {
       await unlock(page)
       await page.goto(`/accounts/${IDS.checking}`)
       await page.getByRole('heading', { level: 1, name: 'Checking' }).waitFor()
+      await page.getByRole('grid').getByRole('row').nth(1).waitFor()
       await settle(page)
     },
   },

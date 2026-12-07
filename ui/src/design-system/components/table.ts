@@ -8,6 +8,11 @@ export interface OColumn<Row> {
   numeric?: boolean
   /** A CSS width from a token, e.g. `var(--o-space-9)`; columns share the rest. */
   width?: string
+  /**
+   * The narrowest the column gets, from tokens. When the columns don't fit, the table
+   * scrolls sideways instead of cutting their text (NFR-I18N-AC16, UX-PRINCIPLES-AC10).
+   */
+  minWidth?: string
 }
 
 export interface CellPosition {

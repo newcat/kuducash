@@ -193,4 +193,25 @@ describe('OTable', () => {
     expect(w.get('[role="grid"]').attributes('aria-activedescendant')).toMatch(/-r500-c0$/)
     expect(w.emitted('select')).toBeUndefined()
   })
+
+  it('columns with a minimum width make the grid scroll sideways instead of cutting', async () => {
+    const sized: OColumn<Row>[] = [
+      { id: 'name', header: 'Name', cell: (r) => r.name, minWidth: 'var(--o-space-9)' },
+      { id: 'amount', header: 'Amount', cell: (r) => r.amount, width: 'var(--o-space-8)' },
+    ]
+    const w = mount(OTable<Row>, {
+      props: { rows: rows.slice(0, 3), columns: sized, rowKey: (r: Row) => r.id, label: 'T' },
+      attachTo: document.body,
+      global: testGlobal(),
+    })
+    await flushPromises()
+    const head = w.get('.o-table__row--head').element as HTMLElement
+    expect(head.style.gridTemplateColumns).toBe('minmax(var(--o-space-9), 1fr) var(--o-space-8)')
+    expect((w.get('.o-table__head').element as HTMLElement).style.minInlineSize).toBe(
+      'calc(var(--o-space-9) + var(--o-space-8))',
+    )
+    expect((w.get('.o-table__spacer').element as HTMLElement).style.minInlineSize).toBe(
+      'calc(var(--o-space-9) + var(--o-space-8))',
+    )
+  })
 })

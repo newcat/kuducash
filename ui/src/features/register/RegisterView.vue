@@ -394,10 +394,29 @@ const columns = computed<OColumn<DisplayRow>[]>(() =>
       id: cid,
       header: def.header(),
       ...(def.numeric ? { numeric: true } : {}),
+      ...SIZES[cid],
       cell: (r: DisplayRow) => (r.kind === 'entry' ? def.cell(r.entry) : ''),
     }
   }),
 )
+
+/** Column minimum widths from the spacing scale (no column text is cut, NFR-I18N-AC16). */
+const SIZES: Record<ColumnId, { width?: string; minWidth?: string }> = {
+  date: { minWidth: 'calc(var(--o-space-9) * 1.5)' },
+  number: { minWidth: 'calc(var(--o-space-9) * 1.25)' },
+  description: { minWidth: 'calc(var(--o-space-9) * 2.5)' },
+  account: { minWidth: 'calc(var(--o-space-9) * 2.5)' },
+  category: { minWidth: 'calc(var(--o-space-9) * 2.5)' },
+  status: { minWidth: 'calc(var(--o-space-9) * 1.25)' },
+  amount: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
+  debit: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
+  credit: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
+  shares: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
+  price: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
+  value: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
+  balance: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
+  held: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
+}
 
 // --- Selection (plan decision 11) ---
 const table = ref<{
@@ -688,7 +707,13 @@ const showing = computed(() =>
     </OEmptyState>
     <div v-else-if="reg.matched.value > 0" class="register__table">
       <OMenu v-model:open="otherMenu.open" :items="otherItems" :label="t('register.other.label')">
-        <template #trigger><span class="register__other-anchor" /></template>
+        <template #trigger
+          ><button
+            type="button"
+            class="register__other-anchor"
+            tabindex="-1"
+            :aria-label="t('register.other.label')"
+        /></template>
       </OMenu>
       <OContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
         <OTable
@@ -737,6 +762,11 @@ const showing = computed(() =>
 }
 .register__other-anchor {
   position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
   inset-block-start: 0;
   inset-inline-start: 0;
 }

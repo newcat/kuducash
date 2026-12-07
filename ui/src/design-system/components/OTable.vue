@@ -67,7 +67,16 @@ const activeId = computed(() =>
   props.rows.length > 0 ? cellId(active.value.row, active.value.col) : undefined,
 )
 
-const template = computed(() => props.columns.map((c) => c.width ?? 'minmax(0, 1fr)').join(' '))
+const template = computed(() =>
+  props.columns
+    .map((c) => c.width ?? (c.minWidth ? `minmax(${c.minWidth}, 1fr)` : 'minmax(0, 1fr)'))
+    .join(' '),
+)
+/** The sum of the fixed and minimum widths: below it the grid scrolls sideways. */
+const minInline = computed(() => {
+  const parts = props.columns.map((c) => c.width ?? c.minWidth).filter((w) => w !== undefined)
+  return parts.length === 0 ? undefined : `calc(${parts.join(' + ')})`
+})
 
 /** Renders a cell's text or node. */
 const Cell = (p: { content: string | VNode }) => p.content
@@ -140,7 +149,7 @@ function onClick(row: number, col: number) {
     :aria-activedescendant="activeId"
     @keydown="onKeydown"
   >
-    <div class="o-table__head" role="rowgroup">
+    <div class="o-table__head" role="rowgroup" :style="{ minInlineSize: minInline }">
       <div
         class="o-table__row o-table__row--head"
         role="row"
@@ -159,7 +168,10 @@ function onClick(row: number, col: number) {
       </div>
     </div>
     <div class="o-table__body" role="rowgroup">
-      <div class="o-table__spacer" :style="{ blockSize: `${String(total)}px` }">
+      <div
+        class="o-table__spacer"
+        :style="{ blockSize: `${String(total)}px`, minInlineSize: minInline }"
+      >
         <div
           v-for="item in items"
           :key="keyOf(item.index)"

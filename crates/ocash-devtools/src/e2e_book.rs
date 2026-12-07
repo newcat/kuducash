@@ -179,6 +179,30 @@ pub fn build(path: &Path, passphrase: Passphrase) -> Result<(), AppError> {
         o(),
         transfer(eur, date(2026, 11, 3), "Groceries", card, groceries, 4_250),
     )?;
+    // The register journey (FEAT-REGISTER): a purchase from Checking it can find with
+    // "rewe", and a payment far in the future, so the "Upcoming" divider always shows.
+    s.create_transaction(
+        o(),
+        transfer(
+            eur,
+            date(2026, 11, 4),
+            "REWE Markt",
+            checking,
+            groceries,
+            4_250,
+        ),
+    )?;
+    s.create_transaction(
+        o(),
+        transfer(
+            eur,
+            date(2090, 1, 15),
+            "Card payment",
+            checking,
+            card,
+            20_000,
+        ),
+    )?;
     Ok(())
 }
 

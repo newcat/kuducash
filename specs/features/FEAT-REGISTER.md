@@ -560,7 +560,20 @@ Period: All ▾   Filter…  ⌕                       Status: All ▾
 
 ## Open questions
 
-None.
+1. **Show history before FEAT-HISTORY.** §1.2's *Show history* and the command
+   `transaction.history` need a history view, which FEAT-HISTORY will specify.
+   (Proposal: hide both until FEAT-HISTORY is implemented, as with "Import…" in
+   resolved question 7.)
+2. **A transaction entirely inside a sub-account scope.** With Include sub-accounts on,
+   a transfer between two of the included accounts (Food › Groceries → Food ›
+   Restaurants in Food's register) has no "other side". (Proposal: one row whose amount
+   is 0 and whose Category cell reads "Within these accounts"; the running balance
+   doesn't change.)
+3. **Status of a row with splits in several included accounts.** §10.9 toggles "this
+   account's splits", but in a sub-account register a row can touch several of the
+   included accounts. (Proposal: the row shows the lowest state of those splits, and
+   `C` is unavailable with "This transaction touches several of these accounts. Open
+   one of them to change it.")
 
 ## Resolved questions
 
