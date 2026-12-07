@@ -373,6 +373,10 @@
       "open_failed": "ocash konnte kein neues Fenster öffnen. Schließen Sie ein Fenster und versuchen Sie es noch einmal.",
       "print_failed": "ocash konnte den Druckdialog nicht öffnen. Speichern Sie den Schlüssel als Datei und drucken Sie diese.",
       "show_in_folder_failed": "ocash konnte die Datei nicht in ihrem Ordner zeigen. Öffnen Sie den Ordner selbst."
+    },
+    "entry": {
+      "unassigned": "Die Zeilen ergeben nicht den Gesamtbetrag. Verteile den Rest oder ändere den Gesamtbetrag.",
+      "account_not_in_transaction": "Diese Buchung gehört nicht mehr zu diesem Konto. Lade das Kontoblatt neu und versuche es noch einmal."
     }
   },
   "history": {

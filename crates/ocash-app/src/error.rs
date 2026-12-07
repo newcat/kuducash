@@ -120,6 +120,16 @@ pub enum AppError {
     /// names it by id, because names are user data.
     #[error("a moved sub-account's name is taken at the target")]
     ChildNameTaken { child: AccountId },
+    /// The entry's lines don't add up to its total (FEAT-REGISTER 7.4). The remainder is
+    /// financial data and stays out of the error; the UI shows its own preview of it.
+    #[error("the lines don't add up to the total")]
+    Unassigned,
+    /// The entry form's account has no split in the transaction.
+    #[error("the account has no split in the transaction")]
+    NotInTransaction,
+    /// A request that names neither or both of two alternatives.
+    #[error("the request is invalid")]
+    InvalidRequest { code: &'static str },
 }
 
 impl AppError {
@@ -165,6 +175,9 @@ impl AppError {
             AppError::InvalidTarget => "account.invalid_target",
             AppError::OpeningBalanceInUse => "account.opening_balance_in_use",
             AppError::ChildNameTaken { .. } => "account.duplicate_name",
+            AppError::Unassigned => "entry.unassigned",
+            AppError::NotInTransaction => "entry.account_not_in_transaction",
+            AppError::InvalidRequest { code } => code,
         }
     }
 }

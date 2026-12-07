@@ -1,0 +1,661 @@
+//! The register's entry form in the core (FEAT-REGISTER 5–7 and 10, M7b plan decisions 1–3).
+
+mod common;
+
+use common::*;
+use ocash_app::Origin;
+use ocash_app::queries::entry::{EntryAmount, EntryForm, EntryLine};
+use ocash_app::queries::sidebar::SignMode;
+use ocash_app::session::{AccountDraft, CommodityChoice, TransactionDraft};
+use ocash_domain::account::{AccountClass, AccountKind, AccountName};
+use ocash_domain::ids::{AccountId, CommodityId, TransactionId};
+use ocash_domain::price::PriceSource;
+use ocash_domain::transaction::{ReconcileState, Transaction, TransactionError};
+use proptest::prelude::*;
+use rust_decimal::Decimal;
+use rust_decimal_macros::dec;
+
+fn new_account(
+    f: &Fixture,
+    name: &str,
+    class: AccountClass,
+    kind: AccountKind,
+    commodity: CommodityId,
+) -> AccountId {
+    f.session
+        .create_account(
+            Origin::Desktop,
+            AccountDraft {
+                name: AccountName::parse(name).unwrap(),
+                class,
+                kind: Some(kind),
+                commodity: CommodityChoice::Existing(commodity),
+                parent: None,
+                placeholder: false,
+                hidden: false,
+                code: None,
+                description: None,
+                notes: None,
+            },
+        )
+        .unwrap()
+        .value
+        .id
+}
+
+fn amt(value: Decimal) -> EntryAmount {
+    EntryAmount {
+        value,
+        amount: None,
+    }
+}
+
+fn line(account: AccountId, value: Decimal) -> EntryLine {
+    EntryLine {
+        split: None,
+        account,
+        portion: amt(value),
+        memo: String::new(),
+    }
+}
+
+fn form(account: AccountId, total: Decimal, lines: Vec<EntryLine>) -> EntryForm {
+    EntryForm {
+        transaction: None,
+        account,
+        sign: SignMode::Plain,
+        post_date: d(2026, 3, 1),
+        number: None,
+        description: "REWE Markt".into(),
+        total: amt(total),
+        memo: String::new(),
+        lines,
+    }
+}
+
+fn save(f: &Fixture, form: EntryForm) -> Transaction {
+    f.session
+        .save_entry(Origin::Desktop, form)
+        .unwrap()
+        .value
+        .transaction
+}
+
+/// (account, value, amount) of every split, in stored order.
+fn splits(t: &Transaction) -> Vec<(AccountId, Decimal, Decimal)> {
+    t.splits
+        .iter()
+        .map(|s| (s.account, s.value, s.amount))
+        .collect()
+}
+
+fn last_entries(f: &Fixture) -> Vec<ocash_app::history::HistoryEntry> {
+    f.session
+        .history(&ocash_app::history::HistoryQuery {
+            before_seq: None,
+            limit: 1,
+            from: None,
+            to: None,
+            origin: None,
+            command: None,
+        })
+        .unwrap()
+}
+
+fn stored(f: &Fixture, id: TransactionId) -> Transaction {
+    ocash_app::ports::BookStore::read(f.book(), |r| r.transaction(id))
+        .unwrap()
+        .unwrap()
+}
+
+#[test]
+fn feat_register_ac2_saves_checking_to_groceries() {
+    let f = Fixture::new();
+    let before = f.history_count();
+    let t = save(
+        &f,
+        form(
+            f.checking,
+            dec!(-42.50),
+            vec![line(f.groceries, dec!(-42.50))],
+        ),
+    );
+    assert_eq!(t.currency, f.eur);
+    assert_eq!(t.description, "REWE Markt");
+    assert_eq!(
+        splits(&t),
+        vec![
+            (f.checking, dec!(-42.50), dec!(-42.50)),
+            (f.groceries, dec!(42.50), dec!(42.50)),
+        ]
+    );
+    assert_eq!(f.history_count(), before + 1);
+    let last = last_entries(&f);
+    assert_eq!(last[0].summary.key, "history.create_transaction");
+}
+
+#[test]
+fn feat_register_ac3_money_in_is_a_debit() {
+    let f = Fixture::new();
+    let t = save(
+        &f,
+        form(
+            f.checking,
+            dec!(2400.00),
+            vec![line(f.salary, dec!(2400.00))],
+        ),
+    );
+    assert_eq!(
+        splits(&t),
+        vec![
+            (f.checking, dec!(2400.00), dec!(2400.00)),
+            (f.salary, dec!(-2400.00), dec!(-2400.00)),
+        ]
+    );
+}
+
+#[test]
+fn feat_register_ac4_charge_on_a_credit_card_is_a_credit() {
+    let f = Fixture::new();
+    let visa = new_account(
+        &f,
+        "Visa",
+        AccountClass::Liability,
+        AccountKind::CreditCard,
+        f.eur,
+    );
+    let t = save(
+        &f,
+        form(visa, dec!(-20.00), vec![line(f.groceries, dec!(-20.00))]),
+    );
+    assert_eq!(
+        splits(&t),
+        vec![
+            (visa, dec!(-20.00), dec!(-20.00)),
+            (f.groceries, dec!(20.00), dec!(20.00)),
+        ]
+    );
+}
+
+#[test]
+fn income_register_plain_entry_negates() {
+    let f = Fixture::new();
+    let plain = save(
+        &f,
+        form(
+            f.salary,
+            dec!(2400.00),
+            vec![line(f.checking, dec!(2400.00))],
+        ),
+    );
+    assert_eq!(
+        splits(&plain),
+        vec![
+            (f.salary, dec!(-2400.00), dec!(-2400.00)),
+            (f.checking, dec!(2400.00), dec!(2400.00)),
+        ]
+    );
+    let mut expert = form(
+        f.salary,
+        dec!(-2400.00),
+        vec![line(f.checking, dec!(-2400.00))],
+    );
+    expert.sign = SignMode::Expert;
+    assert_eq!(splits(&save(&f, expert)), splits(&plain));
+}
+
+#[test]
+fn feat_register_ac8_unassigned_remainder_is_refused_then_saved() {
+    let f = Fixture::new();
+    let household = new_account(
+        &f,
+        "Household",
+        AccountClass::Expense,
+        AccountKind::Category,
+        f.eur,
+    );
+    let misc = new_account(
+        &f,
+        "Household Misc",
+        AccountClass::Expense,
+        AccountKind::Category,
+        f.eur,
+    );
+    let mut fm = form(
+        f.checking,
+        dec!(-100.00),
+        vec![
+            line(f.groceries, dec!(-70.00)),
+            line(household, dec!(-18.00)),
+        ],
+    );
+    let before = f.history_count();
+    let err = f
+        .session
+        .save_entry(Origin::Desktop, fm.clone())
+        .unwrap_err();
+    assert_eq!(err.code(), "entry.unassigned");
+    assert_eq!(f.history_count(), before);
+    fm.lines.push(line(misc, dec!(-12.00)));
+    let t = save(&f, fm);
+    assert_eq!(
+        splits(&t),
+        vec![
+            (f.checking, dec!(-100.00), dec!(-100.00)),
+            (f.groceries, dec!(70.00), dec!(70.00)),
+            (household, dec!(18.00), dec!(18.00)),
+            (misc, dec!(12.00), dec!(12.00)),
+        ]
+    );
+}
+
+#[test]
+fn over_assigned_remainder_is_refused_too() {
+    let f = Fixture::new();
+    let fm = form(
+        f.checking,
+        dec!(-100.00),
+        vec![
+            line(f.groceries, dec!(-70.00)),
+            line(f.salary, dec!(-40.00)),
+        ],
+    );
+    let err = f.session.save_entry(Origin::Desktop, fm).unwrap_err();
+    assert_eq!(err.code(), "entry.unassigned");
+}
+
+#[test]
+fn feat_register_ac10_currency_transfer_stores_rule_12_and_records_the_price() {
+    let f = Fixture::new();
+    let mut fm = form(
+        f.checking,
+        dec!(-920.00),
+        vec![EntryLine {
+            split: None,
+            account: f.savings_us,
+            portion: EntryAmount {
+                value: dec!(-920.00),
+                amount: Some(dec!(-1000.00)),
+            },
+            memo: String::new(),
+        }],
+    );
+    fm.post_date = d(2026, 11, 28);
+    let t = save(&f, fm);
+    assert_eq!(
+        splits(&t),
+        vec![
+            (f.checking, dec!(-920.00), dec!(-920.00)),
+            (f.savings_us, dec!(920.00), dec!(1000.00)),
+        ]
+    );
+    let prices = f.prices_for(t.id);
+    assert_eq!(prices.len(), 1);
+    assert_eq!(
+        (prices[0].commodity, prices[0].currency, prices[0].value),
+        (f.usd, f.eur, dec!(0.92))
+    );
+    assert_eq!(prices[0].source, PriceSource::Transaction);
+    assert_eq!(prices[0].date, d(2026, 11, 28));
+}
+
+#[test]
+fn security_register_entry_uses_the_default_currency() {
+    let f = Fixture::new();
+    let mut fm = form(
+        f.acme_shares,
+        dec!(1000.00),
+        vec![line(f.checking, dec!(1000.00))],
+    );
+    fm.total.amount = Some(dec!(5.0000));
+    let t = save(&f, fm);
+    assert_eq!(t.currency, f.eur);
+    assert_eq!(
+        splits(&t),
+        vec![
+            (f.acme_shares, dec!(1000.00), dec!(5.0000)),
+            (f.checking, dec!(-1000.00), dec!(-1000.00)),
+        ]
+    );
+}
+
+#[test]
+fn feat_register_ac21_placeholder_account_is_refused() {
+    let f = Fixture::new();
+    let err = f
+        .session
+        .save_entry(
+            Origin::Desktop,
+            form(f.food, dec!(10.00), vec![line(f.checking, dec!(10.00))]),
+        )
+        .unwrap_err();
+    match err {
+        ocash_app::AppError::Transaction(v) => assert!(
+            v.iter()
+                .any(|e| matches!(e, TransactionError::PlaceholderAccount { .. }))
+        ),
+        other => panic!("unexpected {other:?}"),
+    }
+}
+
+#[test]
+fn zero_amount_is_allowed() {
+    let f = Fixture::new();
+    let t = save(
+        &f,
+        form(f.checking, dec!(0), vec![line(f.groceries, dec!(0))]),
+    );
+    assert!(t.splits.iter().all(|s| s.value.is_zero()));
+}
+
+fn draft_txn(f: &Fixture, splits: &[(AccountId, Decimal, Decimal)]) -> TransactionDraft {
+    draft(f.eur, d(2026, 3, 1), "REWE Markt", splits)
+}
+
+#[test]
+fn edit_keeps_split_ids_states_actions_and_notes() {
+    let f = Fixture::new();
+    let mut dr = draft_txn(
+        &f,
+        &[
+            (f.checking, dec!(-42.50), dec!(-42.50)),
+            (f.groceries, dec!(42.50), dec!(42.50)),
+        ],
+    );
+    dr.notes = Some("n".into());
+    dr.splits[0].reconcile = ReconcileState::Cleared;
+    dr.splits[0].action = Some("ATM".into());
+    let t = f
+        .session
+        .create_transaction(Origin::Desktop, dr)
+        .unwrap()
+        .value;
+    let mut fm = f
+        .session
+        .entry_form(t.id, f.checking, SignMode::Plain)
+        .unwrap()
+        .form;
+    assert_eq!(fm.total.value, dec!(-42.50));
+    fm.total.value = dec!(-50.00);
+    fm.lines[0].portion.value = dec!(-50.00);
+    let edited = f.session.save_entry(Origin::Desktop, fm).unwrap().value;
+    assert!(!edited.reconciled_split_changed);
+    let new = stored(&f, t.id);
+    assert_eq!(
+        new.splits.iter().map(|s| s.id).collect::<Vec<_>>(),
+        t.splits.iter().map(|s| s.id).collect::<Vec<_>>()
+    );
+    assert_eq!(new.splits[0].reconcile, ReconcileState::Cleared);
+    assert_eq!(new.splits[0].action.as_deref(), Some("ATM"));
+    assert_eq!(new.splits[0].value, dec!(-50.00));
+    assert_eq!(new.notes.as_deref(), Some("n"));
+    assert_eq!(new.entered_at, t.entered_at);
+    let last = last_entries(&f);
+    assert_eq!(last[0].summary.key, "history.update_transaction");
+}
+
+#[test]
+fn edit_removes_dropped_lines_and_adds_new_ones_not_reconciled() {
+    let f = Fixture::new();
+    let mut dr = draft_txn(
+        &f,
+        &[
+            (f.checking, dec!(-42.50), dec!(-42.50)),
+            (f.groceries, dec!(42.50), dec!(42.50)),
+        ],
+    );
+    dr.splits[1].reconcile = ReconcileState::Cleared;
+    let t = f
+        .session
+        .create_transaction(Origin::Desktop, dr)
+        .unwrap()
+        .value;
+    let mut fm = f
+        .session
+        .entry_form(t.id, f.checking, SignMode::Plain)
+        .unwrap()
+        .form;
+    fm.lines = vec![line(f.salary, dec!(-42.50))];
+    save(&f, fm);
+    let new = stored(&f, t.id);
+    assert_eq!(new.splits.len(), 2);
+    assert_eq!(new.splits[0].id, t.splits[0].id);
+    assert_eq!(new.splits[1].account, f.salary);
+    assert_ne!(new.splits[1].id, t.splits[1].id);
+    assert_eq!(new.splits[1].reconcile, ReconcileState::NotReconciled);
+}
+
+#[test]
+fn feat_register_ac16_edit_of_a_reconciled_split_flags_it() {
+    let f = Fixture::new();
+    let mut dr = draft_txn(
+        &f,
+        &[
+            (f.checking, dec!(-42.50), dec!(-42.50)),
+            (f.groceries, dec!(42.50), dec!(42.50)),
+        ],
+    );
+    dr.splits[0].reconcile = ReconcileState::Reconciled { on: d(2026, 3, 2) };
+    let t = f
+        .session
+        .create_transaction(Origin::Desktop, dr)
+        .unwrap()
+        .value;
+    let view = f
+        .session
+        .entry_form(t.id, f.checking, SignMode::Plain)
+        .unwrap();
+    assert!(view.reconciled);
+    let groceries_view = f
+        .session
+        .entry_form(t.id, f.groceries, SignMode::Plain)
+        .unwrap();
+    assert!(!groceries_view.reconciled);
+    let mut fm = view.form;
+    fm.total.value = dec!(-40.00);
+    fm.lines[0].portion.value = dec!(-40.00);
+    let edited = f.session.save_entry(Origin::Desktop, fm).unwrap().value;
+    assert!(edited.reconciled_split_changed);
+}
+
+#[test]
+fn entry_form_puts_further_own_splits_into_lines() {
+    let f = Fixture::new();
+    let t = f
+        .session
+        .create_transaction(
+            Origin::Desktop,
+            draft_txn(
+                &f,
+                &[
+                    (f.checking, dec!(-60), dec!(-60)),
+                    (f.checking, dec!(-40), dec!(-40)),
+                    (f.groceries, dec!(100), dec!(100)),
+                ],
+            ),
+        )
+        .unwrap()
+        .value;
+    let fm = f
+        .session
+        .entry_form(t.id, f.checking, SignMode::Plain)
+        .unwrap()
+        .form;
+    assert_eq!(fm.total.value, dec!(-60));
+    assert_eq!(
+        fm.lines
+            .iter()
+            .map(|l| (l.account, l.portion.value))
+            .collect::<Vec<_>>(),
+        vec![(f.checking, dec!(40)), (f.groceries, dec!(-100))]
+    );
+    let assigned: Decimal = fm.lines.iter().map(|l| l.portion.value).sum();
+    assert_eq!(fm.total.value - assigned, Decimal::ZERO);
+}
+
+#[test]
+fn entry_form_fills_amounts_in_other_commodities() {
+    let f = Fixture::new();
+    let t = f
+        .session
+        .create_transaction(
+            Origin::Desktop,
+            draft_txn(
+                &f,
+                &[
+                    (f.checking, dec!(-920.00), dec!(-920.00)),
+                    (f.savings_us, dec!(920.00), dec!(1000.00)),
+                ],
+            ),
+        )
+        .unwrap()
+        .value;
+    let fm = f
+        .session
+        .entry_form(t.id, f.checking, SignMode::Plain)
+        .unwrap()
+        .form;
+    assert_eq!(fm.total.amount, None);
+    assert_eq!(
+        fm.lines[0].portion,
+        EntryAmount {
+            value: dec!(-920.00),
+            amount: Some(dec!(-1000.00))
+        }
+    );
+}
+
+#[test]
+fn entry_form_of_a_voided_transaction_is_refused() {
+    let f = Fixture::new();
+    let t = f
+        .session
+        .create_transaction(
+            Origin::Desktop,
+            draft_txn(
+                &f,
+                &[
+                    (f.checking, dec!(-1), dec!(-1)),
+                    (f.groceries, dec!(1), dec!(1)),
+                ],
+            ),
+        )
+        .unwrap()
+        .value;
+    f.session
+        .void_transaction(Origin::Desktop, t.id, "x")
+        .unwrap();
+    let err = f
+        .session
+        .entry_form(t.id, f.checking, SignMode::Plain)
+        .unwrap_err();
+    match err {
+        ocash_app::AppError::Transaction(v) => {
+            assert_eq!(v, vec![TransactionError::VoidedNotEditable]);
+        }
+        other => panic!("unexpected {other:?}"),
+    }
+}
+
+#[test]
+fn entry_form_for_an_account_outside_the_transaction_is_refused() {
+    let f = Fixture::new();
+    let t = f
+        .session
+        .create_transaction(
+            Origin::Desktop,
+            draft_txn(
+                &f,
+                &[
+                    (f.checking, dec!(-1), dec!(-1)),
+                    (f.groceries, dec!(1), dec!(1)),
+                ],
+            ),
+        )
+        .unwrap()
+        .value;
+    let err = f
+        .session
+        .entry_form(t.id, f.salary, SignMode::Plain)
+        .unwrap_err();
+    assert_eq!(err.code(), "entry.account_not_in_transaction");
+}
+
+// --- Properties -----------------------------------------------------------------------
+
+fn cents(n: i64) -> Decimal {
+    Decimal::new(n, 2)
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 32, ..ProptestConfig::default() })]
+
+    /// Review Focus 1: saving an unchanged form leaves the transaction as it was.
+    #[test]
+    fn entry_form_round_trips_losslessly(
+        parts in proptest::collection::vec(-100_000i64..100_000, 1..5),
+        usd in 1i64..100_000,
+        expert in any::<bool>(),
+        cleared in any::<bool>(),
+    ) {
+        let f = Fixture::new();
+        let accounts = [f.groceries, f.salary, f.checking, f.groceries];
+        let mut rows: Vec<(AccountId, Decimal, Decimal)> = parts
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (accounts[i % accounts.len()], cents(*p), cents(*p)))
+            .collect();
+        let sum: Decimal = rows.iter().map(|r| r.1).sum();
+        // The balancing split goes to Savings US in USD with its own amount.
+        let back = -sum;
+        let usd_amount = if back.is_zero() { Decimal::ZERO } else if back.is_sign_negative() { -cents(usd) } else { cents(usd) };
+        rows.push((f.savings_us, back, usd_amount));
+        let mut dr = draft_txn(&f, &rows);
+        dr.notes = Some("kept".into());
+        if cleared { dr.splits[0].reconcile = ReconcileState::Cleared; }
+        dr.splits[0].action = Some("A".into());
+        let t = f.session.create_transaction(Origin::Desktop, dr).unwrap().value;
+        let prices = f.prices_for(t.id);
+        let sign = if expert { SignMode::Expert } else { SignMode::Plain };
+        for account in [rows[0].0, f.savings_us] {
+            let fm = f.session.entry_form(t.id, account, sign).unwrap().form;
+            let saved = f.session.save_entry(Origin::Desktop, fm).unwrap().value.transaction;
+            let mut want = t.clone();
+            let mut got = saved.clone();
+            // This account's split moves to the front; the order is all that may change.
+            want.splits.sort_by_key(|s| s.id);
+            got.splits.sort_by_key(|s| s.id);
+            prop_assert_eq!(&got, &want);
+            prop_assert_eq!(stored(&f, t.id).splits.len(), t.splits.len());
+            prop_assert_eq!(f.prices_for(t.id), prices.clone());
+        }
+    }
+
+    /// FEAT-REGISTER-AC9: whatever the form says, nothing unbalanced is stored, and no
+    /// account is created.
+    #[test]
+    fn feat_register_ac9_save_entry_never_stores_an_unbalanced_transaction(
+        total in -10_000i64..10_000,
+        lines in proptest::collection::vec((0usize..5, -10_000i64..10_000), 0..5),
+        own in 0usize..5,
+    ) {
+        let f = Fixture::new();
+        let pool = [f.checking, f.groceries, f.salary, f.food, f.savings_us];
+        let accounts_before = ocash_app::ports::BookStore::read(f.book(), |r| r.accounts()).unwrap().len();
+        let fm = form(
+            pool[own],
+            cents(total),
+            lines.iter().map(|(a, v)| line(pool[*a], cents(*v))).collect(),
+        );
+        let before = f.history_count();
+        match f.session.save_entry(Origin::Desktop, fm) {
+            Ok(c) => {
+                let t = stored(&f, c.value.transaction.id);
+                let sum: Decimal = t.splits.iter().map(|s| s.value).sum();
+                prop_assert_eq!(sum, Decimal::ZERO);
+            }
+            Err(_) => prop_assert_eq!(f.history_count(), before),
+        }
+        prop_assert_eq!(ocash_app::ports::BookStore::read(f.book(), |r| r.accounts()).unwrap().len(), accounts_before);
+    }
+}

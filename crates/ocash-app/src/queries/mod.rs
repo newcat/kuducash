@@ -2,6 +2,7 @@
 
 pub mod accounts;
 pub mod catalog;
+pub mod entry;
 pub mod history;
 pub mod register;
 pub mod sidebar;

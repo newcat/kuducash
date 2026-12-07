@@ -373,6 +373,10 @@
       "open_failed": "ocash couldn't open a new window. Close a window and try again.",
       "print_failed": "ocash couldn't open the print dialog. Save the key as a file and print that instead.",
       "show_in_folder_failed": "ocash couldn't show the file in its folder. Open the folder yourself."
+    },
+    "entry": {
+      "unassigned": "The lines don't add up to the total. Assign the rest, or change the total.",
+      "account_not_in_transaction": "This transaction isn't in this account any more. Reload the register and try again."
     }
   },
   "history": {

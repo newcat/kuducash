@@ -40,7 +40,7 @@ fn accounts_of(splits: impl IntoIterator<Item = AccountId>) -> Vec<AccountId> {
     ids
 }
 
-fn not_found() -> AppError {
+pub(crate) fn not_found() -> AppError {
     AppError::NotFound {
         entity: EntityType::Transaction,
     }
@@ -176,7 +176,7 @@ impl<S: BookStore> BookSession<S> {
     }
 
     /// Validates a new transaction and builds its changes.
-    fn new_transaction(
+    pub(crate) fn new_transaction(
         &self,
         r: &dyn StoreRead,
         draft: TransactionDraft,
@@ -280,19 +280,31 @@ impl<S: BookStore> BookSession<S> {
     ) -> Result<Committed<TransactionEdit>, AppError> {
         self.command(origin, "update_transaction", |w| {
             let old = w.transaction(id)?.ok_or_else(not_found)?;
-            let new = self.build_transaction(id, old.entered_at, draft, Some(&old))?;
-            let outcome =
-                transaction::check_edit(&old, &new).map_err(|e| AppError::Transaction(vec![e]))?;
-            let (changes, ctx) = self.replace(w, old, &new)?;
-            transaction::validate(&new, &ctx).map_err(AppError::Transaction)?;
-            Ok(Outcome {
-                summary: transaction_summary(summary::UPDATE_TRANSACTION, &new, &ctx)?,
-                value: TransactionEdit {
-                    transaction: new,
-                    reconciled_split_changed: outcome.reconciled_split_changed,
-                },
-                changes,
-            })
+            self.edit_transaction(w, old, draft)
+        })
+    }
+
+    /// The changes of an edit of `old` (DOM-TRANSACTION rules 16 and 17), shared by
+    /// `update_transaction` and `save_entry`.
+    pub(crate) fn edit_transaction(
+        &self,
+        r: &dyn StoreRead,
+        old: Transaction,
+        draft: TransactionDraft,
+    ) -> Result<Outcome<TransactionEdit>, AppError> {
+        let id = old.id;
+        let new = self.build_transaction(id, old.entered_at, draft, Some(&old))?;
+        let outcome =
+            transaction::check_edit(&old, &new).map_err(|e| AppError::Transaction(vec![e]))?;
+        let (changes, ctx) = self.replace(r, old, &new)?;
+        transaction::validate(&new, &ctx).map_err(AppError::Transaction)?;
+        Ok(Outcome {
+            summary: transaction_summary(summary::UPDATE_TRANSACTION, &new, &ctx)?,
+            value: TransactionEdit {
+                transaction: new,
+                reconciled_split_changed: outcome.reconciled_split_changed,
+            },
+            changes,
         })
     }
 

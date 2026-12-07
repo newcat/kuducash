@@ -5,6 +5,7 @@ pub(crate) mod book;
 pub(crate) mod check;
 pub(crate) mod commodity;
 pub(crate) mod compaction;
+pub(crate) mod entry;
 pub(crate) mod price;
 pub(crate) mod setup;
 pub(crate) mod starting_balance;

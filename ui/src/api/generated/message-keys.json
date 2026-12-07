@@ -54,6 +54,8 @@
     "book.unknown_commodity",
     "clipboard.failed",
     "dialog.unavailable",
+    "entry.account_not_in_transaction",
+    "entry.unassigned",
     "id.invalid",
     "key.empty",
     "key.too_long",
