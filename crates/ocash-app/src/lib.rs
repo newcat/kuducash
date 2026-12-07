@@ -9,6 +9,7 @@ mod commands;
 mod context;
 mod env;
 mod error;
+pub mod files;
 pub mod history;
 pub mod integrity;
 pub mod library;

@@ -11,13 +11,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use ocash_domain::book::BookName;
 use ocash_domain::ids::BookId;
 
+use crate::files::{book_file_stem, free_book_path};
 use crate::open::OpenOutcome;
 use crate::ports::{BookFiles, FileKind};
-use crate::secret::{BookKey, RawKey};
+use crate::secret::{BookKey, NewEncryption, RawKey};
 use crate::session::BookSession;
-use crate::{AppError, Clock, IdSource};
+use crate::{AppError, Clock, IdSource, Origin};
 
 /// A caller's claim on an open book. It carries no key; it stays valid until it is
 /// released or the book is closed for everyone.
@@ -25,6 +27,13 @@ use crate::{AppError, Clock, IdSource};
 pub struct BookHandle {
     pub path: PathBuf,
     generation: u64,
+}
+
+/// A book just created by `Library::create`, already open.
+#[derive(Debug)]
+pub struct CreatedBook {
+    pub handle: BookHandle,
+    pub file_name: String,
 }
 
 /// A `.ocash` file in a books folder.
@@ -126,6 +135,53 @@ impl<F: BookFiles> Library<F> {
                 generation,
             }
         }))
+    }
+
+    /// Creates a book called `name` in `folder` (FEAT-BOOK-CREATE 2, DOM-BOOK rules 8–10)
+    /// and opens it. The file name comes from the book name; an existing file is never
+    /// touched, the new one gets the next free number.
+    pub fn create(
+        &self,
+        folder: &Path,
+        name: BookName,
+        default_currency: &str,
+        encryption: NewEncryption,
+        origin: Origin,
+    ) -> Result<CreatedBook, AppError> {
+        if !folder.is_dir() {
+            return Err(AppError::Store {
+                code: "storage.folder_not_writable",
+            });
+        }
+        let folder = fs::canonicalize(folder).map_err(|_| AppError::Store {
+            code: "storage.folder_not_writable",
+        })?;
+        let stem = book_file_stem(name.as_str());
+        let path = free_book_path(&folder, &stem);
+        // A creator racing for the same name loses with `storage.already_exists`: the
+        // passphrase was moved into the attempt, and creation never overwrites.
+        let store = self
+            .files
+            .create(&path, name, default_currency, encryption, origin)?;
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default()
+            .to_owned();
+        let generation = self.next_generation.fetch_add(1, Ordering::Relaxed);
+        let session = BookSession::new(store, self.clock.clone(), self.ids.clone());
+        lock(&self.open).insert(
+            path.clone(),
+            Entry {
+                session: Arc::new(session),
+                generation,
+                handles: 1,
+            },
+        );
+        Ok(CreatedBook {
+            handle: BookHandle { path, generation },
+            file_name,
+        })
     }
 
     fn session(&self, h: &BookHandle) -> Result<Arc<BookSession<F::Store>>, AppError> {

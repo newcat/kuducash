@@ -100,6 +100,22 @@ impl fmt::Debug for RawKey {
     }
 }
 
+/// Whether a new or rewritten book is encrypted, and with which passphrase (DOM-BOOK
+/// rule 8, FEAT-BOOK-ENCRYPTION 7).
+pub enum NewEncryption {
+    None,
+    Passphrase(Passphrase),
+}
+
+impl fmt::Debug for NewEncryption {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            NewEncryption::None => f.write_str("None"),
+            NewEncryption::Passphrase(_) => f.write_str("Passphrase([redacted])"),
+        }
+    }
+}
+
 /// What opens an encrypted book: its passphrase or its raw key (the recovery key).
 pub enum BookKey {
     Passphrase(Passphrase),

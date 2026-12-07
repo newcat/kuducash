@@ -4,13 +4,16 @@ use std::fs::File;
 use std::io::{ErrorKind, Read};
 use std::path::Path;
 
-use ocash_app::AppError;
 use ocash_app::open::OpenOutcome;
 use ocash_app::ports::{BookFiles, FileKind};
+use ocash_app::secret::NewEncryption;
 use ocash_app::secret::{BookKey, RawKey};
+use ocash_app::{AppError, Origin, SystemClock};
+use ocash_domain::book::BookName;
 use ocash_domain::ids::BookId;
 
-use crate::book::{Book, open_book};
+use crate::StorageError;
+use crate::book::{Book, Encryption, NewBook, create_book, open_book};
 use crate::connection::PLAIN_HEADER;
 use crate::schema::APPLICATION_ID;
 
@@ -39,6 +42,42 @@ impl BookFiles for SqliteBookFiles {
 
     fn close(&self, store: Book) -> Result<(), AppError> {
         Ok(store.close()?)
+    }
+
+    fn create(
+        &self,
+        path: &Path,
+        name: BookName,
+        default_currency: &str,
+        encryption: NewEncryption,
+        origin: Origin,
+    ) -> Result<Book, AppError> {
+        let encryption = match encryption {
+            NewEncryption::None => Encryption::None,
+            NewEncryption::Passphrase(p) => Encryption::Passphrase(p),
+        };
+        let new = NewBook {
+            path,
+            name: Some(name),
+            default_currency,
+            encryption,
+            origin,
+        };
+        create_book(new, &SystemClock).map_err(|e| match e {
+            StorageError::Io(io)
+                if matches!(
+                    io.kind(),
+                    ErrorKind::NotFound
+                        | ErrorKind::PermissionDenied
+                        | ErrorKind::ReadOnlyFilesystem
+                ) =>
+            {
+                AppError::Store {
+                    code: "storage.folder_not_writable",
+                }
+            }
+            other => AppError::from(other),
+        })
     }
 
     /// Reads only the header: a plain SQLite file carries its `application_id` at byte 68

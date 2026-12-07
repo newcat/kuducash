@@ -8,7 +8,7 @@ use std::sync::Arc;
 use jiff::Timestamp;
 use jiff::civil::Date;
 use ocash_domain::account::Account;
-use ocash_domain::book::BookSettings;
+use ocash_domain::book::{BookName, BookSettings};
 use ocash_domain::ids::{AccountId, BookId, CommodityId, PriceId, TransactionId};
 use ocash_domain::money::Commodity;
 use ocash_domain::price::{Price, PriceSource};
@@ -20,8 +20,8 @@ use crate::history::{
 };
 use crate::integrity::IntegrityReport;
 use crate::open::OpenOutcome;
-use crate::secret::{BookKey, RawKey};
-use crate::{AppError, BackupReason, Clock};
+use crate::secret::{BookKey, NewEncryption, RawKey};
+use crate::{AppError, BackupReason, Clock, Origin};
 
 /// One register row: a transaction with splits in the account, the sum of their amounts
 /// and the running balance after it, in canonical order (FEAT-REGISTER 2.1).
@@ -206,4 +206,15 @@ pub trait BookFiles: Send + Sync + 'static {
     fn close(&self, store: Self::Store) -> Result<(), AppError>;
     /// What the file at `path` is; `None` when no file is there.
     fn probe(&self, path: &Path) -> Result<Option<FileKind>, AppError>;
+    /// Creates a new book at `path` (DOM-BOOK rules 8–10); never overwrites a file. A
+    /// missing or unwritable folder is `storage.folder_not_writable`, an existing file
+    /// `storage.already_exists`.
+    fn create(
+        &self,
+        path: &Path,
+        name: BookName,
+        default_currency: &str,
+        encryption: NewEncryption,
+        origin: Origin,
+    ) -> Result<Self::Store, AppError>;
 }
