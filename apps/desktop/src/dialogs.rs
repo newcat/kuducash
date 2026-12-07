@@ -1,7 +1,8 @@
 //! Native dialogs for choosing a folder or a book file (FEAT-BOOK-CREATE 2.1, 4.1). They
 //! run on the `api` command's worker thread, so the blocking calls don't freeze a window.
 
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 
 use ocash_api::ApiError;
 use tauri::{AppHandle, Manager, Runtime};
@@ -46,4 +47,50 @@ pub fn choose_book_file<R: Runtime>(
         .add_filter(book_files, &["ocash"])
         .add_filter(all_files, &["*"]);
     Ok(to_path(b.blocking_pick_file()))
+}
+
+/// Asks for a file name with the save dialog, suggesting `default_name`; `None` when
+/// cancelled.
+pub fn choose_save_path<R: Runtime>(
+    app: &AppHandle<R>,
+    label: &str,
+    default_name: &str,
+) -> Result<Option<PathBuf>, ApiError> {
+    let b = builder(app, label)?.set_file_name(default_name);
+    Ok(b.blocking_save_file().and_then(|p| p.into_path().ok()))
+}
+
+/// Saves `contents` to the file `choose` returns for `default_name`, readable by the user
+/// only on Unix. Returns false when `choose` returns `None` (the user cancelled).
+pub fn save_secret_with(
+    choose: impl FnOnce(&str) -> Option<PathBuf>,
+    default_name: &str,
+    contents: &str,
+) -> Result<bool, ApiError> {
+    let Some(path) = choose(default_name) else {
+        return Ok(false);
+    };
+    write_private(&path, contents).map_err(|_| ApiError::new("storage.folder_not_writable"))?;
+    Ok(true)
+}
+
+fn write_private(path: &Path, contents: &str) -> std::io::Result<()> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        options.mode(0o600);
+        let mut file = options.open(path)?;
+        // An existing file keeps its mode on open; narrow it before writing.
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        file.write_all(contents.as_bytes())?;
+        file.sync_all()
+    }
+    #[cfg(not(unix))]
+    {
+        let mut file = options.open(path)?;
+        file.write_all(contents.as_bytes())?;
+        file.sync_all()
+    }
 }

@@ -12,6 +12,7 @@ use ocash_api::dto::lifecycle::{
     KeychainAvailableDto, MigrateResultDto, OpenBookRequest, OpenResultDto, PathsRequest,
     PreviewBookFileDto, PreviewBookFileRequest, ProtectionDto, WindowStartDto,
 };
+use ocash_api::dto::protection::{DeviceStatusDto, RememberDeviceRequest};
 use ocash_api::dto::requests::EmptyRequest;
 use ocash_api::wire::RecoveryKeyText;
 use ocash_api::{ApiError, parse_request, to_response};
@@ -152,7 +153,9 @@ impl Desktop {
                 parse_request::<EmptyRequest>(request)?;
                 let h = self.handle_of(label).ok_or_else(missing)?;
                 let book_id = self.library.book_id_of(&h).map_err(locked)?;
-                self.forget(&book_id.to_string(), &h.path);
+                if !self.forget(&book_id.to_string(), &h.path) {
+                    return Err(ApiError::new("keychain.failed"));
+                }
                 to_response(&EmptyResponse {})
             }
             "keychain_available" => {
@@ -175,6 +178,32 @@ impl Desktop {
                     exists: req.paths.iter().map(|p| Path::new(p).is_file()).collect(),
                 })
             }
+            "remember_device" => {
+                let req: RememberDeviceRequest = parse_request(request)?;
+                let h = self.handle_of(label).ok_or_else(missing)?;
+                // A device setting, not a change to the book: no history entry.
+                if req.on {
+                    self.try_remember(&h)?;
+                } else {
+                    let book_id = self.library.book_id_of(&h).map_err(locked)?;
+                    if !self.keychain.available() {
+                        return Err(ApiError::new("keychain.unavailable"));
+                    }
+                    if !self.forget(&book_id.to_string(), &h.path) {
+                        return Err(ApiError::new("keychain.failed"));
+                    }
+                }
+                to_response(&EmptyResponse {})
+            }
+            "device_status" => {
+                parse_request::<EmptyRequest>(request)?;
+                let h = self.handle_of(label).ok_or_else(missing)?;
+                let book_id = self.library.book_id_of(&h).map_err(locked)?;
+                to_response(&DeviceStatusDto {
+                    remembered: matches!(self.keychain.get(&book_id.to_string()), Ok(Some(_))),
+                    keychain_available: self.keychain.available(),
+                })
+            }
             "window_start" => {
                 parse_request::<EmptyRequest>(request)?;
                 let path = lock(&self.pending_paths).remove(label);
@@ -184,6 +213,29 @@ impl Desktop {
             }
             _ => Err(ApiError::unknown_operation()),
         }
+    }
+
+    /// Runs a library operation on window `label`'s book, then keeps the keychain in step:
+    /// a remembered key is replaced after a passphrase change (FEAT-BOOK-ENCRYPTION 5.4)
+    /// and removed with protection (7.3).
+    pub fn library_call(&self, label: &str, name: &str, request: Value) -> Result<Value, ApiError> {
+        let h = self.handle_of(label).ok_or_else(missing)?;
+        let book_id = self.library.book_id_of(&h).map_err(locked)?.to_string();
+        let remembered = matches!(self.keychain.get(&book_id), Ok(Some(_)));
+        let out = ocash_api::call_library(&self.library, &h, Origin::Desktop, name, request)?;
+        match name {
+            "change_passphrase" if remembered => {
+                if self.try_remember(&h).is_err() {
+                    // The old key no longer opens the book; don't leave it behind.
+                    self.forget(&book_id, &h.path);
+                }
+            }
+            "remove_protection" => {
+                self.forget(&book_id, &h.path);
+            }
+            _ => {}
+        }
+        Ok(out)
     }
 
     /// Runs a lifecycle operation (creating and migrating books) for window `label`.
@@ -301,7 +353,8 @@ impl Desktop {
         to_response(&result)
     }
 
-    fn forget(&self, book_id: &str, canonical: &Path) {
+    /// Removes the book's keychain entries; false if the keychain refused.
+    fn forget(&self, book_id: &str, canonical: &Path) -> bool {
         if self.keychain.delete(book_id).is_err()
             || self.keychain.delete(&path_account(canonical)).is_err()
         {
@@ -309,7 +362,9 @@ impl Desktop {
                 code = "keychain.delete_failed",
                 "removing a keychain entry failed"
             );
+            return false;
         }
+        true
     }
 
     /// The remembered key of the book at `path`, if both keychain entries exist.
@@ -325,22 +380,35 @@ impl Desktop {
         Some((id, canonical, raw))
     }
 
+    /// Remembers the key when the user asked while opening or creating; a failure is
+    /// logged, and the book opens anyway.
     fn remember(&self, h: &BookHandle) {
-        let stored = (|| -> Result<bool, AppError> {
-            let Some(raw) = self.library.raw_key_of(h)? else {
-                return Ok(false);
-            };
-            let id = self.library.book_id_of(h)?.to_string();
-            let ok = self.keychain.set(&id, raw.as_bytes()).is_ok()
-                && self
-                    .keychain
-                    .set(&path_account(&h.path), id.as_bytes())
-                    .is_ok();
-            Ok(ok)
-        })();
-        if !matches!(stored, Ok(true)) {
+        if self.try_remember(h).is_err() {
             tracing::warn!(code = "keychain.store_failed", "remembering the key failed");
         }
+    }
+
+    /// Stores the book's raw key under its id, and the id under its path (NFR-SECURITY
+    /// 8.1). An existing entry is replaced.
+    fn try_remember(&self, h: &BookHandle) -> Result<(), ApiError> {
+        let raw = self
+            .library
+            .raw_key_of(h)
+            .map_err(locked)?
+            .ok_or_else(|| ApiError::new("app.not_protected"))?;
+        if !self.keychain.available() {
+            return Err(ApiError::new("keychain.unavailable"));
+        }
+        let id = self.library.book_id_of(h).map_err(locked)?.to_string();
+        self.keychain
+            .set(&id, raw.as_bytes())
+            .and_then(|()| self.keychain.set(&path_account(&h.path), id.as_bytes()))
+            .map_err(|e| match e {
+                crate::keychain::KeyStoreError::Unavailable => {
+                    ApiError::new("keychain.unavailable")
+                }
+                crate::keychain::KeyStoreError::Failed => ApiError::new("keychain.failed"),
+            })
     }
 
     fn open_book(&self, label: &str, req: OpenBookRequest) -> Result<Value, ApiError> {
@@ -366,7 +434,7 @@ impl Desktop {
                         None => OpenOutcome::WrongKey,
                     };
                     if let OpenOutcome::WrongKey = outcome {
-                        self.forget(&id, &canonical);
+                        let _ = self.forget(&id, &canonical);
                         remembered_key_failed = true;
                         OpenOutcome::NeedsKey
                     } else {

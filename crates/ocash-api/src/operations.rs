@@ -32,8 +32,9 @@ use crate::dto::lifecycle::{
 };
 use crate::dto::price::PriceDto;
 use crate::dto::protection::{
-    BackupCountDto, ChangePassphraseRequest, ProtectBookRequest, RecoveryKeyDto,
-    RemoveProtectionRequest, RewriteDoneDto, RewriteProgressDto, ShowRecoveryKeyRequest,
+    BackupCountDto, ChangePassphraseRequest, CopySecretRequest, DeviceStatusDto,
+    ProtectBookRequest, RecoveryKeyDto, RememberDeviceRequest, RemoveProtectionRequest,
+    RewriteDoneDto, RewriteProgressDto, SaveRecoveryKeyRequest, SavedDto, ShowRecoveryKeyRequest,
     VerifyKeyRequest,
 };
 use crate::dto::register::RegisterPageDto;
@@ -327,5 +328,11 @@ operations! {
         book_files_exist: PathsRequest => ExistsDto;
         request_open: PathRequest => RequestOpenDto;
         window_start: EmptyRequest => WindowStartDto;
+        remember_device: RememberDeviceRequest => EmptyResponse;
+        device_status: EmptyRequest => DeviceStatusDto;
+        copy_secret: CopySecretRequest => EmptyResponse;
+        save_recovery_key: SaveRecoveryKeyRequest => SavedDto;
+        print_window: EmptyRequest => EmptyResponse;
+        show_in_folder: PathRequest => EmptyResponse;
     }
 }

@@ -44,10 +44,13 @@
     "book.protection_required",
     "book.threshold_out_of_range",
     "book.unknown_commodity",
+    "clipboard.failed",
     "dialog.unavailable",
     "id.invalid",
     "key.empty",
     "key.too_long",
+    "keychain.failed",
+    "keychain.unavailable",
     "money.commodity_mismatch",
     "money.currency_scale_fixed",
     "money.duplicate_commodity",
@@ -125,7 +128,9 @@
     "unlock.too_many_attempts",
     "web.bad_file_name",
     "web.book_list_hidden",
-    "window.open_failed"
+    "window.open_failed",
+    "window.print_failed",
+    "window.show_in_folder_failed"
   ],
   "history": [
     "history.change_passphrase",

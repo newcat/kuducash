@@ -89,3 +89,41 @@ pub struct RewriteProgressDto {
 pub struct BackupCountDto {
     pub count: u32,
 }
+
+/// `remember_device` (desktop): keep the open book's key in the OS keychain, or forget it
+/// (FEAT-BOOK-ENCRYPTION 8).
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct RememberDeviceRequest {
+    pub on: bool,
+}
+
+/// Whether this device remembers the open book's key, and whether it could.
+#[derive(Serialize, Deserialize, TS)]
+pub struct DeviceStatusDto {
+    pub remembered: bool,
+    pub keychain_available: bool,
+}
+
+/// `copy_secret` (desktop): copies a recovery key; the clipboard is cleared after 60 s if
+/// it still holds it (NFR-SECURITY 2.4).
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct CopySecretRequest {
+    pub text: SecretText,
+}
+
+/// `save_recovery_key` (desktop): the file name the save dialog suggests, and the file's
+/// contents.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct SaveRecoveryKeyRequest {
+    pub default_name: String,
+    pub contents: SecretText,
+}
+
+/// Whether the file was saved; false when the user cancelled the dialog.
+#[derive(Serialize, Deserialize, TS)]
+pub struct SavedDto {
+    pub saved: bool,
+}

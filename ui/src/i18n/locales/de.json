@@ -183,6 +183,9 @@
       "offline": "Solange die Verbindung zum Server unterbrochen ist, lassen sich Änderungen nicht speichern. Warten Sie, bis sie wieder steht.",
       "unexpected": "ocash hat eine unerwartete Antwort erhalten. Versuchen Sie es noch einmal; falls es wieder passiert, helfen die Details unten bei einer Meldung."
     },
+    "clipboard": {
+      "failed": "ocash konnte nicht in die Zwischenablage kopieren. Schreiben Sie den Schlüssel auf oder speichern Sie ihn als Datei."
+    },
     "details": "Code: {code}",
     "dialog": {
       "unavailable": "ocash konnte den Dateidialog nicht anzeigen. Starten Sie ocash neu und versuchen Sie es noch einmal."
@@ -193,6 +196,10 @@
     "key": {
       "empty": "Geben Sie Ihre Passphrase oder Ihren Wiederherstellungsschlüssel ein.",
       "too_long": "Diese Passphrase ist zu lang. Verwenden Sie höchstens 1.024 Zeichen."
+    },
+    "keychain": {
+      "failed": "Der Schlüsselbund hat die Änderung nicht angenommen. Versuchen Sie es noch einmal oder prüfen Sie die Einstellungen Ihres Schlüsselbunds.",
+      "unavailable": "Dieses Gerät hat keinen Schlüsselbund, den ocash nutzen kann. Geben Sie Ihre Passphrase bei jedem Öffnen des Buchs ein."
     },
     "money": {
       "commodity_mismatch": "Diese Beträge sind in verschiedenen Währungen und lassen sich ohne Kurs nicht verrechnen. Geben Sie einen Kurs ein.",
@@ -291,7 +298,9 @@
       "book_list_hidden": "Dieser Server zeigt seine Bücher nicht an. Geben Sie den Dateinamen des Buchs ein."
     },
     "window": {
-      "open_failed": "ocash konnte kein neues Fenster öffnen. Schließen Sie ein Fenster und versuchen Sie es noch einmal."
+      "open_failed": "ocash konnte kein neues Fenster öffnen. Schließen Sie ein Fenster und versuchen Sie es noch einmal.",
+      "print_failed": "ocash konnte den Druckdialog nicht öffnen. Speichern Sie den Schlüssel als Datei und drucken Sie diese.",
+      "show_in_folder_failed": "ocash konnte die Datei nicht in ihrem Ordner zeigen. Öffnen Sie den Ordner selbst."
     }
   },
   "history": {

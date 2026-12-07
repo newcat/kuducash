@@ -62,6 +62,8 @@ export type CompactHistoryRequest = { before: DateText, };
 
 export type CompactionDto = { backup: string, removed: number, };
 
+export type CopySecretRequest = { text: SecretText, };
+
 export type CreateAccountRequest = { draft: AccountDraftDto, };
 
 export type CreateBookDto = { book: BookInfoDto, file_name: string, recovery_key: RecoveryKeyText | null, };
@@ -81,6 +83,8 @@ export type DateText = string;
 export type DecimalText = string;
 
 export type DesktopOpenDto = { result: OpenResultDto, remembered_key_failed: boolean, };
+
+export type DeviceStatusDto = { remembered: boolean, keychain_available: boolean, };
 
 export type EmptyRequest = Record<symbol, never>;
 
@@ -176,6 +180,8 @@ export type RegisterPageRequest = { account: IdText, order: RegisterOrderDto, of
 
 export type RegisterPositionOfRequest = { account: IdText, order: RegisterOrderDto, transaction: IdText, };
 
+export type RememberDeviceRequest = { on: boolean, };
+
 export type RemoveProtectionRequest = { current: KeyInput, };
 
 export type RenameBookRequest = { name: string, };
@@ -189,6 +195,10 @@ export type RewriteDoneDto = { recovery_key: RecoveryKeyText | null, };
 export type RewritePhaseDto = "checking_space" | "writing" | "verifying" | "replacing" | "done";
 
 export type RewriteProgressDto = { phase: RewritePhaseDto | null, };
+
+export type SaveRecoveryKeyRequest = { default_name: string, contents: SecretText, };
+
+export type SavedDto = { saved: boolean, };
 
 export type SecretText = string;
 
@@ -348,4 +358,10 @@ export interface Operations {
   book_files_exist: { request: PathsRequest; response: ExistsDto };
   request_open: { request: PathRequest; response: RequestOpenDto };
   window_start: { request: EmptyRequest; response: WindowStartDto };
+  remember_device: { request: RememberDeviceRequest; response: EmptyResponse };
+  device_status: { request: EmptyRequest; response: DeviceStatusDto };
+  copy_secret: { request: CopySecretRequest; response: EmptyResponse };
+  save_recovery_key: { request: SaveRecoveryKeyRequest; response: SavedDto };
+  print_window: { request: EmptyRequest; response: EmptyResponse };
+  show_in_folder: { request: PathRequest; response: EmptyResponse };
 }

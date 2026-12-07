@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic, clippy::float_cmp)]
 
+pub mod clipboard;
 pub mod dialogs;
 pub mod hardening;
 pub mod ipc;
@@ -45,7 +46,8 @@ pub fn run() {
                 open_from_os(app, absolute(path, std::path::Path::new(&cwd)));
             }
         }))
-        .plugin(tauri_plugin_dialog::init());
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init());
     let app = configure(builder, Desktop::new(Box::new(OsKeyStore)))
         .setup(|app| {
             if let Ok(dir) = app.path().app_log_dir() {

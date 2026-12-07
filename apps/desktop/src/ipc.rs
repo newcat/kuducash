@@ -2,16 +2,20 @@
 //! and holds no logic of its own.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use ocash_api::dto::lifecycle::{
-    ChooseBookFileRequest, ChooseFolderRequest, ChosenPathDto, CreateDefaultsDto, PathRequest,
+    ChooseBookFileRequest, ChooseFolderRequest, ChosenPathDto, CreateDefaultsDto, EmptyResponse,
+    PathRequest,
 };
+use ocash_api::dto::protection::{CopySecretRequest, SaveRecoveryKeyRequest, SavedDto};
 use ocash_api::dto::requests::EmptyRequest;
 use ocash_api::{ApiError, OPERATIONS, Scope, parse_request, to_response};
 use ocash_app::Origin;
 use serde_json::Value;
 use tauri::{AppHandle, Manager, Runtime, State, Window};
 
+use crate::clipboard::{SecretClipboard, TauriClipboard, ThreadSleeper};
 use crate::windows::{Desktop, locked};
 
 /// Runs operation `name` for window `label`.
@@ -37,12 +41,7 @@ pub fn dispatch<R: Runtime>(
                 })
                 .map_err(locked)?
         }
-        Scope::Library => {
-            let handle = desktop
-                .handle_of(label)
-                .ok_or_else(|| ApiError::new("session.missing"))?;
-            ocash_api::call_library(&desktop.library, &handle, Origin::Desktop, op.name, request)
-        }
+        Scope::Library => desktop.library_call(label, op.name, request),
         Scope::Any => ocash_api::call_any(op.name, request),
         Scope::Lifecycle => desktop.lifecycle(label, op.name, request),
         Scope::Desktop => with_app(app, desktop, label, op.name, request),
@@ -88,6 +87,51 @@ fn with_app<R: Runtime>(
             let path =
                 crate::dialogs::choose_book_file(app, label, &req.book_files, &req.all_files)?;
             to_response(&ChosenPathDto { path })
+        }
+        "copy_secret" => {
+            let req: CopySecretRequest = parse_request(request)?;
+            let text = req.text.into_zeroizing();
+            let clipboard = SecretClipboard::new(
+                Arc::new(TauriClipboard(app.clone())),
+                Arc::new(ThreadSleeper),
+            );
+            // The timer thread runs on its own; nobody waits for it.
+            drop(clipboard.copy(&text)?);
+            to_response(&EmptyResponse {})
+        }
+        "save_recovery_key" => {
+            let req: SaveRecoveryKeyRequest = parse_request(request)?;
+            let contents = req.contents.into_zeroizing();
+            let mut failed = None;
+            let saved = crate::dialogs::save_secret_with(
+                |name| match crate::dialogs::choose_save_path(app, label, name) {
+                    Ok(path) => path,
+                    Err(e) => {
+                        failed = Some(e);
+                        None
+                    }
+                },
+                &req.default_name,
+                &contents,
+            )?;
+            if let Some(e) = failed {
+                return Err(e);
+            }
+            to_response(&SavedDto { saved })
+        }
+        "print_window" => {
+            parse_request::<EmptyRequest>(request)?;
+            app.get_webview_window(label)
+                .ok_or_else(|| ApiError::new("window.print_failed"))?
+                .print()
+                .map_err(|_| ApiError::new("window.print_failed"))?;
+            to_response(&EmptyResponse {})
+        }
+        "show_in_folder" => {
+            let req: PathRequest = parse_request(request)?;
+            tauri_plugin_opener::reveal_item_in_dir(&req.path)
+                .map_err(|_| ApiError::new("window.show_in_folder_failed"))?;
+            to_response(&EmptyResponse {})
         }
         _ => desktop.call(label, name, request),
     }

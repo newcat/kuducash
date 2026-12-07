@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use ocash_desktop::keychain::MemoryKeyStore;
+use ocash_desktop::keychain::{KeyStore, MemoryKeyStore};
 use ocash_desktop::windows::Desktop;
 use serde_json::{Value, json};
 use tauri::test::{INVOKE_KEY, MockRuntime, mock_builder, mock_context, noop_assets};
@@ -21,9 +21,15 @@ pub struct Harness {
 
 impl Harness {
     pub fn new() -> Harness {
-        let dir = tempfile::tempdir().unwrap();
         let keys = Arc::new(MemoryKeyStore::default());
-        let desktop = Desktop::new(Box::new(keys.clone()));
+        Harness::with_store(keys.clone(), Box::new(keys))
+    }
+
+    /// A harness whose desktop uses `store` as its keychain; `keys` stays empty unless
+    /// `store` is `keys`.
+    pub fn with_store(keys: Arc<MemoryKeyStore>, store: Box<dyn KeyStore>) -> Harness {
+        let dir = tempfile::tempdir().unwrap();
+        let desktop = Desktop::new(store);
         let app = ocash_desktop::configure(mock_builder(), desktop)
             .build(mock_context(noop_assets()))
             .unwrap();
@@ -61,6 +67,42 @@ impl Harness {
             .unwrap()
             .to_owned()
     }
+}
+
+impl Harness {
+    /// Creates a protected book called `name` from window `w`; returns its path and id.
+    pub fn create_protected(
+        &self,
+        w: &WebviewWindow<MockRuntime>,
+        name: &str,
+        remember: bool,
+    ) -> (String, String) {
+        let out = ok(
+            w,
+            "create_book",
+            json!({
+                "folder": self.dir.to_str().unwrap(), "name": name, "default_currency": "EUR",
+                "protection": {"kind": "passphrase", "passphrase": PASSPHRASE},
+                "remember": remember
+            }),
+        );
+        let path = self.dir.join(out["file_name"].as_str().unwrap());
+        (
+            path.to_str().unwrap().to_owned(),
+            out["book"]["book_id"].as_str().unwrap().to_owned(),
+        )
+    }
+}
+
+pub fn history_len(w: &WebviewWindow<MockRuntime>) -> usize {
+    ok(
+        w,
+        "history",
+        json!({"before_seq": null, "limit": 100, "from": null, "to": null, "origin": null, "command": null}),
+    )
+    .as_array()
+    .unwrap()
+    .len()
 }
 
 pub fn call(w: &WebviewWindow<MockRuntime>, name: &str, request: Value) -> Result<Value, Value> {

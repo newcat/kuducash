@@ -183,6 +183,9 @@
       "offline": "Changes can't be saved while the connection to the server is lost. Wait until it's back.",
       "unexpected": "ocash got an answer it didn't expect. Try again; if it keeps happening, the details below help to report it."
     },
+    "clipboard": {
+      "failed": "ocash couldn't copy to the clipboard. Write the key down or save it as a file instead."
+    },
     "details": "Code: {code}",
     "dialog": {
       "unavailable": "ocash couldn't show the file dialog. Restart ocash and try again."
@@ -193,6 +196,10 @@
     "key": {
       "empty": "Enter your passphrase or recovery key.",
       "too_long": "That passphrase is too long. Use at most 1,024 characters."
+    },
+    "keychain": {
+      "failed": "The keychain didn't accept the change. Try again, or check your keychain settings.",
+      "unavailable": "This device has no keychain ocash can use. Enter your passphrase each time you open the book."
     },
     "money": {
       "commodity_mismatch": "These amounts are in different currencies and can't be combined without an exchange rate. Enter an exchange rate.",
@@ -291,7 +298,9 @@
       "book_list_hidden": "This server doesn't list its books. Enter the book's file name."
     },
     "window": {
-      "open_failed": "ocash couldn't open a new window. Close a window and try again."
+      "open_failed": "ocash couldn't open a new window. Close a window and try again.",
+      "print_failed": "ocash couldn't open the print dialog. Save the key as a file and print that instead.",
+      "show_in_folder_failed": "ocash couldn't show the file in its folder. Open the folder yourself."
     }
   },
   "history": {

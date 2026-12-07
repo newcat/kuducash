@@ -133,6 +133,13 @@ impl SecretText {
         SecretText(Zeroizing::new(text.to_owned()))
     }
 
+    /// The text itself, still zeroed when dropped. Only for handing a secret to the OS on
+    /// the user's request: the clipboard, or a file the user chose (NFR-SECURITY 2.4).
+    #[must_use]
+    pub fn into_zeroizing(self) -> Zeroizing<String> {
+        self.0
+    }
+
     pub fn into_passphrase(self) -> Result<Passphrase, ApiError> {
         Passphrase::new(&self.0).map_err(|e| ApiError::new(e.code()))
     }
