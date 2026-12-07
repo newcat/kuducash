@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import OCombobox from '@/design-system/components/OCombobox.vue'
 import OField from '@/design-system/components/OField.vue'
 import ORadioGroup from '@/design-system/components/ORadioGroup.vue'
@@ -13,12 +13,15 @@ import { formatMoney } from '@/i18n/format/money'
 import { resolveFormats } from '@/i18n/locale'
 import { localToday } from '@/api/queries'
 import { usePlatform } from '@/platform/platform'
+import ProtectionSection from '@/features/protection/ProtectionSection.vue'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { usePrefsStore, type Prefs } from '@/stores/prefs'
 import { FORMAT_LOCALES, localeName } from './locales'
 
-/** Settings (UX-APP-SHELL 12). M5 has the Preferences section; Book joins with M6. */
+/** Settings (UX-APP-SHELL 12): Preferences, and Book with its Protection subsection (M6a). */
 const { t } = useI18n()
+const route = useRoute()
+const section = computed(() => (route.params.section === 'book' ? 'book' : 'preferences'))
 const prefs = usePrefsStore()
 const platform = usePlatform()
 const format = useFormat()
@@ -75,11 +78,29 @@ const example = computed(() => {
   <ViewHeader :title="t('shell.settings')" />
   <div class="settings">
     <nav class="settings__sections" :aria-label="t('settings.sections')">
-      <RouterLink to="/settings/preferences" class="settings__section" aria-current="page">
+      <RouterLink
+        to="/settings/preferences"
+        class="settings__section"
+        :aria-current="section === 'preferences' ? 'page' : undefined"
+      >
         {{ t('settings.section.preferences') }}
       </RouterLink>
+      <RouterLink
+        to="/settings/book"
+        class="settings__section"
+        :aria-current="section === 'book' ? 'page' : undefined"
+      >
+        {{ t('settings.section.book') }}
+      </RouterLink>
     </nav>
-    <section class="settings__body" :aria-label="t('settings.section.preferences')">
+    <section
+      v-if="section === 'book'"
+      class="settings__body"
+      :aria-label="t('settings.section.book')"
+    >
+      <ProtectionSection />
+    </section>
+    <section v-else class="settings__body" :aria-label="t('settings.section.preferences')">
       <p class="settings__intro">{{ t('settings.preferences.intro') }}</p>
       <ORadioGroup
         v-model="theme"

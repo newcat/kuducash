@@ -34,11 +34,17 @@
   },
   "command": {
     "book": {
+      "change_passphrase": "Change passphrase…",
       "close": "Close book",
       "create": "Create a book",
+      "forget_on_device": "Forget this book on this device",
       "lock": "Lock book",
       "lock_everywhere": "Lock everywhere",
-      "open": "Open a book…"
+      "open": "Open a book…",
+      "protect": "Protect with a passphrase…",
+      "remember_on_device": "Remember this book on this device",
+      "remove_protection": "Remove protection…",
+      "show_recovery_key": "Show recovery key…"
     },
     "go": {
       "account": "Go to account or category…",
@@ -436,6 +442,7 @@
       "intro": "Stored on this device. Changes apply at once."
     },
     "section": {
+      "book": "Book",
       "preferences": "Preferences"
     },
     "sections": "Settings sections",
@@ -596,6 +603,20 @@
     }
   },
   "protection": {
+    "cancel": "Cancel",
+    "change": {
+      "confirm": "Change passphrase",
+      "confirm_text": "Your current recovery key stops working, and you'll get a new one. Backups made earlier keep the old passphrase.",
+      "confirm_title": "Change passphrase?",
+      "done": "Passphrase changed.",
+      "title": "Change passphrase"
+    },
+    "continue": "Continue",
+    "current": {
+      "empty": "Enter your current passphrase.",
+      "passphrase": "Current passphrase",
+      "passphrase_or_key": "Current passphrase or recovery key"
+    },
     "passphrase": {
       "acknowledge": "I understand, use this passphrase anyway",
       "acknowledge_needed": "Tick the box to use this passphrase anyway, or choose a stronger one.",
@@ -608,6 +629,13 @@
       "tip": "Tip: four or more unrelated words make a strong, memorable passphrase.",
       "weak": "This passphrase is easy to guess. Anyone who gets a copy of your book file could open it."
     },
+    "phase": {
+      "checking_space": "Checking the free space…",
+      "done": "Finishing…",
+      "replacing": "Replacing the book file…",
+      "verifying": "Checking the new copy…",
+      "writing": "Writing a new copy of your book…"
+    },
     "printout": {
       "date": "Created on {date}",
       "how": "To use it, choose “Use recovery key instead” on the unlock screen and type the key.",
@@ -615,10 +643,38 @@
       "title": "Recovery key for {book}",
       "what": "This key opens your ocash book if you forget its passphrase."
     },
+    "protect": {
+      "delete_backups": "Delete {n} unprotected backup made by ocash | Delete {n} unprotected backups made by ocash",
+      "delete_backups_hint": "They contain the same data without protection.",
+      "done": "Your book is now protected.",
+      "explanation": "The unprotected file is replaced. On some disks, traces of the old file can remain. For complete protection, also turn on disk encryption in your system settings.",
+      "submit": "Protect book",
+      "title": "Protect with a passphrase"
+    },
     "recovery_key": {
       "label": "Recovery key",
       "typo": "This recovery key has a typo. Check each group.",
       "typo_group": "This recovery key has a typo. Check group {group}."
+    },
+    "remove": {
+      "confirm": "Remove protection",
+      "confirm_text": "Anyone with access to the file will be able to read your book. Backups made earlier stay protected with the old passphrase.",
+      "confirm_title": "Remove protection?",
+      "done": "Protection removed.",
+      "title": "Remove protection"
+    },
+    "section": {
+      "forgotten": "This device no longer remembers this book.",
+      "protected": "Protected with a passphrase.",
+      "remember_description": "This computer opens the book without asking for the passphrase. Anyone who can use your user account here can open it.",
+      "remembered": "This book is now remembered on this device.",
+      "title": "Protection",
+      "unprotected": "This book isn't protected. Anyone with access to the file can read it."
+    },
+    "show": {
+      "current": "This is the recovery key for your current passphrase.",
+      "submit": "Show recovery key",
+      "title": "Show recovery key"
     },
     "step": {
       "back": "Back",

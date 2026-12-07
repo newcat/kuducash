@@ -15,7 +15,12 @@ import { printoutLines, printoutText, spellRecoveryKey, todayText } from './reco
  * "Save your recovery key" (FEAT-BOOK-ENCRYPTION 4), shared by the setup flow and the
  * protection dialogs. The key is a prop held by the caller's local state only (decision 7).
  */
-const props = defineProps<{ recoveryKey: string; bookName: string }>()
+const props = defineProps<{
+  recoveryKey: string
+  bookName: string
+  /** Inside a dialog, whose title already says it. */
+  hideTitle?: boolean
+}>()
 const emit = defineEmits<{ done: []; skipped: [] }>()
 const { t } = useI18n()
 const platform = usePlatform()
@@ -59,7 +64,7 @@ async function save(): Promise<void> {
 
 <template>
   <section class="recovery-step">
-    <h2 class="recovery-step__title">{{ t('protection.step.title') }}</h2>
+    <h2 v-if="!hideTitle" class="recovery-step__title">{{ t('protection.step.title') }}</h2>
     <template v-if="!skipping">
       <p class="recovery-step__text">{{ t('protection.step.text') }}</p>
       <p class="recovery-step__key">

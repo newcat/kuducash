@@ -60,7 +60,7 @@ export function useOcashMutation<TData, TVariables = void>(
   return useMutation<TData, OcashError, TVariables>(
     {
       mutationFn: async (variables, context) => {
-        if (connection.readOnly) throw new OcashError('client.offline')
+        if (connection.readOnly) throw new OcashError(connection.blockedCode)
         return await options.mutationFn(variables, context)
       },
     },

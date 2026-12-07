@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url'
 
 export const ALLOWED_CONFIRM_USERS = [
   'src/shell/DiscardDraftsDialog.vue',
+  // FEAT-BOOK-ENCRYPTION 5.3 and 8.1: changing the passphrase and removing protection (P5).
+  'src/features/protection/ChangePassphraseDialog.vue',
+  'src/features/protection/RemoveProtectionDialog.vue',
   // The dev-only gallery shows every component (UX-DESIGN-SYSTEM §12).
   'src/design-system/gallery/sections/Overlays.vue',
 ]

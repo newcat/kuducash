@@ -10,6 +10,8 @@ import CommandPalette from '@/commands/palette/CommandPalette.vue'
 import ShortcutHelp from '@/commands/ShortcutHelp.vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useToast } from '@/design-system/components/toast'
+import { protectionCommands } from '@/features/protection/commands'
+import { refreshDeviceStatus } from '@/features/protection/dialogs'
 import { useConnectionStore } from '@/stores/connection'
 import { useDraftsStore } from '@/stores/drafts'
 import DiscardDraftsDialog from './DiscardDraftsDialog.vue'
@@ -133,6 +135,24 @@ const unregister = registry.register(
   }),
 )
 const unregisterPrefs = registry.register(prefsCommands(prefs))
+const unregisterProtection = registry.register(
+  protectionCommands({
+    client,
+    router,
+    shell,
+    mode: platform.mode,
+    toast: (text) => useToast().show({ text }),
+    t: (key) => t(key),
+  }),
+)
+// The keychain state decides which protection commands apply (FEAT-BOOK-ENCRYPTION 10).
+watch(
+  () => (shell.state.kind === 'open' ? shell.state.book.book_id : null),
+  (bookId) => {
+    if (bookId !== null && platform.mode === 'desktop') void refreshDeviceStatus(client)
+  },
+  { immediate: true },
+)
 installUndo({ undo: () => undo.undo(), t: (key) => t(key) })
 // M5 views have no commands of their own; FEAT specs add `meta.view`.
 const currentView = (): string | null => null
@@ -213,6 +233,7 @@ onBeforeUnmount(() => {
   stopKeyboard()
   unregister()
   unregisterPrefs()
+  unregisterProtection()
   installUndo(null)
   stopListening()
   stopBefore()

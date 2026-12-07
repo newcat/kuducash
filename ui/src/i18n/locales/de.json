@@ -34,11 +34,17 @@
   },
   "command": {
     "book": {
+      "change_passphrase": "Passphrase ändern…",
       "close": "Buch schließen",
       "create": "Buch anlegen",
+      "forget_on_device": "Dieses Buch auf diesem Gerät vergessen",
       "lock": "Buch sperren",
       "lock_everywhere": "Überall sperren",
-      "open": "Buch öffnen…"
+      "open": "Buch öffnen…",
+      "protect": "Mit einer Passphrase schützen…",
+      "remember_on_device": "Dieses Buch auf diesem Gerät merken",
+      "remove_protection": "Schutz entfernen…",
+      "show_recovery_key": "Wiederherstellungsschlüssel anzeigen…"
     },
     "go": {
       "account": "Zu Konto oder Kategorie …",
@@ -436,6 +442,7 @@
       "intro": "Auf diesem Gerät gespeichert. Änderungen gelten sofort."
     },
     "section": {
+      "book": "Buch",
       "preferences": "Einstellungen der App"
     },
     "sections": "Einstellungsbereiche",
@@ -596,6 +603,20 @@
     }
   },
   "protection": {
+    "cancel": "Abbrechen",
+    "change": {
+      "confirm": "Passphrase ändern",
+      "confirm_text": "Ihr aktueller Wiederherstellungsschlüssel funktioniert dann nicht mehr, und Sie erhalten einen neuen. Ältere Sicherungen behalten die alte Passphrase.",
+      "confirm_title": "Passphrase ändern?",
+      "done": "Passphrase geändert.",
+      "title": "Passphrase ändern"
+    },
+    "continue": "Weiter",
+    "current": {
+      "empty": "Geben Sie Ihre aktuelle Passphrase ein.",
+      "passphrase": "Aktuelle Passphrase",
+      "passphrase_or_key": "Aktuelle Passphrase oder Wiederherstellungsschlüssel"
+    },
     "passphrase": {
       "acknowledge": "Ich verstehe, diese Passphrase trotzdem verwenden",
       "acknowledge_needed": "Setzen Sie das Häkchen, um diese Passphrase trotzdem zu verwenden, oder wählen Sie eine stärkere.",
@@ -608,6 +629,13 @@
       "tip": "Tipp: Vier oder mehr Wörter ohne Zusammenhang ergeben eine starke Passphrase, die man sich gut merken kann.",
       "weak": "Diese Passphrase ist leicht zu erraten. Wer eine Kopie Ihrer Buchdatei bekommt, könnte sie öffnen."
     },
+    "phase": {
+      "checking_space": "Freier Speicherplatz wird geprüft…",
+      "done": "Wird abgeschlossen…",
+      "replacing": "Die Buchdatei wird ersetzt…",
+      "verifying": "Die neue Kopie wird geprüft…",
+      "writing": "Eine neue Kopie Ihres Buchs wird geschrieben…"
+    },
     "printout": {
       "date": "Erstellt am {date}",
       "how": "Wählen Sie dazu auf dem Entsperren-Bildschirm „Stattdessen Wiederherstellungsschlüssel verwenden“ und geben Sie den Schlüssel ein.",
@@ -615,10 +643,38 @@
       "title": "Wiederherstellungsschlüssel für {book}",
       "what": "Dieser Schlüssel öffnet Ihr ocash-Buch, wenn Sie die Passphrase vergessen."
     },
+    "protect": {
+      "delete_backups": "{n} ungeschützte Sicherung von ocash löschen | {n} ungeschützte Sicherungen von ocash löschen",
+      "delete_backups_hint": "Sie enthalten dieselben Daten ohne Schutz.",
+      "done": "Ihr Buch ist jetzt geschützt.",
+      "explanation": "Die ungeschützte Datei wird ersetzt. Auf manchen Datenträgern können Spuren der alten Datei bleiben. Für vollständigen Schutz schalten Sie zusätzlich die Datenträgerverschlüsselung in Ihren Systemeinstellungen ein.",
+      "submit": "Buch schützen",
+      "title": "Mit einer Passphrase schützen"
+    },
     "recovery_key": {
       "label": "Wiederherstellungsschlüssel",
       "typo": "Dieser Wiederherstellungsschlüssel enthält einen Tippfehler. Prüfen Sie jede Gruppe.",
       "typo_group": "Dieser Wiederherstellungsschlüssel enthält einen Tippfehler. Prüfen Sie Gruppe {group}."
+    },
+    "remove": {
+      "confirm": "Schutz entfernen",
+      "confirm_text": "Jeder mit Zugriff auf die Datei kann dann Ihr Buch lesen. Ältere Sicherungen bleiben mit der alten Passphrase geschützt.",
+      "confirm_title": "Schutz entfernen?",
+      "done": "Schutz entfernt.",
+      "title": "Schutz entfernen"
+    },
+    "section": {
+      "forgotten": "Dieses Gerät merkt sich dieses Buch nicht mehr.",
+      "protected": "Mit einer Passphrase geschützt.",
+      "remember_description": "Dieser Computer öffnet das Buch, ohne nach der Passphrase zu fragen. Jeder, der Ihr Benutzerkonto hier verwenden kann, kann es öffnen.",
+      "remembered": "Dieses Gerät merkt sich jetzt dieses Buch.",
+      "title": "Schutz",
+      "unprotected": "Dieses Buch ist nicht geschützt. Jeder mit Zugriff auf die Datei kann es lesen."
+    },
+    "show": {
+      "current": "Das ist der Wiederherstellungsschlüssel für Ihre aktuelle Passphrase.",
+      "submit": "Wiederherstellungsschlüssel anzeigen",
+      "title": "Wiederherstellungsschlüssel anzeigen"
     },
     "step": {
       "back": "Zurück",

@@ -51,7 +51,7 @@ export function useUndoRedo(enabled: () => boolean = () => true): UndoRedo {
   // failure is reported, never left as an unhandled rejection.
   const change = async (op: 'undo' | 'redo') => {
     try {
-      if (connection.readOnly) throw new OcashError('client.offline')
+      if (connection.readOnly) throw new OcashError(connection.blockedCode)
       await client.call(op, {})
       await refresh()
     } catch (e) {

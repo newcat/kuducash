@@ -17,10 +17,15 @@ function stopProbing() {
 
 /** Whether the ocash server answers (web mode, UX-APP-SHELL 11.2, AC21). */
 export const useConnectionStore = defineStore('connection', {
-  state: () => ({ online: true, since: null as number | null }),
+  state: () => ({ online: true, since: null as number | null, rewriting: false }),
   getters: {
-    /** Editing is off while the server can't be reached. */
-    readOnly: (s): boolean => !s.online,
+    /**
+     * Editing is off while the server can't be reached, and while this tab rewrites the
+     * book file (FEAT-BOOK-ENCRYPTION 7.2).
+     */
+    readOnly: (s): boolean => !s.online || s.rewriting,
+    /** The error a blocked change reports. */
+    blockedCode: (s): string => (s.rewriting ? 'app.book_busy' : 'client.offline'),
   },
   actions: {
     attach(c: OcashClient): void {

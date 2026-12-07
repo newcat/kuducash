@@ -2,7 +2,7 @@
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
 import { useId } from 'vue'
 
-defineProps<{ label: string; description?: string }>()
+defineProps<{ label: string; description?: string; disabled?: boolean }>()
 const model = defineModel<boolean>({ required: true })
 const id = useId()
 </script>
@@ -17,6 +17,7 @@ const id = useId()
       :id="id"
       v-model="model"
       class="o-switch__track"
+      :disabled="disabled"
       :aria-describedby="description ? `${id}-d` : undefined"
     >
       <SwitchThumb class="o-switch__thumb" />
@@ -25,6 +26,10 @@ const id = useId()
 </template>
 
 <style scoped>
+.o-switch__track:disabled {
+  background: var(--o-color-border-subtle);
+  cursor: not-allowed;
+}
 .o-switch {
   display: flex;
   align-items: center;
