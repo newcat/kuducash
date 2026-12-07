@@ -269,6 +269,19 @@ describe('Add / Edit account dialog', () => {
     expect(within(dialog()).queryByLabelText('Starting balance')).toBeNull()
   })
 
+  it('plain mode keeps Account number, Description and Notes behind More', async () => {
+    await open()
+    await runCommand('account.new')
+    expect(within(dialog()).queryByLabelText('Account number')).toBeNull()
+    const more = within(dialog()).getByRole('button', { name: 'More' })
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+    await userEvent.click(more)
+    expect(more.getAttribute('aria-expanded')).toBe('true')
+    expect(within(dialog()).getByLabelText('Account number')).toBeTruthy()
+    expect(within(dialog()).getByLabelText('Description')).toBeTruthy()
+    expect(within(dialog()).getByLabelText('Notes')).toBeTruthy()
+  })
+
   it('Enter submits once while pending', async () => {
     let release: () => void = () => undefined
     const { client } = await open({

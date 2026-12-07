@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test'
-import { IDS } from './ids'
-import { unlock } from './unlock'
+import type { Page } from "@playwright/test";
+import { IDS } from "./ids";
+import { unlock } from "./unlock";
 
 /**
  * "Every view": the shell's screens and its overlays (M5), plus the unlock screen and the
@@ -8,109 +8,127 @@ import { unlock } from './unlock'
  * unlocked the book, the start-state screens redirect to it.
  */
 export interface ShellView {
-  name: string
-  open: (page: Page) => Promise<void>
+  name: string;
+  open: (page: Page) => Promise<void>;
 }
 
 async function settle(page: Page) {
-  await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(() => document.fonts.ready);
   // Let enter animations finish so measurements and contrast see the final state.
-  await page.waitForTimeout(300)
+  await page.waitForTimeout(300);
 }
 
 export const SHELL_VIEWS: ShellView[] = [
   {
-    name: 'start',
+    name: "start",
     open: async (page) => {
-      await page.goto('/')
-      await page.getByRole('heading', { level: 1 }).waitFor()
-      await settle(page)
+      await page.goto("/");
+      await page.getByRole("heading", { level: 1 }).waitFor();
+      await settle(page);
     },
   },
   {
-    name: 'unlock',
+    name: "unlock",
     open: async (page) => {
-      await page.goto('/unlock?file=Household.ocash')
-      await page.getByRole('heading', { level: 1 }).waitFor()
-      await settle(page)
+      await page.goto("/unlock?file=Household.ocash");
+      await page.getByRole("heading", { level: 1 }).waitFor();
+      await settle(page);
     },
   },
   {
-    name: 'setup step 1',
+    name: "setup step 1",
     open: async (page) => {
-      await page.goto('/start/create')
-      await page.getByRole('heading', { level: 1 }).waitFor()
-      await settle(page)
+      await page.goto("/start/create");
+      await page.getByRole("heading", { level: 1 }).waitFor();
+      await settle(page);
     },
   },
   {
-    name: 'setup step 2',
+    name: "setup step 2",
     open: async (page) => {
-      await page.goto('/start/create')
-      await page.getByRole('heading', { level: 1 }).waitFor()
+      await page.goto("/start/create");
+      await page.getByRole("heading", { level: 1 }).waitFor();
       // Enter continues from step 1, in any UI language.
-      await page.locator('form input').first().press('Enter')
-      await page.locator('input[autocomplete="new-password"]').first().waitFor()
-      await settle(page)
+      await page.locator("form input").first().press("Enter");
+      await page
+        .locator('input[autocomplete="new-password"]')
+        .first()
+        .waitFor();
+      await settle(page);
     },
   },
   {
-    name: 'overview',
+    name: "overview",
     open: async (page) => {
-      await unlock(page)
-      await settle(page)
+      await unlock(page);
+      await settle(page);
     },
   },
   {
-    name: 'account',
+    name: "account",
     open: async (page) => {
-      await unlock(page)
-      await page.goto(`/accounts/${IDS.checking}`)
-      await page.getByRole('heading', { level: 1, name: 'Checking' }).waitFor()
-      await settle(page)
+      await unlock(page);
+      await page.goto(`/accounts/${IDS.checking}`);
+      await page.getByRole("heading", { level: 1, name: "Checking" }).waitFor();
+      await settle(page);
     },
   },
   {
-    name: 'settings',
+    name: "settings",
     open: async (page) => {
-      await unlock(page)
-      await page.goto('/settings/preferences')
-      await page.getByRole('heading', { level: 1 }).waitFor()
-      await settle(page)
+      await unlock(page);
+      await page.goto("/settings/preferences");
+      await page.getByRole("heading", { level: 1 }).waitFor();
+      await settle(page);
     },
   },
   {
-    name: 'palette',
+    name: "palette",
     open: async (page) => {
-      await unlock(page)
-      await page.locator('main').focus()
-      await page.keyboard.press('ControlOrMeta+K')
+      await unlock(page);
+      await page.locator("main").focus();
+      await page.keyboard.press("ControlOrMeta+K");
       // Waited for by role alone: the checks also run with the German UI.
-      await page.getByRole('dialog').waitFor()
-      await settle(page)
+      await page.getByRole("dialog").waitFor();
+      await settle(page);
     },
   },
   {
-    name: 'shortcut help',
+    name: "add account dialog",
     open: async (page) => {
-      await unlock(page)
-      await page.locator('main').focus()
-      await page.keyboard.press('?')
-      await page.getByRole('dialog').waitFor()
-      await settle(page)
+      await unlock(page);
+      await page.locator("main").focus();
+      await page.keyboard.press("ControlOrMeta+K");
+      await page.getByRole("dialog").waitFor();
+      // The palette searches labels in the UI language; the checks also run in German.
+      const german = (await page.locator("html").getAttribute("lang")) === "de";
+      await page.keyboard.type(german ? "Konto hinzufügen" : "Add account");
+      await page.keyboard.press("Enter");
+      await page.locator("form input").first().waitFor();
+      await settle(page);
     },
   },
   {
-    name: 'drawer at 768 px',
+    name: "shortcut help",
     open: async (page) => {
-      await page.setViewportSize({ width: 768, height: 900 })
-      await unlock(page)
-      await page.locator('[data-sidebar-toggle]').click()
-      await page.getByRole('dialog').waitFor()
-      await settle(page)
+      await unlock(page);
+      await page.locator("main").focus();
+      await page.keyboard.press("?");
+      await page.getByRole("dialog").waitFor();
+      await settle(page);
     },
   },
-]
+  {
+    name: "drawer at 768 px",
+    open: async (page) => {
+      await page.setViewportSize({ width: 768, height: 900 });
+      await unlock(page);
+      await page.locator("[data-sidebar-toggle]").click();
+      await page.getByRole("dialog").waitFor();
+      await settle(page);
+    },
+  },
+];
 
 /**
  * Opens each view in turn on one page (one unlock for all) and runs `check` there. Returns the
@@ -121,14 +139,16 @@ export async function tour<T>(
   views: ShellView[],
   check: (view: ShellView) => Promise<T[]>,
 ): Promise<Record<string, T[]>> {
-  const problems: Record<string, T[]> = {}
+  const problems: Record<string, T[]> = {};
   for (const view of views) {
-    await view.open(page)
-    const found = await check(view)
-    if (found.length > 0) problems[view.name] = found
+    await view.open(page);
+    const found = await check(view);
+    if (found.length > 0) problems[view.name] = found;
   }
-  return problems
+  return problems;
 }
 
 /** The views at a fixed window size (the drawer view sets its own, narrower size). */
-export const WIDE_VIEWS = SHELL_VIEWS.filter((v) => !v.name.startsWith('drawer'))
+export const WIDE_VIEWS = SHELL_VIEWS.filter(
+  (v) => !v.name.startsWith("drawer"),
+);

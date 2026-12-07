@@ -320,7 +320,19 @@ Delete account…. `Delete` and `F2` aren't browser-reserved (UX-APP-SHELL 7.4).
 
 ## Open questions
 
-None.
+These came up while implementing M6b. The implementation follows each proposal; none
+changes an acceptance criterion.
+
+1. **Starting balance for security accounts.** An account holding a security (an
+   Investment in VWCE) has no Starting balance field, and the core refuses one
+   (`account.starting_balance_needs_currency`). An opening position needs a price and a
+   value, which belong to FEAT-INVESTMENTS. Leave it out until then? (Proposal: yes.)
+2. **Icon for Equity accounts.** Section 1.1 gives no icon for Equity, which is visible in
+   expert mode and in plain mode's "Other" group. Use Lucide `scale`? (Proposal: yes.)
+3. **Zero when editing a starting balance.** Section 4.3 says a zero or empty starting
+   balance creates no transaction. When editing an existing one in Settings → Starting
+   balances, does saving zero remove it, like **Remove**? (Proposal: yes, and it's
+   undoable.)
 
 ## Resolved questions
 

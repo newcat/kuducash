@@ -230,7 +230,13 @@ const describedBy = computed(
 .o-date-input__field--invalid {
   border-color: var(--o-color-danger);
 }
+/* Each segment is a target of at least 24 × 24 px (WCAG 2.5.8, axe target-size). */
 .o-date-input__segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--o-space-6);
+  min-block-size: var(--o-space-6);
   padding-inline: var(--o-space-1);
   border-radius: var(--o-radius-sm);
 }

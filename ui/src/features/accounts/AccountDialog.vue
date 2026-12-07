@@ -304,6 +304,10 @@ watch(
   },
 )
 
+// Edit opens More when one of its fields has a value, so nothing stored is out of sight.
+const moreOpen = ref(
+  form.value.code !== '' || form.value.description !== '' || form.value.notes !== '',
+)
 const pending = ref(false)
 const root = useTemplateRef<HTMLElement>('root')
 const NAME_CODES = new Set(['account.duplicate_name', 'account.invalid_name'])
@@ -462,18 +466,25 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
           {{ t('accounts.dialog.group_locked') }}
         </p>
       </div>
-      <component :is="expert ? 'div' : 'details'" class="account-dialog__more">
-        <summary v-if="!expert">{{ t('accounts.dialog.more') }}</summary>
-        <OField :label="t('accounts.dialog.code')">
-          <OTextInput v-model="form.code" />
-        </OField>
-        <OField :label="t('accounts.dialog.description')">
-          <OTextInput v-model="form.description" />
-        </OField>
-        <OField :label="t('accounts.dialog.notes')">
-          <OTextInput v-model="form.notes" />
-        </OField>
-      </component>
+      <div class="account-dialog__more">
+        <!-- Plain mode keeps the optional fields behind "More" (§2.1); expert shows them. -->
+        <div v-if="!expert">
+          <OButton variant="ghost" :aria-expanded="moreOpen" @click="moreOpen = !moreOpen">
+            {{ t('accounts.dialog.more') }}
+          </OButton>
+        </div>
+        <template v-if="expert || moreOpen">
+          <OField :label="t('accounts.dialog.code')">
+            <OTextInput v-model="form.code" />
+          </OField>
+          <OField :label="t('accounts.dialog.description')">
+            <OTextInput v-model="form.description" />
+          </OField>
+          <OField :label="t('accounts.dialog.notes')">
+            <OTextInput v-model="form.notes" />
+          </OField>
+        </template>
+      </div>
       <OCheckbox
         v-if="mode === 'edit'"
         v-model="form.hidden"
