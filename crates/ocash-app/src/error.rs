@@ -3,6 +3,7 @@
 
 use ocash_domain::account::AccountError;
 use ocash_domain::book::BookError;
+use ocash_domain::ids::AccountId;
 use ocash_domain::money::MoneyError;
 use ocash_domain::price::PriceError;
 use ocash_domain::transaction::TransactionError;
@@ -102,6 +103,20 @@ pub enum AppError {
     /// The transaction isn't this account's starting balance.
     #[error("not a starting-balance transaction of this account")]
     NotAStartingBalance,
+    /// Deleting an account with transactions or sub-accounts needs a place for them
+    /// (FEAT-ACCOUNTS 7.2).
+    #[error("the account's transactions or sub-accounts need a target")]
+    DeleteNeedsTarget,
+    /// A target that `account_targets` doesn't offer.
+    #[error("the target can't take the account's transactions or sub-accounts")]
+    InvalidTarget,
+    /// An opening-balance account with transactions (FEAT-ACCOUNTS 7.5).
+    #[error("the starting balances account still has transactions")]
+    OpeningBalanceInUse,
+    /// A sub-account moved by a delete collides with a name at its new place; `child`
+    /// names it by id, because names are user data.
+    #[error("a moved sub-account's name is taken at the target")]
+    ChildNameTaken { child: AccountId },
 }
 
 impl AppError {
@@ -142,6 +157,10 @@ impl AppError {
             AppError::StartingBalanceZero => "account.starting_balance_zero",
             AppError::KindReserved => "account.kind_reserved",
             AppError::NotAStartingBalance => "account.not_a_starting_balance",
+            AppError::DeleteNeedsTarget => "account.delete_needs_target",
+            AppError::InvalidTarget => "account.invalid_target",
+            AppError::OpeningBalanceInUse => "account.opening_balance_in_use",
+            AppError::ChildNameTaken { .. } => "account.duplicate_name",
         }
     }
 }

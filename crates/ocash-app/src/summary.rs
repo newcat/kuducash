@@ -22,6 +22,8 @@ pub const UPDATE_ACCOUNT: &str = "history.update_account";
 pub const DELETE_ACCOUNT: &str = "history.delete_account";
 /// Params `old` and `name`.
 pub const RENAME_ACCOUNT: &str = "history.rename_account";
+/// Delete account… with the transactions moved: params `name` and `target`.
+pub const MERGE_ACCOUNT: &str = "history.merge_account";
 pub const MOVE_ACCOUNT: &str = "history.move_account";
 pub const HIDE_ACCOUNT: &str = "history.hide_account";
 pub const UNHIDE_ACCOUNT: &str = "history.unhide_account";

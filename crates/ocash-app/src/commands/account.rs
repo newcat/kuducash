@@ -7,10 +7,12 @@ use ocash_domain::money::{Commodity, Namespace};
 use super::starting_balance::{Working, check_can_have_starting_balance};
 use crate::history::{Change, EntityState, EntityType, Summary};
 use crate::ports::{BookStore, StoreRead};
+use crate::queries::accounts::{TargetPurpose, targets};
 use crate::session::{
-    AccountDraft, BookSession, Committed, CommodityChoice, Outcome, StartingBalance,
+    AccountDraft, BookSession, Committed, CommodityChoice, Outcome, ParentChoice, StartingBalance,
 };
 use crate::{AppError, Origin, summary};
+use ocash_domain::transaction;
 
 fn tree(r: &dyn StoreRead) -> Result<AccountTree, AppError> {
     Ok(AccountTree::new(r.accounts()?, r.accounts_with_splits()?))
@@ -245,6 +247,99 @@ impl<S: BookStore> BookSession<S> {
             Ok(Outcome {
                 summary: name_summary(summary::DELETE_ACCOUNT, &existing),
                 changes: vec![Change::delete(EntityState::Account(existing))],
+                value: (),
+            })
+        })
+    }
+
+    /// Deletes an account after moving its splits to `transactions_to` and its
+    /// sub-accounts to `children_to`, as one command (FEAT-ACCOUNTS 7.2, 7.4). Split ids,
+    /// values, amounts, memos and reconcile states are kept.
+    pub fn delete_account_moving(
+        &self,
+        origin: Origin,
+        id: AccountId,
+        transactions_to: Option<AccountId>,
+        children_to: Option<ParentChoice>,
+    ) -> Result<Committed<()>, AppError> {
+        self.command(origin, "delete_account_moving", |w| {
+            let mut accounts = w.accounts()?;
+            let me = accounts
+                .iter()
+                .find(|a| a.id == id)
+                .cloned()
+                .ok_or(AccountError::NotFound)?;
+            let txn_ids = w.transactions_with_splits_in(&[id])?;
+            let children: Vec<AccountId> = accounts
+                .iter()
+                .filter(|a| a.parent == Some(id))
+                .map(|a| a.id)
+                .collect();
+            if me.kind == AccountKind::OpeningBalance && !txn_ids.is_empty() {
+                return Err(AppError::OpeningBalanceInUse);
+            }
+            let mut changes = Vec::new();
+            let mut target_name = None;
+            if !txn_ids.is_empty() {
+                let to = transactions_to.ok_or(AppError::DeleteNeedsTarget)?;
+                if !targets(&accounts, id, TargetPurpose::Transactions)?.contains(&to) {
+                    return Err(AppError::InvalidTarget);
+                }
+                target_name = accounts
+                    .iter()
+                    .find(|a| a.id == to)
+                    .map(|a| a.name.as_str().to_owned());
+                for old in w.transactions(&txn_ids)? {
+                    let mut new = old.clone();
+                    for s in new.splits.iter_mut().filter(|s| s.account == id) {
+                        s.account = to;
+                    }
+                    let (txn_changes, ctx) = self.replace(w, old, &new)?;
+                    transaction::validate(&new, &ctx).map_err(AppError::Transaction)?;
+                    changes.extend(txn_changes);
+                }
+            }
+            if !children.is_empty() {
+                let choice = children_to.ok_or(AppError::DeleteNeedsTarget)?;
+                let parent = match choice {
+                    ParentChoice::TopLevel => None,
+                    ParentChoice::Account(p) => {
+                        if !targets(&accounts, id, TargetPurpose::Children)?.contains(&p) {
+                            return Err(AppError::InvalidTarget);
+                        }
+                        Some(p)
+                    }
+                };
+                let with_splits = w.accounts_with_splits()?;
+                for child in children {
+                    let tree = AccountTree::new(accounts.clone(), with_splits.clone());
+                    let existing = tree.get(child).cloned().ok_or(AccountError::NotFound)?;
+                    let mut moved = existing.clone();
+                    moved.parent = parent;
+                    match tree.validate_update(&moved, &commodity(w, moved.commodity)?) {
+                        Ok(()) => {}
+                        Err(AccountError::DuplicateName) => {
+                            return Err(AppError::ChildNameTaken { child });
+                        }
+                        Err(e) => return Err(e.into()),
+                    }
+                    for a in accounts.iter_mut().filter(|a| a.id == child) {
+                        a.parent = parent;
+                    }
+                    changes.push(Change::update(
+                        EntityState::Account(existing),
+                        EntityState::Account(moved),
+                    ));
+                }
+            }
+            changes.push(Change::delete(EntityState::Account(me.clone())));
+            let summary = match target_name {
+                Some(target) => name_summary(summary::MERGE_ACCOUNT, &me).with("target", target),
+                None => name_summary(summary::DELETE_ACCOUNT, &me),
+            };
+            Ok(Outcome {
+                summary,
+                changes,
                 value: (),
             })
         })

@@ -64,5 +64,6 @@
   "history.rename_account": "Past-tense summary of a change, also read after 'Undo: '. {old}: the previous account name; {name}: the new one.",
   "history.move_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name.",
   "history.hide_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name.",
-  "history.unhide_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name."
+  "history.unhide_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name.",
+  "history.merge_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the deleted account; {target}: the account that received its transactions."
 }

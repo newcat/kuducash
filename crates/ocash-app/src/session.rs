@@ -189,6 +189,13 @@ impl fmt::Debug for StartingBalanceRow {
     }
 }
 
+/// Where the sub-accounts of a deleted account go (FEAT-ACCOUNTS 7.2).
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum ParentChoice {
+    TopLevel,
+    Account(AccountId),
+}
+
 /// A new security (DOM-MONEY rule 3).
 #[derive(Clone, PartialEq, Eq)]
 pub struct SecurityDraft {

@@ -15,13 +15,24 @@ use rust_decimal::Decimal;
 
 #[derive(Debug, Clone)]
 enum Op {
-    Payment { a: i64, b: Option<i64> },
-    Transfer { eur: i64, usd: i64 },
-    Edit { i: usize, k: i64 },
+    Payment {
+        a: i64,
+        b: Option<i64>,
+    },
+    Transfer {
+        eur: i64,
+        usd: i64,
+    },
+    Edit {
+        i: usize,
+        k: i64,
+    },
     Void(usize),
     Unvoid(usize),
     Delete(usize),
     SetPrice(i64),
+    /// Groceries merged into Salary (`true`) or the other way round.
+    Merge(bool),
 }
 
 fn op() -> impl Strategy<Value = Op> {
@@ -34,6 +45,7 @@ fn op() -> impl Strategy<Value = Op> {
         1 => (0..20_usize).prop_map(Op::Unvoid),
         1 => (0..20_usize).prop_map(Op::Delete),
         1 => (1..100_000_i64).prop_map(Op::SetPrice),
+        1 => any::<bool>().prop_map(Op::Merge),
     ]
 }
 
@@ -135,6 +147,16 @@ fn run(f: &Fixture, ids: &mut Vec<TransactionId>, op: &Op) -> bool {
                 },
             )
             .map(|_| ()),
+        Op::Merge(forward) => {
+            let (from, to) = if *forward {
+                (f.groceries, f.salary)
+            } else {
+                (f.salary, f.groceries)
+            };
+            f.session
+                .delete_account_moving(Origin::Desktop, from, Some(to), None)
+                .map(|_| ())
+        }
     };
     result.is_ok()
 }
