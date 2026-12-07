@@ -341,6 +341,32 @@ pub(crate) const SET_COUNT_ROWS_BEFORE_KEY: &str = "SELECT count(*) FROM (SELECT
 pub(crate) const SET_SELECT_TXN_KEY: &str = "SELECT ord_post_date, ord_entered_at FROM split
     WHERE account_id IN (SELECT value FROM json_each(?1)) AND txn_id = ?2 LIMIT 1";
 
+/// The set's rows dated within ?2 ..= ?3 (NULL for an open end), oldest first.
+pub(crate) const SEARCH_KEYS: &str = "SELECT DISTINCT ord_post_date, ord_entered_at, txn_id
+    FROM split WHERE account_id IN (SELECT value FROM json_each(?1))
+      AND (?2 IS NULL OR ord_post_date >= ?2) AND (?3 IS NULL OR ord_post_date <= ?3)
+    ORDER BY ord_post_date, ord_entered_at, txn_id";
+
+pub(crate) const SEARCH_COUNT_BEFORE_DATE: &str = "SELECT count(*) FROM (SELECT DISTINCT
+    ord_post_date, ord_entered_at, txn_id FROM split
+    WHERE account_id IN (SELECT value FROM json_each(?1)) AND ord_post_date < ?2)";
+
+/// Every split of the transactions in the JSON array ?1, with what filters match and
+/// the scales to read the amounts with.
+pub(crate) const SEARCH_SPLITS: &str = "SELECT s.txn_id, s.account_id, s.amount, s.value,
+    s.void_amount, s.void_value, s.memo, s.reconcile_state, s.reconciled_on, t.number,
+    t.description, t.void_reason IS NOT NULL, ac.scale, tc.scale
+    FROM split s JOIN txn t ON t.id = s.txn_id
+    JOIN account a ON a.id = s.account_id JOIN commodity ac ON ac.id = a.commodity_id
+    JOIN commodity tc ON tc.id = t.currency_id
+    WHERE s.txn_id IN (SELECT value FROM json_each(?1))
+    ORDER BY s.txn_id, s.position";
+
+/// The key of the row at position ?2 of the set's register.
+pub(crate) const SET_REGISTER_KEY_AT: &str = "SELECT DISTINCT ord_post_date, ord_entered_at,
+    txn_id FROM split WHERE account_id IN (SELECT value FROM json_each(?1))
+    ORDER BY ord_post_date, ord_entered_at, txn_id LIMIT 1 OFFSET ?2";
+
 pub(crate) const SELECT_ACCOUNT_SCALES: &str = "SELECT a.id, c.scale
     FROM account a JOIN commodity c ON c.id = a.commodity_id ORDER BY a.id";
 

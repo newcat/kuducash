@@ -7,8 +7,10 @@
 use std::collections::HashMap;
 
 use jiff::civil::Date;
+use ocash_app::ports::SearchRow;
 use ocash_domain::ids::{AccountId, TransactionId};
 use ocash_domain::money::Scale;
+use ocash_domain::transaction::ReconcileState;
 use rusqlite::{Connection, OptionalExtension, params};
 use rust_decimal::Decimal;
 
@@ -299,6 +301,7 @@ fn balance_as_of(
 
 /// One register row: a transaction with splits in the account, the sum of their amounts,
 /// and the running balance after it.
+#[derive(Clone)]
 pub(crate) struct Row {
     pub transaction: TransactionId,
     pub amount: Decimal,
@@ -532,6 +535,175 @@ fn set_rows_between(
             amount,
             balance,
         });
+    }
+    Ok(out)
+}
+
+/// One split of a search scan, as read.
+struct SearchSplit {
+    txn: String,
+    account: String,
+    amount: Decimal,
+    value: Decimal,
+    memo: String,
+    state: ReconcileState,
+    number: Option<String>,
+    description: String,
+    voided: bool,
+}
+
+fn search_splits(conn: &Connection, txns: &[String]) -> Result<Vec<SearchSplit>, StorageError> {
+    let quoted: Vec<String> = txns.iter().map(|t| format!("\"{t}\"")).collect();
+    let ids = format!("[{}]", quoted.join(","));
+    let mut stmt = conn.prepare_cached(queries::SEARCH_SPLITS)?;
+    let mut rows = stmt.query([ids])?;
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        let amount_scale = scale_from_column(r.get::<_, u8>(12)?, "commodity")?;
+        let value_scale = scale_from_column(r.get::<_, u8>(13)?, "commodity")?;
+        let voided: bool = r.get(11)?;
+        // A voided split keeps its originals in the void columns.
+        let (amount, value): (String, String) = if voided {
+            (
+                r.get::<_, Option<String>>(4)?
+                    .ok_or_else(|| corrupt("split", "void_amount"))?,
+                r.get::<_, Option<String>>(5)?
+                    .ok_or_else(|| corrupt("split", "void_value"))?,
+            )
+        } else {
+            (r.get(2)?, r.get(3)?)
+        };
+        let state: String = r.get(7)?;
+        let reconciled_on = r
+            .get::<_, Option<String>>(8)?
+            .map(|d| codec::parse_date(&d).ok_or_else(|| corrupt("split", "reconciled_on")))
+            .transpose()?;
+        out.push(SearchSplit {
+            txn: r.get(0)?,
+            account: r.get(1)?,
+            amount: codec::parse_amount_column(&amount, amount_scale, "split", "amount")?,
+            value: codec::parse_amount_column(&value, value_scale, "split", "value")?,
+            memo: r.get(6)?,
+            state: codec::reconcile_state_from_text(&state, reconciled_on)
+                .ok_or_else(|| corrupt("split", "reconcile_state"))?,
+            number: r.get(9)?,
+            description: r.get(10)?,
+            voided,
+        });
+    }
+    Ok(out)
+}
+
+/// The set's rows within `from ..= to`, with what filters match (FEAT-REGISTER 9).
+pub(crate) fn search_rows(
+    conn: &Connection,
+    accounts: &[AccountId],
+    from: Option<Date>,
+    to: Option<Date>,
+) -> Result<Vec<SearchRow>, StorageError> {
+    let ids = id_list(accounts);
+    let in_scope: std::collections::HashSet<String> =
+        accounts.iter().map(ToString::to_string).collect();
+    let before: i64 = match from {
+        Some(d) => conn.query_row(
+            queries::SEARCH_COUNT_BEFORE_DATE,
+            params![ids, codec::format_date(d)],
+            |r| r.get(0),
+        )?,
+        None => 0,
+    };
+    let mut stmt = conn.prepare_cached(queries::SEARCH_KEYS)?;
+    let keys = stmt
+        .query_map(
+            params![
+                ids,
+                from.map(codec::format_date),
+                to.map(codec::format_date)
+            ],
+            |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(2)?)),
+        )?
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut out = Vec::with_capacity(keys.len());
+    let mut position = to_u64(before)?;
+    for chunk in keys.chunks(500) {
+        let txns: Vec<String> = chunk.iter().map(|(_, t)| t.clone()).collect();
+        let mut by_txn: HashMap<String, Vec<SearchSplit>> = HashMap::new();
+        for split in search_splits(conn, &txns)? {
+            by_txn.entry(split.txn.clone()).or_default().push(split);
+        }
+        for (post_date, txn) in chunk {
+            let splits = by_txn
+                .remove(txn)
+                .ok_or_else(|| corrupt("split", "txn_id"))?;
+            let first = splits.first().ok_or_else(|| corrupt("split", "txn_id"))?;
+            let mut row = SearchRow {
+                position,
+                transaction: parse_id(txn, TransactionId::parse, "split", "txn_id")?,
+                post_date: codec::parse_date(post_date)
+                    .ok_or_else(|| corrupt("split", "ord_post_date"))?,
+                number: first.number.clone(),
+                description: first.description.clone(),
+                memos: Vec::new(),
+                other_accounts: Vec::new(),
+                amounts: Vec::new(),
+                values: Vec::new(),
+                states: Vec::new(),
+                voided: first.voided,
+            };
+            for s in splits {
+                let account = parse_id(&s.account, AccountId::parse, "split", "account_id")?;
+                if in_scope.contains(&s.account) {
+                    row.amounts.push((account, s.amount));
+                    row.states.push(s.state);
+                } else if !row.other_accounts.contains(&account) {
+                    row.other_accounts.push(account);
+                }
+                if !s.memo.is_empty() {
+                    row.memos.push(s.memo);
+                }
+                row.values.push(s.value);
+            }
+            out.push(row);
+            position += 1;
+        }
+    }
+    Ok(out)
+}
+
+/// The rows at the given canonical positions (ascending) of the set's register, with
+/// running balances over the complete history: seeded from the checkpoints at the first
+/// position, then one sequential scan to the last.
+pub(crate) fn rows_at(
+    conn: &Connection,
+    accounts: &[AccountId],
+    positions: &[u64],
+) -> Result<Vec<Row>, StorageError> {
+    let (Some(&first), Some(&last)) = (positions.first(), positions.last()) else {
+        return Ok(Vec::new());
+    };
+    let ids = id_list(accounts);
+    let key_at = |p: u64| -> Result<(String, String, String), StorageError> {
+        Ok(conn.query_row(
+            queries::SET_REGISTER_KEY_AT,
+            params![ids, to_i64(p)?],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )?)
+    };
+    let a = key_at(first)?;
+    let b = key_at(last)?;
+    let a = (a.0.as_str(), a.1.as_str(), a.2.as_str());
+    let b = (b.0.as_str(), b.1.as_str(), b.2.as_str());
+    let scales = set_scales(conn, accounts)?;
+    let balance = set_balance_before(conn, &scales, a)?;
+    let all = set_rows_between(conn, &ids, &scales, balance, a, b)?;
+    let mut out = Vec::with_capacity(positions.len());
+    for p in positions {
+        let index = usize::try_from(p - first).map_err(|_| StorageError::InvalidInput)?;
+        out.push(
+            all.get(index)
+                .cloned()
+                .ok_or_else(|| corrupt("split", "position"))?,
+        );
     }
     Ok(out)
 }

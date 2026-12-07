@@ -9,7 +9,7 @@ use ocash_app::history::{
     BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryQuery, NewEntry, Seq,
 };
 use ocash_app::integrity::IntegrityReport;
-use ocash_app::ports::{BookStore, RegisterRow, StoreRead, StoreWrite};
+use ocash_app::ports::{BookStore, RegisterRow, SearchRow, StoreRead, StoreWrite};
 use ocash_app::{AppError, BackupReason, Clock};
 use ocash_domain::account::Account;
 use ocash_domain::book::BookSettings;
@@ -139,6 +139,33 @@ macro_rules! store_read {
                         })
                         .collect(),
                 )
+            }
+            fn register_search_rows(
+                &self,
+                accounts: &[AccountId],
+                from: Option<Date>,
+                to: Option<Date>,
+            ) -> Result<Vec<SearchRow>, AppError> {
+                Ok(checkpoint::search_rows(
+                    self.r().conn(),
+                    accounts,
+                    from,
+                    to,
+                )?)
+            }
+            fn register_rows_at(
+                &self,
+                accounts: &[AccountId],
+                positions: &[u64],
+            ) -> Result<Vec<RegisterRow>, AppError> {
+                Ok(checkpoint::rows_at(self.r().conn(), accounts, positions)?
+                    .into_iter()
+                    .map(|row| RegisterRow {
+                        transaction: row.transaction,
+                        amount: row.amount,
+                        balance: row.balance,
+                    })
+                    .collect())
             }
             fn register_position_of_date(
                 &self,

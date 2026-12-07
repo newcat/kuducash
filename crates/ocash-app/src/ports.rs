@@ -12,7 +12,7 @@ use ocash_domain::book::{BookName, BookSettings};
 use ocash_domain::ids::{AccountId, BookId, CommodityId, PriceId, TransactionId};
 use ocash_domain::money::Commodity;
 use ocash_domain::price::{Price, PriceSource};
-use ocash_domain::transaction::Transaction;
+use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 
 use crate::history::{
@@ -41,6 +41,38 @@ impl std::fmt::Debug for RegisterRow {
             .field("amount", &"[redacted]")
             .field("balance", &"[redacted]")
             .finish()
+    }
+}
+
+/// One row of a register scan for filtering (FEAT-REGISTER 9): what a filter can match,
+/// with the row's canonical position in the unfiltered register. For a voided
+/// transaction, `amounts` and `values` are the originals.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SearchRow {
+    pub position: u64,
+    pub transaction: TransactionId,
+    pub post_date: Date,
+    pub number: Option<String>,
+    pub description: String,
+    /// Every split's memo.
+    pub memos: Vec<String>,
+    /// The accounts of the splits outside the scope.
+    pub other_accounts: Vec<AccountId>,
+    /// The amounts of the splits inside the scope, with their accounts.
+    pub amounts: Vec<(AccountId, Decimal)>,
+    /// Every split's value.
+    pub values: Vec<Decimal>,
+    /// The reconcile states of the splits inside the scope.
+    pub states: Vec<ReconcileState>,
+    pub voided: bool,
+}
+
+impl std::fmt::Debug for SearchRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SearchRow")
+            .field("position", &self.position)
+            .field("transaction", &self.transaction)
+            .finish_non_exhaustive()
     }
 }
 
@@ -89,6 +121,21 @@ pub trait StoreRead {
         accounts: &[AccountId],
         offset: u64,
         limit: u32,
+    ) -> Result<Vec<RegisterRow>, AppError>;
+    /// Every row of the set's register dated within `from ..= to` (either end open), in
+    /// canonical order, for filtering.
+    fn register_search_rows(
+        &self,
+        accounts: &[AccountId],
+        from: Option<Date>,
+        to: Option<Date>,
+    ) -> Result<Vec<SearchRow>, AppError>;
+    /// The rows at these canonical positions (ascending), with their running balances
+    /// over the complete history.
+    fn register_rows_at(
+        &self,
+        accounts: &[AccountId],
+        positions: &[u64],
     ) -> Result<Vec<RegisterRow>, AppError>;
     /// The position (oldest first) of the last row dated on or before `date`.
     fn register_position_of_date(

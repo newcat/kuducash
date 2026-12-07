@@ -3,7 +3,7 @@ mod common;
 use common::*;
 use ocash_app::Origin;
 use ocash_app::queries::register::{
-    RegisterOrder, RegisterPage, RegisterQuery, RegisterScope, RowStatus,
+    RegisterFilter, RegisterOrder, RegisterPage, RegisterQuery, RegisterScope, RowStatus,
 };
 use ocash_app::queries::sidebar::SignMode;
 use ocash_app::session::{AccountDraft, CommodityChoice, TransactionDraft};
@@ -728,4 +728,282 @@ fn register_query_on_a_missing_account_is_not_found() {
         .register_page(&q(missing, RegisterOrder::NewestFirst), 0, 10)
         .unwrap_err();
     assert_eq!(err.code(), "app.not_found");
+}
+
+fn filtered(account: AccountId, filter: RegisterFilter) -> RegisterQuery {
+    RegisterQuery {
+        filter: Some(filter),
+        ..scoped(account, false, SignMode::Plain)
+    }
+}
+
+fn described(
+    f: &Fixture,
+    day: jiff::civil::Date,
+    description: &str,
+    amount: Decimal,
+) -> ocash_domain::transaction::Transaction {
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.eur,
+                day,
+                description,
+                &[
+                    (f.checking, -amount, -amount),
+                    (f.groceries, amount, amount),
+                ],
+            ),
+        )
+        .unwrap()
+        .value
+}
+
+#[test]
+fn feat_register_ac22_filter_keeps_full_history_balances() {
+    let f = Fixture::new();
+    let mut rewe = Vec::new();
+    for i in 0..40i64 {
+        let day = d(2025, 1, 1)
+            .checked_add(jiff::Span::new().days(i * 17))
+            .unwrap();
+        let t = described(&f, day, "Bakery", Decimal::new(100 + i, 2));
+        let _ = t;
+    }
+    for day in [3, 10, 17] {
+        rewe.push(described(&f, d(2026, 11, day), "REWE Markt", dec!(42.50)).id);
+    }
+    let all = oldest(&f, &scoped(f.checking, false, SignMode::Plain));
+    let page = oldest(
+        &f,
+        &filtered(
+            f.checking,
+            RegisterFilter {
+                from: Some(d(2026, 11, 1)),
+                to: Some(d(2026, 11, 30)),
+                text: Some("rewe".into()),
+                ..RegisterFilter::default()
+            },
+        ),
+    );
+    assert_eq!((page.matched, page.total), (3, 43));
+    let ids: Vec<_> = page.rows.iter().map(|r| r.transaction.id).collect();
+    assert_eq!(ids, rewe);
+    for row in &page.rows {
+        let same = all
+            .rows
+            .iter()
+            .find(|r| r.transaction.id == row.transaction.id)
+            .unwrap();
+        assert_eq!(row.balance, same.balance);
+    }
+}
+
+#[test]
+fn text_matches_memo_number_and_other_account_name_accent_insensitively() {
+    let f = Fixture::new();
+    let cafe = new_account(
+        &f,
+        "Café Central",
+        AccountClass::Expense,
+        AccountKind::Category,
+        f.eur,
+        None,
+        false,
+    );
+    let mut memo = draft(
+        f.eur,
+        d(2026, 3, 1),
+        "A",
+        &[
+            (f.checking, dec!(-1), dec!(-1)),
+            (f.groceries, dec!(1), dec!(1)),
+        ],
+    );
+    memo.splits[0].memo = "Wöchentlich".into();
+    let memo = f
+        .session
+        .create_transaction(Origin::Desktop, memo)
+        .unwrap()
+        .value
+        .id;
+    let mut num = draft(
+        f.eur,
+        d(2026, 3, 2),
+        "B",
+        &[
+            (f.checking, dec!(-2), dec!(-2)),
+            (f.groceries, dec!(2), dec!(2)),
+        ],
+    );
+    num.number = Some("1042".into());
+    let num = f
+        .session
+        .create_transaction(Origin::Desktop, num)
+        .unwrap()
+        .value
+        .id;
+    let other = txn(
+        &f,
+        d(2026, 3, 3),
+        &[(f.checking, dec!(-3), dec!(-3)), (cafe, dec!(3), dec!(3))],
+    )
+    .id;
+    let find = |text: &str| -> Vec<_> {
+        oldest(
+            &f,
+            &filtered(
+                f.checking,
+                RegisterFilter {
+                    text: Some(text.into()),
+                    ..RegisterFilter::default()
+                },
+            ),
+        )
+        .rows
+        .iter()
+        .map(|r| r.transaction.id)
+        .collect()
+    };
+    assert_eq!(find("wochent"), vec![memo]);
+    assert_eq!(find("104"), vec![num]);
+    assert_eq!(find("cafe"), vec![other]);
+    assert!(
+        find("checking").is_empty(),
+        "this account's own name doesn't match"
+    );
+}
+
+#[test]
+fn amount_filter_matches_magnitude() {
+    let f = Fixture::new();
+    let plain = described(&f, d(2026, 3, 1), "One", dec!(42.50)).id;
+    described(&f, d(2026, 3, 2), "Two", dec!(10.00));
+    let three = txn(
+        &f,
+        d(2026, 3, 3),
+        &[
+            (f.checking, dec!(-100.00), dec!(-100.00)),
+            (f.groceries, dec!(42.50), dec!(42.50)),
+            (f.salary, dec!(57.50), dec!(57.50)),
+        ],
+    )
+    .id;
+    let page = oldest(
+        &f,
+        &filtered(
+            f.checking,
+            RegisterFilter {
+                amount: Some(dec!(42.50)),
+                text: Some("42,50".into()),
+                ..RegisterFilter::default()
+            },
+        ),
+    );
+    let ids: Vec<_> = page.rows.iter().map(|r| r.transaction.id).collect();
+    assert_eq!(ids, vec![plain, three]);
+}
+
+#[test]
+fn status_filter_uses_the_row_status() {
+    let f = Fixture::new();
+    described(&f, d(2026, 3, 1), "One", dec!(1.00));
+    let mut c = draft(
+        f.eur,
+        d(2026, 3, 2),
+        "Two",
+        &[
+            (f.checking, dec!(-2), dec!(-2)),
+            (f.groceries, dec!(2), dec!(2)),
+        ],
+    );
+    c.splits[0].reconcile = ReconcileState::Cleared;
+    let cleared = f
+        .session
+        .create_transaction(Origin::Desktop, c)
+        .unwrap()
+        .value
+        .id;
+    let page = oldest(
+        &f,
+        &filtered(
+            f.checking,
+            RegisterFilter {
+                status: Some(RowStatus::Cleared),
+                ..RegisterFilter::default()
+            },
+        ),
+    );
+    let ids: Vec<_> = page.rows.iter().map(|r| r.transaction.id).collect();
+    assert_eq!(ids, vec![cleared]);
+    assert_eq!(page.total, 2);
+}
+
+#[test]
+fn voided_rows_match_by_original_amount() {
+    let f = Fixture::new();
+    described(&f, d(2026, 3, 1), "Bakery", dec!(5.00));
+    let v = described(&f, d(2026, 3, 2), "REWE", dec!(42.50)).id;
+    f.session
+        .void_transaction(Origin::Desktop, v, "duplicate")
+        .unwrap();
+    for filter in [
+        RegisterFilter {
+            text: Some("rewe".into()),
+            ..RegisterFilter::default()
+        },
+        RegisterFilter {
+            amount: Some(dec!(42.50)),
+            text: Some("42.50".into()),
+            ..RegisterFilter::default()
+        },
+    ] {
+        let page = oldest(&f, &filtered(f.checking, filter));
+        assert_eq!(page.rows.len(), 1);
+        assert_eq!(page.rows[0].transaction.id, v);
+        assert_eq!(page.rows[0].balance, Some(dec!(-5.00)));
+    }
+}
+
+#[test]
+fn go_to_date_and_position_of_respect_the_filter() {
+    let f = Fixture::new();
+    let mut rewe = Vec::new();
+    for day in 1..=20 {
+        let name = if day % 5 == 0 { "REWE" } else { "Bakery" };
+        let t = described(&f, d(2026, 3, day), name, dec!(1.00));
+        if day % 5 == 0 {
+            rewe.push(t.id);
+        }
+    }
+    let other = described(&f, d(2026, 3, 21), "Bakery", dec!(1.00)).id;
+    let q = RegisterQuery {
+        order: RegisterOrder::OldestFirst,
+        ..filtered(
+            f.checking,
+            RegisterFilter {
+                text: Some("rewe".into()),
+                ..RegisterFilter::default()
+            },
+        )
+    };
+    // Matches on 5, 10, 15, 20: the last one on or before the 12th is the 10th (index 1).
+    assert_eq!(
+        f.session.register_go_to_date(&q, d(2026, 3, 12)).unwrap(),
+        1
+    );
+    assert_eq!(
+        f.session.register_position_of(&q, rewe[2]).unwrap(),
+        Some(2)
+    );
+    assert_eq!(f.session.register_position_of(&q, other).unwrap(), None);
+    let newest = RegisterQuery {
+        order: RegisterOrder::NewestFirst,
+        ..q
+    };
+    assert_eq!(
+        f.session.register_position_of(&newest, rewe[0]).unwrap(),
+        Some(3)
+    );
 }

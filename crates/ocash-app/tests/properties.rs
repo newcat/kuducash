@@ -234,3 +234,80 @@ proptest! {
         prop_assert_eq!(f.book().logical_dump_for_tests(DumpScope::Data).unwrap(), sn);
     }
 }
+
+mod filtered_register {
+    use super::*;
+    use ocash_app::queries::register::{
+        RegisterFilter, RegisterOrder, RegisterQuery, RegisterScope, RowStatus,
+    };
+    use ocash_app::queries::sidebar::SignMode;
+    use ocash_domain::transaction::ReconcileState;
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 4, ..ProptestConfig::default() })]
+
+        #[test]
+        fn filtered_balances_equal_unfiltered_across_checkpoints(seed in any::<u64>(), keep in 1u64..8) {
+            let f = Fixture::new();
+            let mut state = seed | 1;
+            let mut next = move || {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                state
+            };
+            let drafts: Vec<TransactionDraft> = (0..1200u64)
+                .map(|_| {
+                    let cents_value = i64::try_from(next() % 10_000).unwrap() - 5_000;
+                    let amount = Decimal::new(cents_value, 2);
+                    let day = d(2020, 1, 1)
+                        .checked_add(jiff::Span::new().days(i64::try_from(next() % 2000).unwrap()))
+                        .unwrap();
+                    let marked = next() % keep == 0;
+                    let mut t = draft(
+                        f.eur,
+                        day,
+                        if marked { "Marked" } else { "Other" },
+                        &[(f.checking, amount, amount), (f.groceries, -amount, -amount)],
+                    );
+                    if next() % 3 == 0 {
+                        t.splits[0].reconcile = ReconcileState::Cleared;
+                    }
+                    t
+                })
+                .collect();
+            f.session.create_transactions(Origin::Desktop, drafts).unwrap();
+            let base = RegisterQuery {
+                scope: RegisterScope { account: f.checking, include_subaccounts: false },
+                order: RegisterOrder::OldestFirst,
+                sign: SignMode::Plain,
+                filter: None,
+            };
+            let mut all = HashMap::new();
+            let mut offset = 0;
+            loop {
+                let page = f.session.register_page(&base, offset, 500).unwrap();
+                for r in &page.rows {
+                    all.insert(r.transaction.id, r.balance);
+                }
+                offset += 500;
+                if offset >= page.total { break; }
+            }
+            for filter in [
+                RegisterFilter { text: Some("marked".into()), ..RegisterFilter::default() },
+                RegisterFilter { status: Some(RowStatus::Cleared), ..RegisterFilter::default() },
+            ] {
+                let q = RegisterQuery { filter: Some(filter), ..base.clone() };
+                let mut offset = 0;
+                loop {
+                    let page = f.session.register_page(&q, offset, 500).unwrap();
+                    for r in &page.rows {
+                        prop_assert_eq!(r.balance, all[&r.transaction.id]);
+                    }
+                    offset += 500;
+                    if offset >= page.matched { break; }
+                }
+            }
+        }
+    }
+}

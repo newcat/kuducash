@@ -7,12 +7,13 @@ use ocash_domain::account::{AccountClass, AccountTree};
 use ocash_domain::ids::{AccountId, CommodityId, TransactionId};
 use ocash_domain::money::{Money, RoundingRule, round_significant};
 use ocash_domain::price::PRICE_DIGITS;
+use ocash_domain::text::search_key;
 use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 
 use crate::AppError;
 use crate::history::EntityType;
-use crate::ports::{BookStore, RegisterRow, StoreRead};
+use crate::ports::{BookStore, RegisterRow, SearchRow, StoreRead};
 use crate::queries::sidebar::SignMode;
 use crate::session::BookSession;
 
@@ -286,6 +287,118 @@ pub(crate) fn entries(
         .collect()
 }
 
+/// A filter, or `None` when it keeps every row (fields empty or unset).
+fn active(filter: Option<&RegisterFilter>) -> Option<&RegisterFilter> {
+    filter.filter(|f| {
+        f.from.is_some()
+            || f.to.is_some()
+            || f.amount.is_some()
+            || f.status.is_some()
+            || f.text.as_deref().is_some_and(|t| !t.trim().is_empty())
+    })
+}
+
+fn status_of(states: &[ReconcileState]) -> RowStatus {
+    states
+        .iter()
+        .map(|s| match s {
+            ReconcileState::NotReconciled => RowStatus::NotReconciled,
+            ReconcileState::Cleared => RowStatus::Cleared,
+            ReconcileState::Reconciled { .. } => RowStatus::Reconciled,
+        })
+        .min()
+        .unwrap_or(RowStatus::NotReconciled)
+}
+
+/// What a filter matches (decision 4 of the M7a plan): the text against description,
+/// number, memos and the other accounts' names, case- and accent-insensitively; or the
+/// amount against the row's amounts and every split value; and the status exactly.
+struct Matcher {
+    needle: Option<String>,
+    amount: Option<Decimal>,
+    status: Option<RowStatus>,
+    names: HashMap<AccountId, String>,
+    commodities: HashMap<AccountId, CommodityId>,
+}
+
+impl Matcher {
+    fn new(r: &dyn StoreRead, filter: &RegisterFilter) -> Result<Matcher, AppError> {
+        let needle = filter
+            .text
+            .as_deref()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(search_key);
+        let accounts = r.accounts()?;
+        Ok(Matcher {
+            names: if needle.is_some() {
+                accounts
+                    .iter()
+                    .map(|a| (a.id, search_key(a.name.as_str())))
+                    .collect()
+            } else {
+                HashMap::new()
+            },
+            commodities: accounts.iter().map(|a| (a.id, a.commodity)).collect(),
+            needle,
+            amount: filter.amount.map(|a| a.abs()),
+            status: filter.status,
+        })
+    }
+
+    fn text(&self, needle: &str, row: &SearchRow) -> bool {
+        search_key(&row.description).contains(needle)
+            || row
+                .number
+                .as_deref()
+                .is_some_and(|n| search_key(n).contains(needle))
+            || row.memos.iter().any(|m| search_key(m).contains(needle))
+            || row
+                .other_accounts
+                .iter()
+                .any(|a| self.names.get(a).is_some_and(|n| n.contains(needle)))
+    }
+
+    fn amount(&self, amount: Decimal, row: &SearchRow) -> bool {
+        let mut sums: BTreeMap<CommodityId, Decimal> = BTreeMap::new();
+        for (account, a) in &row.amounts {
+            if let Some(c) = self.commodities.get(account) {
+                let sum = sums.entry(*c).or_insert(Decimal::ZERO);
+                *sum = sum.checked_add(*a).unwrap_or(*sum);
+            }
+        }
+        sums.values().any(|s| s.abs() == amount) || row.values.iter().any(|v| v.abs() == amount)
+    }
+
+    fn matches(&self, row: &SearchRow) -> bool {
+        if self.status.is_some_and(|s| s != status_of(&row.states)) {
+            return false;
+        }
+        match (&self.needle, self.amount) {
+            (None, None) => true,
+            (needle, amount) => {
+                needle.as_deref().is_some_and(|n| self.text(n, row))
+                    || amount.is_some_and(|a| self.amount(a, row))
+            }
+        }
+    }
+}
+
+/// The rows a filter keeps, in canonical order.
+fn matching(
+    r: &dyn StoreRead,
+    info: &ScopeInfo,
+    filter: &RegisterFilter,
+) -> Result<Vec<SearchRow>, AppError> {
+    let matcher = Matcher::new(r, filter)?;
+    Ok(
+        r.register_search_rows(&info.accounts, filter.from, filter.to)?
+            .into_iter()
+            .filter(|row| matcher.matches(row))
+            .collect(),
+    )
+}
+
 pub(crate) fn check_limit(limit: u32) -> Result<(), AppError> {
     if limit == 0 || limit > MAX_PAGE {
         Err(AppError::PageSize)
@@ -314,6 +427,30 @@ impl<S: BookStore> BookSession<S> {
         self.store().read(|r| {
             let info = scope_accounts(r, &q.scope)?;
             let total = r.register_len(&info.accounts)?;
+            if let Some(filter) = active(q.filter.as_ref()) {
+                let mut found = matching(r, &info, filter)?;
+                let matched = found.len() as u64;
+                if q.order == RegisterOrder::NewestFirst {
+                    found.reverse();
+                }
+                let start = usize::try_from(offset)
+                    .unwrap_or(usize::MAX)
+                    .min(found.len());
+                let end = start.saturating_add(limit as usize).min(found.len());
+                let page = &found[start..end];
+                let mut positions: Vec<u64> = page.iter().map(|row| row.position).collect();
+                positions.sort_unstable();
+                let mut rows = r.register_rows_at(&info.accounts, &positions)?;
+                if q.order == RegisterOrder::NewestFirst {
+                    rows.reverse();
+                }
+                return Ok(RegisterPage {
+                    total,
+                    matched,
+                    offset,
+                    rows: entries(r, rows, &info, q.sign)?,
+                });
+            }
             let (start, count) = match q.order {
                 RegisterOrder::OldestFirst => (offset, u64::from(limit)),
                 RegisterOrder::NewestFirst => {
@@ -346,6 +483,14 @@ impl<S: BookStore> BookSession<S> {
     pub fn register_go_to_date(&self, q: &RegisterQuery, date: Date) -> Result<u64, AppError> {
         self.store().read(|r| {
             let info = scope_accounts(r, &q.scope)?;
+            if let Some(filter) = active(q.filter.as_ref()) {
+                let found = matching(r, &info, filter)?;
+                let position = found
+                    .iter()
+                    .rposition(|row| row.post_date <= date)
+                    .unwrap_or(0) as u64;
+                return Ok(flip(q.order, found.len() as u64, position));
+            }
             let total = r.register_len(&info.accounts)?;
             let position = r
                 .register_position_of_date(&info.accounts, date)?
@@ -362,6 +507,13 @@ impl<S: BookStore> BookSession<S> {
     ) -> Result<Option<u64>, AppError> {
         self.store().read(|r| {
             let info = scope_accounts(r, &q.scope)?;
+            if let Some(filter) = active(q.filter.as_ref()) {
+                let found = matching(r, &info, filter)?;
+                return Ok(found
+                    .iter()
+                    .position(|row| row.transaction == txn)
+                    .map(|p| flip(q.order, found.len() as u64, p as u64)));
+            }
             let total = r.register_len(&info.accounts)?;
             Ok(r.register_position_of_txn(&info.accounts, txn)?
                 .map(|p| flip(q.order, total, p)))
