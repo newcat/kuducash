@@ -54,6 +54,11 @@ pub trait StoreRead {
     fn accounts_by_id(&self, ids: &[AccountId]) -> Result<Vec<Account>, AppError>;
     /// The accounts that have at least one split.
     fn accounts_with_splits(&self) -> Result<Vec<AccountId>, AppError>;
+    /// The distinct transactions with a split in any of `accounts`, in canonical order.
+    fn transactions_with_splits_in(
+        &self,
+        accounts: &[AccountId],
+    ) -> Result<Vec<TransactionId>, AppError>;
     fn transaction(&self, id: TransactionId) -> Result<Option<Transaction>, AppError>;
     fn price(&self, id: PriceId) -> Result<Option<Price>, AppError>;
     fn prices(&self) -> Result<Vec<Price>, AppError>;

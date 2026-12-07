@@ -5,63 +5,16 @@
 use std::collections::HashMap;
 
 use jiff::civil::Date;
-use ocash_domain::account::{Account, AccountClass, AccountKind, AccountName, AccountTree};
-use ocash_domain::ids::{AccountId, CommodityId, TransactionId};
+use ocash_domain::account::{Account, AccountClass, AccountKind, AccountName};
+use ocash_domain::ids::{AccountId, CommodityId};
 use ocash_domain::money::{Commodity, Namespace};
-use ocash_domain::transaction::{self, ReconcileState};
-use rust_decimal::Decimal;
 
-use crate::context::StoreContext;
+use super::starting_balance::Working;
 use crate::history::{Change, EntityState, Summary};
-use crate::ports::{BookStore, StoreRead};
-use crate::session::{
-    BookSession, Committed, Outcome, SetUpAccountRow, SplitDraft, StartingBalanceLabels,
-    TransactionDraft,
-};
+use crate::ports::BookStore;
+use crate::session::{BookSession, Committed, Outcome, SetUpAccountRow, StartingBalanceLabels};
 use crate::templates::{TemplateKey, template};
 use crate::{AppError, Origin, summary};
-
-/// What the setup commands add up as they go: rows later in one command see the
-/// accounts and currencies created by earlier ones.
-struct Working {
-    commodities: Vec<Commodity>,
-    accounts: Vec<Account>,
-    with_splits: Vec<AccountId>,
-    default_currency: CommodityId,
-    changes: Vec<Change>,
-}
-
-impl Working {
-    fn load(r: &dyn StoreRead) -> Result<Working, AppError> {
-        Ok(Working {
-            commodities: r.commodities()?,
-            accounts: r.accounts()?,
-            with_splits: r.accounts_with_splits()?,
-            default_currency: r.settings()?.default_currency,
-            changes: Vec::new(),
-        })
-    }
-
-    fn commodity(&self, id: CommodityId) -> Option<&Commodity> {
-        self.commodities.iter().find(|c| c.id() == id)
-    }
-
-    /// Validates `account` against the tree so far and records its creation.
-    fn add_account(&mut self, account: Account) -> Result<Account, AppError> {
-        let commodity = self
-            .commodity(account.commodity)
-            .cloned()
-            .ok_or(AppError::Store {
-                code: "storage.not_found",
-            })?;
-        AccountTree::new(self.accounts.clone(), self.with_splits.clone())
-            .validate_create(&account, &commodity)?;
-        self.changes
-            .push(Change::create(EntityState::Account(account.clone())));
-        self.accounts.push(account.clone());
-        Ok(account)
-    }
-}
 
 impl<S: BookStore> BookSession<S> {
     /// The book's currency with ISO code `code`, adding it when the book doesn't have it
@@ -79,38 +32,6 @@ impl<S: BookStore> BookSession<S> {
             .push(Change::create(EntityState::Commodity(candidate.clone())));
         wk.commodities.push(candidate.clone());
         Ok(candidate)
-    }
-
-    /// The opening-balance account for `commodity`, created on first use and named in
-    /// the UI language, with the ISO code appended for currencies other than the book's
-    /// default (FEAT-ACCOUNTS 4.2).
-    fn opening_balance_account(
-        &self,
-        wk: &mut Working,
-        commodity: &Commodity,
-        labels: &StartingBalanceLabels,
-    ) -> Result<AccountId, AppError> {
-        if let Some(a) = wk.accounts.iter().find(|a| {
-            a.class == AccountClass::Equity
-                && a.kind == AccountKind::OpeningBalance
-                && a.commodity == commodity.id()
-        }) {
-            return Ok(a.id);
-        }
-        let name = if commodity.id() == wk.default_currency {
-            labels.account_name.clone()
-        } else {
-            format!("{} ({})", labels.account_name, commodity.symbol())
-        };
-        let account = Account::new(
-            AccountId::from_uuid(self.new_id()?),
-            AccountName::parse(&name)?,
-            AccountClass::Equity,
-            Some(AccountKind::OpeningBalance),
-            commodity,
-            None,
-        )?;
-        Ok(wk.add_account(account)?.id)
     }
 
     fn set_up_row(
@@ -132,46 +53,9 @@ impl<S: BookStore> BookSession<S> {
             &commodity,
             None,
         )?)?;
-        let Some(balance) = row.starting_balance.filter(|b| !b.is_zero()) else {
-            return Ok(account);
-        };
-        let opening = self.opening_balance_account(wk, &commodity, labels)?;
-        let split = |account: AccountId, amount: Decimal| SplitDraft {
-            id: None,
-            account,
-            value: amount,
-            amount,
-            memo: String::new(),
-            action: None,
-            reconcile: ReconcileState::NotReconciled,
-        };
-        let draft = TransactionDraft {
-            currency: commodity.id(),
-            post_date: as_of,
-            number: None,
-            description: labels.description.clone(),
-            notes: None,
-            splits: vec![split(account.id, balance), split(opening, -balance)],
-        };
-        let txn = self.build_transaction(
-            TransactionId::from_uuid(self.new_id()?),
-            self.clock().now(),
-            draft,
-            None,
-        )?;
-        let ctx = StoreContext {
-            commodities: wk.commodities.iter().map(|c| (c.id(), c.clone())).collect(),
-            accounts: wk
-                .accounts
-                .iter()
-                .filter(|a| a.id == account.id || a.id == opening)
-                .map(|a| (a.id, a.clone()))
-                .collect::<HashMap<_, _>>(),
-        };
-        transaction::validate(&txn, &ctx).map_err(AppError::Transaction)?;
-        wk.changes
-            .push(Change::create(EntityState::Transaction(txn)));
-        wk.with_splits.extend([account.id, opening]);
+        if let Some(balance) = row.starting_balance {
+            self.add_starting_balance(wk, &account, balance, as_of, labels)?;
+        }
         Ok(account)
     }
 

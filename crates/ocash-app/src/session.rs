@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use jiff::civil::Date;
 use ocash_domain::account::{AccountClass, AccountKind, AccountName};
-use ocash_domain::ids::{AccountId, CommodityId, SplitId};
+use ocash_domain::ids::{AccountId, CommodityId, SplitId, TransactionId};
 use ocash_domain::price::PriceSource;
 use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
@@ -152,6 +152,40 @@ pub struct StartingBalanceLabels {
 impl fmt::Debug for StartingBalanceLabels {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("StartingBalanceLabels([redacted])")
+    }
+}
+
+/// A starting balance entered with a new account (FEAT-ACCOUNTS 4.1): the account's
+/// balance in plain sign, which is the raw split amount for Asset and Liability accounts.
+#[derive(Clone, PartialEq, Eq)]
+pub struct StartingBalance {
+    pub amount: Decimal,
+    pub as_of: Date,
+    pub labels: StartingBalanceLabels,
+}
+
+impl fmt::Debug for StartingBalance {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("StartingBalance([redacted])")
+    }
+}
+
+/// One starting-balance transaction (FEAT-ACCOUNTS 4.4). `amount` is the account's split
+/// amount.
+#[derive(Clone, PartialEq, Eq)]
+pub struct StartingBalanceRow {
+    pub account: AccountId,
+    pub transaction: TransactionId,
+    pub amount: Decimal,
+    pub date: Date,
+}
+
+impl fmt::Debug for StartingBalanceRow {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("StartingBalanceRow")
+            .field("account", &self.account)
+            .field("transaction", &self.transaction)
+            .finish_non_exhaustive()
     }
 }
 

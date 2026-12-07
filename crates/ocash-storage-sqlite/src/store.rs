@@ -81,6 +81,12 @@ macro_rules! store_read {
             fn accounts_with_splits(&self) -> Result<Vec<AccountId>, AppError> {
                 Ok(self.r().accounts_with_splits()?)
             }
+            fn transactions_with_splits_in(
+                &self,
+                accounts: &[AccountId],
+            ) -> Result<Vec<TransactionId>, AppError> {
+                Ok(self.r().transactions_with_splits_in(accounts)?)
+            }
             fn transaction(&self, id: TransactionId) -> Result<Option<Transaction>, AppError> {
                 Ok(self.r().transaction(id)?)
             }

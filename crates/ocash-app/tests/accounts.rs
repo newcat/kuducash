@@ -141,3 +141,220 @@ fn updating_an_account_is_recorded_and_undoable() {
     f.session.undo(Origin::Desktop).unwrap();
     assert!(f.book().read(|r| r.accounts()).unwrap().contains(&before));
 }
+
+fn labels() -> ocash_app::session::StartingBalanceLabels {
+    ocash_app::session::StartingBalanceLabels {
+        account_name: "Starting balances".into(),
+        description: "Starting balance".into(),
+    }
+}
+
+fn starting(amount: rust_decimal::Decimal) -> ocash_app::session::StartingBalance {
+    ocash_app::session::StartingBalance {
+        amount,
+        as_of: d(2026, 11, 1),
+        labels: labels(),
+    }
+}
+
+fn named(f: &Fixture, name: &str) -> ocash_domain::account::Account {
+    f.book()
+        .read(|r| r.accounts())
+        .unwrap()
+        .into_iter()
+        .find(|a| a.name.as_str() == name)
+        .unwrap_or_else(|| panic!("no account {name}"))
+}
+
+fn txns_of(
+    f: &Fixture,
+    id: ocash_domain::ids::AccountId,
+) -> Vec<ocash_domain::transaction::Transaction> {
+    use ocash_app::ports::{BookStore, StoreRead};
+    BookStore::read(f.book(), |r: &dyn StoreRead| {
+        let ids = r.transactions_with_splits_in(&[id])?;
+        r.transactions(&ids)
+    })
+    .unwrap()
+}
+
+#[test]
+fn feat_accounts_ac2_create_with_starting_balance_is_one_undoable_entry() {
+    let f = Fixture::new();
+    let before = f.history_count();
+    let checking = f
+        .session
+        .create_account_starting(
+            Origin::Desktop,
+            draft_account("Main account", CommodityChoice::Currency("EUR".into())),
+            Some(starting(dec!(1250.00))),
+        )
+        .unwrap()
+        .value;
+    assert_eq!(checking.class, AccountClass::Asset);
+    assert_eq!(checking.kind, AccountKind::Bank);
+    assert_eq!(checking.commodity, f.eur);
+    let equity = named(&f, "Starting balances");
+    assert_eq!(equity.class, AccountClass::Equity);
+    assert_eq!(equity.kind, AccountKind::OpeningBalance);
+    assert_eq!(equity.commodity, f.eur);
+    let txns = txns_of(&f, checking.id);
+    assert_eq!(txns.len(), 1);
+    assert_eq!(txns[0].post_date, d(2026, 11, 1));
+    assert_eq!(txns[0].description, "Starting balance");
+    assert_eq!(f.own_balance(checking.id), dec!(1250.00));
+    assert_eq!(f.own_balance(equity.id), dec!(-1250.00));
+    assert_eq!(f.history_count(), before + 1);
+
+    f.session.undo(Origin::Desktop).unwrap();
+    let names: Vec<String> = f
+        .book()
+        .read(|r| r.accounts())
+        .unwrap()
+        .iter()
+        .map(|a| a.name.as_str().to_owned())
+        .collect();
+    assert!(!names.contains(&"Main account".to_owned()));
+    assert!(!names.contains(&"Starting balances".to_owned()));
+    let ids = {
+        use ocash_app::ports::{BookStore, StoreRead};
+        BookStore::read(f.book(), |r: &dyn StoreRead| {
+            r.transactions_with_splits_in(&[checking.id, equity.id])
+        })
+        .unwrap()
+    };
+    assert!(ids.is_empty());
+}
+
+#[test]
+fn feat_accounts_ac3_usd_account_uses_its_own_starting_balances_account() {
+    let f = Fixture::new();
+    f.session
+        .create_account_starting(
+            Origin::Desktop,
+            draft_account("Main account", CommodityChoice::Existing(f.eur)),
+            Some(starting(dec!(10))),
+        )
+        .unwrap();
+    let eur_equity = named(&f, "Starting balances");
+    let us = f
+        .session
+        .create_account_starting(
+            Origin::Desktop,
+            draft_account("US account", CommodityChoice::Existing(f.usd)),
+            Some(starting(dec!(500.00))),
+        )
+        .unwrap()
+        .value;
+    let usd_equity = named(&f, "Starting balances (USD)");
+    assert_eq!(usd_equity.commodity, f.usd);
+    assert_eq!(f.own_balance(usd_equity.id), dec!(-500.00));
+    assert_eq!(f.own_balance(us.id), dec!(500.00));
+    assert_eq!(f.own_balance(eur_equity.id), dec!(-10));
+}
+
+#[test]
+fn feat_accounts_ac4_credit_card_charge_is_a_negative_balance() {
+    let f = Fixture::new();
+    let mut dr = draft_account("Visa", CommodityChoice::Existing(f.eur));
+    dr.class = AccountClass::Liability;
+    dr.kind = Some(AccountKind::CreditCard);
+    let visa = f
+        .session
+        .create_account_starting(Origin::Desktop, dr, Some(starting(dec!(-312.40))))
+        .unwrap()
+        .value;
+    assert_eq!(f.own_balance(visa.id), dec!(-312.40));
+}
+
+#[test]
+fn zero_starting_balance_creates_no_transaction() {
+    let f = Fixture::new();
+    let a = f
+        .session
+        .create_account_starting(
+            Origin::Desktop,
+            draft_account("Main account", CommodityChoice::Existing(f.eur)),
+            Some(starting(dec!(0.00))),
+        )
+        .unwrap()
+        .value;
+    assert!(txns_of(&f, a.id).is_empty());
+    assert!(
+        f.book()
+            .read(|r| r.accounts())
+            .unwrap()
+            .iter()
+            .all(|a| a.kind != AccountKind::OpeningBalance)
+    );
+}
+
+#[test]
+fn starting_balance_on_a_security_account_is_refused() {
+    let f = Fixture::new();
+    let before = f.history_count();
+    let mut dr = draft_account("More ACME", CommodityChoice::Existing(f.acme));
+    dr.kind = Some(AccountKind::Investment);
+    let err = f
+        .session
+        .create_account_starting(Origin::Desktop, dr, Some(starting(dec!(5))))
+        .unwrap_err();
+    assert_eq!(err.code(), "account.starting_balance_needs_currency");
+    assert_eq!(f.history_count(), before);
+}
+
+#[test]
+fn starting_balance_on_a_category_is_refused() {
+    let f = Fixture::new();
+    let mut dr = draft_account("Coffee", CommodityChoice::Existing(f.eur));
+    dr.class = AccountClass::Expense;
+    dr.kind = Some(AccountKind::Category);
+    let err = f
+        .session
+        .create_account_starting(Origin::Desktop, dr, Some(starting(dec!(5))))
+        .unwrap_err();
+    assert_eq!(err.code(), "account.starting_balance_not_allowed");
+}
+
+#[test]
+fn opening_balance_kind_is_reserved() {
+    let f = Fixture::new();
+    let mut dr = draft_account("My equity", CommodityChoice::Existing(f.eur));
+    dr.class = AccountClass::Equity;
+    dr.kind = Some(AccountKind::OpeningBalance);
+    let err = f
+        .session
+        .create_account_starting(Origin::Desktop, dr, None)
+        .unwrap_err();
+    assert_eq!(err.code(), "account.kind_reserved");
+
+    f.session
+        .create_account_starting(
+            Origin::Desktop,
+            draft_account("Main account", CommodityChoice::Existing(f.eur)),
+            Some(starting(dec!(1))),
+        )
+        .unwrap();
+    let mut equity = named(&f, "Starting balances");
+    equity.kind = AccountKind::Other;
+    let err = f
+        .session
+        .update_account(Origin::Desktop, equity)
+        .unwrap_err();
+    assert_eq!(err.code(), "account.kind_reserved");
+
+    let mut other = draft_account("Other equity", CommodityChoice::Existing(f.eur));
+    other.class = AccountClass::Equity;
+    other.kind = Some(AccountKind::Other);
+    let mut other = f
+        .session
+        .create_account(Origin::Desktop, other)
+        .unwrap()
+        .value;
+    other.kind = AccountKind::OpeningBalance;
+    let err = f
+        .session
+        .update_account(Origin::Desktop, other)
+        .unwrap_err();
+    assert_eq!(err.code(), "account.kind_reserved");
+}

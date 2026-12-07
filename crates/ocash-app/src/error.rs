@@ -87,6 +87,21 @@ pub enum AppError {
     /// A file name that isn't a single `.ocash` file inside the books folder.
     #[error("the file name isn't a book in the books folder")]
     BadFileName,
+    /// A starting balance for an account that doesn't hold a currency (M6b plan, decision 2).
+    #[error("a starting balance needs an account in a currency")]
+    StartingBalanceNeedsCurrency,
+    /// A starting balance for an account that isn't an Asset or Liability (FEAT-ACCOUNTS 2.1).
+    #[error("only Asset and Liability accounts have starting balances")]
+    StartingBalanceNotAllowed,
+    /// A new starting balance of zero: there is nothing to create (FEAT-ACCOUNTS 4.3).
+    #[error("a starting balance of zero creates nothing")]
+    StartingBalanceZero,
+    /// Opening-balance accounts are created only by ocash (FEAT-ACCOUNTS 1.2).
+    #[error("this kind of account is reserved")]
+    KindReserved,
+    /// The transaction isn't this account's starting balance.
+    #[error("not a starting-balance transaction of this account")]
+    NotAStartingBalance,
 }
 
 impl AppError {
@@ -122,6 +137,11 @@ impl AppError {
             AppError::NotEnoughSpace { .. } => "app.not_enough_space",
             AppError::AlreadyProtected => "app.already_protected",
             AppError::NotProtected => "app.not_protected",
+            AppError::StartingBalanceNeedsCurrency => "account.starting_balance_needs_currency",
+            AppError::StartingBalanceNotAllowed => "account.starting_balance_not_allowed",
+            AppError::StartingBalanceZero => "account.starting_balance_zero",
+            AppError::KindReserved => "account.kind_reserved",
+            AppError::NotAStartingBalance => "account.not_a_starting_balance",
         }
     }
 }

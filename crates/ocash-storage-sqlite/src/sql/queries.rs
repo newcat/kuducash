@@ -152,6 +152,11 @@ pub(crate) const SELECT_ACCOUNT_SPLIT_AMOUNTS: &str = "SELECT s.ord_post_date, s
     WHERE s.account_id = ?1
     ORDER BY s.ord_post_date, s.ord_entered_at, s.txn_id, s.position";
 
+/// The transactions with a split in one account, with their canonical order keys.
+pub(crate) const SELECT_ACCOUNT_TXNS: &str =
+    "SELECT DISTINCT s.ord_post_date, s.ord_entered_at, s.txn_id
+    FROM split s WHERE s.account_id = ?1";
+
 /// Compares dates and timestamps (text), never decimals.
 pub(crate) const COUNT_ORDERING_MISMATCHES: &str = "SELECT count(*) FROM split s
     JOIN txn t ON t.id = s.txn_id

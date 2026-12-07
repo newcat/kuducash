@@ -169,9 +169,14 @@
       "field_too_long": "Dieser Text ist zu lang. Kürzen Sie ihn und versuchen Sie es noch einmal.",
       "invalid_name": "Dieser Name ist nicht möglich. Namen dürfen nicht leer sein und keinen Doppelpunkt enthalten.",
       "kind_not_allowed": "Diese Kontoart passt nicht zum Typ des Kontos. Wählen Sie eine andere Art.",
+      "kind_reserved": "Das Konto für Anfangsbestände verwaltet ocash selbst. Wähle eine andere Art.",
+      "not_a_starting_balance": "Das ist nicht der Anfangsbestand dieses Kontos. Lade neu und versuche es noch einmal.",
       "not_found": "Dieses Konto gibt es nicht mehr. Vielleicht wurde es in einem anderen Fenster gelöscht.",
       "parent_not_found": "Das gewählte übergeordnete Konto gibt es nicht mehr. Wählen Sie ein anderes.",
-      "placeholder_with_splits": "Dieses Konto hat Buchungen und kann deshalb keine Gruppe werden. Verschieben Sie zuerst die Buchungen."
+      "placeholder_with_splits": "Dieses Konto hat Buchungen und kann deshalb keine Gruppe werden. Verschieben Sie zuerst die Buchungen.",
+      "starting_balance_needs_currency": "Anfangsbestände gibt es nur für Konten in einer Währung. Erfasse den Bestand stattdessen mit einer Buchung.",
+      "starting_balance_not_allowed": "Kategorien haben keinen Anfangsbestand. Lass das Feld leer.",
+      "starting_balance_zero": "Gib einen Betrag für den Anfangsbestand ein."
     },
     "api": {
       "bad_request": "ocash konnte diese Anfrage nicht verstehen. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
@@ -353,6 +358,7 @@
     "rename_book": "Buch in „{name}“ umbenannt",
     "set_commodity_scale": "{symbol} auf {scale} Nachkommastellen gesetzt",
     "set_price": "Kurs festgelegt",
+    "set_starting_balance": "Anfangsbestand von „{name}“ geändert",
     "set_up_accounts": "Konten eingerichtet",
     "set_up_categories": "Startkategorien eingerichtet",
     "show_recovery_key": "Wiederherstellungsschlüssel angezeigt",

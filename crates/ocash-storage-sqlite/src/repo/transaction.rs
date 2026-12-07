@@ -154,6 +154,30 @@ impl BookReader<'_> {
         Ok(out)
     }
 
+    /// The distinct transactions with a split in any of `accounts`, in canonical order.
+    pub fn transactions_with_splits_in(
+        &self,
+        accounts: &[AccountId],
+    ) -> Result<Vec<TransactionId>, StorageError> {
+        let mut keys = std::collections::BTreeSet::new();
+        let mut stmt = self.conn().prepare_cached(queries::SELECT_ACCOUNT_TXNS)?;
+        for a in accounts {
+            let rows = stmt.query_map([a.to_string()], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            })?;
+            for row in rows {
+                keys.insert(row?);
+            }
+        }
+        keys.into_iter()
+            .map(|(_, _, id)| parse_id(&id, TransactionId::parse, "split", "txn_id"))
+            .collect()
+    }
+
     /// Splits whose ordering copies differ from their transaction (DOM-DATA-MODEL-AC7).
     #[doc(hidden)]
     pub fn count_ordering_mismatches_for_tests(&self) -> Result<i64, StorageError> {

@@ -169,9 +169,14 @@
       "field_too_long": "This text is too long. Shorten it and try again.",
       "invalid_name": "That name can't be used. Names can't be empty or contain a colon.",
       "kind_not_allowed": "This kind doesn't fit the account's type. Choose another kind.",
+      "kind_reserved": "ocash manages the starting balances account itself. Choose another kind.",
+      "not_a_starting_balance": "That isn't this account's starting balance. Reload and try again.",
       "not_found": "This account no longer exists. It may have been deleted in another window.",
       "parent_not_found": "The chosen parent account no longer exists. Choose another one.",
-      "placeholder_with_splits": "This account has transactions, so it can't become a group. Move the transactions first."
+      "placeholder_with_splits": "This account has transactions, so it can't become a group. Move the transactions first.",
+      "starting_balance_needs_currency": "Starting balances are only for accounts in a currency. Add the holding with a transaction instead.",
+      "starting_balance_not_allowed": "Categories don't have a starting balance. Leave the field empty.",
+      "starting_balance_zero": "Enter an amount for the starting balance."
     },
     "api": {
       "bad_request": "ocash couldn't understand this request. Reload the page and try again.",
@@ -353,6 +358,7 @@
     "rename_book": "Renamed the book to '{name}'",
     "set_commodity_scale": "Set {symbol} to {scale} decimal places",
     "set_price": "Set a price",
+    "set_starting_balance": "Changed the starting balance of '{name}'",
     "set_up_accounts": "Set up your accounts",
     "set_up_categories": "Set up starter categories",
     "show_recovery_key": "Recovery key shown",

@@ -43,6 +43,8 @@ pub const COMPACT_HISTORY: &str = "history.compact_history";
 pub const SET_UP_ACCOUNTS: &str = "history.set_up_accounts";
 /// Setup flow step 4: `count` starter categories.
 pub const SET_UP_CATEGORIES: &str = "history.set_up_categories";
+/// A starting balance added, changed or removed (FEAT-ACCOUNTS 4.4); param `name`.
+pub const SET_STARTING_BALANCE: &str = "history.set_starting_balance";
 pub const PROTECT_BOOK: &str = "history.protect_book";
 pub const CHANGE_PASSPHRASE: &str = "history.change_passphrase";
 pub const SHOW_RECOVERY_KEY: &str = "history.show_recovery_key";

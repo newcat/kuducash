@@ -59,5 +59,6 @@
   "setup.accounts.starting_balance": "Description of each starting-balance transaction; stored as user data.",
   "migration.backup": "{file}: the backup file name, shown in bold, e.g. \"My finances.backup-20261205-143000-migration.ocash\".",
   "migration.failed": "{path}: the path of the backup file (relative to the books folder in web mode).",
-  "protection.protect.delete_backups": "{n}: number of backup files ocash made of this book without protection. Plural forms: one | other."
+  "protection.protect.delete_backups": "{n}: number of backup files ocash made of this book without protection. Plural forms: one | other.",
+  "history.set_starting_balance": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name."
 }

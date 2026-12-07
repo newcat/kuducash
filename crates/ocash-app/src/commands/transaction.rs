@@ -196,7 +196,7 @@ impl<S: BookStore> BookSession<S> {
 
     /// Replaces a stored transaction with `new` (an edit, void or unvoid) and moves its
     /// derived prices along.
-    fn replace(
+    pub(crate) fn replace(
         &self,
         r: &dyn StoreRead,
         old: Transaction,

@@ -1,12 +1,15 @@
 //! Account commands (DOM-ACCOUNT).
 
-use ocash_domain::account::{Account, AccountError, AccountTree};
+use ocash_domain::account::{Account, AccountError, AccountKind, AccountTree};
 use ocash_domain::ids::{AccountId, CommodityId};
 use ocash_domain::money::{Commodity, Namespace};
 
+use super::starting_balance::{Working, check_can_have_starting_balance};
 use crate::history::{Change, EntityState, EntityType, Summary};
 use crate::ports::{BookStore, StoreRead};
-use crate::session::{AccountDraft, BookSession, Committed, CommodityChoice, Outcome};
+use crate::session::{
+    AccountDraft, BookSession, Committed, CommodityChoice, Outcome, StartingBalance,
+};
 use crate::{AppError, Origin, summary};
 
 fn tree(r: &dyn StoreRead) -> Result<AccountTree, AppError> {
@@ -52,14 +55,46 @@ impl<S: BookStore> BookSession<S> {
         }
     }
 
-    /// Creates an account, adding its currency to the book if needed.
+    /// Creates an account, adding its currency to the book if needed. This is the path
+    /// of importers and tools, which may also create opening-balance accounts; what users
+    /// enter goes through [`Self::create_account_starting`].
     pub fn create_account(
         &self,
         origin: Origin,
         draft: AccountDraft,
     ) -> Result<Committed<Account>, AppError> {
+        self.create_account_with(origin, draft, None)
+    }
+
+    /// Creates an account with its starting balance, the opening-balance account if it
+    /// is needed, and the currency if the book lacks it, as one command (FEAT-ACCOUNTS
+    /// 4.2). A starting balance of zero creates no transaction (4.3).
+    pub fn create_account_starting(
+        &self,
+        origin: Origin,
+        draft: AccountDraft,
+        starting: Option<StartingBalance>,
+    ) -> Result<Committed<Account>, AppError> {
+        // Opening-balance accounts are created only by ocash (FEAT-ACCOUNTS 1.2).
+        if draft.kind == Some(AccountKind::OpeningBalance) {
+            return Err(AppError::KindReserved);
+        }
+        self.create_account_with(origin, draft, starting)
+    }
+
+    fn create_account_with(
+        &self,
+        origin: Origin,
+        draft: AccountDraft,
+        starting: Option<StartingBalance>,
+    ) -> Result<Committed<Account>, AppError> {
         self.command(origin, "create_account", |w| {
+            let mut wk = Working::load(w)?;
             let (commodity, currency_change) = self.choose_commodity(w, draft.commodity)?;
+            if let Some(change) = currency_change {
+                wk.changes.push(change);
+                wk.commodities.push(commodity.clone());
+            }
             let mut account = Account::new(
                 AccountId::from_uuid(self.new_id()?),
                 draft.name,
@@ -73,13 +108,15 @@ impl<S: BookStore> BookSession<S> {
             account.code = draft.code;
             account.description = draft.description;
             account.notes = draft.notes;
-            tree(w)?.validate_create(&account, &commodity)?;
-            let mut changes: Vec<Change> = currency_change.into_iter().collect();
-            changes.push(Change::create(EntityState::Account(account.clone())));
+            let account = wk.add_account(account)?;
+            if let Some(s) = starting.filter(|s| !s.amount.is_zero()) {
+                check_can_have_starting_balance(&account, &commodity)?;
+                self.add_starting_balance(&mut wk, &account, s.amount, s.as_of, &s.labels)?;
+            }
             Ok(Outcome {
                 summary: name_summary(summary::CREATE_ACCOUNT, &account),
                 value: account,
-                changes,
+                changes: wk.changes,
             })
         })
     }
@@ -96,6 +133,12 @@ impl<S: BookStore> BookSession<S> {
                 .get(account.id)
                 .cloned()
                 .ok_or(AccountError::NotFound)?;
+            // Opening-balance accounts are made and kept by ocash (FEAT-ACCOUNTS 1.2).
+            if (existing.kind == AccountKind::OpeningBalance)
+                != (account.kind == AccountKind::OpeningBalance)
+            {
+                return Err(AppError::KindReserved);
+            }
             tree.validate_update(&account, &commodity(w, account.commodity)?)?;
             Ok(Outcome {
                 summary: name_summary(summary::UPDATE_ACCOUNT, &account),
