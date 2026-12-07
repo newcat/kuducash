@@ -79,7 +79,7 @@ impl<S: BookStore> BookSession<S> {
     }
 
     fn step(&self, origin: Origin, direction: Direction) -> Result<Committed<Summary>, AppError> {
-        let _serial = self.serial();
+        let _serial = self.serial()?;
         let target = self
             .store()
             .read(|r| load(r, direction))?

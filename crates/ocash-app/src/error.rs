@@ -68,6 +68,22 @@ pub enum AppError {
     /// A setup-flow account row that isn't an Asset or Liability account.
     #[error("only Asset and Liability accounts are set up with balances")]
     NotAnAccountType,
+    /// The passphrase or recovery key doesn't open this book.
+    #[error("the key doesn't match the book")]
+    WrongKey,
+    /// The book is being rewritten; it can be read but not changed (FEAT-BOOK-ENCRYPTION 7.1).
+    #[error("the book is busy")]
+    BookBusy,
+    /// The rewrite is already replacing the file and can't stop any more.
+    #[error("the rewrite can't be cancelled any more")]
+    RewriteNotCancellable,
+    /// The book's folder lacks `missing` bytes for the rewritten copy.
+    #[error("not enough free disk space")]
+    NotEnoughSpace { missing: u64 },
+    #[error("the book is already protected")]
+    AlreadyProtected,
+    #[error("the book isn't protected")]
+    NotProtected,
     /// A file name that isn't a single `.ocash` file inside the books folder.
     #[error("the file name isn't a book in the books folder")]
     BadFileName,
@@ -100,6 +116,12 @@ impl AppError {
             AppError::UnknownCategory => "setup.unknown_category",
             AppError::ParentMissing => "setup.parent_missing",
             AppError::NotAnAccountType => "setup.not_an_account_type",
+            AppError::WrongKey => "app.wrong_key",
+            AppError::BookBusy => "app.book_busy",
+            AppError::RewriteNotCancellable => "app.rewrite_not_cancellable",
+            AppError::NotEnoughSpace { .. } => "app.not_enough_space",
+            AppError::AlreadyProtected => "app.already_protected",
+            AppError::NotProtected => "app.not_protected",
         }
     }
 }

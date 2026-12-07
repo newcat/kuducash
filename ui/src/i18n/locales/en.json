@@ -162,7 +162,13 @@
       "nothing_to_undo": "There's nothing to undo.",
       "page_size": "ocash asked for too many rows at once. Reload the page.",
       "random_source": "Your system couldn't provide secure random numbers. Restart ocash and try again.",
-      "unknown_split": "A line of this transaction no longer exists. Reload the transaction and try again."
+      "unknown_split": "A line of this transaction no longer exists. Reload the transaction and try again.",
+      "wrong_key": "That passphrase or recovery key doesn't open this book. Check it and try again.",
+      "book_busy": "The book is being rewritten and can only be read right now. Try again when it's finished.",
+      "rewrite_not_cancellable": "The book is already being replaced, so this can't be cancelled any more. Wait a moment until it's finished.",
+      "not_enough_space": "There isn't enough free space next to your book. Free up about {size} and try again.",
+      "already_protected": "This book is already protected with a passphrase. To use a different one, choose Change passphrase.",
+      "not_protected": "This book isn't protected with a passphrase. To add one, choose Protect book."
     },
     "book": {
       "default_currency_not_a_currency": "The book's main currency must be a currency, not a security. Choose a currency.",
@@ -233,7 +239,9 @@
       "not_found": "The book file can't be found. It may have been moved or deleted.",
       "sqlite": "The book file couldn't be accessed. Try again; if it keeps happening, run Check book.",
       "timestamp_precision": "ocash received a time in an unexpected form. Reload and try again.",
-      "wrong_state": "The book isn't ready for this right now. Try again in a moment."
+      "wrong_state": "The book isn't ready for this right now. Try again in a moment.",
+      "rewrite_cancelled": "Cancelled. Your book wasn't changed.",
+      "rewrite_verify_failed": "The new copy of your book didn't check out, so your book was left unchanged. Run Check book, then try again."
     },
     "transaction": {
       "already_voided": "This transaction is already voided.",
@@ -301,7 +309,11 @@
     "update_transaction": "Changed transaction '{description}'",
     "void_transaction": "Voided transaction '{description}'",
     "set_up_accounts": "Set up your accounts",
-    "set_up_categories": "Set up starter categories"
+    "set_up_categories": "Set up starter categories",
+    "protect_book": "Book protected",
+    "change_passphrase": "Passphrase changed",
+    "show_recovery_key": "Recovery key shown",
+    "remove_protection": "Protection removed"
   },
   "palette": {
     "empty": "No results for '{query}'. Try another word, or search all transactions.",

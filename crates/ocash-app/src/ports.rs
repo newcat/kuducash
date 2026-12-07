@@ -19,6 +19,7 @@ use crate::history::{
     BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryQuery, NewEntry, Seq,
 };
 use crate::integrity::IntegrityReport;
+use crate::library::MigrateOutcome;
 use crate::open::OpenOutcome;
 use crate::rewrite::CancelFlag;
 use crate::secret::{BookKey, NewEncryption, RawKey};
@@ -246,4 +247,14 @@ pub trait BookFiles: Send + Sync + 'static {
     fn own_backups(&self, store: &Self::Store) -> Result<Vec<PathBuf>, AppError>;
     /// Deletes files; only ever given paths from `own_backups` or temporary files.
     fn delete_files(&self, paths: &[PathBuf]) -> Result<(), AppError>;
+    /// Upgrades an older book after the user agreed (DOM-BOOK rule 17) and opens it. The
+    /// backup is stamped `planned_at`, the time the user was shown, so its name matches
+    /// what they were told. A failed step leaves the book unchanged: `Failed`.
+    fn migrate(
+        &self,
+        path: &Path,
+        key: Option<BookKey>,
+        origin: Origin,
+        planned_at: Timestamp,
+    ) -> Result<MigrateOutcome<Self::Store>, AppError>;
 }

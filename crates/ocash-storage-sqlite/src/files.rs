@@ -4,12 +4,14 @@ use std::fs::File;
 use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
+use jiff::Timestamp;
+use ocash_app::library::MigrateOutcome;
 use ocash_app::open::OpenOutcome;
 use ocash_app::ports::{BookFiles, FileKind};
 use ocash_app::rewrite::CancelFlag;
 use ocash_app::secret::NewEncryption;
 use ocash_app::secret::{BookKey, RawKey};
-use ocash_app::{AppError, Origin, SystemClock};
+use ocash_app::{AppError, Clock, Origin, SystemClock};
 use ocash_domain::book::BookName;
 use ocash_domain::ids::BookId;
 
@@ -111,6 +113,20 @@ impl BookFiles for SqliteBookFiles {
         Ok(store.own_backups()?)
     }
 
+    fn migrate(
+        &self,
+        path: &Path,
+        key: Option<BookKey>,
+        origin: Origin,
+        planned_at: Timestamp,
+    ) -> Result<MigrateOutcome<Book>, AppError> {
+        match crate::migrate_book(path, key, &PlannedAt(planned_at), origin) {
+            Ok(outcome) => Ok(MigrateOutcome::Done(outcome)),
+            Err(StorageError::MigrationFailed { backup }) => Ok(MigrateOutcome::Failed { backup }),
+            Err(e) => Err(e.into()),
+        }
+    }
+
     fn delete_files(&self, paths: &[PathBuf]) -> Result<(), AppError> {
         for p in paths {
             std::fs::remove_file(p).map_err(|e| AppError::from(StorageError::Io(e)))?;
@@ -144,5 +160,14 @@ impl BookFiles for SqliteBookFiles {
         } else {
             FileKind::NotAnOcashBook
         }))
+    }
+}
+
+/// The clock of a migration: the backup is stamped with the time the user was shown.
+struct PlannedAt(Timestamp);
+
+impl Clock for PlannedAt {
+    fn now(&self) -> Timestamp {
+        self.0
     }
 }

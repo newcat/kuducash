@@ -8,18 +8,22 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use ocash_domain::book::BookName;
 use ocash_domain::ids::BookId;
 
+use jiff::Timestamp;
+
 use crate::files::{book_file_stem, free_book_path};
+use crate::history::Summary;
 use crate::open::OpenOutcome;
-use crate::ports::{BookFiles, FileKind};
-use crate::secret::{BookKey, NewEncryption, RawKey};
+use crate::ports::{BookFiles, BookStore, FileKind};
+use crate::rewrite::{RewriteDone, RewriteJob, RewriteKind, RewritePhase};
+use crate::secret::{BookKey, NewEncryption, Passphrase, RawKey};
 use crate::session::BookSession;
-use crate::{AppError, Clock, IdSource, Origin};
+use crate::{AppError, Clock, IdSource, Origin, summary};
 
 /// A caller's claim on an open book. It carries no key; it stays valid until it is
 /// released or the book is closed for everyone.
@@ -43,8 +47,17 @@ pub struct BookFileEntry {
     pub kind: FileKind,
 }
 
-struct Entry<S: crate::ports::BookStore> {
-    session: Arc<BookSession<S>>,
+/// The result of `migrate`: the book opened (or why not), or the migration failed and
+/// left the book unchanged, with the backup it wrote first (DOM-BOOK rule 17).
+#[derive(Debug)]
+pub enum MigrateOutcome<B> {
+    Done(OpenOutcome<B>),
+    Failed { backup: PathBuf },
+}
+
+struct Entry<S: BookStore> {
+    /// `None` while a rewrite swaps the file; callers wait on `Library::swapped`.
+    session: Option<Arc<BookSession<S>>>,
     generation: u64,
     handles: usize,
 }
@@ -58,8 +71,15 @@ pub struct Library<F: BookFiles> {
     /// One lock per path, held while that book is being opened, so two callers can't open
     /// the same file twice. Other books, and calls on open books, aren't blocked.
     opening: Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>,
+    /// Signalled when a rewrite has put a session back into `open`.
+    swapped: Condvar,
+    /// The rewrite running on each book, if any (FEAT-BOOK-ENCRYPTION 7).
+    jobs: Mutex<HashMap<PathBuf, Arc<RewriteJob>>>,
     next_generation: AtomicU64,
 }
+
+/// How long a rewrite waits between checks for calls still in flight.
+const SWAP_POLL: Duration = Duration::from_millis(5);
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
@@ -73,6 +93,8 @@ impl<F: BookFiles> Library<F> {
             ids,
             open: Mutex::new(HashMap::new()),
             opening: Mutex::new(HashMap::new()),
+            swapped: Condvar::new(),
+            jobs: Mutex::new(HashMap::new()),
             next_generation: AtomicU64::new(1),
         }
     }
@@ -95,9 +117,7 @@ impl<F: BookFiles> Library<F> {
             .clone();
         let _opening = lock(&path_lock);
 
-        let existing = lock(&self.open)
-            .get(&canonical)
-            .map(|e| (e.session.clone(), e.generation));
+        let existing = self.live_session(&canonical, None);
         if let Some((session, generation)) = existing {
             if self.files.raw_key(session.store()).is_some() {
                 let Some(key) = key else {
@@ -119,22 +139,47 @@ impl<F: BookFiles> Library<F> {
             }));
         }
 
-        Ok(self.files.open(&canonical, key)?.map(|store| {
-            let generation = self.next_generation.fetch_add(1, Ordering::Relaxed);
-            let session = BookSession::new(store, self.clock.clone(), self.ids.clone());
-            lock(&self.open).insert(
-                canonical.clone(),
-                Entry {
-                    session: Arc::new(session),
-                    generation,
-                    handles: 1,
-                },
-            );
-            BookHandle {
-                path: canonical,
+        Ok(self
+            .files
+            .open(&canonical, key)?
+            .map(|store| self.insert_new(canonical, store)))
+    }
+
+    /// Registers a book just opened or created, with one handle.
+    fn insert_new(&self, path: PathBuf, store: F::Store) -> BookHandle {
+        let generation = self.next_generation.fetch_add(1, Ordering::Relaxed);
+        let session = BookSession::new(store, self.clock.clone(), self.ids.clone());
+        lock(&self.open).insert(
+            path.clone(),
+            Entry {
+                session: Some(Arc::new(session)),
                 generation,
+                handles: 1,
+            },
+        );
+        BookHandle { path, generation }
+    }
+
+    /// The open book's session and generation, waiting while a rewrite swaps it. With a
+    /// generation, only a session of that generation counts.
+    fn live_session(
+        &self,
+        path: &Path,
+        generation: Option<u64>,
+    ) -> Option<(Arc<BookSession<F::Store>>, u64)> {
+        let mut open = lock(&self.open);
+        loop {
+            let entry = open
+                .get(path)
+                .filter(|e| generation.is_none_or(|g| g == e.generation))?;
+            if let Some(session) = &entry.session {
+                return Some((session.clone(), entry.generation));
             }
-        }))
+            open = self
+                .swapped
+                .wait(open)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
     }
 
     /// Creates a book called `name` in `folder` (FEAT-BOOK-CREATE 2, DOM-BOOK rules 8–10)
@@ -168,27 +213,15 @@ impl<F: BookFiles> Library<F> {
             .and_then(|n| n.to_str())
             .unwrap_or_default()
             .to_owned();
-        let generation = self.next_generation.fetch_add(1, Ordering::Relaxed);
-        let session = BookSession::new(store, self.clock.clone(), self.ids.clone());
-        lock(&self.open).insert(
-            path.clone(),
-            Entry {
-                session: Arc::new(session),
-                generation,
-                handles: 1,
-            },
-        );
         Ok(CreatedBook {
-            handle: BookHandle { path, generation },
+            handle: self.insert_new(path, store),
             file_name,
         })
     }
 
     fn session(&self, h: &BookHandle) -> Result<Arc<BookSession<F::Store>>, AppError> {
-        lock(&self.open)
-            .get(&h.path)
-            .filter(|e| e.generation == h.generation)
-            .map(|e| e.session.clone())
+        self.live_session(&h.path, Some(h.generation))
+            .map(|(s, _)| s)
             .ok_or(AppError::BookClosed)
     }
 
@@ -238,15 +271,10 @@ impl<F: BookFiles> Library<F> {
     /// Waits until calls in flight have returned (they hold clones of the session), then
     /// closes the book.
     fn close_entry(&self, entry: Entry<F::Store>) -> Result<(), AppError> {
-        let mut session = entry.session;
-        loop {
-            match Arc::try_unwrap(session) {
-                Ok(s) => return self.files.close(s.into_store()),
-                Err(shared) => {
-                    session = shared;
-                    std::thread::sleep(Duration::from_millis(10));
-                }
-            }
+        // During a swap the rewrite holds the book; it closes it when it finds the entry gone.
+        match entry.session {
+            Some(session) => self.files.close(unwrap_when_idle(session).into_store()),
+            None => Ok(()),
         }
     }
 
@@ -292,6 +320,326 @@ impl<F: BookFiles> Library<F> {
         }
         books.sort_by(|a, b| a.file_name.cmp(&b.file_name));
         Ok(books)
+    }
+}
+
+/// What a rewrite needs once its checks have passed.
+struct Plan {
+    target: NewEncryption,
+    /// Backups to delete after a successful Protect (FEAT-BOOK-ENCRYPTION 3).
+    delete: Vec<PathBuf>,
+    command: &'static str,
+    summary: &'static str,
+}
+
+impl<F: BookFiles> Library<F> {
+    /// Fails with `app.wrong_key` unless `key` opens the handle's book.
+    pub fn verify_key(&self, h: &BookHandle, key: BookKey) -> Result<(), AppError> {
+        let session = self.session(h)?;
+        if self.files.raw_key(session.store()).is_none() {
+            return Err(AppError::NotProtected);
+        }
+        // Derivation can take a second; no library lock is held meanwhile.
+        if self.files.key_matches(session.store(), key)? {
+            Ok(())
+        } else {
+            Err(AppError::WrongKey)
+        }
+    }
+
+    /// The book's recovery key, after its passphrase was entered again; recorded as an
+    /// audit entry (FEAT-BOOK-ENCRYPTION 6, ADR 0011). Only the passphrase is accepted:
+    /// a recovery key typed into the passphrase field is a wrong key.
+    pub fn recovery_key(
+        &self,
+        h: &BookHandle,
+        passphrase: Passphrase,
+        origin: Origin,
+    ) -> Result<RawKey, AppError> {
+        self.verify_key(h, BookKey::Passphrase(passphrase))?;
+        let session = self.session(h)?;
+        session.record_audit(
+            origin,
+            "show_recovery_key",
+            Summary::new(summary::SHOW_RECOVERY_KEY),
+        )?;
+        self.files
+            .raw_key(session.store())
+            .map(|k| RawKey::from_bytes(*k.as_bytes()))
+            .ok_or(AppError::NotProtected)
+    }
+
+    /// How many unprotected backups ocash wrote for this book; 0 for a protected book.
+    pub fn unprotected_backups(&self, h: &BookHandle) -> Result<u32, AppError> {
+        let session = self.session(h)?;
+        if self.files.raw_key(session.store()).is_some() {
+            return Ok(0);
+        }
+        let n = self.files.own_backups(session.store())?.len();
+        Ok(u32::try_from(n).unwrap_or(u32::MAX))
+    }
+
+    /// The phase of the rewrite running on the handle's book, if any.
+    pub fn rewrite_progress(&self, h: &BookHandle) -> Result<Option<RewritePhase>, AppError> {
+        self.session(h)?;
+        Ok(lock(&self.jobs).get(&h.path).map(|j| j.phase()))
+    }
+
+    /// Asks the running rewrite to stop. Fine when none runs; refused once it replaces
+    /// the file (FEAT-BOOK-ENCRYPTION 7.2).
+    pub fn cancel_rewrite(&self, h: &BookHandle) -> Result<(), AppError> {
+        self.session(h)?;
+        let job = lock(&self.jobs).get(&h.path).cloned();
+        match job {
+            Some(job) => job.cancel(),
+            None => Ok(()),
+        }
+    }
+
+    /// Protects the book, changes its passphrase or removes protection by writing a new
+    /// file and replacing the old one (FEAT-BOOK-ENCRYPTION 7.1). Meanwhile the book can
+    /// be read but not changed. On any failure the original book stays open, unchanged.
+    pub fn rewrite(
+        &self,
+        h: &BookHandle,
+        kind: RewriteKind,
+        origin: Origin,
+    ) -> Result<RewriteDone, AppError> {
+        let session = self.session(h)?;
+        let plan = self.check_rewrite(&session, kind)?;
+        let job = Arc::new(RewriteJob::default());
+        {
+            let mut jobs = lock(&self.jobs);
+            if jobs.contains_key(&h.path) {
+                return Err(AppError::BookBusy);
+            }
+            jobs.insert(h.path.clone(), job.clone());
+        }
+        session.set_read_only(true);
+        let result = self.export_checked(&session, &h.path, &plan, &job);
+        drop(session);
+        let result = result.and_then(|temp| {
+            job.set_phase(RewritePhase::Replacing)
+                .inspect_err(|_| {
+                    let _ = self.files.delete_files(std::slice::from_ref(&temp));
+                })
+                .and_then(|()| self.swap(h, &temp, plan.target))
+        });
+        lock(&self.jobs).remove(&h.path);
+        let session = match result {
+            Ok(session) => session,
+            Err(e) => {
+                if let Ok(s) = self.session(h) {
+                    s.set_read_only(false);
+                }
+                return Err(e);
+            }
+        };
+        session.record_audit(origin, plan.command, Summary::new(plan.summary))?;
+        if !plan.delete.is_empty() {
+            self.files.delete_files(&plan.delete)?;
+        }
+        Ok(RewriteDone {
+            recovery_key: self
+                .files
+                .raw_key(session.store())
+                .map(|k| RawKey::from_bytes(*k.as_bytes())),
+        })
+    }
+
+    /// Step 1: the book's state and the current key.
+    fn check_rewrite(
+        &self,
+        session: &BookSession<F::Store>,
+        kind: RewriteKind,
+    ) -> Result<Plan, AppError> {
+        let encrypted = self.files.raw_key(session.store()).is_some();
+        let check_current = |current: BookKey| {
+            if !encrypted {
+                return Err(AppError::NotProtected);
+            }
+            if self.files.key_matches(session.store(), current)? {
+                Ok(())
+            } else {
+                Err(AppError::WrongKey)
+            }
+        };
+        match kind {
+            RewriteKind::Protect {
+                passphrase,
+                delete_backups,
+            } => {
+                if encrypted {
+                    return Err(AppError::AlreadyProtected);
+                }
+                // Listed now: once encrypted, the plain backups no longer count as the book's.
+                let delete = if delete_backups {
+                    self.files.own_backups(session.store())?
+                } else {
+                    Vec::new()
+                };
+                Ok(Plan {
+                    target: NewEncryption::Passphrase(passphrase),
+                    delete,
+                    command: "protect_book",
+                    summary: summary::PROTECT_BOOK,
+                })
+            }
+            RewriteKind::ChangePassphrase {
+                current,
+                passphrase,
+            } => {
+                check_current(current)?;
+                Ok(Plan {
+                    target: NewEncryption::Passphrase(passphrase),
+                    delete: Vec::new(),
+                    command: "change_passphrase",
+                    summary: summary::CHANGE_PASSPHRASE,
+                })
+            }
+            RewriteKind::RemoveProtection { current } => {
+                check_current(current)?;
+                Ok(Plan {
+                    target: NewEncryption::None,
+                    delete: Vec::new(),
+                    command: "remove_protection",
+                    summary: summary::REMOVE_PROTECTION,
+                })
+            }
+        }
+    }
+
+    /// Steps 3–4: enough free space (the book's size plus 10 %), then the verified copy.
+    fn export_checked(
+        &self,
+        session: &BookSession<F::Store>,
+        book_path: &Path,
+        plan: &Plan,
+        job: &RewriteJob,
+    ) -> Result<PathBuf, AppError> {
+        let size = self.files.file_size(session.store())?;
+        let folder = book_path.parent().unwrap_or(Path::new("."));
+        let needed = size.saturating_add(size / 10);
+        let free = self.files.free_space(folder)?;
+        if free < needed {
+            return Err(AppError::NotEnoughSpace {
+                missing: needed - free,
+            });
+        }
+        job.set_phase(RewritePhase::Writing)?;
+        self.files
+            .export_to(session.store(), &plan.target, job.flag())
+    }
+
+    /// Step 5: waits for calls in flight, replaces the file and puts a new session under
+    /// the same generation, so every handle keeps working. Callers wait meanwhile.
+    fn swap(
+        &self,
+        h: &BookHandle,
+        temp: &Path,
+        target: NewEncryption,
+    ) -> Result<Arc<BookSession<F::Store>>, AppError> {
+        let taken = {
+            let mut open = lock(&self.open);
+            match open.get_mut(&h.path) {
+                Some(e) if e.generation == h.generation => e.session.take(),
+                _ => None,
+            }
+        };
+        let Some(session) = taken else {
+            let _ = self.files.delete_files(&[temp.to_owned()]);
+            return Err(AppError::BookClosed);
+        };
+        let store = unwrap_when_idle(session).into_store();
+        let key = match target {
+            NewEncryption::Passphrase(p) => Some(BookKey::Passphrase(p)),
+            NewEncryption::None => None,
+        };
+        let (store, error) = match self.files.replace(store, temp, key) {
+            Ok(store) => (Some(store), None),
+            Err((back, e)) => (back, Some(e)),
+        };
+        let session = store.map(|s| {
+            let session = BookSession::new(s, self.clock.clone(), self.ids.clone());
+            if error.is_some() {
+                // The original came back read-only; `rewrite` turns that off.
+                session.set_read_only(true);
+            }
+            Arc::new(session)
+        });
+        let leftover = {
+            let mut open = lock(&self.open);
+            let leftover = match (open.get_mut(&h.path), session.clone()) {
+                (Some(e), Some(s)) if e.generation == h.generation => {
+                    e.session = Some(s);
+                    None
+                }
+                // Released by everyone meanwhile, or the book couldn't be opened again.
+                (Some(e), None) if e.generation == h.generation => {
+                    open.remove(&h.path);
+                    None
+                }
+                (_, s) => s,
+            };
+            self.swapped.notify_all();
+            leftover
+        };
+        if let Some(s) = leftover {
+            self.files.close(unwrap_when_idle(s).into_store())?;
+            return Err(error.unwrap_or(AppError::BookClosed));
+        }
+        match (error, session) {
+            (None, Some(s)) => Ok(s),
+            (Some(e), _) => Err(e),
+            (None, None) => Err(AppError::BookClosed),
+        }
+    }
+
+    /// Upgrades an older book after the user agreed (DOM-BOOK rule 17) and opens it.
+    pub fn migrate(
+        &self,
+        path: &Path,
+        key: Option<BookKey>,
+        origin: Origin,
+        planned_at: Timestamp,
+    ) -> Result<MigrateOutcome<BookHandle>, AppError> {
+        let canonical = match fs::canonicalize(path) {
+            Ok(p) => p,
+            Err(e) if e.kind() == ErrorKind::NotFound => {
+                return Ok(MigrateOutcome::Done(OpenOutcome::NotFound));
+            }
+            Err(_) => return Err(AppError::Store { code: "storage.io" }),
+        };
+        if self.is_open(&canonical) {
+            // An open book is current already.
+            return self.open(&canonical, key).map(MigrateOutcome::Done);
+        }
+        let path_lock = lock(&self.opening)
+            .entry(canonical.clone())
+            .or_default()
+            .clone();
+        let _opening = lock(&path_lock);
+        Ok(
+            match self.files.migrate(&canonical, key, origin, planned_at)? {
+                MigrateOutcome::Done(outcome) => {
+                    MigrateOutcome::Done(outcome.map(|store| self.insert_new(canonical, store)))
+                }
+                MigrateOutcome::Failed { backup } => MigrateOutcome::Failed { backup },
+            },
+        )
+    }
+}
+
+/// Waits until calls in flight have returned (they hold clones), then takes the session.
+fn unwrap_when_idle<S: BookStore>(mut session: Arc<BookSession<S>>) -> BookSession<S> {
+    loop {
+        match Arc::try_unwrap(session) {
+            Ok(s) => return s,
+            Err(shared) => {
+                session = shared;
+                std::thread::sleep(SWAP_POLL);
+            }
+        }
     }
 }
 

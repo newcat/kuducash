@@ -30,5 +30,10 @@
   "parse.amount.preview": "Live result of an expression typed in an amount field, e.g. '= 15,70'.",
   "parse.date.invalid": "{example}: today's date in the user's short format.",
   "history.set_up_accounts": "Past-tense summary of the setup step that adds the user's accounts, also read after 'Undo: '. {count} (not shown): the number of accounts.",
-  "history.set_up_categories": "Past-tense summary of the setup step that adds starter categories, also read after 'Undo: '. {count} (not shown): the number of categories."
+  "history.set_up_categories": "Past-tense summary of the setup step that adds starter categories, also read after 'Undo: '. {count} (not shown): the number of categories.",
+  "error.app.not_enough_space": "Copy fixed by FEAT-BOOK-ENCRYPTION 7.1.1. {size} is a formatted file size such as \"12 MB\".",
+  "history.protect_book": "Audit entry, FEAT-BOOK-ENCRYPTION 3.",
+  "history.change_passphrase": "Audit entry, FEAT-BOOK-ENCRYPTION 4.",
+  "history.show_recovery_key": "Audit entry, FEAT-BOOK-ENCRYPTION 6.",
+  "history.remove_protection": "Audit entry, FEAT-BOOK-ENCRYPTION 8."
 }

@@ -162,7 +162,13 @@
       "nothing_to_undo": "Es gibt nichts rückgängig zu machen.",
       "page_size": "ocash hat zu viele Zeilen auf einmal angefordert. Laden Sie die Seite neu.",
       "random_source": "Ihr System konnte keine sicheren Zufallszahlen liefern. Starten Sie ocash neu und versuchen Sie es noch einmal.",
-      "unknown_split": "Eine Zeile dieser Buchung gibt es nicht mehr. Laden Sie die Buchung neu und versuchen Sie es noch einmal."
+      "unknown_split": "Eine Zeile dieser Buchung gibt es nicht mehr. Laden Sie die Buchung neu und versuchen Sie es noch einmal.",
+      "wrong_key": "Diese Passphrase oder dieser Wiederherstellungsschlüssel öffnet das Buch nicht. Prüfen Sie die Eingabe und versuchen Sie es erneut.",
+      "book_busy": "Das Buch wird gerade neu geschrieben und kann im Moment nur gelesen werden. Versuchen Sie es erneut, wenn der Vorgang abgeschlossen ist.",
+      "rewrite_not_cancellable": "Das Buch wird bereits ersetzt, daher lässt sich der Vorgang nicht mehr abbrechen. Warten Sie einen Moment, bis er abgeschlossen ist.",
+      "not_enough_space": "Neben Ihrem Buch ist nicht genug Speicherplatz frei. Geben Sie etwa {size} frei und versuchen Sie es erneut.",
+      "already_protected": "Dieses Buch ist bereits mit einer Passphrase geschützt. Um eine andere zu verwenden, wählen Sie „Passphrase ändern“.",
+      "not_protected": "Dieses Buch ist nicht mit einer Passphrase geschützt. Um eine hinzuzufügen, wählen Sie „Buch schützen“."
     },
     "book": {
       "default_currency_not_a_currency": "Die Hauptwährung des Buchs muss eine Währung sein, kein Wertpapier. Wählen Sie eine Währung.",
@@ -233,7 +239,9 @@
       "not_found": "Die Buchdatei wurde nicht gefunden. Vielleicht wurde sie verschoben oder gelöscht.",
       "sqlite": "Auf die Buchdatei konnte nicht zugegriffen werden. Versuchen Sie es noch einmal; falls es wieder passiert, führen Sie „Buch prüfen“ aus.",
       "timestamp_precision": "ocash hat eine Zeitangabe in unerwarteter Form erhalten. Laden Sie neu und versuchen Sie es noch einmal.",
-      "wrong_state": "Das Buch ist dafür gerade nicht bereit. Versuchen Sie es gleich noch einmal."
+      "wrong_state": "Das Buch ist dafür gerade nicht bereit. Versuchen Sie es gleich noch einmal.",
+      "rewrite_cancelled": "Abgebrochen. Ihr Buch wurde nicht verändert.",
+      "rewrite_verify_failed": "Die neue Kopie Ihres Buchs war fehlerhaft, daher wurde Ihr Buch nicht verändert. Führen Sie „Buch prüfen“ aus und versuchen Sie es dann erneut."
     },
     "transaction": {
       "already_voided": "Diese Buchung ist bereits storniert.",
@@ -301,7 +309,11 @@
     "update_transaction": "Buchung „{description}“ geändert",
     "void_transaction": "Buchung „{description}“ storniert",
     "set_up_accounts": "Konten eingerichtet",
-    "set_up_categories": "Startkategorien eingerichtet"
+    "set_up_categories": "Startkategorien eingerichtet",
+    "protect_book": "Buch geschützt",
+    "change_passphrase": "Passphrase geändert",
+    "show_recovery_key": "Wiederherstellungsschlüssel angezeigt",
+    "remove_protection": "Schutz entfernt"
   },
   "palette": {
     "empty": "Keine Ergebnisse für „{query}“. Versuchen Sie ein anderes Wort oder durchsuchen Sie alle Buchungen.",

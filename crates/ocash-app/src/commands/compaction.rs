@@ -25,7 +25,7 @@ impl<S: BookStore> BookSession<S> {
         origin: Origin,
         before: Date,
     ) -> Result<Committed<Compaction>, AppError> {
-        let _serial = self.serial();
+        let _serial = self.serial()?;
         // Midnight UTC at the start of `before`; after now exactly when `before` is after
         // today (UTC).
         let cutoff: jiff::Timestamp = format!("{before}T00:00:00Z")

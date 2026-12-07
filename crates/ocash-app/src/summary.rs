@@ -43,3 +43,7 @@ pub const COMPACT_HISTORY: &str = "history.compact_history";
 pub const SET_UP_ACCOUNTS: &str = "history.set_up_accounts";
 /// Setup flow step 4: `count` starter categories.
 pub const SET_UP_CATEGORIES: &str = "history.set_up_categories";
+pub const PROTECT_BOOK: &str = "history.protect_book";
+pub const CHANGE_PASSPHRASE: &str = "history.change_passphrase";
+pub const SHOW_RECOVERY_KEY: &str = "history.show_recovery_key";
+pub const REMOVE_PROTECTION: &str = "history.remove_protection";

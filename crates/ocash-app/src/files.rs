@@ -2,6 +2,22 @@
 
 use std::path::{Path, PathBuf};
 
+use jiff::Timestamp;
+
+use crate::BackupReason;
+
+/// The name of a backup of the book at `path` written at `at` (DOM-BOOK rule 18):
+/// `<stem>.backup-<YYYYMMDD-HHMMSS>-<reason>.ocash`, in UTC.
+#[must_use]
+pub fn backup_file_name(path: &Path, at: Timestamp, reason: BackupReason) -> String {
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("book");
+    format!(
+        "{stem}.backup-{}-{}.ocash",
+        at.strftime("%Y%m%d-%H%M%S"),
+        reason.as_text()
+    )
+}
+
 /// The longest file stem, in code points.
 const MAX_STEM: usize = 100;
 

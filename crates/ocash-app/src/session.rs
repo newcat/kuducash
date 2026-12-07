@@ -1,6 +1,7 @@
 //! A session on one open book: every command and query goes through it (ADR 0003).
 
 use std::fmt;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use jiff::civil::Date;
@@ -24,6 +25,8 @@ pub struct BookSession<S: BookStore> {
     /// Commands run one at a time, so a command's reads, backups and writes see no other
     /// command in between.
     serial: Mutex<()>,
+    /// Set while the file is rewritten: reads work, changes fail with `app.book_busy`.
+    read_only: AtomicBool,
 }
 
 /// The result of a successful command and the `seq` of its history entry.
@@ -215,6 +218,7 @@ impl<S: BookStore> BookSession<S> {
             clock,
             ids,
             serial: Mutex::new(()),
+            read_only: AtomicBool::new(false),
         }
     }
 
@@ -236,8 +240,37 @@ impl<S: BookStore> BookSession<S> {
         self.ids.new_uuid(self.clock.now())
     }
 
-    pub(crate) fn serial(&self) -> MutexGuard<'_, ()> {
-        self.serial.lock().unwrap_or_else(PoisonError::into_inner)
+    /// Waits for the command running now, then refuses changes when the book is read-only.
+    pub(crate) fn serial(&self) -> Result<MutexGuard<'_, ()>, AppError> {
+        let guard = self.serial.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.read_only.load(Ordering::SeqCst) {
+            return Err(AppError::BookBusy);
+        }
+        Ok(guard)
+    }
+
+    /// Turns read-only on or off. Turning it on waits for a running command to finish.
+    pub fn set_read_only(&self, on: bool) {
+        let _guard = self.serial.lock().unwrap_or_else(PoisonError::into_inner);
+        self.read_only.store(on, Ordering::SeqCst);
+    }
+
+    /// Records a file-level operation that changed no rows, such as protecting the book
+    /// (DOM-HISTORY rule 13).
+    pub fn record_audit(
+        &self,
+        origin: Origin,
+        command: &str,
+        summary: Summary,
+    ) -> Result<(), AppError> {
+        self.audit(origin, command, |_| {
+            Ok(Outcome {
+                summary,
+                value: (),
+                changes: Vec::new(),
+            })
+        })
+        .map(|_| ())
     }
 
     /// A new history entry stamped with the clock and a new id.
@@ -290,7 +323,7 @@ impl<S: BookStore> BookSession<S> {
         command: &str,
         f: impl FnOnce(&dyn StoreWrite) -> Result<Outcome<T>, AppError>,
     ) -> Result<Committed<T>, AppError> {
-        let _serial = self.serial();
+        let _serial = self.serial()?;
         self.store.write(|w| {
             let outcome = f(w)?;
             let entry = self.entry(kind, command, origin, outcome.summary, None)?;

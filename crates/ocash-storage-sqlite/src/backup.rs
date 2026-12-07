@@ -43,12 +43,8 @@ pub(crate) fn write_backup(
 ) -> Result<PathBuf, StorageError> {
     conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
     let folder = folder_of(book_path);
-    let name = format!(
-        "{}.backup-{}-{}.ocash",
-        stem_of(book_path)?,
-        clock.now().strftime("%Y%m%d-%H%M%S"),
-        reason.as_text()
-    );
+    stem_of(book_path)?;
+    let name = ocash_app::files::backup_file_name(book_path, clock.now(), reason);
     let target = folder.join(name);
     if fs::symlink_metadata(&target).is_ok() {
         return Err(StorageError::AlreadyExists { path: target });
