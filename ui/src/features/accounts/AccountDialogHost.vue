@@ -5,6 +5,7 @@ import { useAllAccounts, useBookOverview } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
 import { usePrefsStore } from '@/stores/prefs'
 import AccountDialog from './AccountDialog.vue'
+import DeleteAccountDialog from './DeleteAccountDialog.vue'
 import MoveDialog from './MoveDialog.vue'
 import { useAccountOps } from './ops'
 import { accountCommands } from './commands'
@@ -60,6 +61,14 @@ onBeforeUnmount(unregister)
     v-else-if="dialogs.open?.kind === 'move' && byId.has(dialogs.open.id)"
     :key="`move-${dialogs.open.id}`"
     :account-id="dialogs.open.id"
+    :actions="actions"
+    @close="dialogs.close()"
+  />
+  <DeleteAccountDialog
+    v-else-if="dialogs.open?.kind === 'delete' && byId.has(dialogs.open.id)"
+    :key="`delete-${dialogs.open.id}`"
+    :account-id="dialogs.open.id"
+    :merge="dialogs.open.merge"
     :actions="actions"
     @close="dialogs.close()"
   />

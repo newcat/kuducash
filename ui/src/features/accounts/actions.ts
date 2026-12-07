@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useClient } from '@/api'
 import type {
   AccountDraftDto,
@@ -20,6 +20,7 @@ export function useAccountActions() {
   const client = useClient()
   const queryClient = useQueryClient()
   const router = useRouter()
+  const route = useRoute()
   const toast = useToast()
   const undo = useUndoRedo()
   const { t } = useI18n()
@@ -28,6 +29,10 @@ export function useAccountActions() {
   const refresh = () => queryClient.invalidateQueries()
   const withUndo = (text: string) => {
     toast.show({ text, action: { label: t('command.history.undo'), run: () => void undo.undo() } })
+  }
+  // Plan decision 12: leaving a deleted account's view for the merge target or Overview.
+  const leave = async (id: string, to: string | null) => {
+    if (route.params.accountId === id) await router.push(to ? `/accounts/${to}` : '/overview')
   }
   const mutation = <V, R>(fn: (v: V) => Promise<R>) => useOcashMutation<R, V>({ mutationFn: fn })
 
@@ -90,6 +95,7 @@ export function useAccountActions() {
     /** §7.1: "Deleted 'Coffee'", with Undo. */
     async remove(account: AccountDto): Promise<void> {
       await removeM.mutateAsync(account.id)
+      await leave(account.id, null)
       await refresh()
       withUndo(t('accounts.toast.deleted', { name: account.name }))
     },
@@ -104,6 +110,7 @@ export function useAccountActions() {
         transactions_to: transactionsTo,
         children_to: childrenTo,
       })
+      await leave(account.id, transactionsTo)
       await refresh()
       withUndo(t('accounts.toast.deleted', { name: account.name }))
     },

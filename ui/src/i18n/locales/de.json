@@ -969,6 +969,15 @@
       "taken_inside": "In {parent} gibt es schon ein Konto namens „{name}“.",
       "taken_top": "Auf der obersten Ebene gibt es schon ein Konto namens „{name}“.",
       "title": "„{name}“ verschieben"
+    },
+    "delete": {
+      "child_taken": "Dort gibt es schon ein Konto namens „{name}“. Wähle einen anderen Ort oder benenne „{name}“ zuerst um.",
+      "children_to": "Sein {count} Unterkonto verschieben nach: | Seine {count} Unterkonten verschieben nach:",
+      "merge_explanation": "Alle Buchungen in ein anderes Konto verschieben und dieses entfernen.",
+      "merge_title": "„{name}“ zusammenführen mit…",
+      "submit": "Verschieben und löschen",
+      "title": "„{name}“ löschen",
+      "transactions_to": "Seine {count} Buchung verschieben nach: | Seine {count} Buchungen verschieben nach:"
     }
   }
 }

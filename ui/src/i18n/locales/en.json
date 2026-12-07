@@ -969,6 +969,15 @@
       "taken_inside": "There's already an account called '{name}' inside {parent}.",
       "taken_top": "There's already an account called '{name}' at the top level.",
       "title": "Move '{name}'"
+    },
+    "delete": {
+      "child_taken": "There's already an account called '{name}' there. Choose another place, or rename '{name}' first.",
+      "children_to": "Move its {count} sub-account to: | Move its {count} sub-accounts to:",
+      "merge_explanation": "Move all transactions into another account and remove this one.",
+      "merge_title": "Merge '{name}' into…",
+      "submit": "Move and delete",
+      "title": "Delete '{name}'",
+      "transactions_to": "Move its {count} transaction to: | Move its {count} transactions to:"
     }
   }
 }

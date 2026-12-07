@@ -81,5 +81,10 @@
   "accounts.move.taken_inside": "{name}: the moved account; {parent}: the chosen target.",
   "accounts.move.taken_top": "{name}: the moved account.",
   "accounts.toast.still_holds": "{amount}: one or more amounts, separated by commas.",
-  "accounts.toast.with_hint": "A toast followed by a hint sentence. {text}: e.g. Hid 'Old savings'; {hint}: a full sentence."
+  "accounts.toast.with_hint": "A toast followed by a hint sentence. {text}: e.g. Hid 'Old savings'; {hint}: a full sentence.",
+  "accounts.delete.title": "{name}: the account to delete.",
+  "accounts.delete.merge_title": "{name}: the account to remove.",
+  "accounts.delete.transactions_to": "Plural: singular | plural. {count}: the number of transactions.",
+  "accounts.delete.children_to": "Plural: singular | plural. {count}: the number of sub-accounts.",
+  "accounts.delete.child_taken": "{name}: the sub-account that can't move."
 }
