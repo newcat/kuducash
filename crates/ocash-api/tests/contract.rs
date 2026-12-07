@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 fn list_request(name: &str, account: &str, limit: u32) -> Value {
     match name {
         "register_page" => {
-            json!({"account": account, "order": "newest_first", "offset": 0, "limit": limit})
+            json!({"query": {"scope": {"account": account, "include_subaccounts": false}, "order": "newest_first", "sign": "plain", "filter": null}, "offset": 0, "limit": limit})
         }
         "history" => {
             json!({"before_seq": null, "limit": limit, "from": null, "to": null, "origin": null, "command": null})

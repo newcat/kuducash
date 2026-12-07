@@ -29,7 +29,7 @@ fn feat_book_create_ac6_set_up_accounts_over_the_contract() {
     let checking = accounts[0]["id"].as_str().unwrap();
     let page = f.ok(
         "register_page",
-        json!({"account": checking, "order": "newest_first", "offset": 0, "limit": 10}),
+        json!({"query": {"scope": {"account": checking, "include_subaccounts": false}, "order": "newest_first", "sign": "plain", "filter": null}, "offset": 0, "limit": 10}),
     );
     assert_eq!(page["rows"][0]["balance"], json!("1250.00"));
 }

@@ -6,6 +6,15 @@ use common::Fixture;
 use ocash_app::Origin;
 use serde_json::json;
 
+fn query(account: &str, filter: Option<serde_json::Value>) -> serde_json::Value {
+    json!({
+        "scope": {"account": account, "include_subaccounts": false},
+        "order": "newest_first",
+        "sign": "plain",
+        "filter": filter,
+    })
+}
+
 #[test]
 fn create_then_page_the_register_through_json() {
     let f = Fixture::new();
@@ -18,10 +27,12 @@ fn create_then_page_the_register_through_json() {
     assert!(created["seq"].as_i64().unwrap() > 0);
     let page = f.ok(
         "register_page",
-        json!({"account": checking, "order": "newest_first", "offset": 0, "limit": 10}),
+        json!({"query": query(&checking, None), "offset": 0, "limit": 10}),
     );
     assert_eq!(page["total"], json!(1));
-    assert_eq!(page["rows"][0]["amount"], json!("-12.50"));
+    assert_eq!(page["rows"][0]["amounts"][0]["amount"], json!("-12.50"));
+    assert_eq!(page["rows"][0]["status"], json!("not_reconciled"));
+    assert_eq!(page["matched"], json!(1));
     assert_eq!(page["rows"][0]["balance"], json!("-12.50"));
     assert_eq!(
         page["rows"][0]["transaction"]["description"],
@@ -48,7 +59,7 @@ fn undo_through_json_returns_its_summary() {
     );
     let page = f.ok(
         "register_page",
-        json!({"account": checking, "order": "newest_first", "offset": 0, "limit": 10}),
+        json!({"query": query(&checking, None), "offset": 0, "limit": 10}),
     );
     assert_eq!(page["total"], json!(0));
 }
@@ -83,14 +94,14 @@ fn unknown_operation_and_bad_json() {
     assert_eq!(
         code(
             "register_page",
-            json!({"account": checking, "order": "newest_first", "offset": 0, "limit": "ten"})
+            json!({"query": query(&checking, None), "offset": 0, "limit": "ten"})
         ),
         "api.bad_request"
     );
     assert_eq!(
         code(
             "register_page",
-            json!({"account": checking, "order": "newest_first", "offset": 0, "limit": 5, "x": 1})
+            json!({"query": query(&checking, None), "offset": 0, "limit": 5, "x": 1})
         ),
         "api.bad_request"
     );
@@ -98,7 +109,7 @@ fn unknown_operation_and_bad_json() {
     assert_eq!(
         code(
             "register_page",
-            json!({"account": "not-a-uuid", "order": "newest_first", "offset": 0, "limit": 5})
+            json!({"query": query("not-a-uuid", None), "offset": 0, "limit": 5})
         ),
         "api.bad_request"
     );
@@ -132,4 +143,99 @@ fn estimate_passphrase_needs_no_book() {
         ocash_api::call_any("undo", json!({})).unwrap_err().code,
         "api.unknown_operation"
     );
+}
+
+#[test]
+fn register_page_round_trips_a_filtered_query() {
+    let f = Fixture::new();
+    let checking = f.account("Checking", "asset");
+    let food = f.account("Food", "expense");
+    for amount in [("12.50", "-12.50"), ("3.00", "-3.00")] {
+        f.ok(
+            "create_transaction",
+            json!({"draft": f.draft(&checking, &food, amount.0, amount.1)}),
+        );
+    }
+    let filter =
+        json!({"text": "bakery", "from": null, "to": null, "amount": "3.00", "status": null});
+    let page = f.ok(
+        "register_page",
+        json!({"query": query(&checking, Some(filter)), "offset": 0, "limit": 50}),
+    );
+    assert_eq!(page["total"], json!(2));
+    assert_eq!(page["matched"], json!(2));
+    assert_eq!(page["rows"][0]["balance"], json!("-15.50"));
+    let filter = json!({"text": null, "from": null, "to": null, "amount": "3.00", "status": null});
+    let page = f.ok(
+        "register_page",
+        json!({"query": query(&checking, Some(filter)), "offset": 0, "limit": 50}),
+    );
+    assert_eq!(page["matched"], json!(1));
+    assert_eq!(page["rows"][0]["amounts"][0]["amount"], json!("-3.00"));
+    let pos = f.ok(
+        "register_position_of",
+        json!({"query": query(&checking, None), "transaction": page["rows"][0]["transaction"]["id"]}),
+    );
+    assert_eq!(pos, json!(0));
+    let pos = f.ok(
+        "register_go_to_date",
+        json!({"query": query(&checking, None), "date": "2026-03-01"}),
+    );
+    assert_eq!(pos, json!(0));
+}
+
+#[test]
+fn set_cleared_on_a_reconciled_split_reports_its_code() {
+    let f = Fixture::new();
+    let checking = f.account("Checking", "asset");
+    let food = f.account("Food", "expense");
+    let mut draft = f.draft(&checking, &food, "1", "-1");
+    draft["splits"][0]["reconcile"] = json!({"kind": "reconciled", "on": "2026-03-31"});
+    let created = f.ok("create_transaction", json!({"draft": draft}));
+    let id = created["value"]["id"].clone();
+    let err = f
+        .call(
+            Origin::Desktop,
+            "set_cleared",
+            json!({"account": checking, "transactions": [id], "cleared": false}),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, "transaction.reconciled_not_toggled");
+    let created = f.ok(
+        "create_transaction",
+        json!({"draft": f.draft(&checking, &food, "2", "-2")}),
+    );
+    let done = f.ok(
+        "set_cleared",
+        json!({"account": checking, "transactions": [created["value"]["id"]], "cleared": true}),
+    );
+    assert_eq!(
+        done["value"][0]["splits"][0]["reconcile"],
+        json!({"kind": "cleared"})
+    );
+}
+
+#[test]
+fn register_summary_takes_the_devices_today() {
+    let f = Fixture::new();
+    let checking = f.account("Checking", "asset");
+    let food = f.account("Food", "expense");
+    f.ok(
+        "create_transaction",
+        json!({"draft": f.draft(&checking, &food, "12.50", "-12.50")}),
+    );
+    let scope = json!({"account": checking, "include_subaccounts": false});
+    let before = f.ok(
+        "register_summary",
+        json!({"scope": scope, "sign": "plain", "today": "2026-02-28"}),
+    );
+    assert_eq!(before["balance"][0]["amount"], json!("0"));
+    assert_eq!(before["including_upcoming"][0]["amount"], json!("-12.50"));
+    let after = f.ok(
+        "register_summary",
+        json!({"scope": scope, "sign": "plain", "today": "2026-03-01"}),
+    );
+    assert_eq!(after["balance"][0]["amount"], json!("-12.50"));
+    assert_eq!(after["including_upcoming"], json!(null));
+    assert_eq!(after["has_numbers"], json!(false));
 }

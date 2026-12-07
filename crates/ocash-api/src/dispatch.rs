@@ -30,7 +30,7 @@ use crate::dto::protection::{
     RemoveProtectionRequest, RewriteDoneDto, RewriteProgressDto, ShowRecoveryKeyRequest,
     VerifyKeyRequest,
 };
-use crate::dto::register::RegisterPageDto;
+use crate::dto::register::{RegisterPageDto, RegisterSummaryDto};
 use crate::dto::requests::*;
 use crate::dto::setup::{
     SetUpAccountsRequest, SetUpCategoriesRequest, StarterTemplateDto, StarterTemplateRequest,
@@ -398,8 +398,7 @@ pub(crate) fn register_go_to_date<S: BookStore>(
     _: Origin,
     r: RegisterGoToDateRequest,
 ) -> Result<u64, ApiError> {
-    let account = id(&r.account, "account", AccountId::from_uuid)?;
-    Ok(s.register_go_to_date(&single(account, r.order), r.date.parse("date")?)?)
+    Ok(s.register_go_to_date(&r.query.parse()?, r.date.parse("date")?)?)
 }
 
 pub(crate) fn register_position_of<S: BookStore>(
@@ -407,9 +406,8 @@ pub(crate) fn register_position_of<S: BookStore>(
     _: Origin,
     r: RegisterPositionOfRequest,
 ) -> Result<Option<u64>, ApiError> {
-    let account = id(&r.account, "account", AccountId::from_uuid)?;
     let txn = id(&r.transaction, "transaction", TransactionId::from_uuid)?;
-    Ok(s.register_position_of(&single(account, r.order), txn)?)
+    Ok(s.register_position_of(&r.query.parse()?, txn)?)
 }
 
 pub(crate) fn register_page<S: BookStore>(
@@ -417,27 +415,36 @@ pub(crate) fn register_page<S: BookStore>(
     _: Origin,
     r: RegisterPageRequest,
 ) -> Result<RegisterPageDto, ApiError> {
-    let account = id(&r.account, "account", AccountId::from_uuid)?;
+    Ok(s.register_page(&r.query.parse()?, r.offset, r.limit)?
+        .into())
+}
+
+pub(crate) fn register_summary<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: RegisterSummaryRequest,
+) -> Result<RegisterSummaryDto, ApiError> {
     Ok(
-        s.register_page(&single(account, r.order), r.offset, r.limit)?
+        s.register_summary(&r.scope.parse()?, r.sign.into(), r.today.parse("today")?)?
             .into(),
     )
 }
 
-/// The request shape before M7a Task 4: one account, plain signs, no filter.
-fn single(
-    account: AccountId,
-    order: crate::dto::register::RegisterOrderDto,
-) -> ocash_app::queries::register::RegisterQuery {
-    ocash_app::queries::register::RegisterQuery {
-        scope: ocash_app::queries::register::RegisterScope {
-            account,
-            include_subaccounts: false,
-        },
-        order: order.into(),
-        sign: ocash_app::queries::sidebar::SignMode::Plain,
-        filter: None,
-    }
+pub(crate) fn set_cleared<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: SetClearedRequest,
+) -> Out<Vec<TransactionDto>> {
+    let account = id(&r.account, "account", AccountId::from_uuid)?;
+    let txns = r
+        .transactions
+        .iter()
+        .map(|t| id(t, "transactions", TransactionId::from_uuid))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(CommittedDto::map(
+        s.set_cleared(o, account, &txns, r.cleared)?,
+        |ts| ts.iter().map(TransactionDto::from).collect(),
+    ))
 }
 
 pub(crate) fn history<S: BookStore>(

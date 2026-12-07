@@ -155,7 +155,7 @@ fn book_operations_run_on_the_windows_book() {
     let page = ok(
         &w,
         "register_page",
-        json!({"account": checking, "order": "newest_first", "offset": 0, "limit": 10}),
+        json!({"query": {"scope": {"account": checking, "include_subaccounts": false}, "order": "newest_first", "sign": "plain", "filter": null}, "offset": 0, "limit": 10}),
     );
     assert_eq!(page["total"], 0);
     let history = ok(
@@ -200,7 +200,7 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
     let requests = [
         (
             "register_page",
-            json!({"account": checking, "order": "newest_first", "offset": 0, "limit": 501}),
+            json!({"query": {"scope": {"account": checking, "include_subaccounts": false}, "order": "newest_first", "sign": "plain", "filter": null}, "offset": 0, "limit": 501}),
         ),
         (
             "history",
@@ -365,7 +365,7 @@ fn dom_book_ac17_two_windows_share_the_open_book() {
     let accounts_page = ok(
         &main,
         "register_page",
-        json!({"account": checking, "order": "newest_first", "offset": 0, "limit": 1}),
+        json!({"query": {"scope": {"account": checking, "include_subaccounts": false}, "order": "newest_first", "sign": "plain", "filter": null}, "offset": 0, "limit": 1}),
     );
     assert_eq!(accounts_page["total"], 0);
 }

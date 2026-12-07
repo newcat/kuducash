@@ -184,17 +184,27 @@ export type RecoveryKeyDto = { recovery_key: RecoveryKeyText, };
 
 export type RecoveryKeyText = string;
 
-export type RegisterEntryDto = { transaction: TransactionDto, amount: DecimalText, balance: DecimalText, };
+export type RegisterEntryDto = { transaction: TransactionDto, amounts: Array<MoneyDto>, balance: DecimalText | null, status: RowStatusDto, voided_amounts: Array<MoneyDto>, security: SecurityColumnsDto | null, };
 
-export type RegisterGoToDateRequest = { account: IdText, order: RegisterOrderDto, date: DateText, };
+export type RegisterFilterDto = { from: DateText | null, to: DateText | null, text: string | null, amount: DecimalText | null, status: RowStatusDto | null, };
+
+export type RegisterGoToDateRequest = { query: RegisterQueryDto, date: DateText, };
 
 export type RegisterOrderDto = "newest_first" | "oldest_first";
 
-export type RegisterPageDto = { total: number, offset: number, rows: Array<RegisterEntryDto>, };
+export type RegisterPageDto = { total: number, matched: number, offset: number, rows: Array<RegisterEntryDto>, };
 
-export type RegisterPageRequest = { account: IdText, order: RegisterOrderDto, offset: number, limit: number, };
+export type RegisterPageRequest = { query: RegisterQueryDto, offset: number, limit: number, };
 
-export type RegisterPositionOfRequest = { account: IdText, order: RegisterOrderDto, transaction: IdText, };
+export type RegisterPositionOfRequest = { query: RegisterQueryDto, transaction: IdText, };
+
+export type RegisterQueryDto = { scope: RegisterScopeDto, order: RegisterOrderDto, sign: SignModeDto, filter: RegisterFilterDto | null, };
+
+export type RegisterScopeDto = { account: IdText, include_subaccounts: boolean, };
+
+export type RegisterSummaryDto = { balance: Array<MoneyDto>, cleared: Array<MoneyDto>, including_upcoming: Array<MoneyDto> | null, has_numbers: boolean, mixed: boolean, };
+
+export type RegisterSummaryRequest = { scope: RegisterScopeDto, sign: SignModeDto, today: DateText, };
 
 export type RememberDeviceRequest = { on: boolean, };
 
@@ -214,11 +224,15 @@ export type RewritePhaseDto = "checking_space" | "writing" | "verifying" | "repl
 
 export type RewriteProgressDto = { phase: RewritePhaseDto | null, };
 
+export type RowStatusDto = "not_reconciled" | "cleared" | "reconciled";
+
 export type SaveRecoveryKeyRequest = { default_name: string, contents: SecretText, };
 
 export type SavedDto = { saved: boolean, };
 
 export type SecretText = string;
+
+export type SecurityColumnsDto = { value: DecimalText, price: DecimalText | null, };
 
 export type SecurityDraftDto = { namespace: string, symbol: string, name: string, scale: number, };
 
@@ -231,6 +245,8 @@ unlock_allowed: boolean, idle_timeout_minutes: number, session_max_hours: number
 export type SessionStatusDto = { idle_seconds_left: number, max_seconds_left: number, file_name: string, };
 
 export type SetAccountHiddenRequest = { id: IdText, hidden: boolean, };
+
+export type SetClearedRequest = { account: IdText, transactions: Array<IdText>, cleared: boolean, };
 
 export type SetCommodityScaleRequest = { id: IdText, scale: number, };
 
@@ -355,6 +371,8 @@ export interface Operations {
   register_go_to_date: { request: RegisterGoToDateRequest; response: number };
   register_position_of: { request: RegisterPositionOfRequest; response: number | null };
   register_page: { request: RegisterPageRequest; response: RegisterPageDto };
+  register_summary: { request: RegisterSummaryRequest; response: RegisterSummaryDto };
+  set_cleared: { request: SetClearedRequest; response: CommittedDto<Array<TransactionDto>> };
   history: { request: HistoryQueryDto; response: Array<HistoryEntryDto> };
   history_for: { request: HistoryForRequest; response: Array<HistoryEntryDto> };
   sidebar_balances: { request: SidebarBalancesRequest; response: SidebarBalancesDto };

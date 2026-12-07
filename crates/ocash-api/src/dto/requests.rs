@@ -11,7 +11,7 @@ use super::book::BookSettingsDto;
 use super::commodity::SecurityDraftDto;
 use super::history::EntityRefDto;
 use super::price::PriceDraftDto;
-use super::register::RegisterOrderDto;
+use super::register::{RegisterQueryDto, RegisterScopeDto};
 use super::setup::StartingBalanceLabelsDto;
 use super::sidebar::{CategoryPeriodDto, SignModeDto};
 use super::transaction::TransactionDraftDto;
@@ -174,8 +174,7 @@ pub struct CompactHistoryRequest {
 #[derive(Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct RegisterPageRequest {
-    pub account: IdText,
-    pub order: RegisterOrderDto,
+    pub query: RegisterQueryDto,
     pub offset: u64,
     pub limit: u32,
 }
@@ -183,17 +182,33 @@ pub struct RegisterPageRequest {
 #[derive(Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct RegisterGoToDateRequest {
-    pub account: IdText,
-    pub order: RegisterOrderDto,
+    pub query: RegisterQueryDto,
     pub date: DateText,
 }
 
 #[derive(Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct RegisterPositionOfRequest {
-    pub account: IdText,
-    pub order: RegisterOrderDto,
+    pub query: RegisterQueryDto,
     pub transaction: IdText,
+}
+
+/// `today` is the device's local date.
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct RegisterSummaryRequest {
+    pub scope: RegisterScopeDto,
+    pub sign: SignModeDto,
+    pub today: DateText,
+}
+
+/// Marks the account's splits in each transaction as cleared or not cleared.
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct SetClearedRequest {
+    pub account: IdText,
+    pub transactions: Vec<IdText>,
+    pub cleared: bool,
 }
 
 #[derive(Serialize, Deserialize, TS)]

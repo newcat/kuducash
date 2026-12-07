@@ -37,7 +37,7 @@ use crate::dto::protection::{
     RewriteDoneDto, RewriteProgressDto, SaveRecoveryKeyRequest, SavedDto, ShowRecoveryKeyRequest,
     VerifyKeyRequest,
 };
-use crate::dto::register::RegisterPageDto;
+use crate::dto::register::{RegisterPageDto, RegisterSummaryDto};
 use crate::dto::requests::*;
 use crate::dto::setup::{
     SetUpAccountsRequest, SetUpCategoriesRequest, StarterTemplateDto, StarterTemplateRequest,
@@ -288,6 +288,8 @@ operations! {
         register_go_to_date: RegisterGoToDateRequest => u64;
         register_position_of: RegisterPositionOfRequest => Option<u64>;
         register_page [list]: RegisterPageRequest => RegisterPageDto;
+        register_summary: RegisterSummaryRequest => RegisterSummaryDto;
+        set_cleared: SetClearedRequest => CommittedDto<Vec<TransactionDto>>;
         history [list]: HistoryQueryDto => Vec<HistoryEntryDto>;
         history_for [list]: HistoryForRequest => Vec<HistoryEntryDto>;
         sidebar_balances [list]: SidebarBalancesRequest => SidebarBalancesDto;

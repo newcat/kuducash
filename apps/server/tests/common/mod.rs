@@ -261,5 +261,5 @@ pub fn transaction(from: &str, to: &str, eur: &str, description: &str, amount: &
 }
 
 pub fn page(account: &str) -> Value {
-    serde_json::json!({"account": account, "order": "newest_first", "offset": 0, "limit": 500})
+    serde_json::json!({"query": {"scope": {"account": account, "include_subaccounts": false}, "order": "newest_first", "sign": "plain", "filter": null}, "offset": 0, "limit": 500})
 }
