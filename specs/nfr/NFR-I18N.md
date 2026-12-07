@@ -147,6 +147,11 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
    decimal separator doesn't appear, and it is **not** followed by exactly three digits.
    Examples in `de-DE`: `12.5` → `12.5`; `12.50` → `12.50`; `1.234` → grouping, so
    `1234`; `1.234,5` → `1234.5`. In `en-US`: `12,5` → `12.5`; `1,234` → `1234`.
+   - **A value copied in the other convention:** when the locale's reading is invalid
+     but the other convention's reading is unambiguous (both separators present, the
+     last one exactly once and not followed by exactly three digits, the others in valid
+     group positions), the value is read in the other convention. In `de-DE`:
+     `1,234.50` → `1234.50`; `12.34,5` stays invalid (rule 4.4).
 4. **Grouping:** the locale's grouping separator is accepted only between groups of the
    locale's grouping sizes (`1.234.567,89` in `de-DE`, `12,34,567.89` in `hi-IN`,
    `1’234’567.89` in `de-CH`). Grouping in the wrong place (`12.34,5` in `de-DE`) is
@@ -194,7 +199,7 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
    time in a tooltip and in screen-reader text. Post dates are never relative.
 4. **Parsing dates** (`ODateInput`): segments follow the locale's (or ISO) order and
    accept typed digits.
-   - A two-digit year is expanded into the 100-year window starting 80 years before the
+   - A two-digit year is expanded into the 100-year window starting 79 years before the
      current year (in 2026: `26` → 2026, `46` → 2046, `47` → 1947).
    - Dates outside 1900-01-01 to 9999-12-31 (DOM-TRANSACTION rule 1) and impossible
      dates (`31.02.2026`) are inline errors.
@@ -216,7 +221,7 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
      `USD 1.00` → "1 US dollar".
    - de: `+1.250,00 €` → "plus 1.250 Euro"; `−42,50 €` → "minus 42 Euro 50".
 3. **Currencies with scale 0 or 3, and securities:** sign word, the full number in the
-   locale's format, then the unit name: "1,000 yen", "minus 12.375 shares of VWCE"
+   locale's format, then the unit name: "1,000 Japanese yen", "minus 12.375 shares of VWCE"
    ("minus 12,375 Anteile VWCE").
 4. Currency names come from CLDR in the UI language. Unit phrasing for securities
    comes from the catalog.
@@ -299,7 +304,7 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
   entered, then an inline error is shown.
 - **NFR-I18N-AC10**: Given UI language English, then the accessible text of `−€42.50` is
   "minus 42 euros 50" and of `+€1,250.00` is "plus 1,250 euros". Given German, then
-  "minus 42 Euro 50" and "plus 1.250 Euro". Given `JPY 1,000`, then "1,000 yen".
+  "minus 42 Euro 50" and "plus 1.250 Euro". Given `JPY 1,000`, then "1,000 Japanese yen".
 - **NFR-I18N-AC11**: Given Language "English" and Formats `de-DE`, then UI text is English
   and amounts and dates use German formats. When Formats is changed to `en-GB`, then
   every open view updates without a reload, and the book file is unchanged.
@@ -344,18 +349,7 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
 
 ## Open questions
 
-1. **Currency names in screen-reader text (rule 6.4, AC10).** CLDR names JPY "Japanese
-   yen", so `1000` JPY reads "1,000 Japanese yen", not "1,000 yen" as rule 6.3 shows.
-   Proposal: keep the CLDR names and amend the AC10 example to "1,000 Japanese yen".
-2. **A value copied in the other convention (rule 4.3, 4.4).** Pasting `1,234.50` into a
-   `de-DE` field: the locale's reading is invalid, but the en-US reading is unambiguous
-   (both separators, the last one once and not followed by three digits, the others in
-   valid group positions). The implementation accepts it as `1234.50`, and still
-   rejects `12.34,5`. Proposal: add this to rule 4.3 as an explicit exception.
-3. **The two-digit year window (rule 5.4).** "The 100-year window starting 80 years
-   before the current year" gives 1946–2045 in 2026, but the examples (`46` → 2046,
-   `47` → 1947) need 1947–2046. The implementation follows the examples. Proposal: word
-   the rule as "starting 79 years before the current year".
+None.
 
 ## Resolved questions
 
@@ -385,4 +379,19 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
    _Proposal accepted_
 6. **Glossary.** Add "Language" and "Formats" (app preferences) to the glossary when
    this spec is accepted? (Proposal: yes.)
+   _Proposal accepted_
+7. **Currency names in screen-reader text (rule 6.4, AC10).** CLDR names JPY "Japanese
+   yen", so `1000` JPY reads "1,000 Japanese yen", not "1,000 yen" as rule 6.3 shows.
+   Proposal: keep the CLDR names and amend the AC10 example to "1,000 Japanese yen".
+   _Proposal accepted_
+8. **A value copied in the other convention (rule 4.3, 4.4).** Pasting `1,234.50` into a
+   `de-DE` field: the locale's reading is invalid, but the en-US reading is unambiguous
+   (both separators, the last one once and not followed by three digits, the others in
+   valid group positions). The implementation accepts it as `1234.50`, and still
+   rejects `12.34,5`. Proposal: add this to rule 4.3 as an explicit exception.
+   _Proposal accepted_
+9. **The two-digit year window (rule 5.4).** "The 100-year window starting 80 years
+   before the current year" gives 1946–2045 in 2026, but the examples (`46` → 2046,
+   `47` → 1947) need 1947–2046. The implementation follows the examples. Proposal: word
+   the rule as "starting 79 years before the current year".
    _Proposal accepted_

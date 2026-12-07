@@ -61,7 +61,7 @@ describe('amount parsing', () => {
     expect(value(parseAmount('9999999999999999999999999999*10', 'en-US', eur))).toBe('too_large')
   })
 
-  it('Review focus 1: copied foreign formats', () => {
+  it('NFR-I18N 4.3: a value copied in the other convention is read in that convention', () => {
     expect(parseAmount('1,234.50', 'de-DE', eur)).toEqual({
       ok: true,
       value: '1234.50',
