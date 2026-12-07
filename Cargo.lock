@@ -2866,6 +2866,7 @@ dependencies = [
  "ocash-app",
  "ocash-domain",
  "ocash-storage-sqlite",
+ "regex",
  "rust_decimal",
  "rust_decimal_macros",
  "serde",

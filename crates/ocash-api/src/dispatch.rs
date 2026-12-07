@@ -2,10 +2,15 @@
 //! application and converts the result. No logic of their own (ADR 0003).
 
 use ocash_app::history::{EntityRef, HistoryQuery};
-use ocash_app::ports::BookStore;
-use ocash_app::session::{AccountDraft, BookSession, PriceDraft, TransactionDraft};
+use ocash_app::library::{BookHandle, Library};
+use ocash_app::ports::{BookFiles, BookStore};
+use ocash_app::rewrite::{RewriteDone, RewriteKind};
+use ocash_app::session::{
+    AccountDraft, BookSession, PriceDraft, SetUpAccountRow, TransactionDraft,
+};
+use ocash_app::templates::template;
 use ocash_app::{Origin, strength};
-use ocash_domain::account::Account;
+use ocash_domain::account::{Account, AccountName};
 use ocash_domain::book::{BookName, BookSettings};
 use ocash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
 
@@ -16,14 +21,24 @@ use crate::dto::commodity::CommodityDto;
 use crate::dto::history::{
     CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
 };
-use crate::dto::lifecycle::StrengthDto;
+use crate::dto::lifecycle::{EmptyResponse, StrengthDto};
 use crate::dto::price::PriceDto;
+use crate::dto::protection::{
+    BackupCountDto, ChangePassphraseRequest, ProtectBookRequest, RecoveryKeyDto,
+    RemoveProtectionRequest, RewriteDoneDto, RewriteProgressDto, ShowRecoveryKeyRequest,
+    VerifyKeyRequest,
+};
 use crate::dto::register::RegisterPageDto;
 use crate::dto::requests::*;
+use crate::dto::setup::{
+    SetUpAccountsRequest, SetUpCategoriesRequest, StarterTemplateDto, StarterTemplateRequest,
+    TemplateNodeDto,
+};
 use crate::dto::sidebar::SidebarBalancesDto;
 use crate::dto::transaction::{TransactionDto, TransactionEditDto};
 use crate::dto::{CommittedDto, SummaryDto, id};
 use crate::error::ApiError;
+use crate::wire::RecoveryKeyText;
 
 type Session<S> = BookSession<S>;
 type Out<T> = Result<CommittedDto<T>, ApiError>;
@@ -336,4 +351,151 @@ pub(crate) fn list_commodities<S: BookStore>(
 pub(crate) fn estimate_passphrase(r: EstimatePassphraseRequest) -> Result<StrengthDto, ApiError> {
     let passphrase = r.passphrase.into_passphrase()?;
     Ok(strength::estimate(&passphrase, &r.book_name, &r.file_name).into())
+}
+
+// The setup flow (FEAT-BOOK-CREATE 3).
+
+pub(crate) fn set_up_accounts<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: SetUpAccountsRequest,
+) -> Out<Vec<AccountDto>> {
+    let rows = r
+        .rows
+        .into_iter()
+        .map(SetUpAccountRow::try_from)
+        .collect::<Result<Vec<_>, _>>()?;
+    let as_of = r.as_of.parse("as_of")?;
+    Ok(CommittedDto::map(
+        s.set_up_accounts(o, rows, as_of, r.labels.into())?,
+        |accounts| accounts.iter().map(AccountDto::from).collect(),
+    ))
+}
+
+pub(crate) fn set_up_categories<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: SetUpCategoriesRequest,
+) -> Out<Vec<AccountDto>> {
+    let categories = r
+        .categories
+        .into_iter()
+        .map(|c| {
+            let name = AccountName::parse(&c.name).map_err(|e| ApiError::new(e.code()))?;
+            Ok((c.slug, name))
+        })
+        .collect::<Result<Vec<_>, ApiError>>()?;
+    Ok(CommittedDto::map(
+        s.set_up_categories(o, r.template.into(), categories)?,
+        |accounts| accounts.iter().map(AccountDto::from).collect(),
+    ))
+}
+
+pub(crate) fn starter_template(r: StarterTemplateRequest) -> Result<StarterTemplateDto, ApiError> {
+    Ok(StarterTemplateDto {
+        nodes: template(r.template.into())
+            .iter()
+            .map(TemplateNodeDto::from)
+            .collect(),
+    })
+}
+
+// The book file: protection and keys (FEAT-BOOK-ENCRYPTION).
+
+fn rewrite_done(done: RewriteDone) -> RewriteDoneDto {
+    RewriteDoneDto {
+        recovery_key: done.recovery_key.as_ref().map(RecoveryKeyText::from_raw),
+    }
+}
+
+pub(crate) fn protect_book<F: BookFiles>(
+    l: &Library<F>,
+    h: &BookHandle,
+    o: Origin,
+    r: ProtectBookRequest,
+) -> Result<RewriteDoneDto, ApiError> {
+    let kind = RewriteKind::Protect {
+        passphrase: r.passphrase.into_passphrase()?,
+        delete_backups: r.delete_backups,
+    };
+    Ok(rewrite_done(l.rewrite(h, kind, o)?))
+}
+
+pub(crate) fn change_passphrase<F: BookFiles>(
+    l: &Library<F>,
+    h: &BookHandle,
+    o: Origin,
+    r: ChangePassphraseRequest,
+) -> Result<RewriteDoneDto, ApiError> {
+    let kind = RewriteKind::ChangePassphrase {
+        current: r.current.into_book_key()?,
+        passphrase: r.passphrase.into_passphrase()?,
+    };
+    Ok(rewrite_done(l.rewrite(h, kind, o)?))
+}
+
+pub(crate) fn remove_protection<F: BookFiles>(
+    l: &Library<F>,
+    h: &BookHandle,
+    o: Origin,
+    r: RemoveProtectionRequest,
+) -> Result<RewriteDoneDto, ApiError> {
+    let kind = RewriteKind::RemoveProtection {
+        current: r.current.into_book_key()?,
+    };
+    Ok(rewrite_done(l.rewrite(h, kind, o)?))
+}
+
+pub(crate) fn verify_key<F: BookFiles>(
+    l: &Library<F>,
+    h: &BookHandle,
+    _o: Origin,
+    r: VerifyKeyRequest,
+) -> Result<EmptyResponse, ApiError> {
+    l.verify_key(h, r.current.into_book_key()?)?;
+    Ok(EmptyResponse {})
+}
+
+pub(crate) fn show_recovery_key<F: BookFiles>(
+    l: &Library<F>,
+    h: &BookHandle,
+    o: Origin,
+    r: ShowRecoveryKeyRequest,
+) -> Result<RecoveryKeyDto, ApiError> {
+    let key = l.recovery_key(h, r.passphrase.into_passphrase()?, o)?;
+    Ok(RecoveryKeyDto {
+        recovery_key: RecoveryKeyText::from_raw(&key),
+    })
+}
+
+pub(crate) fn rewrite_progress<F: BookFiles>(
+    l: &Library<F>,
+    h: &BookHandle,
+    _o: Origin,
+    _r: EmptyRequest,
+) -> Result<RewriteProgressDto, ApiError> {
+    Ok(RewriteProgressDto {
+        phase: l.rewrite_progress(h)?.map(Into::into),
+    })
+}
+
+pub(crate) fn cancel_rewrite<F: BookFiles>(
+    l: &Library<F>,
+    h: &BookHandle,
+    _o: Origin,
+    _r: EmptyRequest,
+) -> Result<EmptyResponse, ApiError> {
+    l.cancel_rewrite(h)?;
+    Ok(EmptyResponse {})
+}
+
+pub(crate) fn unprotected_backups<F: BookFiles>(
+    l: &Library<F>,
+    h: &BookHandle,
+    _o: Origin,
+    _r: EmptyRequest,
+) -> Result<BackupCountDto, ApiError> {
+    Ok(BackupCountDto {
+        count: l.unprotected_backups(h)?,
+    })
 }

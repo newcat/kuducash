@@ -241,7 +241,8 @@
       "timestamp_precision": "ocash hat eine Zeitangabe in unerwarteter Form erhalten. Laden Sie neu und versuchen Sie es noch einmal.",
       "wrong_state": "Das Buch ist dafür gerade nicht bereit. Versuchen Sie es gleich noch einmal.",
       "rewrite_cancelled": "Abgebrochen. Ihr Buch wurde nicht verändert.",
-      "rewrite_verify_failed": "Die neue Kopie Ihres Buchs war fehlerhaft, daher wurde Ihr Buch nicht verändert. Führen Sie „Buch prüfen“ aus und versuchen Sie es dann erneut."
+      "rewrite_verify_failed": "Die neue Kopie Ihres Buchs war fehlerhaft, daher wurde Ihr Buch nicht verändert. Führen Sie „Buch prüfen“ aus und versuchen Sie es dann erneut.",
+      "folder_not_writable": "ocash kann in diesen Ordner nicht schreiben. Wählen Sie einen anderen Ordner oder prüfen Sie seine Berechtigungen."
     },
     "transaction": {
       "already_voided": "Diese Buchung ist bereits storniert.",
@@ -508,6 +509,40 @@
       "similar_to_common": "Das ähnelt einem häufig verwendeten Passwort.",
       "single_word": "Ein einzelnes Wort ist leicht zu erraten.",
       "straight_rows_of_keys": "Gerade Tastenreihen sind leicht zu erraten."
+    }
+  },
+  "template": {
+    "category": {
+      "salary": "Gehalt",
+      "interest_dividends": "Zinsen und Dividenden",
+      "gifts_received": "Erhaltene Geschenke",
+      "refunds": "Erstattungen",
+      "other_income": "Sonstige Einnahmen",
+      "housing": "Wohnen",
+      "rent_mortgage": "Miete oder Kredit",
+      "utilities": "Nebenkosten",
+      "household_supplies": "Haushaltsbedarf",
+      "food": "Essen",
+      "groceries": "Lebensmittel",
+      "eating_out": "Auswärts essen",
+      "transport": "Mobilität",
+      "public_transport": "Öffentlicher Verkehr",
+      "car_fuel": "Auto und Kraftstoff",
+      "health": "Gesundheit",
+      "insurance": "Versicherungen",
+      "phone_internet": "Telefon und Internet",
+      "shopping": "Einkäufe",
+      "clothing": "Kleidung",
+      "electronics": "Elektronik",
+      "leisure": "Freizeit",
+      "hobbies": "Hobbys",
+      "holidays": "Urlaub",
+      "subscriptions": "Abonnements",
+      "gifts_donations": "Geschenke und Spenden",
+      "education": "Bildung",
+      "fees_charges": "Gebühren",
+      "taxes": "Steuern",
+      "other_spending": "Sonstige Ausgaben"
     }
   }
 }

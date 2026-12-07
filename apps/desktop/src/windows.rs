@@ -165,7 +165,14 @@ impl Desktop {
                 }
             },
         };
-        let result = OpenResultDto::from_outcome(outcome, |handle| {
+        let backup_name = || {
+            ocash_app::files::backup_file_name(
+                &path,
+                ocash_app::Clock::now(&ocash_app::SystemClock),
+                ocash_app::BackupReason::Migration,
+            )
+        };
+        let result = OpenResultDto::from_outcome(outcome, backup_name, |handle| {
             let info = match book_info(&self.library, &handle) {
                 Ok(info) => info,
                 Err(e) => {

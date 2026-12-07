@@ -35,5 +35,6 @@
   "history.protect_book": "Audit entry, FEAT-BOOK-ENCRYPTION 3.",
   "history.change_passphrase": "Audit entry, FEAT-BOOK-ENCRYPTION 4.",
   "history.show_recovery_key": "Audit entry, FEAT-BOOK-ENCRYPTION 6.",
-  "history.remove_protection": "Audit entry, FEAT-BOOK-ENCRYPTION 8."
+  "history.remove_protection": "Audit entry, FEAT-BOOK-ENCRYPTION 8.",
+  "template.category.salary": "Starter template category name (FEAT-BOOK-CREATE 3). Becomes the account's name, in the language at creation."
 }

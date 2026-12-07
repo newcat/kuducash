@@ -10,7 +10,7 @@ use ts_rs::TS;
 
 use super::history::IntegrityProblemDto;
 use crate::error::ApiError;
-use crate::wire::{IdText, SecretText, TimestampText};
+use crate::wire::{IdText, RecoveryKeyText, SecretText, TimestampText};
 
 /// A passphrase or a recovery key, sent once (NFR-SECURITY 7.2).
 #[derive(Deserialize, TS)]
@@ -59,8 +59,10 @@ pub enum OpenResultDto {
     TooNew {
         format_version: u32,
     },
+    /// `backup_file_name` is the backup migrating will write first (DOM-BOOK rule 17).
     NeedsMigration {
         format_version: u32,
+        backup_file_name: String,
     },
     Damaged {
         problems: Vec<IntegrityProblemDto>,
@@ -69,9 +71,11 @@ pub enum OpenResultDto {
 }
 
 impl OpenResultDto {
-    /// Converts an outcome; `info` describes the opened book.
+    /// Converts an outcome; `info` describes the opened book, `backup_file_name` names
+    /// the backup a migration would write.
     pub fn from_outcome<T>(
         outcome: OpenOutcome<T>,
+        backup_file_name: impl FnOnce() -> String,
         info: impl FnOnce(T) -> Result<BookInfoDto, ApiError>,
     ) -> Result<OpenResultDto, ApiError> {
         Ok(match outcome {
@@ -82,9 +86,10 @@ impl OpenResultDto {
             OpenOutcome::NotAnOcashBook => OpenResultDto::NotAnOcashBook,
             OpenOutcome::InUse => OpenResultDto::InUse,
             OpenOutcome::TooNew { format_version } => OpenResultDto::TooNew { format_version },
-            OpenOutcome::NeedsMigration { format_version } => {
-                OpenResultDto::NeedsMigration { format_version }
-            }
+            OpenOutcome::NeedsMigration { format_version } => OpenResultDto::NeedsMigration {
+                format_version,
+                backup_file_name: backup_file_name(),
+            },
             OpenOutcome::Damaged(report) => OpenResultDto::Damaged {
                 problems: report
                     .problems
@@ -192,8 +197,10 @@ pub enum UnlockResultDto {
     TooNew {
         format_version: u32,
     },
+    /// `backup_file_name` is the backup migrating will write first (DOM-BOOK rule 17).
     NeedsMigration {
         format_version: u32,
+        backup_file_name: String,
     },
     Damaged {
         problems: Vec<IntegrityProblemDto>,
@@ -204,7 +211,10 @@ pub enum UnlockResultDto {
 impl UnlockResultDto {
     /// Every outcome but `Opened`; `None` for `Opened`, which the caller builds itself.
     #[must_use]
-    pub fn from_failure<T>(outcome: &OpenOutcome<T>) -> Option<UnlockResultDto> {
+    pub fn from_failure<T>(
+        outcome: &OpenOutcome<T>,
+        backup_file_name: impl FnOnce() -> String,
+    ) -> Option<UnlockResultDto> {
         Some(match outcome {
             OpenOutcome::Opened(_) => return None,
             OpenOutcome::NeedsKey | OpenOutcome::WrongKey => UnlockResultDto::WrongKey,
@@ -216,6 +226,7 @@ impl UnlockResultDto {
             },
             OpenOutcome::NeedsMigration { format_version } => UnlockResultDto::NeedsMigration {
                 format_version: *format_version,
+                backup_file_name: backup_file_name(),
             },
             OpenOutcome::Damaged(report) => UnlockResultDto::Damaged {
                 problems: report
@@ -265,4 +276,42 @@ pub struct DesktopOpenDto {
 #[derive(Serialize, Deserialize, TS)]
 pub struct KeychainAvailableDto {
     pub available: bool,
+}
+
+/// How a new book is protected (FEAT-BOOK-CREATE 2).
+#[derive(Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ProtectionDto {
+    None,
+    Passphrase { passphrase: SecretText },
+}
+
+/// `create_book`. `folder` is the desktop's chosen folder; web mode ignores it and uses
+/// the books folder. `remember` keeps the key in the OS keychain (desktop).
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct CreateBookRequest {
+    pub folder: Option<String>,
+    pub name: String,
+    pub default_currency: String,
+    pub protection: ProtectionDto,
+    pub remember: bool,
+}
+
+/// The created book, open; the recovery key of a protected book, shown once.
+#[derive(Serialize, TS)]
+pub struct CreateBookDto {
+    pub book: BookInfoDto,
+    pub file_name: String,
+    pub recovery_key: Option<RecoveryKeyText>,
+}
+
+/// The result of `migrate_book`: opened, failed with the book unchanged and its backup
+/// kept, or any other outcome of opening (for example damaged after the upgrade).
+#[derive(Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum MigrateResultDto {
+    Opened { book: BookInfoDto },
+    Failed { backup: String },
+    Other { result: OpenResultDto },
 }

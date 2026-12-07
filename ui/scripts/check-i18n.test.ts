@@ -12,7 +12,7 @@ interface Tree {
   code?: string
   en: object
   de: object
-  keys?: { errors: string[]; history: string[]; strength: string[] }
+  keys?: { errors: string[]; history: string[]; strength: string[]; templates: string[] }
   terms?: { en: string[]; de: string[] }
   deCaseSensitive?: boolean
 }
@@ -38,7 +38,7 @@ function makeRoot(tree: Tree): string {
   )
   write(
     'src/api/generated/message-keys.json',
-    JSON.stringify(tree.keys ?? { errors: [], history: [], strength: [] }),
+    JSON.stringify(tree.keys ?? { errors: [], history: [], strength: [], templates: [] }),
   )
   return root
 }
@@ -133,10 +133,26 @@ describe('catalog check', () => {
 
   it('NFR-I18N-AC14: an error code without an English message fails', () => {
     const r = run(
-      makeRoot({ en: {}, de: {}, keys: { errors: ['x.y'], history: [], strength: [] } }),
+      makeRoot({
+        en: {},
+        de: {},
+        keys: { errors: ['x.y'], history: [], strength: [], templates: [] },
+      }),
     )
     expect(r.status).toBe(1)
     expect(r.out).toContain('core key without message: error.x.y')
+  })
+
+  it('FEAT-BOOK-CREATE-AC9: a template category without an English name fails', () => {
+    const r = run(
+      makeRoot({
+        en: {},
+        de: {},
+        keys: { errors: [], history: [], strength: [], templates: ['template.category.food'] },
+      }),
+    )
+    expect(r.status).toBe(1)
+    expect(r.out).toContain('core key without message: template.category.food')
   })
 
   it('the real catalogs pass', () => {

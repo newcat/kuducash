@@ -14,6 +14,8 @@ export type AggregateValuationDto = { status: ValuationStatusDto, known: MoneyDt
 
 export type ApiError = { code: string, params?: { [key in string]: string }, details?: Array<ApiError>, };
 
+export type BackupCountDto = { count: number, };
+
 export type BookFileDto = { file_name: string, status: BookFileStatusDto, };
 
 export type BookFileStatusDto = "unlockable" | "unencrypted" | "not_an_ocash_book";
@@ -36,6 +38,8 @@ export type CategoryPeriodDto = "this_month" | "this_year" | "none";
 
 export type ChangeDto = { entity: EntityRefDto, before: EntityStateDto | null, after: EntityStateDto | null, };
 
+export type ChangePassphraseRequest = { current: KeyInput, passphrase: SecretText, };
+
 export type CommittedDto<T> = { value: T, seq: number, };
 
 export type CommodityChoiceDto = { "kind": "currency", code: string, } | { "kind": "existing", id: IdText, };
@@ -53,6 +57,10 @@ export type CompactHistoryRequest = { before: DateText, };
 export type CompactionDto = { backup: string, removed: number, };
 
 export type CreateAccountRequest = { draft: AccountDraftDto, };
+
+export type CreateBookDto = { book: BookInfoDto, file_name: string, recovery_key: RecoveryKeyText | null, };
+
+export type CreateBookRequest = { folder: string | null, name: string, default_currency: string, protection: ProtectionDto, remember: boolean, };
 
 export type CreateSecurityRequest = { draft: SecurityDraftDto, };
 
@@ -102,11 +110,13 @@ export type KeyInput = { "kind": "passphrase", passphrase: SecretText, } | { "ki
 
 export type KeychainAvailableDto = { available: boolean, };
 
+export type MigrateResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "failed", backup: string, } | { "kind": "other", result: OpenResultDto, };
+
 export type MoneyDto = { amount: DecimalText, commodity: IdText, };
 
 export type OpenBookRequest = { path: string, key: KeyInput | null, remember: boolean, };
 
-export type OpenResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "needs_key" } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
+export type OpenResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "needs_key" } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, backup_file_name: string, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
 
 export type PageRequest = { offset: number, limit: number, };
 
@@ -122,7 +132,19 @@ export type PriceSourceDto = "user" | "transaction" | "import" | "online";
 
 export type PriceUseDto = { id: IdText, date: DateText, inverse: boolean, };
 
+export type ProtectBookRequest = { passphrase: SecretText, 
+/**
+ * Delete the unprotected backups afterwards (FEAT-BOOK-ENCRYPTION 3).
+ */
+delete_backups: boolean, };
+
+export type ProtectionDto = { "kind": "none" } | { "kind": "passphrase", passphrase: SecretText, };
+
 export type ReconcileDto = { "kind": "not_reconciled" } | { "kind": "cleared" } | { "kind": "reconciled", on: DateText, };
+
+export type RecoveryKeyDto = { recovery_key: RecoveryKeyText, };
+
+export type RecoveryKeyText = string;
 
 export type RegisterEntryDto = { transaction: TransactionDto, amount: DecimalText, balance: DecimalText, };
 
@@ -136,9 +158,17 @@ export type RegisterPageRequest = { account: IdText, order: RegisterOrderDto, of
 
 export type RegisterPositionOfRequest = { account: IdText, order: RegisterOrderDto, transaction: IdText, };
 
+export type RemoveProtectionRequest = { current: KeyInput, };
+
 export type RenameBookRequest = { name: string, };
 
 export type RepairDto = { "kind": "ordering_copies", splits: number, } | { "kind": "checkpoints", account: IdText, };
+
+export type RewriteDoneDto = { recovery_key: RecoveryKeyText | null, };
+
+export type RewritePhaseDto = "checking_space" | "writing" | "verifying" | "replacing" | "done";
+
+export type RewriteProgressDto = { phase: RewritePhaseDto | null, };
 
 export type SecretText = string;
 
@@ -156,6 +186,14 @@ export type SetCommodityScaleRequest = { id: IdText, scale: number, };
 
 export type SetPriceRequest = { draft: PriceDraftDto, };
 
+export type SetUpAccountRowDto = { name: string, class: AccountClassDto, kind: AccountKindDto, currency: string, starting_balance: DecimalText | null, };
+
+export type SetUpAccountsRequest = { rows: Array<SetUpAccountRowDto>, as_of: DateText, labels: StartingBalanceLabelsDto, };
+
+export type SetUpCategoriesRequest = { template: TemplateKeyDto, categories: Array<TemplateCategoryDto>, };
+
+export type ShowRecoveryKeyRequest = { passphrase: SecretText, };
+
 export type SidebarBalancesDto = { total: number, offset: number, rows: Array<SidebarRowDto>, net_worth: AggregateValuationDto, };
 
 export type SidebarBalancesRequest = { today: DateText, period: CategoryPeriodDto, sign_mode: SignModeDto, offset: number, limit: number, };
@@ -172,6 +210,12 @@ export type SplitDto = { id: IdText, account: IdText, value: DecimalText, amount
 
 export type SplitOriginalDto = { split: IdText, value: DecimalText, amount: DecimalText, };
 
+export type StarterTemplateDto = { nodes: Array<TemplateNodeDto>, };
+
+export type StarterTemplateRequest = { template: TemplateKeyDto, };
+
+export type StartingBalanceLabelsDto = { account_name: string, description: string, };
+
 export type StatementDto = { date: DateText, ending_balance: DecimalText, };
 
 export type StrengthDto = { score: number, 
@@ -181,6 +225,12 @@ export type StrengthDto = { score: number,
 weak: boolean, warning: string | null, suggestions: Array<string>, };
 
 export type SummaryDto = { key: string, params: { [key in string]: string }, };
+
+export type TemplateCategoryDto = { slug: string, name: string, };
+
+export type TemplateKeyDto = "everyday" | "minimal";
+
+export type TemplateNodeDto = { slug: string, parent: string | null, class: AccountClassDto, };
 
 export type TimestampText = string;
 
@@ -192,7 +242,7 @@ export type TransactionEditDto = { transaction: TransactionDto, reconciled_split
 
 export type UnlockRequest = { file_name: string, key: KeyInput, };
 
-export type UnlockResultDto = { "kind": "unlocked", book: BookInfoDto, failed_attempts: FailedAttemptsDto | null, } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "unencrypted" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
+export type UnlockResultDto = { "kind": "unlocked", book: BookInfoDto, failed_attempts: FailedAttemptsDto | null, } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "unencrypted" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, backup_file_name: string, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
 
 export type UpdateAccountRequest = { account: AccountDto, };
 
@@ -203,6 +253,8 @@ export type UpdateTransactionRequest = { id: IdText, draft: TransactionDraftDto,
 export type ValuationDto = { status: ValuationStatusDto, amount: MoneyDto | null, prices_used: Array<PriceUseDto>, };
 
 export type ValuationStatusDto = "exact" | "converted" | "stale" | "missing";
+
+export type VerifyKeyRequest = { current: KeyInput, };
 
 export type VoidDto = { reason: string, voided_at: TimestampText, originals: Array<SplitOriginalDto>, };
 
@@ -240,7 +292,21 @@ export interface Operations {
   book_overview: { request: EmptyRequest; response: BookOverviewDto };
   list_accounts: { request: PageRequest; response: AccountPageDto };
   list_commodities: { request: PageRequest; response: CommodityPageDto };
+  set_up_accounts: { request: SetUpAccountsRequest; response: CommittedDto<Array<AccountDto>> };
+  set_up_categories: { request: SetUpCategoriesRequest; response: CommittedDto<Array<AccountDto>> };
   estimate_passphrase: { request: EstimatePassphraseRequest; response: StrengthDto };
+  starter_template: { request: StarterTemplateRequest; response: StarterTemplateDto };
+  protect_book: { request: ProtectBookRequest; response: RewriteDoneDto };
+  change_passphrase: { request: ChangePassphraseRequest; response: RewriteDoneDto };
+  remove_protection: { request: RemoveProtectionRequest; response: RewriteDoneDto };
+  verify_key: { request: VerifyKeyRequest; response: EmptyResponse };
+  show_recovery_key: { request: ShowRecoveryKeyRequest; response: RecoveryKeyDto };
+  rewrite_progress: { request: EmptyRequest; response: RewriteProgressDto };
+  cancel_rewrite: { request: EmptyRequest; response: EmptyResponse };
+  unprotected_backups: { request: EmptyRequest; response: BackupCountDto };
+  create_book: { request: CreateBookRequest; response: CreateBookDto };
+  migrate_book: { request: EmptyRequest; response: MigrateResultDto };
+  cancel_migration: { request: EmptyRequest; response: EmptyResponse };
   server_info: { request: EmptyRequest; response: ServerInfoDto };
   list_books: { request: EmptyRequest; response: BookListDto };
   unlock: { request: UnlockRequest; response: UnlockResultDto };

@@ -4,7 +4,8 @@
 //! handlers live in the transports, because only they hold sessions and windows.
 
 use ocash_app::Origin;
-use ocash_app::ports::BookStore;
+use ocash_app::library::{BookHandle, Library};
+use ocash_app::ports::{BookFiles, BookStore};
 use ocash_app::queries::register::MAX_PAGE;
 use ocash_app::session::BookSession;
 use serde::Serialize;
@@ -23,12 +24,21 @@ use crate::dto::history::{
     CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
 };
 use crate::dto::lifecycle::{
-    BookListDto, DesktopOpenDto, EmptyResponse, KeychainAvailableDto, OpenBookRequest,
-    ServerInfoDto, SessionStatusDto, StrengthDto, UnlockRequest, UnlockResultDto,
+    BookListDto, CreateBookDto, CreateBookRequest, DesktopOpenDto, EmptyResponse,
+    KeychainAvailableDto, MigrateResultDto, OpenBookRequest, ServerInfoDto, SessionStatusDto,
+    StrengthDto, UnlockRequest, UnlockResultDto,
 };
 use crate::dto::price::PriceDto;
+use crate::dto::protection::{
+    BackupCountDto, ChangePassphraseRequest, ProtectBookRequest, RecoveryKeyDto,
+    RemoveProtectionRequest, RewriteDoneDto, RewriteProgressDto, ShowRecoveryKeyRequest,
+    VerifyKeyRequest,
+};
 use crate::dto::register::RegisterPageDto;
 use crate::dto::requests::*;
+use crate::dto::setup::{
+    SetUpAccountsRequest, SetUpCategoriesRequest, StarterTemplateDto, StarterTemplateRequest,
+};
 use crate::dto::sidebar::SidebarBalancesDto;
 use crate::dto::transaction::{TransactionDto, TransactionEditDto};
 use crate::error::ApiError;
@@ -44,6 +54,10 @@ pub enum Scope {
     Desktop,
     /// Without a book, through `call_any`.
     Any,
+    /// On an open book's file (protection, keys), through `call_library`.
+    Library,
+    /// Creating and migrating books; each transport handles these itself.
+    Lifecycle,
 }
 
 /// One operation's metadata.
@@ -53,6 +67,11 @@ pub struct Operation {
     pub scope: Scope,
     /// Returns a list and takes a page size (NFR-PERFORMANCE 3.1).
     pub list: bool,
+    /// The request carries a passphrase or key: the server refuses it over plain HTTP and
+    /// runs it under the unlock limiter and gate (NFR-SECURITY 5).
+    pub secret: bool,
+    /// Offered in web mode.
+    pub web: bool,
 }
 
 /// Reads a request body; anything that doesn't fit the type is `api.bad_request`. serde's
@@ -74,35 +93,63 @@ pub(crate) fn check_page(limit: u32) -> Result<(), ApiError> {
     Ok(())
 }
 
-macro_rules! is_list {
-    (list) => {
+macro_rules! has_flag {
+    ($want:ident;) => {
+        false
+    };
+    (list; list $(, $r:ident)*) => {
         true
     };
-    () => {
-        false
+    (secret; secret $(, $r:ident)*) => {
+        true
+    };
+    (desktop_only; desktop_only $(, $r:ident)*) => {
+        true
+    };
+    ($want:ident; $other:ident $(, $r:ident)*) => {
+        has_flag!($want; $($r),*)
     };
 }
 
 macro_rules! check_list {
-    (list, $req:ident) => {
+    (; $req:ident) => {};
+    (list $(, $r:ident)*; $req:ident) => {
         check_page($req.limit)?
     };
-    (, $req:ident) => {};
+    ($other:ident $(, $r:ident)*; $req:ident) => {
+        check_list!($($r),*; $req)
+    };
+}
+
+macro_rules! op {
+    ($name:ident, $scope:expr, [$($f:ident),*]) => {
+        Operation {
+            name: stringify!($name),
+            scope: $scope,
+            list: has_flag!(list; $($f),*),
+            secret: has_flag!(secret; $($f),*),
+            web: !matches!($scope, Scope::Desktop) && !has_flag!(desktop_only; $($f),*),
+        }
+    };
 }
 
 macro_rules! operations {
     (
-        book { $( $b:ident $([$bl:ident])? : $breq:ty => $bresp:ty ; )* }
-        any { $( $a:ident : $areq:ty => $aresp:ty ; )* }
-        web { $( $w:ident : $wreq:ty => $wresp:ty ; )* }
-        desktop { $( $d:ident : $dreq:ty => $dresp:ty ; )* }
+        book { $( $b:ident $([$($bf:ident),*])? : $breq:ty => $bresp:ty ; )* }
+        any { $( $a:ident $([$($af:ident),*])? : $areq:ty => $aresp:ty ; )* }
+        library { $( $l:ident $([$($lf:ident),*])? : $lreq:ty => $lresp:ty ; )* }
+        lifecycle { $( $c:ident $([$($cf:ident),*])? : $creq:ty => $cresp:ty ; )* }
+        web { $( $w:ident $([$($wf:ident),*])? : $wreq:ty => $wresp:ty ; )* }
+        desktop { $( $d:ident $([$($df:ident),*])? : $dreq:ty => $dresp:ty ; )* }
     ) => {
         /// Every operation, in the order listed.
         pub static OPERATIONS: &[Operation] = &[
-            $( Operation { name: stringify!($b), scope: Scope::Book, list: is_list!($($bl)?) }, )*
-            $( Operation { name: stringify!($a), scope: Scope::Any, list: false }, )*
-            $( Operation { name: stringify!($w), scope: Scope::Web, list: false }, )*
-            $( Operation { name: stringify!($d), scope: Scope::Desktop, list: false }, )*
+            $( op!($b, Scope::Book, [$($($bf),*)?]), )*
+            $( op!($a, Scope::Any, [$($($af),*)?]), )*
+            $( op!($l, Scope::Library, [$($($lf),*)?]), )*
+            $( op!($c, Scope::Lifecycle, [$($($cf),*)?]), )*
+            $( op!($w, Scope::Web, [$($($wf),*)?]), )*
+            $( op!($d, Scope::Desktop, [$($($df),*)?]), )*
         ];
 
         /// Runs a book-scoped operation on `session`, recording `origin` in the history.
@@ -115,7 +162,7 @@ macro_rules! operations {
             match name {
                 $( stringify!($b) => {
                     let req: $breq = parse_request(request)?;
-                    check_list!($($bl)?, req);
+                    check_list!($($($bf),*)?; req);
                     let resp: $bresp = handlers::$b(session, origin, req)?;
                     to_response(&resp)
                 } )*
@@ -135,6 +182,24 @@ macro_rules! operations {
             }
         }
 
+        /// Runs an operation on the book file behind `h`: protection, keys, rewrites.
+        pub fn call_library<F: BookFiles>(
+            library: &Library<F>,
+            h: &BookHandle,
+            origin: Origin,
+            name: &str,
+            request: Value,
+        ) -> Result<Value, ApiError> {
+            match name {
+                $( stringify!($l) => {
+                    let req: $lreq = parse_request(request)?;
+                    let resp: $lresp = handlers::$l(library, h, origin, req)?;
+                    to_response(&resp)
+                } )*
+                _ => Err(ApiError::unknown_operation()),
+            }
+        }
+
         /// `export interface Operations { … }`: each operation's request and response.
         #[must_use]
         pub fn operations_ts(cfg: &Config) -> String {
@@ -143,6 +208,10 @@ macro_rules! operations {
                 stringify!($b), <$breq as TS>::name(cfg), <$bresp as TS>::name(cfg))); )*
             $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
                 stringify!($a), <$areq as TS>::name(cfg), <$aresp as TS>::name(cfg))); )*
+            $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
+                stringify!($l), <$lreq as TS>::name(cfg), <$lresp as TS>::name(cfg))); )*
+            $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
+                stringify!($c), <$creq as TS>::name(cfg), <$cresp as TS>::name(cfg))); )*
             $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
                 stringify!($w), <$wreq as TS>::name(cfg), <$wresp as TS>::name(cfg))); )*
             $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
@@ -157,16 +226,21 @@ macro_rules! operations {
             vec![
                 $( (<$breq as TS>::ident(cfg), <$breq as TS>::decl(cfg)), )*
                 $( (<$areq as TS>::ident(cfg), <$areq as TS>::decl(cfg)), )*
+                $( (<$lreq as TS>::ident(cfg), <$lreq as TS>::decl(cfg)), )*
+                $( (<$creq as TS>::ident(cfg), <$creq as TS>::decl(cfg)), )*
                 $( (<$wreq as TS>::ident(cfg), <$wreq as TS>::decl(cfg)), )*
                 $( (<$dreq as TS>::ident(cfg), <$dreq as TS>::decl(cfg)), )*
             ]
         }
 
-        /// The declarations of web and desktop response types, as (name, declaration).
+        /// The declarations of library, lifecycle, web and desktop response types, as
+        /// (name, declaration).
         #[must_use]
         pub fn transport_response_declarations(cfg: &Config) -> Vec<(String, String)> {
             let _ = cfg;
             vec![
+                $( (<$lresp as TS>::ident(cfg), <$lresp as TS>::decl(cfg)), )*
+                $( (<$cresp as TS>::ident(cfg), <$cresp as TS>::decl(cfg)), )*
                 $( (<$wresp as TS>::ident(cfg), <$wresp as TS>::decl(cfg)), )*
                 $( (<$dresp as TS>::ident(cfg), <$dresp as TS>::decl(cfg)), )*
             ]
@@ -207,21 +281,39 @@ operations! {
         book_overview: EmptyRequest => BookOverviewDto;
         list_accounts [list]: PageRequest => AccountPageDto;
         list_commodities [list]: PageRequest => CommodityPageDto;
+        set_up_accounts: SetUpAccountsRequest => CommittedDto<Vec<AccountDto>>;
+        set_up_categories: SetUpCategoriesRequest => CommittedDto<Vec<AccountDto>>;
     }
     any {
-        estimate_passphrase: EstimatePassphraseRequest => StrengthDto;
+        estimate_passphrase [secret]: EstimatePassphraseRequest => StrengthDto;
+        starter_template: StarterTemplateRequest => StarterTemplateDto;
+    }
+    library {
+        protect_book [secret, desktop_only]: ProtectBookRequest => RewriteDoneDto;
+        change_passphrase [secret]: ChangePassphraseRequest => RewriteDoneDto;
+        remove_protection [secret, desktop_only]: RemoveProtectionRequest => RewriteDoneDto;
+        verify_key [secret]: VerifyKeyRequest => EmptyResponse;
+        show_recovery_key [secret]: ShowRecoveryKeyRequest => RecoveryKeyDto;
+        rewrite_progress: EmptyRequest => RewriteProgressDto;
+        cancel_rewrite: EmptyRequest => EmptyResponse;
+        unprotected_backups: EmptyRequest => BackupCountDto;
+    }
+    lifecycle {
+        create_book [secret]: CreateBookRequest => CreateBookDto;
+        migrate_book: EmptyRequest => MigrateResultDto;
+        cancel_migration: EmptyRequest => EmptyResponse;
     }
     web {
         server_info: EmptyRequest => ServerInfoDto;
         list_books: EmptyRequest => BookListDto;
-        unlock: UnlockRequest => UnlockResultDto;
+        unlock [secret]: UnlockRequest => UnlockResultDto;
         lock: EmptyRequest => EmptyResponse;
         lock_everywhere: EmptyRequest => EmptyResponse;
         session_touch: EmptyRequest => EmptyResponse;
         session_status: EmptyRequest => SessionStatusDto;
     }
     desktop {
-        open_book: OpenBookRequest => DesktopOpenDto;
+        open_book [secret]: OpenBookRequest => DesktopOpenDto;
         close_book: EmptyRequest => EmptyResponse;
         lock_book: EmptyRequest => EmptyResponse;
         forget_device: EmptyRequest => EmptyResponse;

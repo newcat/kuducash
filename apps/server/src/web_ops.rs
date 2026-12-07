@@ -197,7 +197,14 @@ async fn unlock_inner(
     } else {
         drop(attempt);
     }
-    if let Some(failure) = UnlockResultDto::from_failure(&outcome) {
+    let backup_name = || {
+        ocash_app::files::backup_file_name(
+            &path,
+            state.clock.now(),
+            ocash_app::BackupReason::Migration,
+        )
+    };
+    if let Some(failure) = UnlockResultDto::from_failure(&outcome, backup_name) {
         return Ok((failure, None));
     }
     let OpenOutcome::Opened(handle) = outcome else {

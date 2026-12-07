@@ -75,6 +75,11 @@ impl ApiError {
             "unlock.too_many_attempts" => ErrorKind::RateLimited,
             "unlock.busy" => ErrorKind::Busy,
             "app.random_source" => ErrorKind::Internal,
+            // Storage outcomes the user can act on, not faults.
+            "storage.rewrite_cancelled"
+            | "storage.rewrite_verify_failed"
+            | "storage.folder_not_writable"
+            | "storage.already_exists" => ErrorKind::App,
             _ if code.starts_with("session.") => ErrorKind::Session,
             _ if code.starts_with("storage.") => ErrorKind::Internal,
             _ => ErrorKind::App,
@@ -95,6 +100,8 @@ impl From<AppError> for ApiError {
                 ..base
             },
             AppError::NotFound { entity } => base.with("entity", entity.as_text()),
+            // A byte count; the UI formats it (FEAT-BOOK-ENCRYPTION 7.1.1).
+            AppError::NotEnoughSpace { missing } => base.with("size", missing.to_string()),
             AppError::Batch { index, error } => ApiError {
                 details: vec![ApiError::from(*error)],
                 ..base.with("index", index.to_string())

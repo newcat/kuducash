@@ -11,12 +11,14 @@ use crate::dto::commodity::*;
 use crate::dto::history::*;
 use crate::dto::lifecycle::*;
 use crate::dto::price::*;
+use crate::dto::protection::*;
 use crate::dto::register::*;
+use crate::dto::setup::*;
 use crate::dto::sidebar::*;
 use crate::dto::transaction::*;
 use crate::dto::{CommittedDto, SummaryDto};
 use crate::error::ApiError;
-use crate::wire::{DateText, DecimalText, IdText, SecretText, TimestampText};
+use crate::wire::{DateText, DecimalText, IdText, RecoveryKeyText, SecretText, TimestampText};
 
 /// Where the generated files live, relative to the repository root.
 pub const OUTPUT_DIR: &str = "ui/src/api/generated";
@@ -55,6 +57,8 @@ pub fn types_ts() -> String {
         CategoryPeriodDto, SignModeDto, MoneyDto, ValuationStatusDto, PriceUseDto,
         ValuationDto, AggregateValuationDto, SidebarValueDto, SidebarRowDto,
         SidebarBalancesDto,
+        RecoveryKeyText, SetUpAccountRowDto, StartingBalanceLabelsDto, TemplateKeyDto,
+        TemplateCategoryDto, TemplateNodeDto, StarterTemplateDto, RewritePhaseDto, ProtectionDto,
         KeyInput, BookInfoDto, FailedAttemptsDto, BookOverviewDto, AccountPageDto, CommodityPageDto, OpenResultDto, BookFileStatusDto, BookFileDto, StrengthDto,
     ];
     decls.extend(crate::operations::request_declarations(&cfg));
@@ -71,4 +75,20 @@ pub fn types_ts() -> String {
     out.push('\n');
     out.push_str(&crate::operations::operations_ts(&cfg));
     out
+}
+
+/// `currencies.json`: every ISO 4217 currency with its minor unit, for the currency
+/// picker (FEAT-BOOK-CREATE 2). Names come from the UI's locale, not from here.
+#[must_use]
+pub fn currencies_json() -> String {
+    let rows: Vec<String> = ocash_domain::money::ISO_CURRENCIES
+        .iter()
+        .map(|c| {
+            format!(
+                "  {{ \"code\": \"{}\", \"minor_unit\": {} }}",
+                c.code, c.minor_unit
+            )
+        })
+        .collect();
+    format!("[\n{}\n]\n", rows.join(",\n"))
 }

@@ -13,5 +13,9 @@ fn main() -> std::io::Result<()> {
         dir.join("message-keys.json"),
         ocash_api::message_keys::scan(&root).to_json(),
     )?;
+    std::fs::write(
+        dir.join("currencies.json"),
+        ocash_api::typescript::currencies_json(),
+    )?;
     Ok(())
 }

@@ -83,7 +83,7 @@ for (const lang of LANGS.filter((l) => l !== 'en')) {
 const core = readJson('src/api/generated/message-keys.json')
 for (const code of core.errors)
   if (!en.has(`error.${code}`)) fail('core key without message', `error.${code}`)
-for (const key of [...core.history, ...core.strength])
+for (const key of [...core.history, ...core.strength, ...core.templates])
   if (!en.has(key)) fail('core key without message', key)
 
 // 5. Forbidden terms in plain-mode messages.

@@ -11,8 +11,10 @@ pub mod commodity;
 pub mod history;
 pub mod lifecycle;
 pub mod price;
+pub mod protection;
 pub mod register;
 pub mod requests;
+pub mod setup;
 pub mod sidebar;
 pub mod transaction;
 

@@ -132,7 +132,8 @@ pub async fn handle(
         Scope::Any => blocking(move || ocash_api::call_any(op.name, request)).await,
         Scope::Book => call_book(&state, &headers, op.name, request).await,
         Scope::Web => return web_ops::handle(&state, client, &headers, op.name, request).await,
-        Scope::Desktop => Err(ApiError::unknown_operation()),
+        // Library and lifecycle operations are wired in by M6a Task 6.
+        Scope::Desktop | Scope::Library | Scope::Lifecycle => Err(ApiError::unknown_operation()),
     };
     respond(result)
 }

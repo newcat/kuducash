@@ -22,3 +22,4 @@ zeroize.workspace = true
 ocash-storage-sqlite = { path = "../ocash-storage-sqlite" }
 tempfile.workspace = true
 rust_decimal_macros.workspace = true
+regex.workspace = true

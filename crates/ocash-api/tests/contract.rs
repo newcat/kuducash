@@ -82,3 +82,59 @@ fn sidebar_pages_carry_the_net_worth() {
     assert_eq!(page["rows"].as_array().unwrap().len(), 1);
     assert!(page["net_worth"]["known"]["amount"].is_string());
 }
+
+#[test]
+fn secret_flags() {
+    let mut secret: Vec<&str> = ocash_api::OPERATIONS
+        .iter()
+        .filter(|o| o.secret)
+        .map(|o| o.name)
+        .collect();
+    secret.sort_unstable();
+    let mut expected = vec![
+        "create_book",
+        "protect_book",
+        "change_passphrase",
+        "remove_protection",
+        "verify_key",
+        "show_recovery_key",
+        "estimate_passphrase",
+        "unlock",
+        "open_book",
+    ];
+    expected.sort_unstable();
+    assert_eq!(secret, expected);
+}
+
+#[test]
+fn web_flags() {
+    let op = |n: &str| ocash_api::OPERATIONS.iter().find(|o| o.name == n).unwrap();
+    assert!(!op("protect_book").web);
+    assert!(!op("remove_protection").web);
+    assert!(op("change_passphrase").web);
+    assert!(op("create_book").web);
+    assert!(op("set_up_accounts").web);
+}
+
+#[test]
+fn currencies_json_lists_every_iso_currency() {
+    let json: serde_json::Value =
+        serde_json::from_str(&ocash_api::typescript::currencies_json()).unwrap();
+    let list = json.as_array().unwrap();
+    assert_eq!(list.len(), ocash_domain::money::ISO_CURRENCIES.len());
+    assert!(list.contains(&serde_json::json!({"code": "EUR", "minor_unit": 2})));
+    assert!(list.contains(&serde_json::json!({"code": "JPY", "minor_unit": 0})));
+}
+
+#[test]
+fn templates_keys_cover_every_slug() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let keys = ocash_api::message_keys::scan(&root);
+    for slug in ocash_app::templates::all_category_slugs() {
+        assert!(
+            keys.templates
+                .contains(&format!("template.category.{slug}")),
+            "{slug}"
+        );
+    }
+}

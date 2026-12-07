@@ -7,7 +7,11 @@
 //! - literals on a line that builds an `ApiError::new(…)`, so that
 //!   `ApiError::new(reason.map_or("session.unknown", …))` counts too;
 //! - literals returned by match arms, `=> "a.b"`;
+//! - literals after `code:`, as in `AppError::Store { code: "storage.io" }`;
 //! - every literal that starts with `history.`.
+//!
+//! The starter templates' category names (`template.category.<slug>`) come from the
+//! templates themselves.
 //!
 //! Only literals shaped like keys (`a.b`, lower case and underscores) count.
 
@@ -20,6 +24,7 @@ pub struct MessageKeys {
     pub errors: BTreeSet<String>,
     pub history: BTreeSet<String>,
     pub strength: BTreeSet<String>,
+    pub templates: BTreeSet<String>,
 }
 
 impl MessageKeys {
@@ -44,10 +49,11 @@ impl MessageKeys {
                 .join(",\n")
         };
         format!(
-            "{{\n  \"errors\": [\n{}\n  ],\n  \"history\": [\n{}\n  ],\n  \"strength\": [\n{}\n  ]\n}}\n",
+            "{{\n  \"errors\": [\n{}\n  ],\n  \"history\": [\n{}\n  ],\n  \"strength\": [\n{}\n  ],\n  \"templates\": [\n{}\n  ]\n}}\n",
             list(&self.errors),
             list(&self.history),
-            list(&self.strength)
+            list(&self.strength),
+            list(&self.templates)
         )
     }
 }
@@ -99,7 +105,11 @@ fn scan_source(text: &str, keys: &mut MessageKeys) {
                 continue;
             }
             let before = before.trim_end();
-            if builds_error || before.ends_with("=>") || lit.starts_with("history.") {
+            if builds_error
+                || before.ends_with("=>")
+                || before.ends_with("code:")
+                || lit.starts_with("history.")
+            {
                 keys.add(lit);
             }
         }
@@ -120,7 +130,7 @@ fn walk(dir: &Path, keys: &mut MessageKeys) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Scans `crates/*/src` and `apps/*/src` under `workspace_root`.
+/// Scans `crates/*/src` and `apps/*/src` under `workspace_root`, except the developer tools.
 ///
 /// # Panics
 /// When the sources can't be read: this runs only in `just gen` and its test.
@@ -131,7 +141,10 @@ pub fn scan(workspace_root: &Path) -> MessageKeys {
         let mut members: Vec<_> = std::fs::read_dir(workspace_root.join(group))
             .expect("workspace folder")
             .filter_map(Result::ok)
-            .map(|e| e.path().join("src"))
+            .map(|e| e.path())
+            // Developer tools never talk to the UI.
+            .filter(|p| !p.ends_with("ocash-devtools"))
+            .map(|p| p.join("src"))
             .filter(|p| p.is_dir())
             .collect();
         members.sort();
@@ -139,6 +152,10 @@ pub fn scan(workspace_root: &Path) -> MessageKeys {
             walk(&src, &mut keys).expect("readable sources");
         }
     }
+    keys.templates = ocash_app::templates::all_category_slugs()
+        .into_iter()
+        .map(|slug| format!("template.category.{slug}"))
+        .collect();
     keys
 }
 
@@ -155,12 +172,18 @@ mod tests {
             ApiError::new(reason.map_or("session.unknown", code)),
             let file = "book.ocash"; // not a key position
             summary("history.undo", x) // "ignored.comment"
-            Foo::B => "Not.a_key","#,
+            Foo::B => "Not.a_key",
+            AppError::Store { code: "storage.io" },"#,
             &mut k,
         );
         assert_eq!(
             k.errors.iter().map(String::as_str).collect::<Vec<_>>(),
-            ["api.bad_request", "money.scale", "session.unknown"]
+            [
+                "api.bad_request",
+                "money.scale",
+                "session.unknown",
+                "storage.io"
+            ]
         );
         assert!(k.history.contains("history.undo"));
     }

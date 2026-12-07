@@ -149,3 +149,28 @@ impl SecretText {
         })
     }
 }
+
+/// A recovery key on its way to the UI (ADR 0011): 14 groups of 4 characters. It is built
+/// only from a raw key, can't be cloned or shown, and is zeroed when dropped.
+#[derive(TS)]
+#[ts(type = "string")]
+pub struct RecoveryKeyText(Zeroizing<String>);
+
+impl RecoveryKeyText {
+    #[must_use]
+    pub fn from_raw(key: &RawKey) -> RecoveryKeyText {
+        RecoveryKeyText(recovery_key::encode(key))
+    }
+}
+
+impl Serialize for RecoveryKeyText {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.0)
+    }
+}
+
+impl fmt::Debug for RecoveryKeyText {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[redacted]")
+    }
+}

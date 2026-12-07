@@ -32,7 +32,8 @@ pub fn dispatch(
         }
         Scope::Any => ocash_api::call_any(op.name, request),
         Scope::Desktop => desktop.call(label, op.name, request),
-        Scope::Web => Err(ApiError::unknown_operation()),
+        // Library and lifecycle operations are wired in by M6a Task 7.
+        Scope::Web | Scope::Library | Scope::Lifecycle => Err(ApiError::unknown_operation()),
     }
 }
 

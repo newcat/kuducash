@@ -241,7 +241,8 @@
       "timestamp_precision": "ocash received a time in an unexpected form. Reload and try again.",
       "wrong_state": "The book isn't ready for this right now. Try again in a moment.",
       "rewrite_cancelled": "Cancelled. Your book wasn't changed.",
-      "rewrite_verify_failed": "The new copy of your book didn't check out, so your book was left unchanged. Run Check book, then try again."
+      "rewrite_verify_failed": "The new copy of your book didn't check out, so your book was left unchanged. Run Check book, then try again.",
+      "folder_not_writable": "ocash can't write to this folder. Choose another folder, or check its permissions."
     },
     "transaction": {
       "already_voided": "This transaction is already voided.",
@@ -508,6 +509,40 @@
       "similar_to_common": "This is similar to a commonly used password.",
       "single_word": "A single word is easy to guess.",
       "straight_rows_of_keys": "Straight rows of keys are easy to guess."
+    }
+  },
+  "template": {
+    "category": {
+      "salary": "Salary",
+      "interest_dividends": "Interest and dividends",
+      "gifts_received": "Gifts received",
+      "refunds": "Refunds and reimbursements",
+      "other_income": "Other income",
+      "housing": "Housing",
+      "rent_mortgage": "Rent or mortgage",
+      "utilities": "Utilities",
+      "household_supplies": "Household supplies",
+      "food": "Food",
+      "groceries": "Groceries",
+      "eating_out": "Eating out",
+      "transport": "Transport",
+      "public_transport": "Public transport",
+      "car_fuel": "Car and fuel",
+      "health": "Health",
+      "insurance": "Insurance",
+      "phone_internet": "Phone and internet",
+      "shopping": "Shopping",
+      "clothing": "Clothing",
+      "electronics": "Electronics",
+      "leisure": "Leisure",
+      "hobbies": "Hobbies",
+      "holidays": "Holidays",
+      "subscriptions": "Subscriptions",
+      "gifts_donations": "Gifts and donations",
+      "education": "Education",
+      "fees_charges": "Fees and charges",
+      "taxes": "Taxes",
+      "other_spending": "Other spending"
     }
   }
 }

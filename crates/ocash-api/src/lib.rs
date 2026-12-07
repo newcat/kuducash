@@ -16,5 +16,5 @@ pub mod wire;
 
 pub use error::{ApiError, ErrorKind};
 pub use operations::{
-    OPERATIONS, Operation, Scope, call_any, call_book, parse_request, to_response,
+    OPERATIONS, Operation, Scope, call_any, call_book, call_library, parse_request, to_response,
 };
