@@ -52,6 +52,7 @@ Each principle has rules (**must**) that feature specs and reviews check against
 - Plain mode uses the plain labels from the glossary (e.g. "Category", "Money in /
   Money out", "Starting balances"). These words do **not** appear in plain-mode UI
   text: *debit, credit, split, ledger, journal, equity, placeholder, commodity*.
+  "Credit card", the product, is allowed.
 - Expert mode additionally shows: debit/credit columns and raw signs, account classes,
   all splits expanded, commodity namespaces, price sources, and history details.
 - Transactions with more than two splits are fully usable in plain mode (shown as
@@ -234,14 +235,16 @@ UX-DESIGN-SYSTEM. Navigation, the shell, shortcuts and the palette are in UX-APP
 
 ## Open questions
 
+None.
+
+## Resolved questions
+
 - P2 forbids *credit* in plain mode, but FEAT-ACCOUNTS 1.1 and FEAT-REGISTER 4.1 use
   "Credit card" as the plain-mode account type. Is "credit card" (the product, not the
   accounting term) allowed? (Proposal: yes. The catalog lint treats "credit card" as an
   allowed phrase, listed in `ui/src/i18n/terms/en.json`, and still flags "credit" on its
   own. No behaviour changes.)
-
-## Resolved questions
-
+  _Proposal accepted_
 - Onboarding: a product tour, or no tour? (Proposal: no tour. A short book-creation
   flow with starter templates, plus helpful empty states, is enough.)
   _Proposal accepted_

@@ -116,7 +116,7 @@ UX-PRINCIPLES P5 allows.
    in large monospace groups, and three short instructions (what it is, how to use it on
    the unlock screen, and to keep it safe). It contains no amounts and no other book
    data. It uses the platform's print dialog (desktop via the `Platform` interface,
-   web via `window.print()` on a dedicated print route).
+   web via `window.print()` on the recovery-key step itself, with a print-only layout).
 3. Leaving the step by closing the window counts as **Skip anyway**. The key isn't stored
    anywhere (NFR-SECURITY 2.3). Users can show it again later (section 6).
 
@@ -290,11 +290,7 @@ UX-PRINCIPLES P5 allows.
 
 ## Open questions
 
-1. **Printing the recovery key (section 4.2).** The spec says web mode prints "via
-   `window.print()` on a dedicated print route". M6a prints a print-only block inside the
-   recovery-key step instead: a separate route would have to hand the key over through
-   shared state, which NFR-SECURITY 7.2 forbids. Should 4.2 say "prints the recovery-key
-   step with a print-only layout" instead? (Proposal: yes. The printout is the same.)
+None.
 
 ## Resolved questions
 
@@ -319,4 +315,10 @@ UX-PRINCIPLES P5 allows.
 5. **Remember without a passphrase.** Turning on "Remember on this device" while unlocked,
    without asking for the passphrase again? (Proposal: yes. The book is already open by
    its owner.)
+   _Proposal accepted_
+6. **Printing the recovery key (section 4.2).** The spec says web mode prints "via
+   `window.print()` on a dedicated print route". M6a prints a print-only block inside the
+   recovery-key step instead: a separate route would have to hand the key over through
+   shared state, which NFR-SECURITY 7.2 forbids. Should 4.2 say "prints the recovery-key
+   step with a print-only layout" instead? (Proposal: yes. The printout is the same.)
    _Proposal accepted_

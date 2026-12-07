@@ -322,7 +322,7 @@ machine or the server process while a book is unlocked.
   IndexedDB, and the input field is empty.
 - **NFR-SECURITY-AC21**: Given "Remember on this device" on, then the keychain holds an entry
   for service `ocash` and the book id, containing the derived key. After a passphrase
-  change, that entry is gone.
+  change, that entry no longer holds the old key.
 - **NFR-SECURITY-AC22**: Given a new book or backup created on Linux, then its file mode is
   `0600`.
 - **NFR-SECURITY-AC23**: Given `show_book_list = false`, then the unauthenticated start screen
@@ -352,11 +352,7 @@ machine or the server process while a book is unlocked.
 
 ## Open questions
 
-1. **AC21 after a passphrase change.** AC21 says that after a passphrase change the
-   keychain entry "is gone". FEAT-BOOK-ENCRYPTION 5.4 and AC9 say a remembered book's entry
-   is *replaced* by the new key. M6a reads AC21 as "the old key is gone" and tests that the
-   entry holds the new key and not the old one. Should AC21 say "that entry no longer holds
-   the old key"? (Proposal: yes.)
+None.
 
 ## Resolved questions
 
@@ -385,4 +381,10 @@ machine or the server process while a book is unlocked.
 6. **Recovery key format.** Crockford base32 with a 4-character checksum, 14 groups of 4
    (section 2)? (Proposal: yes. It's easy to read aloud and to type, and typos are
    caught before decryption.)
+   _Proposal accepted_
+7. **AC21 after a passphrase change.** AC21 says that after a passphrase change the
+   keychain entry "is gone". FEAT-BOOK-ENCRYPTION 5.4 and AC9 say a remembered book's entry
+   is *replaced* by the new key. M6a reads AC21 as "the old key is gone" and tests that the
+   entry holds the new key and not the old one. Should AC21 say "that entry no longer holds
+   the old key"? (Proposal: yes.)
    _Proposal accepted_
