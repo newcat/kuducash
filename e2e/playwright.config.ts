@@ -25,19 +25,5 @@ export default defineConfig({
       use: { baseURL: 'http://127.0.0.1:7343' },
     },
   ],
-  webServer: [
-    {
-      command: 'pnpm -C ../ui preview:gallery --host 127.0.0.1',
-      url: 'http://127.0.0.1:4174/_design',
-      reuseExistingServer: !process.env.CI,
-      timeout: 60_000,
-    },
-    {
-      // Serves ../ui/dist and the API; the first run compiles the server.
-      command: 'cargo run -q -p ocash-server -- --config ocash-e2e.toml',
-      url: 'http://127.0.0.1:7343/',
-      reuseExistingServer: !process.env.CI,
-      timeout: 600_000,
-    },
-  ],
+  // The servers are started by global-setup.ts (helpers/servers.ts explains why not webServer).
 })

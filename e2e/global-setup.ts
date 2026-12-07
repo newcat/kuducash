@@ -1,12 +1,51 @@
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { startServers } from './helpers/servers'
 
-/** Builds the encrypted e2e book "Household" (crates/ocash-devtools, make-e2e-book). */
-export default function globalSetup(): void {
-  const root = fileURLToPath(new URL('..', import.meta.url))
+const root = fileURLToPath(new URL('..', import.meta.url))
+const here = fileURLToPath(new URL('.', import.meta.url))
+
+/**
+ * Builds the encrypted e2e book "Household" (crates/ocash-devtools, make-e2e-book), then starts
+ * the gallery preview and ocash-server. The returned function is Playwright's teardown.
+ */
+export default async function globalSetup(): Promise<() => Promise<void>> {
   execFileSync(
     'cargo',
-    ['run', '-q', '-p', 'ocash-devtools', '--bin', 'make-e2e-book', '--', 'e2e/.books/Household.ocash', '--passphrase', 'e2e-passphrase-1'],
+    [
+      'run',
+      '-q',
+      '-p',
+      'ocash-devtools',
+      '--bin',
+      'make-e2e-book',
+      '--',
+      'e2e/.books/Household.ocash',
+      '--passphrase',
+      'e2e-passphrase-1',
+    ],
     { cwd: root, stdio: 'inherit' },
+  )
+  return await startServers(
+    [
+      {
+        name: 'gallery',
+        command: 'pnpm',
+        args: ['-C', '../ui', 'preview:gallery', '--host', '127.0.0.1'],
+        cwd: here,
+        url: 'http://127.0.0.1:4174/_design',
+        timeoutMs: 60_000,
+      },
+      {
+        // Serves ../ui/dist and the API; the first run compiles the server.
+        name: 'ocash-server',
+        command: 'cargo',
+        args: ['run', '-q', '-p', 'ocash-server', '--', '--config', 'ocash-e2e.toml'],
+        cwd: here,
+        url: 'http://127.0.0.1:7343/',
+        timeoutMs: 600_000,
+      },
+    ],
+    `${here}.logs`,
   )
 }
