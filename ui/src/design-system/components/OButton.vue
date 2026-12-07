@@ -98,6 +98,12 @@ function onClick(e: MouseEvent) {
   color: var(--o-color-text-subtle);
   cursor: not-allowed;
 }
+/* Disabled reads as "flat and inactive": no accent fill, a dashed outline, muted text. */
+.o-button--primary:disabled {
+  background: var(--o-color-surface-sunken);
+  border: 1px dashed var(--o-color-border-strong);
+  color: var(--o-color-text-muted);
+}
 .o-button[aria-busy='true'] {
   cursor: progress;
 }

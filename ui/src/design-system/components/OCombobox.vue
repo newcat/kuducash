@@ -120,7 +120,7 @@ const labelOf = (v: unknown) => props.options.find((o) => o.value === v)?.label 
   </ComboboxRoot>
 </template>
 
-<style scoped>
+<style>
 .o-combobox {
   display: inline-flex;
   align-items: center;
@@ -151,7 +151,8 @@ const labelOf = (v: unknown) => props.options.find((o) => o.value === v)?.label 
 }
 .o-combobox__content {
   z-index: var(--o-layer-popover);
-  min-inline-size: var(--reka-combobox-trigger-width);
+  inline-size: var(--reka-combobox-trigger-width);
+  box-sizing: border-box;
   max-block-size: calc(var(--o-row-height) * 10);
   overflow: auto;
   padding: var(--o-space-2);

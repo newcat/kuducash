@@ -36,7 +36,7 @@ const selected = computed(() => props.options.find((o) => o.value === model.valu
   </SelectRoot>
 </template>
 
-<style scoped>
+<style>
 .o-select {
   display: inline-flex;
   align-items: center;
@@ -60,7 +60,8 @@ const selected = computed(() => props.options.find((o) => o.value === model.valu
 }
 .o-select__content {
   z-index: var(--o-layer-popover);
-  min-inline-size: var(--reka-select-trigger-width);
+  inline-size: var(--reka-select-trigger-width);
+  box-sizing: border-box;
   padding: var(--o-space-2);
   border: 1px solid var(--o-color-border);
   border-radius: var(--o-radius-md);

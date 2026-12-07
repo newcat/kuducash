@@ -15,7 +15,7 @@ defineProps<{ label: string }>()
   </PopoverRoot>
 </template>
 
-<style scoped>
+<style>
 .o-popover {
   z-index: var(--o-layer-popover);
   max-inline-size: var(--o-measure);

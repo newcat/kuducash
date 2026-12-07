@@ -211,7 +211,7 @@ const describedBy = computed(
   </div>
 </template>
 
-<style scoped>
+<style>
 .o-date-input {
   display: flex;
   flex-direction: column;
