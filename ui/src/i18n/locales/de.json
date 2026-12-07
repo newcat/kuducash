@@ -469,6 +469,12 @@
       "label": "Design",
       "light": "Hell",
       "system": "System"
+    },
+    "category_totals": {
+      "label": "Summen der Kategorien",
+      "none": "Keine",
+      "this_month": "Dieser Monat",
+      "this_year": "Dieses Jahr"
     }
   },
   "shell": {
@@ -528,6 +534,8 @@
           "expert": "Aktiva"
         },
         "categories": "Kategorien",
+        "categories_this_month": "Kategorien · Dieser Monat",
+        "categories_this_year": "Kategorien · Dieses Jahr",
         "equity": {
           "expert": "Eigenkapital"
         },
@@ -543,8 +551,12 @@
         "other": "Sonstige"
       },
       "hidden": "Ausgeblendet",
+      "holding": "{quantity} × {price}, {date}",
+      "incomplete": "Nicht in dieser Summe enthalten: {list}",
       "label": "Konten und Kategorien",
-      "show_hidden": "Ausgeblendete Konten anzeigen"
+      "no_price": "Kein Kurs für {symbol}. Füge einen Kurs hinzu.",
+      "show_hidden": "Ausgeblendete Konten anzeigen",
+      "stale": "Der Kurs ist vom {date}."
     },
     "unlock": {
       "title": "Buch entsperren"

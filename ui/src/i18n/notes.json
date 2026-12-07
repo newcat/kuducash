@@ -65,5 +65,9 @@
   "history.move_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name.",
   "history.hide_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name.",
   "history.unhide_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name.",
-  "history.merge_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the deleted account; {target}: the account that received its transactions."
+  "history.merge_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the deleted account; {target}: the account that received its transactions.",
+  "shell.tree.holding": "Tooltip of an investment's value in the sidebar. {quantity}: the number of shares with their symbol; {price}: the price of one share; {date}: the price's date.",
+  "shell.tree.stale": "Warning icon next to a value computed with an old price. {date}: the price's date.",
+  "shell.tree.no_price": "{symbol}: the security's symbol, e.g. VWCE.",
+  "shell.tree.incomplete": "Warning icon next to a total that couldn't convert every amount. {list}: the amounts, separated by commas."
 }

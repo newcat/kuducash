@@ -13,6 +13,8 @@ export interface Prefs {
   firstDay: 'region' | 'monday' | 'sunday'
   singleKeyShortcuts: boolean
   showHidden: boolean
+  /** The period of the sidebar's category totals (FEAT-ACCOUNTS 3.4). */
+  categoryTotals: 'this_month' | 'this_year' | 'none'
   sidebarWidth: number
   lockAfterMinutes: 0 | 5 | 15 | 30 | 60
 }
@@ -29,6 +31,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   firstDay: 'region',
   singleKeyShortcuts: true,
   showHidden: false,
+  categoryTotals: 'this_month',
   sidebarWidth: 260,
   lockAfterMinutes: 0,
 })
@@ -48,6 +51,7 @@ const valid: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   firstDay: oneOf(['region', 'monday', 'sunday'] as const),
   singleKeyShortcuts: (v): v is boolean => typeof v === 'boolean',
   showHidden: (v): v is boolean => typeof v === 'boolean',
+  categoryTotals: oneOf(['this_month', 'this_year', 'none'] as const),
   sidebarWidth: (v): v is number => typeof v === 'number' && v >= 200 && v <= 400,
   lockAfterMinutes: oneOf([0, 5, 15, 30, 60] as const),
 }

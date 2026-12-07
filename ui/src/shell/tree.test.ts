@@ -98,3 +98,26 @@ describe('buildTree', () => {
     expect(flattenVisible(t, new Set([food.id])).map((n) => n.name)).toEqual(['Food', 'Groceries'])
   })
 })
+
+describe('sibling order (FEAT-ACCOUNTS 3.1)', () => {
+  it('FEAT-ACCOUNTS-AC7: numbered siblings first by number, then names by German collation', () => {
+    const t = buildTree(
+      [
+        acct('Groceries'),
+        acct('Rent', 'asset', 'bank', { code: '1000' }),
+        acct('Zoo', 'asset', 'bank', { code: '200' }),
+        acct('Ärzte'),
+      ],
+      { ...opts, language: 'de' },
+    )
+    expect(names(t)).toEqual(['Zoo', 'Rent', 'Ärzte', 'Groceries'])
+  })
+
+  it('tree nodes carry class, kind and account number', () => {
+    const t = buildTree([acct('Card', 'liability', 'credit_card', { code: '42' })], opts)
+    const node = t.groups[0]?.roots[0]
+    expect(node?.class).toBe('liability')
+    expect(node?.kind).toBe('credit_card')
+    expect(node?.code).toBe('42')
+  })
+})

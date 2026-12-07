@@ -1,5 +1,5 @@
 import type { DecimalText } from '@/api/generated/types'
-import { accountType, defaultDirection, type Direction } from './account-types'
+import { accountType, defaultDirection, type Direction } from '@/features/accounts/account-types'
 
 /** One row of step 3 (FEAT-BOOK-CREATE 2, Your accounts). */
 export interface AccountRow {

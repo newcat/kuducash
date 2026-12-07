@@ -43,6 +43,7 @@ const formats = pref('formats')
 const dateFormat = pref('dateFormat')
 const firstDay = pref('firstDay')
 const singleKey = pref('singleKeyShortcuts')
+const categoryTotals = pref('categoryTotals')
 const LOCK_MINUTES = [0, 5, 15, 30, 60] as const
 const lockAfter = computed<string>({
   get: () => String(prefs.prefs.lockAfterMinutes),
@@ -167,6 +168,15 @@ const example = computed(() => {
           ]"
         />
       </OField>
+      <ORadioGroup
+        v-model="categoryTotals"
+        :label="t('settings.category_totals.label')"
+        :options="[
+          { value: 'this_month', label: t('settings.category_totals.this_month') },
+          { value: 'this_year', label: t('settings.category_totals.this_year') },
+          { value: 'none', label: t('settings.category_totals.none') },
+        ]"
+      />
       <OSwitch
         v-model="singleKey"
         :label="t('settings.single_key.label')"

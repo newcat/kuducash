@@ -1,4 +1,4 @@
-import type { AccountClassDto, AccountDto } from '@/api/generated/types'
+import type { AccountClassDto, AccountDto, AccountKindDto } from '@/api/generated/types'
 import type { UiLanguage } from '@/i18n/locale'
 
 /** Sidebar groups (UX-APP-SHELL 3.1.2): three in plain mode, the five classes in expert mode. */
@@ -12,6 +12,10 @@ export interface TreeNode {
   path: string
   depth: number
   group: TreeGroup
+  class: AccountClassDto
+  kind: AccountKindDto
+  /** The account number, which orders siblings first (FEAT-ACCOUNTS 3.1). */
+  code: string | null
   placeholder: boolean
   hidden: boolean
   childIds: string[]
@@ -40,7 +44,11 @@ function groupOf(a: AccountDto, expert: boolean): TreeGroup | null {
   return PLAIN_OF[a.class]
 }
 
-/** The account tree for the sidebar, sorted per NFR-I18N 8.1. */
+/**
+ * The account tree for the sidebar. Siblings with an account number come first, by number
+ * (numeric-aware), then the others by name in the UI language's collation (FEAT-ACCOUNTS 3.1,
+ * NFR-I18N 8.1).
+ */
 export function buildTree(
   accounts: readonly AccountDto[],
   opts: { expert: boolean; showHidden: boolean; language: UiLanguage },
@@ -55,7 +63,16 @@ export function buildTree(
     list.push(a)
     children.set(parent, list)
   }
-  for (const list of children.values()) list.sort((x, y) => collator.compare(x.name, y.name))
+  const hasCode = (a: AccountDto) => a.code !== null && a.code.trim() !== ''
+  const order = (x: AccountDto, y: AccountDto): number => {
+    if (hasCode(x) !== hasCode(y)) return hasCode(x) ? -1 : 1
+    if (hasCode(x) && hasCode(y)) {
+      const byCode = collator.compare(x.code ?? '', y.code ?? '')
+      if (byCode !== 0) return byCode
+    }
+    return collator.compare(x.name, y.name)
+  }
+  for (const list of children.values()) list.sort(order)
 
   const byId = new Map<string, TreeNode>()
   // Hidden accounts take their subtree with them (DOM-ACCOUNT rule 12).
@@ -72,6 +89,9 @@ export function buildTree(
       path: path.join(' › '),
       depth,
       group,
+      class: a.class,
+      kind: a.kind,
+      code: a.code,
       placeholder: a.placeholder,
       hidden: a.hidden,
       childIds: [],

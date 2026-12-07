@@ -19,7 +19,12 @@ import OTextInput from '@/design-system/components/OTextInput.vue'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { parseCount } from '@/i18n/parse/count'
 import { usePrefsStore } from '@/stores/prefs'
-import { ACCOUNT_TYPES, accountType, defaultDirection, toStartingBalance } from './account-types'
+import {
+  ASSET_DEBT_TYPES,
+  accountType,
+  defaultDirection,
+  toStartingBalance,
+} from '@/features/accounts/account-types'
 import { currencyOptions } from './currencies'
 import { duplicateRows, newRow, type AccountRow } from './rows'
 
@@ -38,7 +43,7 @@ const prefs = usePrefsStore()
 const list = useTemplateRef<HTMLElement>('list')
 
 const typeOptions = computed(() =>
-  ACCOUNT_TYPES.map((a) => ({ value: a.key, label: t(`account_type.${a.key}`) })),
+  ASSET_DEBT_TYPES.map((a) => ({ value: a.key, label: t(`account_type.${a.key}`) })),
 )
 const currencyChoices = computed(() => currencyOptions(prefs.language))
 const scales = new Map(currencies.map((c) => [c.code, c.minor_unit]))

@@ -1,29 +1,23 @@
 <script setup lang="ts">
-import { ChevronRight } from '@lucide/vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import type {
-  CategoryPeriodDto,
-  MoneyDto,
-  SidebarValueDto,
-  SignModeDto,
-} from '@/api/generated/types'
+import type { CategoryPeriodDto, SignModeDto } from '@/api/generated/types'
 import { useAllAccounts, useAllCommodities, useSidebarBalances } from '@/api/queries'
-import OAmount from '@/design-system/components/OAmount.vue'
-import OBadge from '@/design-system/components/OBadge.vue'
 import OButton from '@/design-system/components/OButton.vue'
 import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OSwitch from '@/design-system/components/OSwitch.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
-import { commodityView, type CommodityView } from '@/i18n/format/commodity'
+import { iconFor } from '@/features/accounts/account-types'
+import { commodityView } from '@/i18n/format/commodity'
 import { readBookState, stringList, writeBookState } from '@/stores/book-storage'
 import { useDraftsStore } from '@/stores/drafts'
 import { usePrefsStore, type Prefs } from '@/stores/prefs'
+import AccountTreeRow from './AccountTreeRow.vue'
+import { presentValue, type RowValue } from './sidebar-values'
 import { buildTree, flattenVisible, type TreeGroup, type TreeNode } from './tree'
 
 const { bookId } = defineProps<{ bookId: string }>()
@@ -35,7 +29,8 @@ const route = useRoute()
 const router = useRouter()
 const accounts = useAllAccounts()
 const commodities = useAllCommodities()
-const period = ref<CategoryPeriodDto>('this_month')
+// The "Category totals" preference (FEAT-ACCOUNTS 3.4).
+const period = computed<CategoryPeriodDto>(() => prefs.prefs.categoryTotals)
 const sign = computed<SignModeDto>(() => (prefs.prefs.expert ? 'expert' : 'plain'))
 const balances = useSidebarBalances(period, sign)
 
@@ -83,10 +78,17 @@ type Row =
   | { kind: 'group'; id: string; group: TreeGroup; label: string; hasChildren: boolean }
   | { kind: 'node'; id: string; node: TreeNode; label: string; hasChildren: boolean }
 
-const groupLabel = (g: TreeGroup): string =>
-  ['accounts', 'categories', 'other'].includes(g)
+const groupLabel = (g: TreeGroup): string => {
+  if (g === 'categories') {
+    // "Categories · This month" names the period the totals cover (FEAT-ACCOUNTS 3.4).
+    return period.value === 'none'
+      ? t('shell.tree.group.categories')
+      : t(`shell.tree.group.categories_${period.value}`)
+  }
+  return ['accounts', 'other'].includes(g)
     ? t(`shell.tree.group.${g}`)
     : t(`shell.tree.group.${g}.expert`)
+}
 
 const rows = computed<Row[]>(() =>
   tree.value.groups.flatMap((g) => {
@@ -117,28 +119,22 @@ const isEmpty = computed(() => (accounts.data.value ?? []).length === 0)
 const commodityById = computed(
   () => new Map((commodities.data.value ?? []).map((c) => [c.id, commodityView(c)])),
 )
-function moneyOf(v: SidebarValueDto): MoneyDto | null {
-  switch (v.kind) {
-    case 'balance':
-      return v.money
-    case 'valued':
-      return v.valuation.amount
-    case 'aggregate':
-      // The incomplete marker is FEAT-ACCOUNTS (M6); the known total is shown.
-      return v.aggregate.known
-    case 'not_shown':
-      return null
-  }
-}
-const amounts = computed(() => {
-  const map = new Map<string, { value: string; commodity: CommodityView }>()
+const values = computed(() => {
+  const map = new Map<string, RowValue>()
   for (const row of balances.data.value?.rows ?? []) {
-    const money = moneyOf(row.value)
-    const commodity = money ? commodityById.value.get(money.commodity) : undefined
-    if (money && commodity) map.set(row.account, { value: money.amount, commodity })
+    const v = presentValue(row.value)
+    if (v) map.set(row.account, v)
   }
   return map
 })
+/** The "Accounts" header shows net worth; other headers show nothing (FEAT-ACCOUNTS 3.6). */
+const netWorth = computed<RowValue | null>(() => {
+  const n = balances.data.value?.net_worth
+  return n ? presentValue({ kind: 'aggregate', aggregate: n }) : null
+})
+function groupValue(g: TreeGroup): RowValue | null {
+  return g === 'accounts' ? netWorth.value : null
+}
 
 // Keyboard (WAI-ARIA tree): DOM focus stays on the tree, the active row is its
 // aria-activedescendant, because a virtualised row can be unmounted while active.
@@ -288,7 +284,8 @@ const visible = computed(() =>
         depth: depthOf(row),
         placeholder: node?.placeholder ?? false,
         hidden: node?.hidden ?? false,
-        amount: node ? (amounts.value.get(node.id) ?? null) : null,
+        value: row.kind === 'group' ? groupValue(row.group) : (values.value.get(row.id) ?? null),
+        icon: node ? iconFor(node) : null,
       },
     ]
   }),
@@ -357,24 +354,16 @@ function onChevron(i: number) {
           :aria-selected="v.row.kind === 'node' ? v.row.id === selectedId : undefined"
           @click="onRowClick(v.index)"
         >
-          <span
-            v-if="v.row.hasChildren"
-            class="account-tree__chevron"
-            :class="{ 'account-tree__chevron--open': expanded.has(v.row.id) }"
-            @click.stop="onChevron(v.index)"
-          >
-            <OIcon :icon="ChevronRight" size="sm" />
-          </span>
-          <span v-else class="account-tree__chevron" />
-          <span class="account-tree__name">{{ v.row.label }}</span>
-          <OBadge v-if="v.hidden">{{ t('shell.tree.hidden') }}</OBadge>
-          <OBadge v-if="drafts.accountsWithDrafts.has(v.row.id)">{{ t('drafts.badge') }}</OBadge>
-          <OAmount
-            v-if="v.amount"
-            class="account-tree__amount"
-            :value="v.amount.value"
-            :commodity="v.amount.commodity"
-            role="balance"
+          <AccountTreeRow
+            :label="v.row.label"
+            :has-children="v.row.hasChildren"
+            :expanded="expanded.has(v.row.id)"
+            :icon="v.icon"
+            :hidden="v.hidden"
+            :draft="drafts.accountsWithDrafts.has(v.row.id)"
+            :value="v.value"
+            :commodities="commodityById"
+            @chevron="onChevron(v.index)"
           />
         </div>
       </div>
@@ -440,32 +429,8 @@ function onChevron(i: number) {
 .account-tree__row--placeholder {
   font-weight: var(--o-weight-semibold);
 }
-.account-tree__chevron {
-  display: inline-flex;
-  flex: none;
-  inline-size: var(--o-icon-sm);
-  transition: transform var(--o-duration-fast) var(--o-ease-standard);
-}
-.account-tree__chevron--open {
-  transform: rotate(90deg);
-}
-.account-tree__name {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.account-tree__amount {
-  flex: none;
-}
 .account-tree__footer {
   padding-block: var(--o-space-2);
-}
-@media (prefers-reduced-motion: reduce) {
-  .account-tree__chevron {
-    transition: none;
-  }
 }
 @media (forced-colors: active) {
   .account-tree__row[aria-selected='true'] {

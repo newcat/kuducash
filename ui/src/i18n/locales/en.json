@@ -469,6 +469,12 @@
       "label": "Theme",
       "light": "Light",
       "system": "System"
+    },
+    "category_totals": {
+      "label": "Category totals",
+      "none": "None",
+      "this_month": "This month",
+      "this_year": "This year"
     }
   },
   "shell": {
@@ -528,6 +534,8 @@
           "expert": "Assets"
         },
         "categories": "Categories",
+        "categories_this_month": "Categories · This month",
+        "categories_this_year": "Categories · This year",
         "equity": {
           "expert": "Equity"
         },
@@ -543,8 +551,12 @@
         "other": "Other"
       },
       "hidden": "Hidden",
+      "holding": "{quantity} × {price}, {date}",
+      "incomplete": "Not included in this total: {list}",
       "label": "Accounts and categories",
-      "show_hidden": "Show hidden accounts"
+      "no_price": "No price for {symbol}. Add a price.",
+      "show_hidden": "Show hidden accounts",
+      "stale": "The price is from {date}."
     },
     "unlock": {
       "title": "Unlock book"

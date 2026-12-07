@@ -41,6 +41,27 @@ describe('Settings → Preferences', () => {
     return mounted
   }
 
+  it('FEAT-ACCOUNTS 3.4: Category totals preference has This month, This year, None and is stored', async () => {
+    await open()
+    const group = screen.getByRole('radiogroup', { name: 'Category totals' })
+    const options = within(group)
+      .getAllByRole('radio')
+      .map(
+        (r) =>
+          r.getAttribute('aria-label') ??
+          document.querySelector(`label[for="${r.id}"]`)?.textContent,
+      )
+    expect(options).toEqual(['This month', 'This year', 'None'])
+    await userEvent.click(within(group).getByRole('radio', { name: 'This year' }))
+    await settle()
+    expect(usePrefsStore().prefs.categoryTotals).toBe('this_year')
+    const stored = JSON.parse(localStorage.getItem('ocash.prefs.v1') ?? '{}') as Record<
+      string,
+      unknown
+    >
+    expect(stored.categoryTotals).toBe('this_year')
+  })
+
   it('UX-APP-SHELL-AC22: density changes immediately without Save, and the palette has the command', async () => {
     await open()
     const registry = useCommandRegistry()
