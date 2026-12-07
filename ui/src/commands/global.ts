@@ -7,7 +7,10 @@ import type { useShellStore } from '@/stores/shell'
 import { defineCommand, type Command } from './registry'
 import type { UndoRedo } from './undo'
 import { confirmDiscardThen } from '@/shell/session'
+import { broadcast } from '@/shell/tabs'
+import { openBookAt } from '@/features/book/open'
 import { useDraftsStore } from '@/stores/drafts'
+import { useRecentBooks } from '@/stores/recent'
 
 export interface GlobalDeps {
   router: Router
@@ -185,27 +188,118 @@ export function globalCommands(d: GlobalDeps): Command[] {
       // Unfinished drafts are confirmed first (UX-APP-SHELL 4.7).
       run: () =>
         confirmDiscardThen(async () => {
+          const target = d.shell.target
+          let remembered = false
           try {
-            await d.client.call(desktop ? 'lock_book' : 'lock', {})
+            if (desktop) {
+              // A remembered book unlocks again with one click (FEAT-UNLOCK 4.2).
+              remembered = await d.client.call('device_status', {}, { background: true }).then(
+                (s) => s.remembered,
+                () => false,
+              )
+              await d.client.call('lock_book', {})
+            } else {
+              await d.client.call('lock', {})
+            }
           } catch (e) {
             d.report(e)
             return
           }
           useDraftsStore().discardAll()
-          d.shell.sessionLost(new OcashError(desktop ? 'session.missing' : 'session.locked'))
+          if (desktop) {
+            d.shell.unlockFor(target, { remembered })
+          } else {
+            broadcast({ type: 'locked', reason: 'session.locked' })
+            d.shell.sessionLost(new OcashError('session.locked'))
+          }
+        }),
+    }),
+    defineCommand({
+      id: 'book.lockEverywhere',
+      label: 'command.book.lock_everywhere',
+      context: 'open',
+      group: 'book',
+      available: () => open() && !desktop,
+      run: () =>
+        confirmDiscardThen(async () => {
+          try {
+            await d.client.call('lock_everywhere', {})
+          } catch (e) {
+            d.report(e)
+            return
+          }
+          useDraftsStore().discardAll()
+          // Other tabs show "Locked on another device or tab." (FEAT-UNLOCK 5.2).
+          broadcast({ type: 'locked', reason: 'session.locked_elsewhere' })
+          d.shell.sessionLost(new OcashError('session.locked'))
         }),
     }),
     defineCommand({
       id: 'book.close',
       label: 'command.book.close',
-      shortcut: { other: 'Mod+W', desktopOnly: true },
       context: 'open',
       group: 'book',
       available: () => open() && desktop,
+      // The window stays and shows the start screen (FEAT-BOOK-CREATE-AC20).
+      run: () =>
+        confirmDiscardThen(async () => {
+          try {
+            await d.client.call('close_book', {})
+          } catch (e) {
+            d.report(e)
+            return
+          }
+          useDraftsStore().discardAll()
+          d.shell.toStart()
+        }),
+    }),
+    defineCommand({
+      id: 'window.close',
+      label: 'command.window.close',
+      shortcut: { other: 'Mod+W', desktopOnly: true },
+      context: 'global',
+      group: 'global',
+      available: () => desktop,
+      run: () =>
+        confirmDiscardThen(() => {
+          d.platform.closeWindow()
+          return Promise.resolve()
+        }),
+    }),
+    defineCommand({
+      id: 'book.open',
+      label: 'command.book.open',
+      shortcut: { other: 'Mod+O', desktopOnly: true },
+      context: 'global',
+      group: 'book',
+      available: () => desktop,
       run: async () => {
-        await d.client.call('close_book', {})
-        d.shell.sessionLost(new OcashError('session.missing'))
+        try {
+          const path = await d.platform.chooseBookFile()
+          if (path === null) return
+          const problem = await openBookAt(path, {
+            client: d.client,
+            router: d.router,
+            shell: d.shell,
+            recent: useRecentBooks(),
+          })
+          // Only a window without a book opens here, so the start screen shows the problem.
+          if (problem) {
+            d.shell.toStart()
+            d.shell.openProblem = { path, problem }
+          }
+        } catch (e) {
+          d.report(e)
+        }
       },
+    }),
+    defineCommand({
+      id: 'book.create',
+      label: 'command.book.create',
+      context: 'global',
+      group: 'book',
+      available: () => d.shell.state.kind === 'start',
+      run: go('/start/create'),
     }),
     defineCommand({
       id: 'nav.back',

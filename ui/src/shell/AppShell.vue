@@ -21,7 +21,11 @@ import { formatContextFrom, formatKey } from '@/i18n/context'
 import { usePlatform } from '@/platform/platform'
 import { usePrefsStore } from '@/stores/prefs'
 import { useShellStore } from '@/stores/shell'
+import { routeAfterOpen, writeBookState } from '@/stores/book-storage'
+import { useRecentBooks } from '@/stores/recent'
+import { openBookAt } from '@/features/book/open'
 import { announcement } from './announce'
+import { installTabSync } from './tabs'
 import FatalScreen from './FatalScreen.vue'
 import { rememberFocus, requestFocus } from './focus'
 import OpenLayout from './OpenLayout.vue'
@@ -69,6 +73,8 @@ watch(
         encrypted: computed(() => shell.state.kind === 'open' && shell.state.book.encrypted),
         // An idle lock discards drafts without asking (UX-APP-SHELL 4.7).
         lock: async () => {
+          const reason = drafts.count > 0 ? 'drafts_discarded' : 'idle'
+          const target = shell.target
           drafts.discardAll()
           try {
             await client.call('lock_book', {})
@@ -76,13 +82,39 @@ watch(
             report(e)
             return
           }
-          shell.idleLocked()
+          shell.idleLocked(reason, target)
         },
       })
     }
   },
   { immediate: true },
 )
+
+// Other tabs announce locks and unlocks (FEAT-UNLOCK 6.4).
+const stopTabs = platform.mode === 'web' ? installTabSync() : () => undefined
+
+// Desktop: a window made for a book, or a book the OS hands to this start-screen window
+// (FEAT-BOOK-CREATE 4.4–4.5). Problems show on the start screen (UX-APP-SHELL-AC2).
+const recent = useRecentBooks()
+async function openPending(): Promise<void> {
+  try {
+    await shell.ready.promise
+    const { pending_path } = await client.call('window_start', {}, { background: true })
+    if (pending_path === null) return
+    const problem = await openBookAt(pending_path, { client, router, shell, recent })
+    if (problem) {
+      shell.toStart()
+      shell.openProblem = { path: pending_path, problem }
+    }
+  } catch (e) {
+    report(e)
+  }
+}
+let stopOpenPending: () => void = () => undefined
+if (platform.mode === 'desktop') {
+  void openPending()
+  stopOpenPending = platform.onOpenPending(() => void openPending())
+}
 
 // Commands and the keyboard model (UX-APP-SHELL 5, 7).
 const registry = useCommandRegistry()
@@ -135,12 +167,10 @@ watch(
     if (!routed) return
     const here = route.meta.state
     if (s.kind === 'open' && here !== 'open') {
-      const next = route.query.next
-      const safe = typeof next === 'string' && next.startsWith('/') && !next.startsWith('//')
-      void router.replace(safe ? next : '/overview')
+      void router.replace(routeAfterOpen(s.book.book_id, route.query.next))
     } else if (s.kind === 'unlock' && route.path !== '/unlock') {
       void router.replace({ path: '/unlock', query: s.next ? { next: s.next } : {} })
-    } else if (s.kind === 'start' && here === 'open') {
+    } else if (s.kind === 'start' && here !== 'start' && here !== 'any') {
       void router.replace('/start')
     } else if (s.kind === 'migration' && route.path !== '/migration') {
       void router.replace('/migration')
@@ -164,6 +194,9 @@ const stopBefore = router.beforeEach((_to, from) => {
 const stopAfter = router.afterEach((to, from, failure) => {
   const pop = popping
   popping = false
+  // The book's last view, to return to after the next open or unlock (UX-APP-SHELL 4.4).
+  if (!failure && to.meta.state === 'open' && shell.state.kind === 'open')
+    writeBookState(shell.state.book.book_id, { lastRoute: to.fullPath })
   if (failure || from === START_LOCATION) return
   void Promise.resolve().then(() => {
     if (main.value) main.value.scrollTop = pop ? (scrolls.get(to.fullPath) ?? 0) : 0
@@ -172,6 +205,8 @@ const stopAfter = router.afterEach((to, from, failure) => {
 })
 onBeforeUnmount(() => {
   stopIdle()
+  stopTabs()
+  stopOpenPending()
   stopClose()
   stopSessionWatch()
   connection.detach()

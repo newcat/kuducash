@@ -1,10 +1,29 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import type { OcashClient } from '@/api/client'
 import { detectMac, navigatorLocales, type Platform } from './platform'
+
+/** Runs a Tauri subscription, unsubscribing even when it resolves after the caller stopped. */
+function subscribe(start: () => Promise<() => void>): () => void {
+  let unlisten: (() => void) | null = null
+  let cancelled = false
+  void start().then((u) => {
+    if (cancelled) u()
+    else unlisten = u
+  })
+  return () => {
+    cancelled = true
+    unlisten?.()
+  }
+}
+
+/** Failures of OS conveniences are logged by the core; the UI goes on. */
+const ignore = () => undefined
 
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 
-export function createDesktopPlatform(): Platform {
+/** `t` translates the open dialog's filter names; it's read when the dialog opens. */
+export function createDesktopPlatform(client: OcashClient, t: (key: string) => string): Platform {
   let zoomIndex = ZOOM_STEPS.indexOf(1)
   return {
     mode: 'desktop',
@@ -16,21 +35,49 @@ export function createDesktopPlatform(): Platform {
       void getCurrentWindow().setTitle(title)
     },
     onCloseRequested(handler) {
-      let unlisten: (() => void) | null = null
-      let cancelled = false
-      void getCurrentWindow()
-        .onCloseRequested(async (event) => {
+      return subscribe(() =>
+        getCurrentWindow().onCloseRequested(async (event) => {
           event.preventDefault()
           if (await handler()) await getCurrentWindow().destroy()
-        })
-        .then((u) => {
-          if (cancelled) u()
-          else unlisten = u
-        })
-      return () => {
-        cancelled = true
-        unlisten?.()
-      }
+        }),
+      )
+    },
+    closeWindow() {
+      void getCurrentWindow().destroy()
+    },
+    async chooseFolder(current) {
+      return (await client.call('choose_folder', { current })).path
+    },
+    async chooseBookFile() {
+      const req = { book_files: t('book.open.filter_books'), all_files: t('book.open.filter_all') }
+      return (await client.call('choose_book_file', req)).path
+    },
+    onFileDrop(handler) {
+      return subscribe(() =>
+        getCurrentWebview().onDragDropEvent((event) => {
+          if (event.payload.type === 'drop') handler(event.payload.paths)
+        }),
+      )
+    },
+    onOpenPending(handler) {
+      return subscribe(() =>
+        getCurrentWindow().listen('ocash://open-pending', () => {
+          handler()
+        }),
+      )
+    },
+    async copySecret(text) {
+      await client.call('copy_secret', { text })
+      return 'clears'
+    },
+    async saveTextFile(defaultName, contents) {
+      return (await client.call('save_recovery_key', { default_name: defaultName, contents })).saved
+    },
+    print() {
+      client.call('print_window', {}).catch(ignore)
+    },
+    showInFolder(path) {
+      client.call('show_in_folder', { path }).catch(ignore)
     },
     zoom(step) {
       if (step === 'reset') zoomIndex = ZOOM_STEPS.indexOf(1)

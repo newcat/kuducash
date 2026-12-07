@@ -24,7 +24,7 @@ const platform = usePlatform()
 
 // The book menu reads the registry (UX-APP-SHELL 5.2); commands that don't apply aren't listed.
 const bookItems = computed(() =>
-  ['settings.open', 'book.lock', 'book.close'].flatMap((id) => {
+  ['settings.open', 'book.lock', 'book.lockEverywhere', 'book.close'].flatMap((id) => {
     const c = registry.byId(id)
     return c && c.available() ? [toMenuItem(c, platform, t)] : []
   }),

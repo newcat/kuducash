@@ -12,7 +12,13 @@ describe('titles', () => {
     expect(windowTitle(open)).toBe('Household — ocash')
     expect(documentTitle(open, 'Checking')).toBe('Checking · Household — ocash')
     expect(documentTitle(open, null)).toBe('Household — ocash')
-    const unlock: ShellState = { kind: 'unlock', next: null, reason: null }
+    const unlock: ShellState = {
+      kind: 'unlock',
+      target: null,
+      next: null,
+      reason: null,
+      remembered: false,
+    }
     expect(windowTitle(unlock)).toBe('ocash')
     expect(documentTitle(unlock, 'Unlock')).toBe('ocash')
     expect(documentTitle({ kind: 'start' }, null)).toBe('ocash')

@@ -3,20 +3,57 @@ import { markRaw } from 'vue'
 import type { Router } from 'vue-router'
 import type { OcashClient } from '@/api/client'
 import { OcashError } from '@/api/errors'
-import type { BookInfoDto } from '@/api/generated/types'
+import type { BookInfoDto, FailedAttemptsDto, OpenResultDto } from '@/api/generated/types'
+
+/**
+ * The book an unlock or migration screen is about (plan decision 13): a desktop path with
+ * its name from the recent list, or a file in the web server's books folder.
+ */
+export type BookTarget =
+  { mode: 'desktop'; path: string; name: string | null } | { mode: 'web'; file: string }
 
 /** The shell's states (UX-APP-SHELL 1). */
 export type ShellState =
-  | { kind: 'start'; reason?: 'idle' }
-  | { kind: 'unlock'; next: string | null; reason: string | null }
-  | { kind: 'migration' }
-  | { kind: 'open'; book: BookInfoDto }
+  | { kind: 'start'; message?: 'not_a_book' }
+  | {
+      kind: 'unlock'
+      target: BookTarget | null
+      next: string | null
+      /** Why the book locked: a session code, `idle`, `drafts_discarded` or `remembered_failed`. */
+      reason: string | null
+      /** The desktop keychain holds the key: one-click Unlock (FEAT-UNLOCK 4.2). */
+      remembered: boolean
+    }
+  | { kind: 'migration'; target: BookTarget; backupFileName: string }
+  | {
+      kind: 'open'
+      book: BookInfoDto
+      recoveryUnlock?: boolean
+      failedAttempts?: FailedAttemptsDto | null
+    }
   | { kind: 'fatal'; error: OcashError }
+
+/** The last unlocked web file of this tab: a file name, never a secret (plan decision 13). */
+export const WEB_BOOK_KEY = 'ocash.web.book.v1'
+
+export function rememberWebFile(file: string): void {
+  try {
+    sessionStorage.setItem(WEB_BOOK_KEY, file)
+  } catch {
+    // Without storage a server restart leads to Start instead of Unlock.
+  }
+}
+
+export function storedWebFile(): string | null {
+  try {
+    return sessionStorage.getItem(WEB_BOOK_KEY)
+  } catch {
+    return null
+  }
+}
 
 /** Windows narrower than this show the sidebar as a drawer (UX-APP-SHELL 3.5). */
 export const NARROW_MAX = 1023
-
-const START_CODES = new Set(['session.missing', 'session.unknown'])
 
 function isFatal(e: OcashError): boolean {
   return e.code === 'app.book_closed' || e.code.startsWith('storage.')
@@ -53,6 +90,10 @@ export const useShellStore = defineStore('shell', {
     defaultCurrency: null as string | null,
     /** The current view's title, set by its view header. */
     viewTitle: null as string | null,
+    /** The book this window shows or last showed; unlock screens reuse it after a lock. */
+    target: null as BookTarget | null,
+    /** An open that failed from a command; the start screen shows it inline (UX-APP-SHELL-AC2). */
+    openProblem: null as { path: string; problem: OpenResultDto } | null,
   }),
   actions: {
     attach(client: OcashClient, router: Router) {
@@ -64,7 +105,8 @@ export const useShellStore = defineStore('shell', {
       if (!deps) throw new Error('shell not attached')
       try {
         const overview = await deps.client.call('book_overview', {}, { background: true })
-        this.opened(overview.book)
+        const file = deps.client.mode === 'web' ? storedWebFile() : null
+        this.opened(overview.book, file === null ? undefined : { mode: 'web', file })
       } catch (e) {
         this.sessionLost(OcashError.from(e))
       } finally {
@@ -75,26 +117,72 @@ export const useShellStore = defineStore('shell', {
 
     /** A session error from any call; other errors make the shell fatal only when they're fatal. */
     sessionLost(e: OcashError): void {
-      if (START_CODES.has(e.code)) {
-        this.state = { kind: 'start' }
+      if (e.code === 'session.missing') {
+        this.toStart()
+      } else if (e.code === 'session.unknown') {
+        // The server restarted (FEAT-UNLOCK-AC14); without a known file there's no book to name.
+        const file = storedWebFile()
+        if (file === null) this.toStart()
+        else this.unlockFor({ mode: 'web', file }, { reason: e.code, next: this.keptNext() })
       } else if (e.isSession) {
-        const route = deps?.router.currentRoute.value
-        // Already on the unlock screen: keep where the user was going back to.
-        const kept = this.state.kind === 'unlock' ? this.state.next : null
-        const next = route?.meta.state === 'open' ? route.fullPath : kept
-        this.state = { kind: 'unlock', next, reason: e.code }
+        this.unlockFor(this.currentTarget(), { reason: e.code, next: this.keptNext() })
       } else if (isFatal(e) || !this.booted) {
         this.state = { kind: 'fatal', error: markRaw(e) }
       }
     },
 
-    /** The desktop inactivity lock closed the book (NFR-SECURITY 3.3); M6's start screen says so. */
-    idleLocked(): void {
-      this.state = { kind: 'start', reason: 'idle' }
+    /** The open route to return to after unlocking, or the one kept from an earlier lock. */
+    keptNext(): string | null {
+      const route = deps?.router.currentRoute.value
+      // Already on the unlock screen: keep where the user was going back to.
+      const kept = this.state.kind === 'unlock' ? this.state.next : null
+      return route?.meta.state === 'open' ? route.fullPath : kept
     },
 
-    opened(book: BookInfoDto): void {
-      this.state = { kind: 'open', book }
+    currentTarget(): BookTarget | null {
+      if (this.state.kind === 'unlock' || this.state.kind === 'migration') return this.state.target
+      return this.target
+    },
+
+    /** The desktop inactivity lock closed the book (NFR-SECURITY 3.3): unlock the same book. */
+    idleLocked(reason: 'idle' | 'drafts_discarded', target: BookTarget | null): void {
+      this.unlockFor(target, { reason })
+    },
+
+    unlockFor(
+      target: BookTarget | null,
+      opts: { reason?: string | null; next?: string | null; remembered?: boolean } = {},
+    ): void {
+      this.target = target
+      this.state = {
+        kind: 'unlock',
+        target,
+        next: opts.next ?? null,
+        reason: opts.reason ?? null,
+        remembered: opts.remembered ?? false,
+      }
+    },
+
+    migrationFor(target: BookTarget, backupFileName: string): void {
+      this.target = target
+      this.state = { kind: 'migration', target, backupFileName }
+    },
+
+    /** The start screen; this window no longer has a book. */
+    toStart(message?: 'not_a_book'): void {
+      this.target = null
+      this.state = message ? { kind: 'start', message } : { kind: 'start' }
+    },
+
+    opened(
+      book: BookInfoDto,
+      /** Omitted: the book keeps its current target (a boot after an unlock in another tab). */
+      target?: BookTarget | null,
+      extra: { recoveryUnlock?: boolean; failedAttempts?: FailedAttemptsDto | null } = {},
+    ): void {
+      if (target !== undefined) this.target = target
+      if (this.target?.mode === 'web') rememberWebFile(this.target.file)
+      this.state = { kind: 'open', book, ...extra }
     },
 
     toggleSidebar(): void {

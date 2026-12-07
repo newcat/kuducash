@@ -131,7 +131,13 @@ describe('sessions and drafts', () => {
     state.calls = 0
     await queryClient.refetchQueries({ queryKey: ['accounts'] })
     await settle()
-    expect(shell.state).toEqual({ kind: 'unlock', next: '/overview?x=1', reason: 'session.idle' })
+    expect(shell.state).toEqual({
+      kind: 'unlock',
+      target: null,
+      next: '/overview?x=1',
+      reason: 'session.idle',
+      remembered: false,
+    })
     expect(state.calls).toBe(1)
     expect(useToast().toasts.value).toHaveLength(0)
   })

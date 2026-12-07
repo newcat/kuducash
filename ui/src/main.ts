@@ -14,9 +14,16 @@ import { useShellStore } from './stores/shell'
 import { installPrefsEffects, usePrefsStore } from './stores/prefs'
 
 const app = createApp(App)
-const platform = createPlatform()
 const pinia = createPinia()
 app.use(pinia)
+// A failed request marks the server unreachable at once (UX-APP-SHELL 11.2).
+const client = createClient((up) => {
+  const connection = useConnectionStore(pinia)
+  if (up) connection.up()
+  else connection.down()
+})
+// The translator is only read once the app runs, after i18n exists.
+const platform = createPlatform(client, (key) => i18n.global.t(key))
 const prefs = usePrefsStore(pinia)
 prefs.preferred = platform.preferredLocales()
 // Theme and density apply before the first render; boot.js already set them for first paint.
@@ -24,12 +31,6 @@ installPrefsEffects(prefs)
 const i18n = createOcashI18n(prefs.language)
 setLanguage(i18n, prefs.language)
 app.use(i18n)
-// A failed request marks the server unreachable at once (UX-APP-SHELL 11.2).
-const client = createClient((up) => {
-  const connection = useConnectionStore(pinia)
-  if (up) connection.up()
-  else connection.down()
-})
 app.provide(clientKey, client)
 app.provide(platformKey, platform)
 app.use(VueQueryPlugin, { queryClient: createQueryClient() })

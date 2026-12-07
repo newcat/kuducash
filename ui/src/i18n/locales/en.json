@@ -14,10 +14,19 @@
     "connection_lost": "Connection to the ocash server was lost. Trying again…",
     "try_now": "Try now"
   },
+  "book": {
+    "open": {
+      "filter_all": "All files",
+      "filter_books": "ocash books"
+    }
+  },
   "command": {
     "book": {
       "close": "Close book",
-      "lock": "Lock book"
+      "create": "Create a book",
+      "lock": "Lock book",
+      "lock_everywhere": "Lock everywhere",
+      "open": "Open a book…"
     },
     "go": {
       "account": "Go to account or category…",
@@ -75,6 +84,9 @@
     },
     "toast": {
       "focus": "Focus the newest notification"
+    },
+    "window": {
+      "close": "Close window"
     },
     "zoom": {
       "in": "Zoom in",
@@ -151,32 +163,32 @@
       "unknown_operation": "This ocash page doesn't match the server's version. Reload the page."
     },
     "app": {
+      "already_protected": "This book is already protected with a passphrase. To use a different one, choose Change passphrase.",
       "batch": "One of the transactions couldn't be saved, so none were. Check the marked transaction and try again.",
+      "book_busy": "The book is being rewritten and can only be read right now. Try again when it's finished.",
       "book_closed": "This book was closed. Open it again to continue.",
       "commodity_in_use": "This currency or security is still used by accounts, transactions or prices. Remove those uses first.",
       "compaction_in_future": "The history can only be shortened up to today. Choose an earlier date.",
       "derived_price": "This exchange rate comes from a transaction. Change the transaction instead.",
       "history_mismatch": "The book changed in the meantime, so this can't be undone safely. Check the history and try again.",
+      "not_enough_space": "There isn't enough free space next to your book. Free up about {size} and try again.",
       "not_found": "This item no longer exists. It may have been deleted in another window.",
+      "not_protected": "This book isn't protected with a passphrase. To add one, choose Protect book.",
       "nothing_to_redo": "There's nothing to redo.",
       "nothing_to_undo": "There's nothing to undo.",
       "page_size": "ocash asked for too many rows at once. Reload the page.",
       "random_source": "Your system couldn't provide secure random numbers. Restart ocash and try again.",
-      "unknown_split": "A line of this transaction no longer exists. Reload the transaction and try again.",
-      "wrong_key": "That passphrase or recovery key doesn't open this book. Check it and try again.",
-      "book_busy": "The book is being rewritten and can only be read right now. Try again when it's finished.",
       "rewrite_not_cancellable": "The book is already being replaced, so this can't be cancelled any more. Wait a moment until it's finished.",
-      "not_enough_space": "There isn't enough free space next to your book. Free up about {size} and try again.",
-      "already_protected": "This book is already protected with a passphrase. To use a different one, choose Change passphrase.",
-      "not_protected": "This book isn't protected with a passphrase. To add one, choose Protect book."
+      "unknown_split": "A line of this transaction no longer exists. Reload the transaction and try again.",
+      "wrong_key": "That passphrase or recovery key doesn't open this book. Check it and try again."
     },
     "book": {
       "default_currency_not_a_currency": "The book's main currency must be a currency, not a security. Choose a currency.",
       "invalid_fiscal_year_start": "That isn't a valid start of the financial year. Choose a day and month.",
       "invalid_name": "That book name can't be used. Names can't be empty or too long.",
+      "protection_required": "Books on this server must be protected with a passphrase. Choose a passphrase to continue.",
       "threshold_out_of_range": "That number of days is out of range. Choose a value between 1 and 3650.",
-      "unknown_commodity": "That currency isn't in this book. Add it first.",
-      "protection_required": "Books on this server must be protected with a passphrase. Choose a passphrase to continue."
+      "unknown_commodity": "That currency isn't in this book. Add it first."
     },
     "client": {
       "network": "ocash can't reach its server. Check that it's running, then try again.",
@@ -237,29 +249,29 @@
       "locked": "This book is locked. Unlock it to continue.",
       "locked_elsewhere": "This book was locked from another device or tab. Unlock it to continue.",
       "max_age": "This book locked because the session reached its time limit. Unlock it to continue.",
+      "migration_pending": "This book needs to be upgraded before it can be opened. Choose Upgrade and open, or cancel and choose another book.",
       "missing": "No book is unlocked. Choose a book to continue.",
-      "unknown": "The ocash server was restarted, so the book is locked. Unlock it to continue.",
-      "migration_pending": "This book needs to be upgraded before it can be opened. Choose Upgrade and open, or cancel and choose another book."
+      "unknown": "The ocash server was restarted, so the book is locked. Unlock it to continue."
     },
     "setup": {
-      "unknown_category": "This category isn't part of the chosen starter set. Reload the page and try again.",
+      "not_an_account_type": "Only bank accounts, cash, debts and similar accounts can be added here. Add categories in the next step.",
       "parent_missing": "A category can only be added together with the category it belongs to. Tick that one too.",
-      "not_an_account_type": "Only bank accounts, cash, debts and similar accounts can be added here. Add categories in the next step."
+      "unknown_category": "This category isn't part of the chosen starter set. Reload the page and try again."
     },
     "storage": {
       "already_exists": "A file with this name already exists. Choose another name.",
       "constraint": "The book refused this change because it would make its data inconsistent. Reload and try again.",
       "corrupt_row": "Part of this book can't be read. Run Check book, or restore a backup.",
+      "folder_not_writable": "ocash can't write to this folder. Choose another folder, or check its permissions.",
       "invalid_input": "This value can't be stored. Check what you entered.",
       "io": "ocash couldn't read or write the book file. Check that the disk has space and the file is accessible.",
       "migration_failed": "Updating the book failed. Your book is unchanged, and a backup was made before the update.",
       "not_found": "The book file can't be found. It may have been moved or deleted.",
-      "sqlite": "The book file couldn't be accessed. Try again; if it keeps happening, run Check book.",
-      "timestamp_precision": "ocash received a time in an unexpected form. Reload and try again.",
-      "wrong_state": "The book isn't ready for this right now. Try again in a moment.",
       "rewrite_cancelled": "Cancelled. Your book wasn't changed.",
       "rewrite_verify_failed": "The new copy of your book didn't check out, so your book was left unchanged. Run Check book, then try again.",
-      "folder_not_writable": "ocash can't write to this folder. Choose another folder, or check its permissions."
+      "sqlite": "The book file couldn't be accessed. Try again; if it keeps happening, run Check book.",
+      "timestamp_precision": "ocash received a time in an unexpected form. Reload and try again.",
+      "wrong_state": "The book isn't ready for this right now. Try again in a moment."
     },
     "transaction": {
       "already_voided": "This transaction is already voided.",
@@ -304,6 +316,7 @@
     }
   },
   "history": {
+    "change_passphrase": "Passphrase changed",
     "check_book": "Checked the book: {problems} problems, {repairs} repairs",
     "compact_history": "Shortened the history before {before}",
     "create_account": "Added '{name}'",
@@ -316,22 +329,21 @@
     "delete_price": "Deleted a price",
     "delete_transaction": "Deleted transaction '{description}'",
     "migrate_book": "Updated the book from version {from} to {to}",
+    "protect_book": "Book protected",
     "redo": "Redid: {target}",
+    "remove_protection": "Protection removed",
     "rename_book": "Renamed the book to '{name}'",
     "set_commodity_scale": "Set {symbol} to {scale} decimal places",
     "set_price": "Set a price",
+    "set_up_accounts": "Set up your accounts",
+    "set_up_categories": "Set up starter categories",
+    "show_recovery_key": "Recovery key shown",
     "undo": "Undid: {target}",
     "unvoid_transaction": "Restored transaction '{description}'",
     "update_account": "Changed '{name}'",
     "update_settings": "Changed the book settings",
     "update_transaction": "Changed transaction '{description}'",
-    "void_transaction": "Voided transaction '{description}'",
-    "set_up_accounts": "Set up your accounts",
-    "set_up_categories": "Set up starter categories",
-    "protect_book": "Book protected",
-    "change_passphrase": "Passphrase changed",
-    "show_recovery_key": "Recovery key shown",
-    "remove_protection": "Protection removed"
+    "void_transaction": "Voided transaction '{description}'"
   },
   "palette": {
     "empty": "No results for '{query}'. Try another word, or search all transactions.",
@@ -530,36 +542,36 @@
   },
   "template": {
     "category": {
-      "salary": "Salary",
-      "interest_dividends": "Interest and dividends",
-      "gifts_received": "Gifts received",
-      "refunds": "Refunds and reimbursements",
-      "other_income": "Other income",
-      "housing": "Housing",
-      "rent_mortgage": "Rent or mortgage",
-      "utilities": "Utilities",
-      "household_supplies": "Household supplies",
-      "food": "Food",
-      "groceries": "Groceries",
-      "eating_out": "Eating out",
-      "transport": "Transport",
-      "public_transport": "Public transport",
       "car_fuel": "Car and fuel",
-      "health": "Health",
-      "insurance": "Insurance",
-      "phone_internet": "Phone and internet",
-      "shopping": "Shopping",
       "clothing": "Clothing",
+      "eating_out": "Eating out",
+      "education": "Education",
       "electronics": "Electronics",
-      "leisure": "Leisure",
+      "fees_charges": "Fees and charges",
+      "food": "Food",
+      "gifts_donations": "Gifts and donations",
+      "gifts_received": "Gifts received",
+      "groceries": "Groceries",
+      "health": "Health",
       "hobbies": "Hobbies",
       "holidays": "Holidays",
+      "household_supplies": "Household supplies",
+      "housing": "Housing",
+      "insurance": "Insurance",
+      "interest_dividends": "Interest and dividends",
+      "leisure": "Leisure",
+      "other_income": "Other income",
+      "other_spending": "Other spending",
+      "phone_internet": "Phone and internet",
+      "public_transport": "Public transport",
+      "refunds": "Refunds and reimbursements",
+      "rent_mortgage": "Rent or mortgage",
+      "salary": "Salary",
+      "shopping": "Shopping",
       "subscriptions": "Subscriptions",
-      "gifts_donations": "Gifts and donations",
-      "education": "Education",
-      "fees_charges": "Fees and charges",
       "taxes": "Taxes",
-      "other_spending": "Other spending"
+      "transport": "Transport",
+      "utilities": "Utilities"
     }
   }
 }

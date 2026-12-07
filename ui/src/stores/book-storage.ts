@@ -5,6 +5,8 @@
 export interface BookDeviceState {
   expanded?: string[]
   recent?: string[]
+  /** The last open-state route, to return to after opening or unlocking (UX-APP-SHELL 4.4). */
+  lastRoute?: string
 }
 
 const keyOf = (bookId: string) => `ocash.book.${bookId}.v1`
@@ -31,4 +33,16 @@ export function writeBookState(bookId: string, patch: BookDeviceState): void {
 /** The string entries of a stored list, or null when it isn't a list. */
 export function stringList(v: unknown): string[] | null {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null
+}
+
+/** A stored in-app path, or null when it's missing or could lead off the app. */
+export function safeRoute(v: unknown): string | null {
+  return typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') && !v.includes('\\')
+    ? v
+    : null
+}
+
+/** Where opening or unlocking `bookId` lands: the kept route, its last route, or Overview. */
+export function routeAfterOpen(bookId: string, next: unknown = null): string {
+  return safeRoute(next) ?? safeRoute(readBookState(bookId).lastRoute) ?? '/overview'
 }

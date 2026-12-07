@@ -134,8 +134,12 @@ export async function mountShell(
   const pinia = createPinia()
   setActivePinia(pinia)
   // Typed as the mock: tests that pass a client of their own don't read `calls`.
-  const client = (opts.client ??
-    createMockClient(opts.handlers ?? openBookHandlers(), mode)) as ReturnType<
+  // A desktop window asks once whether it was made for a book; by default it wasn't.
+  const handlers = {
+    window_start: () => ({ pending_path: null }),
+    ...(opts.handlers ?? openBookHandlers()),
+  }
+  const client = (opts.client ?? createMockClient(handlers, mode)) as ReturnType<
     typeof createMockClient
   >
   const router = createOcashRouter(createMemoryHistory())

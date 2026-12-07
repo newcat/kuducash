@@ -9,6 +9,23 @@ export interface Platform {
   /** The handler returns whether the window may close. Returns an unsubscribe function. */
   onCloseRequested(handler: () => Promise<boolean>): () => void
   zoom(step: 'in' | 'out' | 'reset'): void
+  /** Closes this window without asking again (desktop); the caller asks about drafts first. */
+  closeWindow(): void
+  /** A native folder chooser starting in `current`; null when cancelled (desktop). */
+  chooseFolder(current: string): Promise<string | null>
+  /** A native open dialog for `.ocash` files; null when cancelled (desktop). */
+  chooseBookFile(): Promise<string | null>
+  /** Files dropped on the window (desktop); web never calls the handler. */
+  onFileDrop(handler: (paths: string[]) => void): () => void
+  /** The OS asked this window to open a book (desktop: file association, later launch). */
+  onOpenPending(handler: () => void): () => void
+  /** Copies a secret: desktop clears it after 60 s ('clears'), the web can't ('manual'). */
+  copySecret(text: string): Promise<'clears' | 'manual'>
+  /** Saves a text file: desktop asks where, the web downloads it. False when cancelled. */
+  saveTextFile(defaultName: string, contents: string): Promise<boolean>
+  print(): void
+  /** Shows a file in the OS file manager (desktop). */
+  showInFolder(path: string): void
 }
 
 export const platformKey: InjectionKey<Platform> = Symbol('ocash-platform')

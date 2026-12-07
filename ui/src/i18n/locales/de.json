@@ -14,10 +14,19 @@
     "connection_lost": "Die Verbindung zum ocash-Server ist unterbrochen. Neuer Versuch läuft …",
     "try_now": "Jetzt versuchen"
   },
+  "book": {
+    "open": {
+      "filter_all": "Alle Dateien",
+      "filter_books": "ocash-Bücher"
+    }
+  },
   "command": {
     "book": {
       "close": "Buch schließen",
-      "lock": "Buch sperren"
+      "create": "Buch anlegen",
+      "lock": "Buch sperren",
+      "lock_everywhere": "Überall sperren",
+      "open": "Buch öffnen…"
     },
     "go": {
       "account": "Zu Konto oder Kategorie …",
@@ -75,6 +84,9 @@
     },
     "toast": {
       "focus": "Neueste Benachrichtigung fokussieren"
+    },
+    "window": {
+      "close": "Fenster schließen"
     },
     "zoom": {
       "in": "Vergrößern",
@@ -151,32 +163,32 @@
       "unknown_operation": "Diese ocash-Seite passt nicht zur Version des Servers. Laden Sie die Seite neu."
     },
     "app": {
+      "already_protected": "Dieses Buch ist bereits mit einer Passphrase geschützt. Um eine andere zu verwenden, wählen Sie „Passphrase ändern“.",
       "batch": "Eine der Buchungen konnte nicht gespeichert werden, deshalb wurde keine gespeichert. Prüfen Sie die markierte Buchung und versuchen Sie es noch einmal.",
+      "book_busy": "Das Buch wird gerade neu geschrieben und kann im Moment nur gelesen werden. Versuchen Sie es erneut, wenn der Vorgang abgeschlossen ist.",
       "book_closed": "Dieses Buch wurde geschlossen. Öffnen Sie es erneut, um weiterzuarbeiten.",
       "commodity_in_use": "Diese Währung oder dieses Wertpapier wird noch von Konten, Buchungen oder Kursen verwendet. Entfernen Sie diese zuerst.",
       "compaction_in_future": "Der Verlauf kann nur bis heute gekürzt werden. Wählen Sie ein früheres Datum.",
       "derived_price": "Dieser Kurs stammt aus einer Buchung. Ändern Sie stattdessen die Buchung.",
       "history_mismatch": "Das Buch hat sich inzwischen geändert, deshalb lässt sich das nicht sicher rückgängig machen. Prüfen Sie den Verlauf und versuchen Sie es noch einmal.",
+      "not_enough_space": "Neben Ihrem Buch ist nicht genug Speicherplatz frei. Geben Sie etwa {size} frei und versuchen Sie es erneut.",
       "not_found": "Diesen Eintrag gibt es nicht mehr. Vielleicht wurde er in einem anderen Fenster gelöscht.",
+      "not_protected": "Dieses Buch ist nicht mit einer Passphrase geschützt. Um eine hinzuzufügen, wählen Sie „Buch schützen“.",
       "nothing_to_redo": "Es gibt nichts zu wiederholen.",
       "nothing_to_undo": "Es gibt nichts rückgängig zu machen.",
       "page_size": "ocash hat zu viele Zeilen auf einmal angefordert. Laden Sie die Seite neu.",
       "random_source": "Ihr System konnte keine sicheren Zufallszahlen liefern. Starten Sie ocash neu und versuchen Sie es noch einmal.",
-      "unknown_split": "Eine Zeile dieser Buchung gibt es nicht mehr. Laden Sie die Buchung neu und versuchen Sie es noch einmal.",
-      "wrong_key": "Diese Passphrase oder dieser Wiederherstellungsschlüssel öffnet das Buch nicht. Prüfen Sie die Eingabe und versuchen Sie es erneut.",
-      "book_busy": "Das Buch wird gerade neu geschrieben und kann im Moment nur gelesen werden. Versuchen Sie es erneut, wenn der Vorgang abgeschlossen ist.",
       "rewrite_not_cancellable": "Das Buch wird bereits ersetzt, daher lässt sich der Vorgang nicht mehr abbrechen. Warten Sie einen Moment, bis er abgeschlossen ist.",
-      "not_enough_space": "Neben Ihrem Buch ist nicht genug Speicherplatz frei. Geben Sie etwa {size} frei und versuchen Sie es erneut.",
-      "already_protected": "Dieses Buch ist bereits mit einer Passphrase geschützt. Um eine andere zu verwenden, wählen Sie „Passphrase ändern“.",
-      "not_protected": "Dieses Buch ist nicht mit einer Passphrase geschützt. Um eine hinzuzufügen, wählen Sie „Buch schützen“."
+      "unknown_split": "Eine Zeile dieser Buchung gibt es nicht mehr. Laden Sie die Buchung neu und versuchen Sie es noch einmal.",
+      "wrong_key": "Diese Passphrase oder dieser Wiederherstellungsschlüssel öffnet das Buch nicht. Prüfen Sie die Eingabe und versuchen Sie es erneut."
     },
     "book": {
       "default_currency_not_a_currency": "Die Hauptwährung des Buchs muss eine Währung sein, kein Wertpapier. Wählen Sie eine Währung.",
       "invalid_fiscal_year_start": "Das ist kein gültiger Beginn des Geschäftsjahres. Wählen Sie Tag und Monat.",
       "invalid_name": "Dieser Buchname ist nicht möglich. Namen dürfen nicht leer oder zu lang sein.",
+      "protection_required": "Bücher auf diesem Server müssen mit einer Passphrase geschützt sein. Wählen Sie eine Passphrase, um fortzufahren.",
       "threshold_out_of_range": "Diese Anzahl Tage liegt außerhalb des erlaubten Bereichs. Wählen Sie einen Wert zwischen 1 und 3650.",
-      "unknown_commodity": "Diese Währung ist nicht in diesem Buch. Fügen Sie sie zuerst hinzu.",
-      "protection_required": "Bücher auf diesem Server müssen mit einer Passphrase geschützt sein. Wählen Sie eine Passphrase, um fortzufahren."
+      "unknown_commodity": "Diese Währung ist nicht in diesem Buch. Fügen Sie sie zuerst hinzu."
     },
     "client": {
       "network": "ocash erreicht seinen Server nicht. Prüfen Sie, ob er läuft, und versuchen Sie es dann noch einmal.",
@@ -237,29 +249,29 @@
       "locked": "Dieses Buch ist gesperrt. Entsperren Sie es, um weiterzuarbeiten.",
       "locked_elsewhere": "Dieses Buch wurde von einem anderen Gerät oder Tab aus gesperrt. Entsperren Sie es, um weiterzuarbeiten.",
       "max_age": "Dieses Buch wurde gesperrt, weil die Sitzung ihr Zeitlimit erreicht hat. Entsperren Sie es, um weiterzuarbeiten.",
+      "migration_pending": "Dieses Buch muss aktualisiert werden, bevor es sich öffnen lässt. Wählen Sie „Aktualisieren und öffnen“ oder brechen Sie ab und wählen Sie ein anderes Buch.",
       "missing": "Es ist kein Buch entsperrt. Wählen Sie ein Buch, um weiterzuarbeiten.",
-      "unknown": "Der ocash-Server wurde neu gestartet, deshalb ist das Buch gesperrt. Entsperren Sie es, um weiterzuarbeiten.",
-      "migration_pending": "Dieses Buch muss aktualisiert werden, bevor es sich öffnen lässt. Wählen Sie „Aktualisieren und öffnen“ oder brechen Sie ab und wählen Sie ein anderes Buch."
+      "unknown": "Der ocash-Server wurde neu gestartet, deshalb ist das Buch gesperrt. Entsperren Sie es, um weiterzuarbeiten."
     },
     "setup": {
-      "unknown_category": "Diese Kategorie gehört nicht zur gewählten Vorlage. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+      "not_an_account_type": "Hier lassen sich nur Konten wie Bankkonten, Bargeld oder Schulden anlegen. Kategorien kommen im nächsten Schritt.",
       "parent_missing": "Eine Kategorie kann nur zusammen mit ihrer übergeordneten Kategorie angelegt werden. Wählen Sie diese ebenfalls aus.",
-      "not_an_account_type": "Hier lassen sich nur Konten wie Bankkonten, Bargeld oder Schulden anlegen. Kategorien kommen im nächsten Schritt."
+      "unknown_category": "Diese Kategorie gehört nicht zur gewählten Vorlage. Laden Sie die Seite neu und versuchen Sie es noch einmal."
     },
     "storage": {
       "already_exists": "Eine Datei mit diesem Namen gibt es bereits. Wählen Sie einen anderen Namen.",
       "constraint": "Das Buch hat diese Änderung abgelehnt, weil sie seine Daten widersprüchlich machen würde. Laden Sie neu und versuchen Sie es noch einmal.",
       "corrupt_row": "Ein Teil dieses Buchs lässt sich nicht lesen. Führen Sie „Buch prüfen“ aus oder stellen Sie eine Sicherung wieder her.",
+      "folder_not_writable": "ocash kann in diesen Ordner nicht schreiben. Wählen Sie einen anderen Ordner oder prüfen Sie seine Berechtigungen.",
       "invalid_input": "Dieser Wert lässt sich nicht speichern. Prüfen Sie Ihre Eingabe.",
       "io": "ocash konnte die Buchdatei nicht lesen oder schreiben. Prüfen Sie, ob auf dem Datenträger Platz ist und die Datei erreichbar ist.",
       "migration_failed": "Das Aktualisieren des Buchs ist fehlgeschlagen. Ihr Buch ist unverändert, und vor der Aktualisierung wurde eine Sicherung angelegt.",
       "not_found": "Die Buchdatei wurde nicht gefunden. Vielleicht wurde sie verschoben oder gelöscht.",
-      "sqlite": "Auf die Buchdatei konnte nicht zugegriffen werden. Versuchen Sie es noch einmal; falls es wieder passiert, führen Sie „Buch prüfen“ aus.",
-      "timestamp_precision": "ocash hat eine Zeitangabe in unerwarteter Form erhalten. Laden Sie neu und versuchen Sie es noch einmal.",
-      "wrong_state": "Das Buch ist dafür gerade nicht bereit. Versuchen Sie es gleich noch einmal.",
       "rewrite_cancelled": "Abgebrochen. Ihr Buch wurde nicht verändert.",
       "rewrite_verify_failed": "Die neue Kopie Ihres Buchs war fehlerhaft, daher wurde Ihr Buch nicht verändert. Führen Sie „Buch prüfen“ aus und versuchen Sie es dann erneut.",
-      "folder_not_writable": "ocash kann in diesen Ordner nicht schreiben. Wählen Sie einen anderen Ordner oder prüfen Sie seine Berechtigungen."
+      "sqlite": "Auf die Buchdatei konnte nicht zugegriffen werden. Versuchen Sie es noch einmal; falls es wieder passiert, führen Sie „Buch prüfen“ aus.",
+      "timestamp_precision": "ocash hat eine Zeitangabe in unerwarteter Form erhalten. Laden Sie neu und versuchen Sie es noch einmal.",
+      "wrong_state": "Das Buch ist dafür gerade nicht bereit. Versuchen Sie es gleich noch einmal."
     },
     "transaction": {
       "already_voided": "Diese Buchung ist bereits storniert.",
@@ -304,6 +316,7 @@
     }
   },
   "history": {
+    "change_passphrase": "Passphrase geändert",
     "check_book": "Buch geprüft: {problems} Probleme, {repairs} Reparaturen",
     "compact_history": "Verlauf vor dem {before} gekürzt",
     "create_account": "„{name}“ hinzugefügt",
@@ -316,22 +329,21 @@
     "delete_price": "Kurs gelöscht",
     "delete_transaction": "Buchung „{description}“ gelöscht",
     "migrate_book": "Buch von Version {from} auf {to} aktualisiert",
+    "protect_book": "Buch geschützt",
     "redo": "Wiederholt: {target}",
+    "remove_protection": "Schutz entfernt",
     "rename_book": "Buch in „{name}“ umbenannt",
     "set_commodity_scale": "{symbol} auf {scale} Nachkommastellen gesetzt",
     "set_price": "Kurs festgelegt",
+    "set_up_accounts": "Konten eingerichtet",
+    "set_up_categories": "Startkategorien eingerichtet",
+    "show_recovery_key": "Wiederherstellungsschlüssel angezeigt",
     "undo": "Rückgängig gemacht: {target}",
     "unvoid_transaction": "Buchung „{description}“ wiederhergestellt",
     "update_account": "„{name}“ geändert",
     "update_settings": "Bucheinstellungen geändert",
     "update_transaction": "Buchung „{description}“ geändert",
-    "void_transaction": "Buchung „{description}“ storniert",
-    "set_up_accounts": "Konten eingerichtet",
-    "set_up_categories": "Startkategorien eingerichtet",
-    "protect_book": "Buch geschützt",
-    "change_passphrase": "Passphrase geändert",
-    "show_recovery_key": "Wiederherstellungsschlüssel angezeigt",
-    "remove_protection": "Schutz entfernt"
+    "void_transaction": "Buchung „{description}“ storniert"
   },
   "palette": {
     "empty": "Keine Ergebnisse für „{query}“. Versuchen Sie ein anderes Wort oder durchsuchen Sie alle Buchungen.",
@@ -530,36 +542,36 @@
   },
   "template": {
     "category": {
-      "salary": "Gehalt",
-      "interest_dividends": "Zinsen und Dividenden",
-      "gifts_received": "Erhaltene Geschenke",
-      "refunds": "Erstattungen",
-      "other_income": "Sonstige Einnahmen",
-      "housing": "Wohnen",
-      "rent_mortgage": "Miete oder Kredit",
-      "utilities": "Nebenkosten",
-      "household_supplies": "Haushaltsbedarf",
-      "food": "Essen",
-      "groceries": "Lebensmittel",
-      "eating_out": "Auswärts essen",
-      "transport": "Mobilität",
-      "public_transport": "Öffentlicher Verkehr",
       "car_fuel": "Auto und Kraftstoff",
-      "health": "Gesundheit",
-      "insurance": "Versicherungen",
-      "phone_internet": "Telefon und Internet",
-      "shopping": "Einkäufe",
       "clothing": "Kleidung",
+      "eating_out": "Auswärts essen",
+      "education": "Bildung",
       "electronics": "Elektronik",
-      "leisure": "Freizeit",
+      "fees_charges": "Gebühren",
+      "food": "Essen",
+      "gifts_donations": "Geschenke und Spenden",
+      "gifts_received": "Erhaltene Geschenke",
+      "groceries": "Lebensmittel",
+      "health": "Gesundheit",
       "hobbies": "Hobbys",
       "holidays": "Urlaub",
+      "household_supplies": "Haushaltsbedarf",
+      "housing": "Wohnen",
+      "insurance": "Versicherungen",
+      "interest_dividends": "Zinsen und Dividenden",
+      "leisure": "Freizeit",
+      "other_income": "Sonstige Einnahmen",
+      "other_spending": "Sonstige Ausgaben",
+      "phone_internet": "Telefon und Internet",
+      "public_transport": "Öffentlicher Verkehr",
+      "refunds": "Erstattungen",
+      "rent_mortgage": "Miete oder Kredit",
+      "salary": "Gehalt",
+      "shopping": "Einkäufe",
       "subscriptions": "Abonnements",
-      "gifts_donations": "Geschenke und Spenden",
-      "education": "Bildung",
-      "fees_charges": "Gebühren",
       "taxes": "Steuern",
-      "other_spending": "Sonstige Ausgaben"
+      "transport": "Mobilität",
+      "utilities": "Nebenkosten"
     }
   }
 }
