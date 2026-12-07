@@ -3,6 +3,7 @@
  * in the UI where floating-point maths is fine (CLAUDE.md §5.4 is about amounts).
  */
 function channel(hex: string, i: number): number {
+  // eslint-disable-next-line no-restricted-syntax -- a hex colour channel, not an amount
   const v = Number.parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
 }

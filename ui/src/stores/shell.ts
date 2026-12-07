@@ -79,7 +79,9 @@ export const useShellStore = defineStore('shell', {
         this.state = { kind: 'start' }
       } else if (e.isSession) {
         const route = deps?.router.currentRoute.value
-        const next = route?.meta.state === 'open' ? route.fullPath : null
+        // Already on the unlock screen: keep where the user was going back to.
+        const kept = this.state.kind === 'unlock' ? this.state.next : null
+        const next = route?.meta.state === 'open' ? route.fullPath : kept
         this.state = { kind: 'unlock', next, reason: e.code }
       } else if (isFatal(e) || !this.booted) {
         this.state = { kind: 'fatal', error: markRaw(e) }

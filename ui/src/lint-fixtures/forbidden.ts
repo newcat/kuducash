@@ -8,5 +8,7 @@ export function forbidden(el: HTMLElement, s: string, a: string): unknown {
   document.write(s) // expect: no-restricted-properties
   const x = parseFloat(a) // expect: no-restricted-globals
   const y = Number(a) // expect: no-restricted-syntax
-  return [invoke, f, x, y]
+  const z = Number.parseFloat(a) // expect: no-restricted-syntax
+  const w = +a // expect: no-restricted-syntax
+  return [invoke, f, x, y, z, w]
 }

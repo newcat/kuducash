@@ -19,13 +19,20 @@ test('UX-PRINCIPLES-AC17 / UX-DESIGN-SYSTEM-AC6 / NFR-SECURITY-AC16: no request 
   })
   const violations = collectCspViolations(page)
   for (const view of SHELL_VIEWS) await view.open(page)
-  // A menu and a toast as well.
+  // A menu, a toast and the lists as well.
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/settings/preferences')
   await page.getByRole('button', { name: 'Household' }).click()
   await page.getByRole('menu').waitFor()
   await page.keyboard.press('Escape')
   await page.getByRole('radio', { name: 'Compact' }).click()
+  // A select list and a combobox list: their Reka viewports would inject inline styles.
+  for (const name of ['Language', 'Formats']) {
+    await page.getByRole('combobox', { name }).click()
+    await page.getByRole('listbox').waitFor()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+  }
 
   expect(foreign).toEqual([])
   expect(fonts.some((f) => f.url.startsWith('/assets/') && f.status === 200)).toBe(true)

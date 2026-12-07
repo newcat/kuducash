@@ -151,8 +151,11 @@ const scroller = ref<HTMLElement | null>(null)
 function rowPx(el: HTMLElement | null, density: Prefs['density']): number {
   if (!el) return density === 'compact' ? 28 : 36
   const value = getComputedStyle(el).getPropertyValue('--o-row-height').trim()
+  // CSS lengths in px, not amounts (ADR 0005 is about money).
+  /* eslint-disable no-restricted-syntax */
   const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const n = Number.parseFloat(value)
+  /* eslint-enable no-restricted-syntax */
   if (Number.isNaN(n)) return 36
   return value.endsWith('rem') ? n * rootPx : n
 }

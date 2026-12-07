@@ -79,6 +79,14 @@ export default tseslint.config(
           selector: "CallExpression[callee.name='Number']",
           message: 'Amounts are decimal strings (ADR 0005); use src/i18n/parse.',
         },
+        {
+          selector: "MemberExpression[object.name='Number'][property.name=/^parse(Float|Int)$/]",
+          message: 'Amounts are decimal strings (ADR 0005); use src/i18n/parse.',
+        },
+        {
+          selector: "UnaryExpression[operator='+']",
+          message: 'Amounts are decimal strings (ADR 0005); unary + converts to a number.',
+        },
       ],
       'no-restricted-imports': ['error', tauriImports],
     },

@@ -1,6 +1,7 @@
 import { cleanup, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { OcashError } from '@/api/errors'
 import { useCommandRegistry } from '@/commands/registry'
 import { resetToasts, useToast } from '@/design-system/components/toast'
 import { useConnectionStore } from '@/stores/connection'
@@ -173,5 +174,15 @@ describe('sessions and drafts', () => {
     await useCommandRegistry().byId('history.undo')?.run()
     await settle()
     expect(shell.state).toMatchObject({ kind: 'unlock', reason: 'session.idle' })
+  })
+
+  it('UX-APP-SHELL-AC7: a second session error on the unlock screen keeps where to go back to', async () => {
+    const { shell, router } = await mountShell({ path: '/accounts/checking' })
+    shell.sessionLost(new OcashError('session.idle'))
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/unlock')
+    shell.sessionLost(new OcashError('session.expired'))
+    await settle()
+    expect(shell.state).toMatchObject({ kind: 'unlock', next: '/accounts/checking' })
   })
 })
