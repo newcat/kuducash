@@ -15,7 +15,7 @@ import { createOcashI18n } from '@/i18n'
 import { createFakePlatform } from '@/platform/fake'
 import { platformKey, type Platform } from '@/platform/platform'
 import { createOcashRouter, installShellGuards } from '@/shell/router'
-import { useShellStore } from '@/stores/shell'
+import { useShellStore, WEB_BOOK_KEY } from '@/stores/shell'
 
 export const BOOK = { book_id: 'book-1', name: 'Household', encrypted: true, format_version: 1 }
 const EUR = 'c-eur'
@@ -115,9 +115,11 @@ export function openBookHandlers(over: MockHandlers = {}): MockHandlers {
   }
 }
 
-export const failWith = (code: string) => () => {
-  throw new OcashError(code)
-}
+export const failWith =
+  (code: string, params: Record<string, string> = {}) =>
+  () => {
+    throw new OcashError(code, params)
+  }
 
 /** Mounts the whole app on memory history, booted against `handlers`. */
 export async function mountShell(
@@ -128,9 +130,13 @@ export async function mountShell(
     mode?: 'desktop' | 'web'
     path?: string
     platform?: Partial<Platform>
+    /** Web: the file this tab unlocked earlier (sessionStorage); null for none. */
+    webFile?: string | null
   } = {},
 ) {
   const mode = opts.mode ?? 'web'
+  const webFile = opts.webFile === undefined ? 'household.ocash' : opts.webFile
+  if (mode === 'web' && webFile !== null) sessionStorage.setItem(WEB_BOOK_KEY, webFile)
   const pinia = createPinia()
   setActivePinia(pinia)
   // Typed as the mock: tests that pass a client of their own don't read `calls`.

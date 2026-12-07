@@ -42,5 +42,12 @@
   "protection.step.file_name": "Default file name when saving the recovery key. {book}: the book name. Keep the .txt ending.",
   "protection.printout.title": "Heading of the printed recovery key. {book}: the book name.",
   "protection.printout.date": "{date}: the date the printout was made, already formatted.",
-  "strength.score.2": "Passphrase strength label; a middling score."
+  "strength.score.2": "Passphrase strength label; a middling score.",
+  "unlock.title": "Heading of the unlock screen. {book}: the book name or its file name.",
+  "unlock.too_many": "{time}: the time left, already in words, e.g. \"1 second\" or \"3 minutes\".",
+  "unlock.status.idle": "{n}: whole minutes. Plural forms: one | other.",
+  "unlock.status.max_age": "{n}: whole hours. Plural forms: one | other.",
+  "banner.failed_attempts": "{count}: number of failed attempts; {time}: date and time of the latest, formatted; {address}: the IP address it came from. Plural forms: one | other.",
+  "book.problem.too_new": "{version}: the book format version number.",
+  "book.problem.damaged_backup": "{backup}: the path of the latest backup file."
 }

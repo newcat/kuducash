@@ -4,14 +4,14 @@ import { CheckboxIndicator, CheckboxRoot } from 'reka-ui'
 import { useId } from 'vue'
 import OIcon from './OIcon.vue'
 
-defineProps<{ label: string }>()
+defineProps<{ label: string; disabled?: boolean }>()
 const model = defineModel<boolean | 'indeterminate'>({ required: true })
 const id = useId()
 </script>
 
 <template>
   <div class="o-checkbox">
-    <CheckboxRoot :id="id" v-model="model" class="o-checkbox__box">
+    <CheckboxRoot :id="id" v-model="model" class="o-checkbox__box" :disabled="disabled">
       <CheckboxIndicator>
         <OIcon :icon="model === 'indeterminate' ? Minus : Check" />
       </CheckboxIndicator>
@@ -36,6 +36,10 @@ const id = useId()
   border-radius: var(--o-radius-sm);
   background: var(--o-color-surface);
   color: var(--o-color-on-accent);
+}
+.o-checkbox__box:disabled {
+  border-color: var(--o-color-border-subtle);
+  cursor: not-allowed;
 }
 .o-checkbox__box[data-state='checked'],
 .o-checkbox__box[data-state='indeterminate'] {

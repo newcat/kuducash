@@ -1,6 +1,6 @@
 import { cleanup, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OcashError } from '@/api/errors'
 import { useCommandRegistry } from '@/commands/registry'
 import { resetToasts, useToast } from '@/design-system/components/toast'
@@ -133,7 +133,7 @@ describe('sessions and drafts', () => {
     await settle()
     expect(shell.state).toEqual({
       kind: 'unlock',
-      target: null,
+      target: { mode: 'web', file: 'household.ocash' },
       next: '/overview?x=1',
       reason: 'session.idle',
       remembered: false,
@@ -190,5 +190,97 @@ describe('sessions and drafts', () => {
     shell.sessionLost(new OcashError('session.expired'))
     await settle()
     expect(shell.state).toMatchObject({ kind: 'unlock', next: '/accounts/checking' })
+  })
+
+  describe('locks show the unlock screen for the same book', () => {
+    const PATH = '/books/Household.ocash'
+    const target = { mode: 'desktop', path: PATH, name: 'Household' } as const
+    const press = (key: string, shift = false) =>
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key,
+          ctrlKey: true,
+          shiftKey: shift,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+
+    async function desktopBook(over = {}) {
+      const m = await mountShell({
+        path: '/settings',
+        mode: 'desktop',
+        handlers: openBookHandlers({
+          lock_book: () => ({}),
+          device_status: () => ({ remembered: false, keychain_available: true }),
+          keychain_available: () => ({ available: true }),
+          ...over,
+        }),
+      })
+      m.shell.opened(BOOK_DESKTOP, target)
+      await settle()
+      return m
+    }
+    const BOOK_DESKTOP = {
+      book_id: 'book-1',
+      name: 'Household',
+      encrypted: true,
+      format_version: 1,
+    }
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('FEAT-UNLOCK-AC9: Mod+Shift+L with a draft and Discard shows unlock for the same book, no history call', async () => {
+      const { client, shell } = await desktopBook()
+      useDraftsStore().put(DRAFT)
+      press('L', true)
+      await settle()
+      await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+      await settle()
+      expect(client.calls.filter((c) => c.name === 'lock_book')).toHaveLength(1)
+      expect(client.calls.some((c) => c.name.startsWith('history'))).toBe(false)
+      expect(shell.state).toMatchObject({ kind: 'unlock', target })
+      expect(screen.getByRole('heading', { name: 'Unlock Household' })).toBeTruthy()
+    })
+
+    it('FEAT-UNLOCK-AC10, UX-APP-SHELL-AC24: an idle lock with a draft discards it and the unlock screen says so', async () => {
+      localStorage.setItem('ocash.prefs.v1', JSON.stringify({ lockAfterMinutes: 15 }))
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      await desktopBook()
+      useDraftsStore().put(DRAFT)
+      vi.advanceTimersByTime(15 * 60_000)
+      await settle()
+      expect(useDraftsStore().count).toBe(0)
+      expect(
+        screen.getByText('Unfinished transactions were discarded when the book locked.'),
+      ).toBeTruthy()
+    })
+
+    it('FEAT-UNLOCK-AC10: an idle lock without drafts names the minutes', async () => {
+      localStorage.setItem('ocash.prefs.v1', JSON.stringify({ lockAfterMinutes: 15 }))
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      await desktopBook()
+      vi.advanceTimersByTime(15 * 60_000)
+      await settle()
+      expect(screen.getByText('Locked after 15 minutes without activity.')).toBeTruthy()
+    })
+
+    it('FEAT-UNLOCK-AC11: unprotected desktop book: Lock book absent from palette and menu, Mod+Shift+L does nothing', async () => {
+      const { client, shell } = await desktopBook()
+      shell.opened({ ...BOOK_DESKTOP, encrypted: false }, target)
+      await settle()
+      expect(useCommandRegistry().byId('book.lock')?.available()).toBe(false)
+      await userEvent.click(screen.getByRole('button', { name: /Household/ }))
+      await settle()
+      expect(screen.queryByRole('menuitem', { name: 'Lock book' })).toBeNull()
+      expect(screen.getByRole('menuitem', { name: 'Close book' })).toBeTruthy()
+      await userEvent.keyboard('{Escape}')
+      press('L', true)
+      await settle()
+      expect(client.calls.some((c) => c.name === 'lock_book')).toBe(false)
+      expect(shell.state.kind).toBe('open')
+    })
   })
 })

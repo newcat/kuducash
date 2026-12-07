@@ -33,7 +33,7 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
     },
     {
       path: '/unlock',
-      component: () => import('./UnlockPlaceholder.vue'),
+      component: () => import('@/features/unlock/UnlockScreen.vue'),
       meta: { state: 'unlock', titleKey: 'shell.unlock.title' },
     },
     {

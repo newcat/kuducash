@@ -11,13 +11,25 @@
     }
   },
   "banner": {
+    "change_passphrase": "Change passphrase…",
     "connection_lost": "Connection to the ocash server was lost. Trying again…",
+    "failed_attempts": "There was {count} failed unlock attempt since you last unlocked. The latest was {time} from {address}. | There were {count} failed unlock attempts since you last unlocked. The latest was {time} from {address}.",
+    "recovery_unlock": "You unlocked with your recovery key. If you've forgotten your passphrase, set a new one now.",
     "try_now": "Try now"
   },
   "book": {
     "open": {
       "filter_all": "All files",
       "filter_books": "ocash books"
+    },
+    "problem": {
+      "damaged": "This book is damaged and can't be opened safely. Restore it from a backup.",
+      "damaged_backup": "This book is damaged and can't be opened safely. Open the latest backup instead: {backup}",
+      "in_use": "This book is open in another ocash window or on your ocash server. Close it there and try again.",
+      "not_an_ocash_book": "That's not an ocash book. To bring in data from GnuCash or your bank, use Import.",
+      "not_found": "ocash can't find this book. It may have been moved or deleted. Choose it again from where it is now.",
+      "too_new": "This book was made with a newer version of ocash (format {version}). Update ocash to open it.",
+      "unencrypted": "This book isn't protected with a passphrase, so it can't be opened in web mode. Protect it in the ocash desktop app first."
     }
   },
   "command": {
@@ -625,5 +637,28 @@
       "text": "If you forget your passphrase, this key is the only way to open your book. Keep it somewhere safe: in a password manager, or printed on paper. Don't keep it next to your book file.",
       "title": "Save your recovery key"
     }
+  },
+  "unlock": {
+    "caps_lock": "Caps Lock is on",
+    "choose_another": "Choose another book",
+    "no_keychain": "Your system has no password storage that ocash can use.",
+    "open_another": "Open another book…",
+    "passphrase": "Passphrase",
+    "remember": "Remember on this device",
+    "status": {
+      "drafts_discarded": "Unfinished transactions were discarded when the book locked.",
+      "idle": "Locked after {n} minute without activity. | Locked after {n} minutes without activity.",
+      "locked_elsewhere": "Locked on another device or tab.",
+      "max_age": "Your session ended after {n} hour. | Your session ended after {n} hours.",
+      "remembered_failed": "The saved passphrase on this device no longer works. Enter the current passphrase.",
+      "server_restarted": "The ocash server restarted, so your book was locked."
+    },
+    "submit": "Unlock",
+    "title": "Unlock {book}",
+    "too_many": "Too many attempts. Try again in {time}.",
+    "use_passphrase": "Use passphrase instead",
+    "use_recovery": "Use recovery key instead",
+    "wrong_passphrase": "That passphrase doesn't unlock this book.",
+    "wrong_recovery_key": "That recovery key doesn't unlock this book."
   }
 }

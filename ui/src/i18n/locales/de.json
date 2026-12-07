@@ -11,13 +11,25 @@
     }
   },
   "banner": {
+    "change_passphrase": "Passphrase ändern…",
     "connection_lost": "Die Verbindung zum ocash-Server ist unterbrochen. Neuer Versuch läuft …",
+    "failed_attempts": "Seit Ihrem letzten Entsperren gab es {count} fehlgeschlagenen Entsperrversuch. Der letzte war am {time} von {address}. | Seit Ihrem letzten Entsperren gab es {count} fehlgeschlagene Entsperrversuche. Der letzte war am {time} von {address}.",
+    "recovery_unlock": "Sie haben mit Ihrem Wiederherstellungsschlüssel entsperrt. Wenn Sie Ihre Passphrase vergessen haben, legen Sie jetzt eine neue fest.",
     "try_now": "Jetzt versuchen"
   },
   "book": {
     "open": {
       "filter_all": "Alle Dateien",
       "filter_books": "ocash-Bücher"
+    },
+    "problem": {
+      "damaged": "Dieses Buch ist beschädigt und kann nicht sicher geöffnet werden. Stellen Sie es aus einer Sicherung wieder her.",
+      "damaged_backup": "Dieses Buch ist beschädigt und kann nicht sicher geöffnet werden. Öffnen Sie stattdessen die letzte Sicherung: {backup}",
+      "in_use": "Dieses Buch ist in einem anderen ocash-Fenster oder auf Ihrem ocash-Server geöffnet. Schließen Sie es dort und versuchen Sie es noch einmal.",
+      "not_an_ocash_book": "Das ist kein ocash-Buch. Um Daten aus GnuCash oder von Ihrer Bank zu übernehmen, verwenden Sie Import.",
+      "not_found": "ocash findet dieses Buch nicht. Es wurde vielleicht verschoben oder gelöscht. Wählen Sie es dort aus, wo es jetzt liegt.",
+      "too_new": "Dieses Buch wurde mit einer neueren ocash-Version erstellt (Format {version}). Aktualisieren Sie ocash, um es zu öffnen.",
+      "unencrypted": "Dieses Buch ist nicht mit einer Passphrase geschützt und kann daher im Webmodus nicht geöffnet werden. Schützen Sie es zuerst in der ocash-Desktop-App."
     }
   },
   "command": {
@@ -625,5 +637,28 @@
       "text": "Wenn Sie Ihre Passphrase vergessen, ist dieser Schlüssel die einzige Möglichkeit, Ihr Buch zu öffnen. Bewahren Sie ihn sicher auf: in einem Passwortmanager oder auf Papier gedruckt. Bewahren Sie ihn nicht neben Ihrer Buchdatei auf.",
       "title": "Wiederherstellungsschlüssel sichern"
     }
+  },
+  "unlock": {
+    "caps_lock": "Feststelltaste ist aktiv",
+    "choose_another": "Anderes Buch wählen",
+    "no_keychain": "Ihr System hat keinen Passwortspeicher, den ocash nutzen kann.",
+    "open_another": "Anderes Buch öffnen…",
+    "passphrase": "Passphrase",
+    "remember": "Auf diesem Gerät merken",
+    "status": {
+      "drafts_discarded": "Unfertige Buchungen wurden beim Sperren des Buchs verworfen.",
+      "idle": "Nach {n} Minute ohne Aktivität gesperrt. | Nach {n} Minuten ohne Aktivität gesperrt.",
+      "locked_elsewhere": "Auf einem anderen Gerät oder Tab gesperrt.",
+      "max_age": "Ihre Sitzung endete nach {n} Stunde. | Ihre Sitzung endete nach {n} Stunden.",
+      "remembered_failed": "Die auf diesem Gerät gespeicherte Passphrase funktioniert nicht mehr. Geben Sie die aktuelle Passphrase ein.",
+      "server_restarted": "Der ocash-Server wurde neu gestartet, daher wurde Ihr Buch gesperrt."
+    },
+    "submit": "Entsperren",
+    "title": "{book} entsperren",
+    "too_many": "Zu viele Versuche. Versuchen Sie es in {time} wieder.",
+    "use_passphrase": "Stattdessen Passphrase verwenden",
+    "use_recovery": "Stattdessen Wiederherstellungsschlüssel verwenden",
+    "wrong_passphrase": "Diese Passphrase entsperrt dieses Buch nicht.",
+    "wrong_recovery_key": "Dieser Wiederherstellungsschlüssel entsperrt dieses Buch nicht."
   }
 }
