@@ -2,6 +2,7 @@
 //! finds the caller's session and forwards the call; it holds no logic of its own.
 
 use std::net::SocketAddr;
+use std::path::PathBuf;
 
 use axum::Json;
 use axum::body::Bytes;
@@ -9,13 +10,15 @@ use axum::extract::{ConnectInfo, Path, State};
 use axum::http::header::RETRY_AFTER;
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use ocash_api::{ApiError, ErrorKind, OPERATIONS, Scope};
+use ocash_api::{ApiError, ErrorKind, OPERATIONS, Operation, Scope};
 use ocash_app::Origin;
 use serde_json::Value;
 
 use crate::AppState;
 use crate::client::Client;
-use crate::web_ops;
+use crate::limiter::RetryAfter;
+use crate::sessions::EndReason;
+use crate::{lifecycle, web_ops};
 
 /// A book operation on the caller's session's book.
 async fn call_book(
@@ -75,22 +78,77 @@ pub fn error_response(e: &ApiError) -> Response {
     resp
 }
 
-/// The strength estimate sees a passphrase, so it follows the unlock rules: refused over
-/// plain HTTP from another machine, and run through the derivation gate (NFR-SECURITY 5).
-async fn estimate_passphrase(
+/// Runs work that sees a passphrase or key under the unlock rules (NFR-SECURITY 5), in
+/// the order of `unlock`: refused over plain HTTP from another machine, then the
+/// limiter, then the derivation gate. A wrong key counts against the address and, with
+/// `book`, is listed for that book's next unlock.
+pub async fn guarded<T: Send + 'static>(
     state: &AppState,
     client: Client,
-    request: Value,
-) -> Result<Value, ApiError> {
+    book: Option<PathBuf>,
+    work: impl FnOnce() -> Result<T, ApiError> + Send + 'static,
+) -> Result<T, ApiError> {
     if !client.unlock_allowed(&state.config) {
         return Err(ApiError::new("unlock.insecure_http"));
     }
+    let attempt = state
+        .limiter
+        .begin(client.addr, state.clock.now())
+        .map_err(too_many)?;
     let s = state.clone();
-    blocking(move || {
+    let result = blocking(move || {
         let _permit = s.gate.enter().map_err(|_| ApiError::new("unlock.busy"))?;
-        ocash_api::call_any("estimate_passphrase", request)
+        work()
     })
-    .await
+    .await;
+    if let (Err(e), Some(book)) = (&result, book)
+        && e.code == "app.wrong_key"
+    {
+        tracing::warn!(code = "unlock.wrong_key", client = %client.addr, "wrong key");
+        attempt.failed(state.clock.now(), &book);
+    }
+    result
+}
+
+/// The limiter's refusal as an error with `Retry-After`.
+#[must_use]
+pub fn too_many(RetryAfter(seconds): RetryAfter) -> ApiError {
+    ApiError::new("unlock.too_many_attempts").with("retry_after_seconds", seconds.to_string())
+}
+
+/// An operation on the file of the caller's session's book (FEAT-BOOK-ENCRYPTION).
+async fn call_library(
+    state: &AppState,
+    client: Client,
+    headers: &HeaderMap,
+    op: &'static Operation,
+    request: Value,
+) -> Result<Value, ApiError> {
+    let resolved = web_ops::session(state, headers, false).await?;
+    let path = resolved.handle.path.clone();
+    let s = state.clone();
+    let h = resolved.handle.clone();
+    let name = op.name;
+    let work = move || ocash_api::call_library(&s.library, &h, Origin::Web, name, request);
+    let result = if op.secret {
+        guarded(state, client, Some(path.clone()), work).await
+    } else {
+        blocking(work).await
+    };
+    // The other sessions knew the old passphrase; they end (FEAT-BOOK-ENCRYPTION 4).
+    if result.is_ok()
+        && name == "change_passphrase"
+        && let Some(cookie) = web_ops::session_cookie(headers)
+    {
+        let ended = state.sessions.end_others_for(
+            &path,
+            &cookie,
+            EndReason::LockedElsewhere,
+            state.clock.now(),
+        );
+        web_ops::release_all(state, ended).await;
+    }
+    result
 }
 
 /// A call's result as an HTTP response.
@@ -124,16 +182,25 @@ pub async fn handle(
     let Ok(request) = serde_json::from_slice::<Value>(&body) else {
         return error_response(&ApiError::bad_request());
     };
+    if !op.web {
+        return error_response(&ApiError::unknown_operation());
+    }
     let client = Client::resolve(&state.config, peer, &headers);
     let result = match op.scope {
-        Scope::Any if op.name == "estimate_passphrase" => {
-            estimate_passphrase(&state, client, request).await
+        Scope::Any if op.secret => {
+            guarded(&state, client, None, move || {
+                ocash_api::call_any(op.name, request)
+            })
+            .await
         }
         Scope::Any => blocking(move || ocash_api::call_any(op.name, request)).await,
         Scope::Book => call_book(&state, &headers, op.name, request).await,
+        Scope::Library => call_library(&state, client, &headers, op, request).await,
+        Scope::Lifecycle => {
+            return lifecycle::handle(&state, client, &headers, op.name, request).await;
+        }
         Scope::Web => return web_ops::handle(&state, client, &headers, op.name, request).await,
-        // Library and lifecycle operations are wired in by M6a Task 6.
-        Scope::Desktop | Scope::Library | Scope::Lifecycle => Err(ApiError::unknown_operation()),
+        Scope::Desktop => Err(ApiError::unknown_operation()),
     };
     respond(result)
 }

@@ -175,7 +175,8 @@
       "invalid_fiscal_year_start": "That isn't a valid start of the financial year. Choose a day and month.",
       "invalid_name": "That book name can't be used. Names can't be empty or too long.",
       "threshold_out_of_range": "That number of days is out of range. Choose a value between 1 and 3650.",
-      "unknown_commodity": "That currency isn't in this book. Add it first."
+      "unknown_commodity": "That currency isn't in this book. Add it first.",
+      "protection_required": "Books on this server must be protected with a passphrase. Choose a passphrase to continue."
     },
     "client": {
       "network": "ocash can't reach its server. Check that it's running, then try again.",
@@ -227,7 +228,8 @@
       "locked_elsewhere": "This book was locked from another device or tab. Unlock it to continue.",
       "max_age": "This book locked because the session reached its time limit. Unlock it to continue.",
       "missing": "No book is unlocked. Choose a book to continue.",
-      "unknown": "The ocash server was restarted, so the book is locked. Unlock it to continue."
+      "unknown": "The ocash server was restarted, so the book is locked. Unlock it to continue.",
+      "migration_pending": "This book needs to be upgraded before it can be opened. Choose Upgrade and open, or cancel and choose another book."
     },
     "storage": {
       "already_exists": "A file with this name already exists. Choose another name.",

@@ -89,6 +89,12 @@ impl Attempt<'_> {
     pub fn failed(self, now: Timestamp, book: &Path) {
         self.limiter.failure(self.addr, now, book);
     }
+
+    /// The attempt counts against the address whatever its outcome, without naming a
+    /// book: creating a book (FEAT-BOOK-CREATE 6).
+    pub fn counted(&self, now: Timestamp) {
+        self.limiter.streak_failure(self.addr, now);
+    }
 }
 
 impl Drop for Attempt<'_> {
@@ -135,8 +141,8 @@ impl Limiter {
         })
     }
 
-    /// Records a failed unlock of `book` from `addr`.
-    pub fn failure(&self, addr: IpAddr, now: Timestamp, book: &Path) {
+    /// Counts a failure against `addr`'s streak.
+    fn streak_failure(&self, addr: IpAddr, now: Timestamp) {
         let mut state = self.lock();
         let state = &mut *state;
         // Entries whose streak has ended are forgotten.
@@ -169,7 +175,12 @@ impl Limiter {
             },
         );
         state.by_last.insert((now, addr));
+    }
 
+    /// Records a failed unlock of `book` from `addr`.
+    pub fn failure(&self, addr: IpAddr, now: Timestamp, book: &Path) {
+        self.streak_failure(addr, now);
+        let mut state = self.lock();
         let entry = state
             .books
             .entry(book.to_owned())

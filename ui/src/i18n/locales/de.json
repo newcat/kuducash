@@ -175,7 +175,8 @@
       "invalid_fiscal_year_start": "Das ist kein gültiger Beginn des Geschäftsjahres. Wählen Sie Tag und Monat.",
       "invalid_name": "Dieser Buchname ist nicht möglich. Namen dürfen nicht leer oder zu lang sein.",
       "threshold_out_of_range": "Diese Anzahl Tage liegt außerhalb des erlaubten Bereichs. Wählen Sie einen Wert zwischen 1 und 3650.",
-      "unknown_commodity": "Diese Währung ist nicht in diesem Buch. Fügen Sie sie zuerst hinzu."
+      "unknown_commodity": "Diese Währung ist nicht in diesem Buch. Fügen Sie sie zuerst hinzu.",
+      "protection_required": "Bücher auf diesem Server müssen mit einer Passphrase geschützt sein. Wählen Sie eine Passphrase, um fortzufahren."
     },
     "client": {
       "network": "ocash erreicht seinen Server nicht. Prüfen Sie, ob er läuft, und versuchen Sie es dann noch einmal.",
@@ -227,7 +228,8 @@
       "locked_elsewhere": "Dieses Buch wurde von einem anderen Gerät oder Tab aus gesperrt. Entsperren Sie es, um weiterzuarbeiten.",
       "max_age": "Dieses Buch wurde gesperrt, weil die Sitzung ihr Zeitlimit erreicht hat. Entsperren Sie es, um weiterzuarbeiten.",
       "missing": "Es ist kein Buch entsperrt. Wählen Sie ein Buch, um weiterzuarbeiten.",
-      "unknown": "Der ocash-Server wurde neu gestartet, deshalb ist das Buch gesperrt. Entsperren Sie es, um weiterzuarbeiten."
+      "unknown": "Der ocash-Server wurde neu gestartet, deshalb ist das Buch gesperrt. Entsperren Sie es, um weiterzuarbeiten.",
+      "migration_pending": "Dieses Buch muss aktualisiert werden, bevor es sich öffnen lässt. Wählen Sie „Aktualisieren und öffnen“ oder brechen Sie ab und wählen Sie ein anderes Buch."
     },
     "storage": {
       "already_exists": "Eine Datei mit diesem Namen gibt es bereits. Wählen Sie einen anderen Namen.",

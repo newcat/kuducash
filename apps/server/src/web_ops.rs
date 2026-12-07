@@ -135,7 +135,7 @@ async fn list_books(state: &AppState, request: Value) -> Result<Value, ApiError>
     })
 }
 
-fn cookie_header(value: &str, client: Client) -> HeaderValue {
+pub(crate) fn cookie_header(value: &str, client: Client) -> HeaderValue {
     let secure = if client.https { "; Secure" } else { "" };
     HeaderValue::from_str(&format!(
         "{COOKIE_NAME}={value}; HttpOnly; SameSite=Strict; Path=/{secure}"
@@ -181,6 +181,8 @@ async fn unlock_inner(
         Some(FileKind::NotAnOcashBook | FileKind::Encrypted) => {}
     }
     let key = req.key.into_book_key()?;
+    // Kept for a migration the user still has to agree to (plan decision 9).
+    let retained = key.duplicate();
     let s = state.clone();
     let open_path = path.clone();
     let outcome = blocking(move || {
@@ -197,22 +199,63 @@ async fn unlock_inner(
     } else {
         drop(attempt);
     }
-    let backup_name = || {
-        ocash_app::files::backup_file_name(
+    if let OpenOutcome::NeedsMigration { format_version } = outcome {
+        let planned_at = state.clock.now();
+        let backup_file_name = ocash_app::files::backup_file_name(
             &path,
-            state.clock.now(),
+            planned_at,
             ocash_app::BackupReason::Migration,
-        )
-    };
-    if let Some(failure) = UnlockResultDto::from_failure(&outcome, backup_name) {
+        );
+        end_previous(state, headers).await;
+        let (id, evicted) = state
+            .sessions
+            .create_pending(path, retained, planned_at, planned_at);
+        release_all(state, evicted).await;
+        return Ok((
+            UnlockResultDto::NeedsMigration {
+                format_version,
+                backup_file_name,
+            },
+            Some(cookie_header(id.as_str(), client)),
+        ));
+    }
+    drop(retained);
+    if let Some(failure) = UnlockResultDto::from_failure(&outcome, String::new) {
         return Ok((failure, None));
     }
     let OpenOutcome::Opened(handle) = outcome else {
         unreachable!("every other outcome is a failure");
     };
+    let info = match book_info(state, &handle).await {
+        Ok(i) => i,
+        Err(e) => {
+            release_all(state, vec![handle]).await;
+            return Err(e);
+        }
+    };
+    let failed_attempts = state.limiter.success(&path).map(|f| FailedAttemptsDto {
+        count: f.count,
+        latest_at: f.latest_at.into(),
+        latest_address: f.latest_address.to_string(),
+    });
+    let cookie = start_session(state, client, headers, handle).await;
+    Ok((
+        UnlockResultDto::Unlocked {
+            book: info,
+            failed_attempts,
+        },
+        Some(cookie),
+    ))
+}
+
+/// The open book's id, name, protection and format version.
+pub(crate) async fn book_info(
+    state: &AppState,
+    handle: &BookHandle,
+) -> Result<BookInfoDto, ApiError> {
     let s = state.clone();
     let h = handle.clone();
-    let info = blocking(move || {
+    blocking(move || {
         s.library.with_session(&h, |session| {
             let book = session.store();
             let meta = book
@@ -226,44 +269,41 @@ async fn unlock_inner(
             })
         })?
     })
-    .await;
-    let info = match info {
-        Ok(i) => i,
-        Err(e) => {
-            release_all(state, vec![handle]).await;
-            return Err(e);
-        }
-    };
-    let failed_attempts = state.limiter.success(&path).map(|f| FailedAttemptsDto {
-        count: f.count,
-        latest_at: f.latest_at.into(),
-        latest_address: f.latest_address.to_string(),
-    });
-    // This browser's previous session ends: its cookie is about to be replaced, and
-    // nobody could lock it afterwards.
+    .await
+}
+
+/// This browser's previous session ends: its cookie is about to be replaced, and nobody
+/// could lock it afterwards.
+async fn end_previous(state: &AppState, headers: &HeaderMap) {
     if let Some(previous) = session_cookie(headers) {
         let ended = state
             .sessions
             .end(&previous, EndReason::Locked, state.clock.now());
         release_all(state, ended.into_iter().collect()).await;
     }
+}
+
+/// Starts a session on `handle` for this browser and returns its `Set-Cookie`.
+pub(crate) async fn start_session(
+    state: &AppState,
+    client: Client,
+    headers: &HeaderMap,
+    handle: BookHandle,
+) -> HeaderValue {
+    end_previous(state, headers).await;
     let (id, evicted) = state.sessions.create(handle, state.clock.now());
     release_all(state, evicted).await;
-    let cookie = cookie_header(id.as_str(), client);
-    Ok((
-        UnlockResultDto::Unlocked {
-            book: info,
-            failed_attempts,
-        },
-        Some(cookie),
-    ))
+    cookie_header(id.as_str(), client)
 }
 
 async fn lock(state: &AppState, headers: &HeaderMap, request: Value) -> Response {
     if let Err(e) = parse_request::<ocash_api::dto::requests::EmptyRequest>(request) {
         return error_response(&e);
     }
-    if let Err(e) = session(state, headers, false).await {
+    // A session waiting for a migration can be locked too.
+    if let Err(e) = session(state, headers, false).await
+        && e.code != "session.migration_pending"
+    {
         return error_response(&e);
     }
     let Some(cookie) = session_cookie(headers) else {

@@ -5,12 +5,13 @@
 
 use std::collections::VecDeque;
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use jiff::{SignedDuration, Timestamp};
 use ocash_api::ApiError;
 use ocash_app::library::BookHandle;
+use ocash_app::secret::BookKey;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
@@ -109,11 +110,50 @@ pub struct Rejected {
     pub release: Option<BookHandle>,
 }
 
+/// A book that needs migrating before it opens, and the key that will open it. The key
+/// stays here until the user agrees or cancels (M6a plan, decision 9).
+struct Pending {
+    path: PathBuf,
+    /// Taken while the migration runs.
+    key: Option<BookKey>,
+    planned_at: Timestamp,
+}
+
+/// What a session is on.
+enum Target {
+    Book(BookHandle),
+    Pending(Pending),
+}
+
+impl Target {
+    fn path(&self) -> &Path {
+        match self {
+            Target::Book(h) => &h.path,
+            Target::Pending(p) => &p.path,
+        }
+    }
+
+    fn into_handle(self) -> Option<BookHandle> {
+        match self {
+            Target::Book(h) => Some(h),
+            Target::Pending(_) => None,
+        }
+    }
+}
+
 struct Live {
     hash: [u8; 32],
-    handle: BookHandle,
+    target: Target,
     created: Timestamp,
     last_activity: Timestamp,
+}
+
+/// A pending migration handed to the caller that runs it.
+#[derive(Debug)]
+pub struct Migration {
+    pub path: PathBuf,
+    pub key: BookKey,
+    pub planned_at: Timestamp,
 }
 
 struct Ended {
@@ -175,6 +215,29 @@ impl Sessions {
     /// Starts a session on `handle`. A sixth session evicts the oldest; the evicted
     /// sessions' handles are returned for the caller to release.
     pub fn create(&self, handle: BookHandle, now: Timestamp) -> (SessionId, Vec<BookHandle>) {
+        self.start(Target::Book(handle), now)
+    }
+
+    /// Starts a session that waits for the user to agree to migrate the book at `path`
+    /// (DOM-BOOK rule 17). It allows only `migrate_book`, `cancel_migration` and `lock`.
+    pub fn create_pending(
+        &self,
+        path: PathBuf,
+        key: BookKey,
+        planned_at: Timestamp,
+        now: Timestamp,
+    ) -> (SessionId, Vec<BookHandle>) {
+        self.start(
+            Target::Pending(Pending {
+                path,
+                key: Some(key),
+                planned_at,
+            }),
+            now,
+        )
+    }
+
+    fn start(&self, target: Target, now: Timestamp) -> (SessionId, Vec<BookHandle>) {
         let id = SessionId::generate();
         let mut state = self.lock();
         let mut evicted = Vec::new();
@@ -188,12 +251,12 @@ impl Sessions {
                 .unwrap_or(0);
             let gone = state.live.remove(oldest);
             self.remember(&mut state, gone.hash, EndReason::LockedElsewhere, now);
-            evicted.push(gone.handle);
+            evicted.extend(gone.target.into_handle());
         }
         tracing::info!(session = %prefix(&id), "session started");
         state.live.push(Live {
             hash: id.hash(),
-            handle,
+            target,
             created: now,
             last_activity: now,
         });
@@ -210,6 +273,100 @@ impl Sessions {
     ) -> Result<Resolved, Rejected> {
         let hash = cookie.hash();
         let mut state = self.lock();
+        let i = self.live_index(&mut state, &hash, now)?;
+        let max_end = state.live[i].created + self.max_age;
+        let s = &mut state.live[i];
+        let Target::Book(handle) = &s.target else {
+            return Err(Rejected {
+                error: ApiError::new("session.migration_pending"),
+                release: None,
+            });
+        };
+        if !background {
+            s.last_activity = now;
+        }
+        Ok(Resolved {
+            handle: handle.clone(),
+            idle_seconds_left: seconds_left(s.last_activity + self.idle, now)
+                .min(seconds_left(max_end, now)),
+            max_seconds_left: seconds_left(max_end, now),
+        })
+    }
+
+    /// Takes the key of the pending session `cookie` for its migration. A live session
+    /// that isn't pending gives `session.missing`.
+    pub fn begin_migration(
+        &self,
+        cookie: &SessionId,
+        now: Timestamp,
+    ) -> Result<Migration, Rejected> {
+        let hash = cookie.hash();
+        let mut state = self.lock();
+        let i = self.live_index(&mut state, &hash, now)?;
+        let s = &mut state.live[i];
+        s.last_activity = now;
+        match &mut s.target {
+            Target::Pending(p) => match p.key.take() {
+                Some(key) => Ok(Migration {
+                    path: p.path.clone(),
+                    key,
+                    planned_at: p.planned_at,
+                }),
+                // Another request is migrating already.
+                None => Err(Rejected {
+                    error: ApiError::new("session.migration_pending"),
+                    release: None,
+                }),
+            },
+            Target::Book(_) => Err(Rejected {
+                error: ApiError::new("session.missing"),
+                release: None,
+            }),
+        }
+    }
+
+    /// Turns the pending session `cookie` into a session on `handle`. If it ended
+    /// meanwhile, the handle comes back for the caller to release.
+    pub fn promote(&self, cookie: &SessionId, handle: BookHandle) -> Result<(), BookHandle> {
+        let hash = cookie.hash();
+        let mut state = self.lock();
+        match state
+            .live
+            .iter_mut()
+            .find(|s| same(&s.hash, &hash) && matches!(s.target, Target::Pending(_)))
+        {
+            Some(s) => {
+                s.target = Target::Book(handle);
+                Ok(())
+            }
+            None => Err(handle),
+        }
+    }
+
+    /// Ends the pending session `cookie` (`cancel_migration`); other sessions are refused.
+    pub fn end_pending(&self, cookie: &SessionId, now: Timestamp) -> Result<(), Rejected> {
+        let hash = cookie.hash();
+        let mut state = self.lock();
+        let i = self.live_index(&mut state, &hash, now)?;
+        if !matches!(state.live[i].target, Target::Pending(_)) {
+            return Err(Rejected {
+                error: ApiError::new("session.missing"),
+                release: None,
+            });
+        }
+        state.live.remove(i);
+        self.remember(&mut state, hash, EndReason::Locked, now);
+        Ok(())
+    }
+
+    /// The index of the live session with `hash`; an expired one ends here.
+    fn live_index(
+        &self,
+        state: &mut State,
+        hash: &[u8; 32],
+        now: Timestamp,
+    ) -> Result<usize, Rejected> {
+        let hash = *hash;
         let mut found = None;
         for (i, s) in state.live.iter().enumerate() {
             if same(&s.hash, &hash) {
@@ -240,22 +397,13 @@ impl Sessions {
         };
         if let Some(reason) = expired {
             let gone = state.live.remove(i);
-            self.remember(&mut state, hash, reason, now);
+            self.remember(state, hash, reason, now);
             return Err(Rejected {
                 error: ApiError::new(reason.code()),
-                release: Some(gone.handle),
+                release: gone.target.into_handle(),
             });
         }
-        let s = &mut state.live[i];
-        if !background {
-            s.last_activity = now;
-        }
-        Ok(Resolved {
-            handle: s.handle.clone(),
-            idle_seconds_left: seconds_left(s.last_activity + self.idle, now)
-                .min(seconds_left(max_end, now)),
-            max_seconds_left: seconds_left(max_end, now),
-        })
+        Ok(i)
     }
 
     /// Ends the session `id`, returning its handle; `None` if it wasn't live.
@@ -265,7 +413,30 @@ impl Sessions {
         let i = state.live.iter().position(|s| same(&s.hash, &hash))?;
         let gone = state.live.remove(i);
         self.remember(&mut state, hash, reason, now);
-        Some(gone.handle)
+        gone.target.into_handle()
+    }
+
+    /// Ends every session on the book at `path` but `keep`, returning their handles
+    /// (FEAT-BOOK-ENCRYPTION 4: a new passphrase ends the other sessions).
+    pub fn end_others_for(
+        &self,
+        path: &Path,
+        keep: &SessionId,
+        reason: EndReason,
+        now: Timestamp,
+    ) -> Vec<BookHandle> {
+        let keep = keep.hash();
+        let mut state = self.lock();
+        let (gone, kept): (Vec<Live>, Vec<Live>) = std::mem::take(&mut state.live)
+            .into_iter()
+            .partition(|s| s.target.path() == path && !same(&s.hash, &keep));
+        state.live = kept;
+        gone.into_iter()
+            .filter_map(|s| {
+                self.remember(&mut state, s.hash, reason, now);
+                s.target.into_handle()
+            })
+            .collect()
     }
 
     /// Ends every session on the book at `path`, returning their handles.
@@ -273,12 +444,12 @@ impl Sessions {
         let mut state = self.lock();
         let (gone, kept): (Vec<Live>, Vec<Live>) = std::mem::take(&mut state.live)
             .into_iter()
-            .partition(|s| s.handle.path == path);
+            .partition(|s| s.target.path() == path);
         state.live = kept;
         gone.into_iter()
-            .map(|s| {
+            .filter_map(|s| {
                 self.remember(&mut state, s.hash, reason, now);
-                s.handle
+                s.target.into_handle()
             })
             .collect()
     }
@@ -301,7 +472,7 @@ impl Sessions {
                 Some(reason) => {
                     let gone = state.live.remove(i);
                     self.remember(&mut state, gone.hash, reason, now);
-                    released.push(gone.handle);
+                    released.extend(gone.target.into_handle());
                 }
                 None => i += 1,
             }

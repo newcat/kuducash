@@ -12,6 +12,7 @@ pub mod csrf;
 pub mod gate;
 pub mod hardening;
 pub mod headers;
+pub mod lifecycle;
 pub mod limiter;
 pub mod logging;
 pub mod sessions;

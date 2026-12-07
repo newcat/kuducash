@@ -122,6 +122,18 @@ pub enum BookKey {
     Raw(RawKey),
 }
 
+impl BookKey {
+    /// A second copy, also zeroed when dropped. Only for a migration the user still has to
+    /// confirm: the transport keeps the key until then (M6a plan, decision 9).
+    #[must_use]
+    pub fn duplicate(&self) -> BookKey {
+        match self {
+            BookKey::Passphrase(p) => BookKey::Passphrase(Passphrase(p.0.clone())),
+            BookKey::Raw(k) => BookKey::Raw(RawKey::from_bytes(*k.as_bytes())),
+        }
+    }
+}
+
 impl fmt::Debug for BookKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("[redacted]")

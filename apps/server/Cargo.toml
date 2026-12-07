@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 ocash-api = { path = "../../crates/ocash-api" }
 ocash-app = { path = "../../crates/ocash-app" }
+ocash-domain = { path = "../../crates/ocash-domain" }
 ocash-storage-sqlite = { path = "../../crates/ocash-storage-sqlite" }
 axum.workspace = true
 tokio.workspace = true
@@ -33,6 +34,5 @@ zeroize.workspace = true
 rustix.workspace = true
 
 [dev-dependencies]
-ocash-domain = { path = "../../crates/ocash-domain" }
 tempfile.workspace = true
 http-body-util.workspace = true
