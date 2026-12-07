@@ -95,3 +95,20 @@ fn out_of_range_names_the_key() {
             .contains("unknown_key")
     );
 }
+
+#[test]
+fn command_line_arguments_are_parsed() {
+    use ocash_server::config::CliArgs;
+    let args = |a: &[&str]| CliArgs::parse(a.iter().map(|s| (*s).to_owned()));
+    let c = args(&["--books-folder", "/srv/books", "--config=ocash.toml"]).unwrap();
+    assert_eq!(c.books_folder, Some("/srv/books".into()));
+    assert_eq!(c.config, Some("ocash.toml".into()));
+    assert_eq!(
+        args(&["--books-folder=/a=b"]).unwrap().books_folder,
+        Some("/a=b".into())
+    );
+    assert_eq!(args(&[]).unwrap(), CliArgs::default());
+    assert!(args(&["--books-folder"]).is_err());
+    assert!(args(&["--books-folder="]).is_err());
+    assert!(args(&["--bogus", "x"]).is_err());
+}

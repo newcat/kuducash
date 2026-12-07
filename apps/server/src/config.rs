@@ -88,6 +88,45 @@ fn in_range(key: &'static str, value: u32, min: u32, max: u32) -> Result<u32, Co
     }
 }
 
+/// What the command line asks for; it wins over the environment and the config file.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct CliArgs {
+    /// `--config <file>`.
+    pub config: Option<PathBuf>,
+    /// `--books-folder <dir>`: the folder whose books are served.
+    pub books_folder: Option<PathBuf>,
+}
+
+impl CliArgs {
+    /// Parses the arguments after the program name; both `--flag value` and `--flag=value`.
+    pub fn parse(args: impl IntoIterator<Item = String>) -> Result<CliArgs, ConfigError> {
+        let mut out = CliArgs::default();
+        let mut args = args.into_iter();
+        while let Some(arg) = args.next() {
+            let (flag, inline) = match arg.split_once('=') {
+                Some((f, v)) => (f.to_owned(), Some(v.to_owned())),
+                None => (arg, None),
+            };
+            let slot = match flag.as_str() {
+                "--config" => &mut out.config,
+                "--books-folder" => &mut out.books_folder,
+                other => {
+                    return Err(invalid(
+                        "arguments",
+                        format!("unknown argument {other} (use --config or --books-folder)"),
+                    ));
+                }
+            };
+            let value = inline.or_else(|| args.next()).filter(|v| !v.is_empty());
+            match value {
+                Some(v) => *slot = Some(PathBuf::from(v)),
+                None => return Err(invalid("arguments", format!("{flag} needs a value"))),
+            }
+        }
+        Ok(out)
+    }
+}
+
 impl Config {
     /// Reads `file` (if any), then applies the environment.
     pub fn load(

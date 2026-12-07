@@ -1,35 +1,38 @@
-//! Starts `ocash-server`: `ocash-server [--config <file>]` (or `OCASH_CONFIG`).
+//! Starts `ocash-server`:
+//! `ocash-server [--config <file>] [--books-folder <dir>]` (or `OCASH_CONFIG`).
 
-use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use ocash_app::SystemClock;
-use ocash_server::config::Config;
+use ocash_server::config::{CliArgs, Config};
 use ocash_server::{AppState, hardening, logging, serve};
-
-fn config_path() -> Option<PathBuf> {
-    let mut args = std::env::args().skip(1);
-    while let Some(arg) = args.next() {
-        if arg == "--config" {
-            return args.next().map(PathBuf::from);
-        }
-    }
-    std::env::var_os("OCASH_CONFIG").map(PathBuf::from)
-}
 
 #[tokio::main]
 async fn main() -> ExitCode {
     logging::init();
     logging::install_panic_hook();
     hardening::harden_process();
-    let config = match Config::load(config_path().as_deref(), &|k| std::env::var(k).ok()) {
+    let cli = match CliArgs::parse(std::env::args().skip(1)) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("ocash-server: {e}");
             return ExitCode::FAILURE;
         }
     };
+    let config_file = cli
+        .config
+        .or_else(|| std::env::var_os("OCASH_CONFIG").map(Into::into));
+    let mut config = match Config::load(config_file.as_deref(), &|k| std::env::var(k).ok()) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("ocash-server: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if let Some(folder) = cli.books_folder {
+        config.books_folder = folder;
+    }
     if !config.listen.ip().is_loopback() {
         tracing::warn!(
             "listening on a non-loopback address: serve ocash behind an HTTPS reverse proxy, \

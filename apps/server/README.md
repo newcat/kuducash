@@ -9,8 +9,11 @@ Only **encrypted** books can be opened in web mode. Unencrypted books in the fol
 listed as unavailable and can't be unlocked.
 
 ```sh
+just serve --books-folder ~/books   # no config file needed
 just serve --config ocash.toml      # or: ocash-server --config ocash.toml
 ```
+
+`--books-folder <dir>` overrides `books_folder` from the environment and the config file.
 
 ## Threat model
 
