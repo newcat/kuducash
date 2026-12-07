@@ -12,6 +12,7 @@ import type { MockHandlers } from '@/api/mock'
 import { localToday } from '@/api/queries'
 import { PREFS_KEY } from '@/stores/prefs'
 import { useRegisterFilters } from '@/stores/register-filters'
+import { resetToasts, useToast } from '@/design-system/components/toast'
 import { ACCOUNTS, failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 
 const EUR = 'c-eur'
@@ -595,6 +596,271 @@ describe('RegisterView', () => {
       expect(screen.queryByRole('dialog', { name: 'Go to date' })).toBeNull()
       // The table scrolled to the row and made it active (stubLayout can't scroll for real).
       expect(grid().getAttribute('aria-activedescendant')).toMatch(/-r20-c0$/)
+    })
+  })
+
+  describe('row commands', () => {
+    /** A book that changes: delete, void, set_cleared and undo act on `rows`. */
+    function stateful(initial: RegisterEntryDto[], over: MockHandlers = {}) {
+      let rows = [...initial]
+      const undos: (() => void)[] = []
+      const committed = { seq: 2 }
+      const replace = (id: string, f: (e: RegisterEntryDto) => RegisterEntryDto) => {
+        const before = rows
+        rows = rows.map((e) => (e.transaction.id === id ? f(e) : e))
+        undos.push(() => {
+          rows = before
+        })
+        return rows.find((e) => e.transaction.id === id) as RegisterEntryDto
+      }
+      const h = handlers(
+        (offset, limit) => ({ total: rows.length, rows: rows.slice(offset, offset + limit) }),
+        summary(),
+        {
+          register_summary: () =>
+            summary({
+              cleared: money(rows.some((e) => e.status === 'cleared') ? '-12.50' : '0.00'),
+            }),
+          register_position_of: (r) => {
+            const i = rows.findIndex((e) => e.transaction.id === r.transaction)
+            return i < 0 ? null : i
+          },
+          delete_transaction: (r) => {
+            const before = rows
+            rows = rows.filter((e) => e.transaction.id !== r.id)
+            undos.push(() => {
+              rows = before
+            })
+            return { value: null, ...committed }
+          },
+          void_transaction: (r) => ({
+            value: replace(r.id, (e) => ({
+              ...e,
+              amounts: money('0.00'),
+              voided_amounts: e.amounts,
+              transaction: {
+                ...e.transaction,
+                void: { reason: r.reason, voided_at: '2026-03-02T10:00:00Z', originals: [] },
+              },
+            })).transaction,
+            ...committed,
+          }),
+          set_cleared: (r) => ({
+            value: r.transactions.map(
+              (id) =>
+                replace(id, (e) => ({ ...e, status: r.cleared ? 'cleared' : 'not_reconciled' }))
+                  .transaction,
+            ),
+            ...committed,
+          }),
+          undo: () => {
+            undos.pop()?.()
+            return { value: { key: 'history.undo', params: {} }, ...committed }
+          },
+          peek_undo: () => null,
+          peek_redo: () => null,
+          ...over,
+        },
+      )
+      return { h, rows: () => rows }
+    }
+    const rewe = () => entry('t1', { desc: 'REWE Markt' })
+    const lastToast = () => useToast().toasts.value.at(-1)
+    async function focusGrid() {
+      grid().focus()
+      await settle()
+    }
+
+    afterEach(() => {
+      resetToasts()
+    })
+
+    it('FEAT-REGISTER-AC13: Delete removes the row without a dialog and shows the toast; Undo restores it', async () => {
+      const book = stateful([rewe(), entry('t2')])
+      const { client } = await open('/accounts/checking/transactions/t1', book.h)
+      await focusGrid()
+      await userEvent.keyboard('{Delete}')
+      await settle()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(client.calls.find((c) => c.name === 'delete_transaction')?.request).toEqual({
+        id: 't1',
+      })
+      expect(
+        bodyRows()
+          .map((r) => r.textContent)
+          .join(),
+      ).not.toContain('REWE Markt')
+      expect(lastToast()?.text).toBe("Deleted transaction 'REWE Markt'")
+      await lastToast()?.action?.run()
+      await settle()
+      expect(client.calls.some((c) => c.name === 'undo')).toBe(true)
+      expect(bodyRows()[0]?.textContent).toContain('REWE Markt')
+    })
+
+    it('delete then Undo selects the restored row', async () => {
+      const book = stateful([rewe(), entry('t2')])
+      const { router } = await open('/accounts/checking/transactions/t1', book.h)
+      await focusGrid()
+      await userEvent.keyboard('{Delete}')
+      await settle()
+      // No "not found" redirect while the URL points at the deleted row.
+      expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/transactions/t1')
+      await lastToast()?.action?.run()
+      await settle()
+      expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/transactions/t1')
+      expect(bodyRows()[0]?.getAttribute('aria-selected')).toBe('true')
+    })
+
+    it('FEAT-REGISTER-AC14: Void… requires a reason; "cheque cancelled" is sent; toast with Undo', async () => {
+      const book = stateful([rewe()])
+      const { client } = await open('/accounts/checking/transactions/t1', book.h)
+      await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+      await settle()
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Void transaction…' }))
+      await settle()
+      const dialog = screen.getByRole('dialog', { name: 'Void transaction' })
+      const confirm = within(dialog).getByRole('button', { name: 'Void' })
+      expect(confirm.hasAttribute('disabled')).toBe(true)
+      const reason = within(dialog).getByRole('textbox', {
+        name: 'Why are you voiding this transaction?',
+      })
+      await userEvent.type(reason, '   ')
+      expect(confirm.hasAttribute('disabled')).toBe(true)
+      await userEvent.clear(reason)
+      await userEvent.type(reason, 'cheque cancelled')
+      await userEvent.click(confirm)
+      await settle()
+      expect(client.calls.find((c) => c.name === 'void_transaction')?.request).toEqual({
+        id: 't1',
+        reason: 'cheque cancelled',
+      })
+      expect(lastToast()?.text).toBe("Voided transaction 'REWE Markt'")
+      expect(lastToast()?.action).toBeTruthy()
+      expect(within(bodyRows()[0] as HTMLElement).getByText('Voided')).toBeTruthy()
+    })
+
+    it('FEAT-REGISTER-AC15: C marks the row cleared, updates the Cleared summary, C again reverts', async () => {
+      const book = stateful([rewe()])
+      const { client } = await open('/accounts/checking/transactions/t1', book.h)
+      expect(summaryValue('Cleared')).toBe('€0.00')
+      await focusGrid()
+      await userEvent.keyboard('c')
+      await settle()
+      expect(client.calls.filter((c) => c.name === 'set_cleared').at(-1)?.request).toEqual({
+        account: 'checking',
+        transactions: ['t1'],
+        cleared: true,
+      })
+      expect(
+        within(cell(bodyRows()[0] as Element, 'Status') as HTMLElement).getByLabelText('Cleared'),
+      ).toBeTruthy()
+      expect(summaryValue('Cleared')).toBe('−€12.50')
+      expect(lastToast()).toBeUndefined()
+      await focusGrid()
+      await userEvent.keyboard('c')
+      await settle()
+      expect(client.calls.filter((c) => c.name === 'set_cleared').at(-1)?.request).toMatchObject({
+        cleared: false,
+      })
+      expect(summaryValue('Cleared')).toBe('€0.00')
+    })
+
+    it('clicking the status cell toggles cleared; a failure rolls back with the inline error', async () => {
+      const book = stateful([rewe()], {
+        set_cleared: failWith('transaction.reconciled_not_toggled'),
+      })
+      await open('/accounts/checking/transactions/t1', book.h)
+      const status = cell(bodyRows()[0] as Element, 'Status')
+      await userEvent.click(status.querySelector('.register__status') as Element)
+      await settle()
+      expect(
+        screen.getByText(/Reconciled transactions are changed during reconciliation\./),
+      ).toBeTruthy()
+      expect(status.querySelector('[aria-label="Cleared"]')).toBeNull()
+    })
+
+    it('FEAT-REGISTER-AC15: C on a reconciled row does nothing and shows the explanation', async () => {
+      const locked = entry('t1', { desc: 'REWE Markt', extra: { status: 'reconciled' } })
+      const book = stateful([locked])
+      const { client } = await open('/accounts/checking/transactions/t1', book.h)
+      await focusGrid()
+      await userEvent.keyboard('c')
+      await settle()
+      expect(client.calls.some((c) => c.name === 'set_cleared')).toBe(false)
+      expect(lastToast()?.text).toBe('Reconciled transactions are changed during reconciliation.')
+    })
+
+    it('FEAT-REGISTER-AC19: J opens Groceries with the transaction selected; Back returns to Checking with the same selection', async () => {
+      const book = stateful([entry('t0'), rewe()])
+      const { router } = await open('/accounts/checking/transactions/t1', book.h)
+      await focusGrid()
+      await userEvent.keyboard('j')
+      await settle()
+      expect(router.currentRoute.value.fullPath).toBe('/accounts/groceries/transactions/t1')
+      expect(screen.getByRole('heading', { level: 1, name: 'Groceries' })).toBeTruthy()
+      expect(bodyRows()[1]?.getAttribute('aria-selected')).toBe('true')
+      router.back()
+      await settle()
+      expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/transactions/t1')
+      expect(bodyRows()[1]?.getAttribute('aria-selected')).toBe('true')
+    })
+
+    it('J on a split transaction opens a menu of the other accounts', async () => {
+      const splitRow = entry('t1', {
+        splits: [
+          {
+            ...entry('x').transaction.splits[0],
+            account: 'checking',
+            amount: '-20.00',
+          } as SplitDto,
+          { ...entry('x').transaction.splits[1], id: 'a', account: 'groceries' } as SplitDto,
+          { ...entry('x').transaction.splits[1], id: 'b', account: 'salary' } as SplitDto,
+        ],
+      })
+      const { router } = await open('/accounts/checking/transactions/t1', stateful([splitRow]).h)
+      await focusGrid()
+      await userEvent.keyboard('j')
+      await settle()
+      const menu = screen.getByRole('menu')
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((m) => m.textContent.trim()),
+      ).toEqual(['Food › Groceries', 'Salary'])
+      await userEvent.click(within(menu).getByRole('menuitem', { name: 'Salary' }))
+      await settle()
+      expect(router.currentRoute.value.fullPath).toBe('/accounts/salary/transactions/t1')
+    })
+
+    it('F focuses the text filter; FEAT-REGISTER-AC28: typing C, J or F there enters the characters and runs no command', async () => {
+      const book = stateful([rewe()])
+      const { client, router } = await open('/accounts/checking/transactions/t1', book.h)
+      await focusGrid()
+      await userEvent.keyboard('f')
+      await settle()
+      const search = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search' })
+      expect(document.activeElement).toBe(search)
+      await userEvent.keyboard('cjf')
+      expect(search.value).toBe('cjf')
+      expect(client.calls.some((c) => c.name === 'set_cleared')).toBe(false)
+      expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/transactions/t1')
+    })
+
+    it('Mod+Backspace deletes on macOS and Delete elsewhere', async () => {
+      const book = stateful([rewe(), entry('t2')])
+      const mac = await mountShell({
+        path: '/accounts/checking/transactions/t1',
+        handlers: book.h,
+        platform: { isMac: true },
+      })
+      await settle()
+      await focusGrid()
+      await userEvent.keyboard('{Delete}')
+      await settle()
+      expect(mac.client.calls.some((c) => c.name === 'delete_transaction')).toBe(false)
+      await userEvent.keyboard('{Meta>}{Backspace}{/Meta}')
+      await settle()
+      expect(mac.client.calls.some((c) => c.name === 'delete_transaction')).toBe(true)
     })
   })
 })

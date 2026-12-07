@@ -130,10 +130,19 @@
     },
     "register": {
       "clear_filters": "Filter zurücksetzen",
+      "filter": "Buchungen filtern",
       "go_to_date": "Gehe zu Datum…",
       "include_subaccounts": "Unterkonten einbeziehen",
       "newest_first": "Neueste zuerst anzeigen",
       "oldest_first": "Älteste zuerst anzeigen"
+    },
+    "transaction": {
+      "delete": "Buchung löschen",
+      "go_to_other": "Zum Gegenkonto",
+      "mark_cleared": "Als bestätigt markieren",
+      "mark_not_cleared": "Als nicht bestätigt markieren",
+      "unvoid": "Stornierung aufheben",
+      "void": "Buchung stornieren…"
     }
   },
   "drafts": {
@@ -1101,6 +1110,24 @@
       "date": "Datum",
       "submit": "Los",
       "title": "Gehe zu Datum"
+    },
+    "toast": {
+      "deleted": "Buchung „{description}“ gelöscht",
+      "voided": "Buchung „{description}“ storniert"
+    },
+    "explain": {
+      "reconciled": "Abgeglichene Buchungen werden beim Abgleichen geändert.",
+      "several_accounts": "Diese Buchung betrifft mehrere dieser Konten. Öffne eines davon, um sie zu ändern.",
+      "voided": "Hebe die Stornierung auf, um die Buchung zu bearbeiten."
+    },
+    "void": {
+      "cancel": "Abbrechen",
+      "reason": "Warum stornierst du diese Buchung?",
+      "submit": "Stornieren",
+      "title": "Buchung stornieren"
+    },
+    "other": {
+      "label": "Gegenkonten"
     }
   }
 }

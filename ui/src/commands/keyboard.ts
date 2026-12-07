@@ -1,3 +1,4 @@
+import type { MessageKey } from '@/i18n/msg'
 import type { Platform } from '@/platform/platform'
 import type { usePrefsStore } from '@/stores/prefs'
 import type { useCommandRegistry } from './registry'
@@ -76,6 +77,8 @@ export function installKeyboard(opts: {
   platform: Platform
   prefs: ReturnType<typeof usePrefsStore>
   currentView: () => string | null
+  /** Shows why a command whose shortcut was pressed is unavailable. */
+  explain?: (key: MessageKey) => void
 }): () => void {
   const { registry, platform, prefs } = opts
   let pending: { chord: Chord; at: number } | null = null
@@ -126,7 +129,13 @@ export function installKeyboard(opts: {
       // In a field only Mod+K reaches the shell; Mod+Z and the rest belong to the field.
       if (editable && c.id !== 'palette.open') continue
       if (isSingleKey(s) && (!singleKeys || !letters)) continue
-      if (!c.available()) continue
+      if (!c.available()) {
+        const reason = c.unavailableReason?.() ?? null
+        if (reason === null) continue
+        e.preventDefault()
+        opts.explain?.(reason)
+        return
+      }
       run(e, c.id, () => c.run())
       return
     }

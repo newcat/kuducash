@@ -1,56 +1,184 @@
 import { defineCommand, type Command } from '@/commands/registry'
+import type { AccountDto, RegisterEntryDto, RowStatusDto } from '@/api/generated/types'
+import type { MessageKey } from '@/i18n/msg'
+import { rowAccount } from './present'
 
-/** What the register's view commands act on; RegisterView supplies them. */
-export interface RegisterViewOps {
+/** What the register's commands do; RegisterView wires these to actions, dialogs and routes. */
+export interface RegisterOps {
   /** The account has sub-accounts and isn't a group (a group always includes them). */
-  canToggleSubaccounts(): boolean
-  toggleSubaccounts(): void
-  oldestFirst(): boolean
-  reverseOrder(): void
-  goToDate(): void
-  filterActive(): boolean
-  clearFilters(): void
+  canToggleSubaccounts: () => boolean
+  toggleSubaccounts: () => void
+  oldestFirst: () => boolean
+  reverseOrder: () => void
+  goToDate: () => void
+  filterActive: () => boolean
+  clearFilters: () => void
+  focusFilter: () => void
+  remove: (entry: RegisterEntryDto) => void
+  openVoid: (entry: RegisterEntryDto) => void
+  unvoid: (entry: RegisterEntryDto) => void
+  setCleared: (account: string, entry: RegisterEntryDto, cleared: boolean) => void
+  /** One other account opens its register; several open a menu of them. */
+  goToOther: (entry: RegisterEntryDto, others: string[]) => void
+  /** The row's status as shown, including a change that is on its way to the core. */
+  status: (entry: RegisterEntryDto) => RowStatusDto
 }
 
-/** The register's view commands (FEAT-REGISTER, UX notes: Commands). */
-export function registerViewCommands(ops: RegisterViewOps): Command[] {
+export interface RegisterContext {
+  selected: () => RegisterEntryDto | null
+  account: () => AccountDto
+  /** The register's accounts: the account and, with Include sub-accounts, its descendants. */
+  scope: () => ReadonlySet<string>
+  ops: RegisterOps
+}
+
+const isCategory = (a: AccountDto) => a.class === 'income' || a.class === 'expense'
+
+/** The other accounts of a row: its splits outside the scope, in split order. */
+export function otherAccounts(entry: RegisterEntryDto, scope: ReadonlySet<string>): string[] {
+  return [...new Set(entry.transaction.splits.map((s) => s.account).filter((id) => !scope.has(id)))]
+}
+
+/** The register's commands (FEAT-REGISTER, UX notes: Commands), all in the register's view. */
+export function registerCommands(ctx: RegisterContext): Command[] {
+  const { ops } = ctx
+  const view = 'view:register' as const
+  const selected = ctx.selected
+  const voided = (e: RegisterEntryDto) => e.transaction.void !== null
+
+  /** Why Mark as cleared can't run on the selected row, or null when it can. */
+  const clearedBlock = (): MessageKey | 'none' | null => {
+    const e = selected()
+    if (e === null || isCategory(ctx.account())) return 'none'
+    if (voided(e)) return 'register.explain.voided'
+    if (rowAccount(e, ctx.scope()) === null) return 'register.explain.several_accounts'
+    if (ops.status(e) === 'reconciled') return 'register.explain.reconciled'
+    return null
+  }
+
   return [
+    defineCommand({
+      id: 'transaction.delete',
+      label: 'command.transaction.delete',
+      shortcut: { other: 'Delete', mac: 'Mod+Backspace' },
+      context: view,
+      available: () => selected() !== null,
+      run: () => {
+        const e = selected()
+        if (e) ops.remove(e)
+      },
+    }),
+    defineCommand({
+      id: 'transaction.void',
+      label: 'command.transaction.void',
+      context: view,
+      available: () => {
+        const e = selected()
+        return e !== null && !voided(e)
+      },
+      unavailableReason: () => {
+        const e = selected()
+        return e !== null && voided(e) ? 'register.explain.voided' : null
+      },
+      run: () => {
+        const e = selected()
+        if (e) ops.openVoid(e)
+      },
+    }),
+    defineCommand({
+      id: 'transaction.unvoid',
+      label: 'command.transaction.unvoid',
+      context: view,
+      available: () => {
+        const e = selected()
+        return e !== null && voided(e)
+      },
+      run: () => {
+        const e = selected()
+        if (e) ops.unvoid(e)
+      },
+    }),
+    defineCommand({
+      id: 'transaction.toggleCleared',
+      get label(): MessageKey {
+        const e = selected()
+        return e !== null && ops.status(e) === 'cleared'
+          ? 'command.transaction.mark_not_cleared'
+          : 'command.transaction.mark_cleared'
+      },
+      shortcut: 'C',
+      context: view,
+      available: () => clearedBlock() === null,
+      unavailableReason: () => {
+        const block = clearedBlock()
+        return block === 'none' ? null : block
+      },
+      run: () => {
+        const e = selected()
+        const account = e === null ? null : rowAccount(e, ctx.scope())
+        if (e && account !== null) ops.setCleared(account, e, ops.status(e) !== 'cleared')
+      },
+    }),
+    defineCommand({
+      id: 'transaction.goToOther',
+      label: 'command.transaction.go_to_other',
+      shortcut: 'J',
+      context: view,
+      available: () => {
+        const e = selected()
+        return e !== null && otherAccounts(e, ctx.scope()).length > 0
+      },
+      run: () => {
+        const e = selected()
+        if (e) ops.goToOther(e, otherAccounts(e, ctx.scope()))
+      },
+    }),
+    defineCommand({
+      id: 'register.filter',
+      label: 'command.register.filter',
+      shortcut: 'F',
+      context: view,
+      available: () => true,
+      run: () => {
+        ops.focusFilter()
+      },
+    }),
+    defineCommand({
+      id: 'register.clearFilters',
+      label: 'command.register.clear_filters',
+      context: view,
+      available: () => ops.filterActive(),
+      run: () => {
+        ops.clearFilters()
+      },
+    }),
     defineCommand({
       id: 'register.includeSubaccounts',
       label: 'command.register.include_subaccounts',
-      context: 'view:register',
+      context: view,
       available: () => ops.canToggleSubaccounts(),
       run: () => {
         ops.toggleSubaccounts()
       },
     }),
     defineCommand({
-      id: 'register.reverseOrder',
-      get label() {
-        return ops.oldestFirst() ? 'command.register.newest_first' : 'command.register.oldest_first'
-      },
-      context: 'view:register',
-      available: () => true,
-      run: () => {
-        ops.reverseOrder()
-      },
-    }),
-    defineCommand({
       id: 'register.goToDate',
       label: 'command.register.go_to_date',
-      context: 'view:register',
+      context: view,
       available: () => true,
       run: () => {
         ops.goToDate()
       },
     }),
     defineCommand({
-      id: 'register.clearFilters',
-      label: 'command.register.clear_filters',
-      context: 'view:register',
-      available: () => ops.filterActive(),
+      id: 'register.reverseOrder',
+      get label(): MessageKey {
+        return ops.oldestFirst() ? 'command.register.newest_first' : 'command.register.oldest_first'
+      },
+      context: view,
+      available: () => true,
       run: () => {
-        ops.clearFilters()
+        ops.reverseOrder()
       },
     }),
   ]

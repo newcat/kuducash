@@ -16,10 +16,12 @@ import OIcon from './OIcon.vue'
 import OKbd from './OKbd.vue'
 
 defineProps<{ items: readonly MenuItem[]; label: string }>()
+/** Bound only when the owner opens the menu itself (e.g. from a shortcut). */
+const open = defineModel<boolean>('open')
 </script>
 
 <template>
-  <DropdownMenuRoot>
+  <DropdownMenuRoot v-bind="open === undefined ? {} : { open }" @update:open="open = $event">
     <DropdownMenuTrigger as-child>
       <slot name="trigger"
         ><OButton variant="ghost">{{ label }}</OButton></slot

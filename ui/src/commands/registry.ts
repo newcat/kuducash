@@ -23,6 +23,8 @@ export interface Command {
   context: CommandContext
   group?: 'global' | 'view' | 'book'
   available: () => boolean
+  /** Why the command is unavailable right now, when it says so (e.g. FEAT-REGISTER 10.9). */
+  unavailableReason?: () => MessageKey | null
   run: () => void | Promise<void>
 }
 

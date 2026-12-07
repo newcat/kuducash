@@ -158,7 +158,13 @@ installUndo({ undo: () => undo.undo(), t: (key) => t(key) })
 const currentView = (): string | null => route.meta.view ?? null
 let stopKeyboard: () => void = () => undefined
 onMounted(() => {
-  stopKeyboard = installKeyboard({ registry, platform, prefs, currentView })
+  stopKeyboard = installKeyboard({
+    registry,
+    platform,
+    prefs,
+    currentView,
+    explain: (key) => useToast().show({ text: t(key) }),
+  })
 })
 
 provide(

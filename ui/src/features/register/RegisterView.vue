@@ -12,8 +12,11 @@ import type {
   RegisterFilterDto,
   RegisterQueryDto,
   RegisterScopeDto,
+  RowStatusDto,
   SignModeDto,
 } from '@/api/generated/types'
+import type { OcashError } from '@/api/errors'
+import { presentError } from '@/api/present'
 import { localToday, useAllAccounts, useAllCommodities, useBookOverview } from '@/api/queries'
 import { toMenuItem, useCommandRegistry } from '@/commands/registry'
 import OBadge from '@/design-system/components/OBadge.vue'
@@ -23,6 +26,7 @@ import OEmptyState from '@/design-system/components/OEmptyState.vue'
 import OIcon from '@/design-system/components/OIcon.vue'
 import OIconButton from '@/design-system/components/OIconButton.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import OContextMenu from '@/design-system/components/OContextMenu.vue'
 import OMenu from '@/design-system/components/OMenu.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OTable from '@/design-system/components/OTable.vue'
@@ -42,7 +46,9 @@ import { useRegisterFilters } from '@/stores/register-filters'
 import FilterBar from './FilterBar.vue'
 import GoToDateDialog from './GoToDateDialog.vue'
 import { parseFiscalStart, periodRange } from './period'
-import { registerViewCommands } from './commands'
+import { useTransactionActions } from './actions'
+import { registerCommands, type RegisterOps } from './commands'
+import VoidDialog from './VoidDialog.vue'
 import {
   amountTone,
   categoryCell,
@@ -59,7 +65,8 @@ import { useRegister, useRegisterSummary } from './use-register'
 
 /** An account's register (FEAT-REGISTER 1–4, 8, 11, 12). The selection lives in the URL. */
 const props = defineProps<{ account: AccountDto; transactionId: string | null }>()
-const { t } = useI18n()
+const i18n = useI18n()
+const { t } = i18n
 const router = useRouter()
 const prefs = usePrefsStore()
 const registry = useCommandRegistry()
@@ -307,10 +314,22 @@ const CELLS: Record<
   status: {
     header: () => t(expert.value ? 'register.column.r.expert' : 'register.column.status'),
     cell: (e) => {
-      const s = statusIcon(e.status)
-      return s.icon === null
-        ? ''
-        : h(OIcon, { icon: s.icon === 'check' ? Check : Lock, label: t(s.label) })
+      const s = statusIcon(statusOf(e))
+      // Clicking the status toggles cleared, like C (FEAT-REGISTER 10.9).
+      return h(
+        'span',
+        {
+          class: 'register__status',
+          onClick: () => {
+            toggleClearedOn(e)
+          },
+        },
+        [
+          s.icon === null
+            ? null
+            : h(OIcon, { icon: s.icon === 'check' ? Check : Lock, label: t(s.label) }),
+        ],
+      )
     },
   },
   amount: {
@@ -452,17 +471,132 @@ function toggleSubaccounts() {
 function reverseOrder() {
   prefs.set('registerOrder', oldestFirst.value ? 'newest_first' : 'oldest_first')
 }
+// --- Row commands (FEAT-REGISTER 10) ---
+const actions = useTransactionActions()
+/** Statuses on their way to the core: shown at once, dropped once the rows refresh (P6). */
+const pendingStatus = ref<ReadonlyMap<string, RowStatusDto>>(new Map())
+const statusOf = (e: RegisterEntryDto): RowStatusDto =>
+  pendingStatus.value.get(e.transaction.id) ?? e.status
+const rowError = ref<string | null>(null)
+function report(e: unknown) {
+  const err = e as OcashError
+  rowError.value = presentError(
+    err,
+    (k, p) => t(k, p ?? {}),
+    (k) => i18n.te(k),
+  ).message
+}
+async function attempt(run: () => Promise<void>) {
+  rowError.value = null
+  try {
+    await run()
+  } catch (e) {
+    report(e)
+  }
+}
+function withStatus(txn: string, status: RowStatusDto | null) {
+  const next = new Map(pendingStatus.value)
+  if (status === null) next.delete(txn)
+  else next.set(txn, status)
+  pendingStatus.value = next
+}
+
+/** The selected row, when its page is loaded. */
+const selectedEntry = computed<RegisterEntryDto | null>(() => {
+  const txn = props.transactionId
+  if (txn === null) return null
+  return reg.rows.value.find((e) => e?.transaction.id === txn) ?? null
+})
+const voiding = ref<RegisterEntryDto | null>(null)
+const filterBar = ref<{ focusText: () => void } | null>(null)
+const otherMenu = ref<{ open: boolean; entry: RegisterEntryDto | null; others: string[] }>({
+  open: false,
+  entry: null,
+  others: [],
+})
+function openOther(entry: RegisterEntryDto, account: string) {
+  void router.push(`/accounts/${account}/transactions/${entry.transaction.id}`)
+}
+
+const ops: RegisterOps = {
+  canToggleSubaccounts: () => children.value.length > 0 && !props.account.placeholder,
+  toggleSubaccounts,
+  oldestFirst: () => oldestFirst.value,
+  reverseOrder,
+  goToDate: () => {
+    goToDateOpen.value = true
+  },
+  filterActive: () => filterActive.value,
+  clearFilters,
+  focusFilter: () => {
+    filterBar.value?.focusText()
+  },
+  remove: (e) => void attempt(() => actions.remove(e)),
+  openVoid: (e) => {
+    voiding.value = e
+  },
+  unvoid: (e) => void attempt(() => actions.unvoid(e)),
+  setCleared: (account, e, cleared) => {
+    const txn = e.transaction.id
+    withStatus(txn, cleared ? 'cleared' : 'not_reconciled')
+    void attempt(() => actions.setCleared(account, e, cleared)).finally(() => {
+      withStatus(txn, null)
+    })
+  },
+  goToOther: (e, others) => {
+    if (others.length === 1) openOther(e, others[0] as string)
+    else otherMenu.value = { open: true, entry: e, others }
+  },
+  status: statusOf,
+}
+const context = {
+  account: () => props.account,
+  scope: () => scopeIds.value,
+  ops,
+}
 const unregister = registry.register(
-  registerViewCommands({
-    canToggleSubaccounts: () => children.value.length > 0 && !props.account.placeholder,
-    toggleSubaccounts,
-    oldestFirst: () => oldestFirst.value,
-    reverseOrder,
-    goToDate: () => {
-      goToDateOpen.value = true
-    },
-    filterActive: () => filterActive.value,
-    clearFilters,
+  registerCommands({ ...context, selected: () => selectedEntry.value }),
+)
+/** The status icon runs the same command as C, for the row that was clicked. */
+function toggleClearedOn(e: RegisterEntryDto) {
+  const cmd = registerCommands({ ...context, selected: () => e }).find(
+    (c) => c.id === 'transaction.toggleCleared',
+  )
+  if (!cmd) return
+  if (cmd.available()) void cmd.run()
+  else {
+    const reason = cmd.unavailableReason?.() ?? null
+    if (reason !== null) rowError.value = t(reason)
+  }
+}
+async function confirmVoid(reason: string) {
+  const e = voiding.value
+  voiding.value = null
+  if (e) await attempt(() => actions.void(e, reason))
+}
+const rowMenuItems = computed<MenuItem[]>(() =>
+  [
+    'transaction.delete',
+    'transaction.void',
+    'transaction.unvoid',
+    'transaction.toggleCleared',
+    'transaction.goToOther',
+  ]
+    .map((cid) => registry.byId(cid))
+    .filter((c) => c !== undefined && c.available())
+    .map((c) => toMenuItem(c as NonNullable<typeof c>, platform, tr)),
+)
+const otherItems = computed<MenuItem[]>(() =>
+  otherMenu.value.others.map((other) => {
+    const a = byId.value.get(other)
+    return {
+      id: `other:${other}`,
+      label: a ? fullName(a, byId.value) : other,
+      run: () => {
+        const e = otherMenu.value.entry
+        if (e) openOther(e, other)
+      },
+    }
   }),
 )
 onBeforeUnmount(unregister)
@@ -470,6 +604,10 @@ onBeforeUnmount(unregister)
 const tr = (k: string, p?: Record<string, string>) => t(k, p ?? {})
 const menuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = []
+  for (const cid of ['transaction.void', 'transaction.unvoid']) {
+    const c = registry.byId(cid)
+    if (c?.available()) items.push(toMenuItem(c, platform, tr))
+  }
   const edit = registry.byId('account.edit')
   if (edit) items.push(toMenuItem(edit, platform, tr))
   if (children.value.length > 0) {
@@ -515,13 +653,14 @@ const showing = computed(() =>
       </template>
     </ViewHeader>
     <RegisterSummary :summary="summary.data.value" :category="isCategory" :commodity="viewOf" />
-    <FilterBar :account-id="account.id" :category="isCategory" />
+    <FilterBar ref="filterBar" :account-id="account.id" :category="isCategory" />
     <p v-if="filterActive && !reg.isPending.value" class="register__showing">
       <span>{{ showing }}</span>
       <OButton variant="ghost" @click="clearFilters">{{
         t('command.register.clear_filters')
       }}</OButton>
     </p>
+    <OInlineMessage v-if="rowError" tone="danger">{{ rowError }}</OInlineMessage>
     <OInlineMessage v-if="reg.isError.value" tone="danger">
       {{ t('register.error') }}
       <template #action>
@@ -548,19 +687,25 @@ const showing = computed(() =>
       </template>
     </OEmptyState>
     <div v-else-if="reg.matched.value > 0" class="register__table">
-      <OTable
-        ref="table"
-        :rows="display"
-        :columns="columns"
-        :row-key="rowKey"
-        :label="label"
-        :selected="transactionId"
-        :divider="(r: DisplayRow) => (r.kind === 'divider' ? t('register.upcoming') : null)"
-        :muted="(r: DisplayRow) => r.kind === 'entry' && isUpcoming(r.entry)"
-        @select="onSelect"
-        @range="onRange"
-      />
+      <OMenu v-model:open="otherMenu.open" :items="otherItems" :label="t('register.other.label')">
+        <template #trigger><span class="register__other-anchor" /></template>
+      </OMenu>
+      <OContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
+        <OTable
+          ref="table"
+          :rows="display"
+          :columns="columns"
+          :row-key="rowKey"
+          :label="label"
+          :selected="transactionId"
+          :divider="(r: DisplayRow) => (r.kind === 'divider' ? t('register.upcoming') : null)"
+          :muted="(r: DisplayRow) => r.kind === 'entry' && isUpcoming(r.entry)"
+          @select="onSelect"
+          @range="onRange"
+        />
+      </OContextMenu>
     </div>
+    <VoidDialog v-if="voiding" @confirm="confirmVoid" @close="voiding = null" />
     <GoToDateDialog
       v-if="goToDateOpen"
       :initial="today"
@@ -586,8 +731,22 @@ const showing = computed(() =>
   color: var(--o-color-text-muted);
 }
 .register__table {
+  position: relative;
   flex: 1;
   min-block-size: 0;
+}
+.register__other-anchor {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
+:deep(.register__status) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--o-space-6);
+  min-block-size: var(--o-space-6);
+  cursor: pointer;
 }
 :deep(.register__description) {
   display: flex;

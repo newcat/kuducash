@@ -130,10 +130,19 @@
     },
     "register": {
       "clear_filters": "Clear filters",
+      "filter": "Filter transactions",
       "go_to_date": "Go to date…",
       "include_subaccounts": "Include sub-accounts",
       "newest_first": "Show newest first",
       "oldest_first": "Show oldest first"
+    },
+    "transaction": {
+      "delete": "Delete transaction",
+      "go_to_other": "Go to other account",
+      "mark_cleared": "Mark as cleared",
+      "mark_not_cleared": "Mark as not cleared",
+      "unvoid": "Unvoid transaction",
+      "void": "Void transaction…"
     }
   },
   "drafts": {
@@ -1101,6 +1110,24 @@
       "date": "Date",
       "submit": "Go",
       "title": "Go to date"
+    },
+    "toast": {
+      "deleted": "Deleted transaction '{description}'",
+      "voided": "Voided transaction '{description}'"
+    },
+    "explain": {
+      "reconciled": "Reconciled transactions are changed during reconciliation.",
+      "several_accounts": "This transaction touches several of these accounts. Open one of them to change it.",
+      "voided": "Unvoid this transaction to edit it."
+    },
+    "void": {
+      "cancel": "Cancel",
+      "reason": "Why are you voiding this transaction?",
+      "submit": "Void",
+      "title": "Void transaction"
+    },
+    "other": {
+      "label": "Other accounts"
     }
   }
 }
