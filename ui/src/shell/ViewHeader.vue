@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Banners from './Banners.vue'
 import { onMounted, watch } from 'vue'
 import { useShellStore } from '@/stores/shell'
 import { announce } from './announce'
@@ -30,6 +31,7 @@ watch(() => props.title, publish)
       <slot name="menu" />
     </div>
   </header>
+  <Banners />
 </template>
 
 <style scoped>

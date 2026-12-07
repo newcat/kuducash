@@ -16,7 +16,14 @@ import OButton from './OButton.vue'
  * Only for the irreversible operations of UX-PRINCIPLES P5; the allowed callers are
  * listed in scripts/check-confirm-usage.mjs (UX-DESIGN-SYSTEM-AC13).
  */
-defineProps<{ open: boolean; title: string; consequence: string; confirmLabel: string }>()
+defineProps<{
+  open: boolean
+  title: string
+  consequence: string
+  confirmLabel: string
+  /** The safe choice; "Cancel" unless the caller names a better one. */
+  cancelLabel?: string
+}>()
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 const { t } = useI18n()
 const cancelEl = ref<{ $el: HTMLElement } | null>(null)
@@ -44,7 +51,7 @@ function focusCancel(e: Event) {
         }}</AlertDialogDescription>
         <footer class="o-dialog__footer">
           <AlertDialogCancel as-child>
-            <OButton ref="cancelEl">{{ t('ds.confirm.cancel') }}</OButton>
+            <OButton ref="cancelEl">{{ cancelLabel ?? t('ds.confirm.cancel') }}</OButton>
           </AlertDialogCancel>
           <!-- Not AlertDialogAction: the caller closes the dialog once the action ran. -->
           <OButton variant="danger" @click="emit('confirm')">{{ confirmLabel }}</OButton>

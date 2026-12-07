@@ -7,7 +7,7 @@ import type { BookInfoDto } from '@/api/generated/types'
 
 /** The shell's states (UX-APP-SHELL 1). */
 export type ShellState =
-  | { kind: 'start' }
+  | { kind: 'start'; reason?: 'idle' }
   | { kind: 'unlock'; next: string | null; reason: string | null }
   | { kind: 'migration' }
   | { kind: 'open'; book: BookInfoDto }
@@ -84,6 +84,11 @@ export const useShellStore = defineStore('shell', {
       } else if (isFatal(e) || !this.booted) {
         this.state = { kind: 'fatal', error: markRaw(e) }
       }
+    },
+
+    /** The desktop inactivity lock closed the book (NFR-SECURITY 3.3); M6's start screen says so. */
+    idleLocked(): void {
+      this.state = { kind: 'start', reason: 'idle' }
     },
 
     opened(book: BookInfoDto): void {

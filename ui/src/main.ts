@@ -9,6 +9,7 @@ import { createQueryClient } from './api/queries'
 import { createOcashI18n, setLanguage } from './i18n'
 import { createPlatform, platformKey } from './platform'
 import { createOcashRouter, installShellGuards } from './shell/router'
+import { useConnectionStore } from './stores/connection'
 import { useShellStore } from './stores/shell'
 import { installPrefsEffects, usePrefsStore } from './stores/prefs'
 
@@ -23,7 +24,12 @@ installPrefsEffects(prefs)
 const i18n = createOcashI18n(prefs.language)
 setLanguage(i18n, prefs.language)
 app.use(i18n)
-const client = createClient()
+// A failed request marks the server unreachable at once (UX-APP-SHELL 11.2).
+const client = createClient((up) => {
+  const connection = useConnectionStore(pinia)
+  if (up) connection.up()
+  else connection.down()
+})
 app.provide(clientKey, client)
 app.provide(platformKey, platform)
 app.use(VueQueryPlugin, { queryClient: createQueryClient() })

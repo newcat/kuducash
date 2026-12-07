@@ -1,4 +1,12 @@
-import { QueryClient, useQuery, type UseQueryReturnType } from '@tanstack/vue-query'
+import {
+  QueryClient,
+  useMutation,
+  useQuery,
+  type MutationFunction,
+  type UseMutationReturnType,
+  type UseQueryReturnType,
+} from '@tanstack/vue-query'
+import { useConnectionStore } from '@/stores/connection'
 import type { Ref } from 'vue'
 import { OcashError } from './errors'
 import type {
@@ -38,6 +46,26 @@ export function createQueryClient(): QueryClient {
       mutations: { retry: false, networkMode: 'always' },
     },
   })
+}
+
+/**
+ * A mutation that refuses to start while the server is unreachable (UX-APP-SHELL 11.2):
+ * it rejects with `client.offline` and sends nothing. Every edit goes through it.
+ */
+export function useOcashMutation<TData, TVariables = void>(
+  options: { mutationFn: MutationFunction<TData, TVariables> },
+  queryClient?: QueryClient,
+): UseMutationReturnType<TData, OcashError, TVariables, unknown> {
+  const connection = useConnectionStore()
+  return useMutation<TData, OcashError, TVariables>(
+    {
+      mutationFn: async (variables, context) => {
+        if (connection.readOnly) throw new OcashError('client.offline')
+        return await options.mutationFn(variables, context)
+      },
+    },
+    queryClient,
+  )
 }
 
 /** Every page of a paged list, in order (NFR-PERFORMANCE 3.1: at most 500 per call). */

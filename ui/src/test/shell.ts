@@ -8,6 +8,7 @@ import App from '@/App.vue'
 import { clientKey } from '@/api'
 import { OcashError } from '@/api/errors'
 import type { AccountDto, AccountClassDto, AccountKindDto } from '@/api/generated/types'
+import type { OcashClient } from '@/api/client'
 import { createMockClient, type MockHandlers } from '@/api/mock'
 import { createQueryClient } from '@/api/queries'
 import { createOcashI18n } from '@/i18n'
@@ -122,6 +123,8 @@ export const failWith = (code: string) => () => {
 export async function mountShell(
   opts: {
     handlers?: MockHandlers
+    /** A client of its own instead of the mock built from `handlers`. */
+    client?: OcashClient
     mode?: 'desktop' | 'web'
     path?: string
     platform?: Partial<Platform>
@@ -130,25 +133,30 @@ export async function mountShell(
   const mode = opts.mode ?? 'web'
   const pinia = createPinia()
   setActivePinia(pinia)
-  const client = createMockClient(opts.handlers ?? openBookHandlers(), mode)
+  // Typed as the mock: tests that pass a client of their own don't read `calls`.
+  const client = (opts.client ??
+    createMockClient(opts.handlers ?? openBookHandlers(), mode)) as ReturnType<
+    typeof createMockClient
+  >
   const router = createOcashRouter(createMemoryHistory())
   const shell = useShellStore(pinia)
   shell.attach(client, router)
   installShellGuards(router, shell, mode)
   const platform = createFakePlatform({ mode, ...opts.platform })
   const i18n = createOcashI18n('en')
+  const queryClient = createQueryClient()
   void shell.boot()
   // Navigate before installing the router: installing it starts a navigation of its own.
   await router.push(opts.path ?? '/')
   const result = render(App, {
     global: {
-      plugins: [pinia, router, i18n, [VueQueryPlugin, { queryClient: createQueryClient() }]],
+      plugins: [pinia, router, i18n, [VueQueryPlugin, { queryClient }]],
       provide: { [clientKey as symbol]: client, [platformKey as symbol]: platform },
     },
   })
   await router.isReady()
   await settle()
-  return { ...result, router, shell, client, platform, i18n }
+  return { ...result, router, shell, client, platform, i18n, queryClient }
 }
 
 /** Lets lazy routes, queries and microtasks finish. */

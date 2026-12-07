@@ -22,12 +22,14 @@ import OSwitch from '@/design-system/components/OSwitch.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { readBookState, stringList, writeBookState } from '@/stores/book-storage'
+import { useDraftsStore } from '@/stores/drafts'
 import { usePrefsStore } from '@/stores/prefs'
 import { buildTree, flattenVisible, type TreeGroup, type TreeNode } from './tree'
 
 const { bookId } = defineProps<{ bookId: string }>()
 
 const { t } = useI18n()
+const drafts = useDraftsStore()
 const prefs = usePrefsStore()
 const route = useRoute()
 const router = useRouter()
@@ -282,7 +284,7 @@ function onChevron(i: number) {
 <template>
   <div class="account-tree">
     <OSkeleton v-if="accounts.isPending.value" :rows="6" />
-    <OInlineMessage v-else-if="accounts.isError.value" tone="danger">
+    <OInlineMessage v-else-if="accounts.isError.value && !accounts.data.value" tone="danger">
       {{ t('shell.tree.error') }}
       <template #action>
         <OButton @click="accounts.refetch()">{{ t('shell.fatal.retry') }}</OButton>
@@ -342,6 +344,7 @@ function onChevron(i: number) {
           <span v-else class="account-tree__chevron" />
           <span class="account-tree__name">{{ v.row.label }}</span>
           <OBadge v-if="v.hidden">{{ t('shell.tree.hidden') }}</OBadge>
+          <OBadge v-if="drafts.accountsWithDrafts.has(v.row.id)">{{ t('drafts.badge') }}</OBadge>
           <OAmount
             v-if="v.amount"
             class="account-tree__amount"

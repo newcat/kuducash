@@ -29,7 +29,8 @@ const parentPath = computed(() => {
 
 <template>
   <OSkeleton v-if="accounts.isPending.value" :rows="3" />
-  <OInlineMessage v-else-if="accounts.isError.value" tone="danger">
+  <!-- A failed refetch keeps showing what was loaded (UX-APP-SHELL 11.2). -->
+  <OInlineMessage v-else-if="accounts.isError.value && !accounts.data.value" tone="danger">
     {{ t('shell.tree.error') }}
     <template #action>
       <OButton @click="accounts.refetch()">{{ t('shell.fatal.retry') }}</OButton>

@@ -10,6 +10,10 @@
       "whole": "{sign}{number} {unit}"
     }
   },
+  "banner": {
+    "connection_lost": "Connection to the ocash server was lost. Trying again…",
+    "try_now": "Try now"
+  },
   "command": {
     "book": {
       "close": "Close book",
@@ -76,6 +80,17 @@
       "in": "Zoom in",
       "out": "Zoom out",
       "reset": "Reset zoom"
+    }
+  },
+  "drafts": {
+    "badge": "Draft",
+    "confirm": {
+      "consequence": "Unfinished transactions aren't saved and can't be undone.",
+      "discard": "Discard",
+      "go_to": "Go to draft",
+      "many": "Discard {count} unfinished transactions?",
+      "one": "Discard your unfinished transaction in {account}?",
+      "unnamed": "Discard your unfinished transaction?"
     }
   },
   "ds": {
@@ -315,6 +330,10 @@
       "comma": "a comma",
       "point": "a point"
     }
+  },
+  "session": {
+    "idle_warning": "This book locks in 60 seconds.",
+    "stay_unlocked": "Stay unlocked"
   },
   "settings": {
     "date_format": {

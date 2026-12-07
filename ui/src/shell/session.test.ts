@@ -1,0 +1,134 @@
+import { cleanup, screen } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { useCommandRegistry } from '@/commands/registry'
+import { useToast } from '@/design-system/components/toast'
+import { useDraftsStore } from '@/stores/drafts'
+import { discardRequest } from './session'
+import { failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
+
+const DRAFT = {
+  route: '/accounts/checking',
+  accountId: 'checking',
+  accountName: 'Checking',
+  data: { payee: 'REWE Markt' },
+}
+const TITLE = 'Discard your unfinished transaction in Checking?'
+
+describe('sessions and drafts', () => {
+  let restore: () => void = () => undefined
+  beforeEach(() => {
+    localStorage.clear()
+    restore = stubLayout()
+  })
+  afterEach(() => {
+    // An unanswered question would carry over to the next test.
+    discardRequest.value?.answer(false)
+    cleanup()
+    restore()
+  })
+
+  it('UX-APP-SHELL-AC24: locking with a draft asks first; Go to draft cancels and opens it; Discard locks', async () => {
+    const { router, client, shell } = await mountShell({
+      path: '/settings',
+      handlers: openBookHandlers({ lock: () => ({}) }),
+    })
+    useDraftsStore().put(DRAFT)
+    const lock = useCommandRegistry().byId('book.lock')
+    void lock?.run()
+    await settle()
+    const dialog = screen.getByRole('alertdialog', { name: TITLE })
+    expect(dialog.textContent).toContain(
+      "Unfinished transactions aren't saved and can't be undone.",
+    )
+    // "Go to draft" is the safe choice and has focus.
+    const goTo = screen.getByRole('button', { name: 'Go to draft' })
+    expect(document.activeElement).toBe(goTo)
+    await userEvent.click(goTo)
+    await settle()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(router.currentRoute.value.path).toBe('/accounts/checking')
+    expect(client.calls.some((c) => c.name === 'lock')).toBe(false)
+    expect(shell.state.kind).toBe('open')
+
+    void lock?.run()
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    await settle()
+    expect(client.calls.filter((c) => c.name === 'lock')).toHaveLength(1)
+    expect(useDraftsStore().count).toBe(0)
+    expect(shell.state).toMatchObject({ kind: 'unlock', reason: 'session.locked' })
+  })
+
+  it('several drafts name their count', async () => {
+    await mountShell({ path: '/settings', handlers: openBookHandlers({ lock: () => ({}) }) })
+    useDraftsStore().put(DRAFT)
+    useDraftsStore().put({
+      ...DRAFT,
+      route: '/accounts/savings',
+      accountId: 'savings',
+      accountName: 'Savings',
+    })
+    void useCommandRegistry().byId('book.lock')?.run()
+    await settle()
+    expect(
+      screen.getByRole('alertdialog', { name: 'Discard 2 unfinished transactions?' }),
+    ).toBeTruthy()
+  })
+
+  it('locking without drafts asks nothing', async () => {
+    const { client, shell } = await mountShell({
+      path: '/settings',
+      handlers: openBookHandlers({ lock: () => ({}) }),
+    })
+    await useCommandRegistry().byId('book.lock')?.run()
+    await settle()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(client.calls.filter((c) => c.name === 'lock')).toHaveLength(1)
+    expect(shell.state.kind).toBe('unlock')
+  })
+
+  it('UX-APP-SHELL-AC24: closing the desktop window with a draft asks first', async () => {
+    const { platform, router } = await mountShell({ path: '/settings', mode: 'desktop' })
+    const fake = platform
+    expect(await fake.requestClose()).toBe(true)
+    useDraftsStore().put(DRAFT)
+    let answer = fake.requestClose()
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: 'Go to draft' }))
+    expect(await answer).toBe(false)
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/accounts/checking')
+    answer = fake.requestClose()
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(await answer).toBe(true)
+  })
+
+  it('Review focus 4: session.idle from a query moves to unlock with next, without retry or toast', async () => {
+    const handlers = openBookHandlers()
+    const listAccounts = handlers.list_accounts
+    const state = { fail: false, calls: 0 }
+    const { router, shell, queryClient } = await mountShell({
+      path: '/accounts/checking',
+      handlers: {
+        ...handlers,
+        list_accounts: (r) => {
+          state.calls++
+          if (state.fail) return failWith('session.idle')()
+          if (!listAccounts) throw new Error('no handler')
+          return listAccounts(r)
+        },
+      },
+    })
+    await router.push('/overview?x=1')
+    await settle()
+    state.fail = true
+    state.calls = 0
+    await queryClient.refetchQueries({ queryKey: ['accounts'] })
+    await settle()
+    expect(shell.state).toEqual({ kind: 'unlock', next: '/overview?x=1', reason: 'session.idle' })
+    expect(state.calls).toBe(1)
+    expect(useToast().toasts.value).toHaveLength(0)
+  })
+})

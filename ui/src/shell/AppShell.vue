@@ -8,6 +8,13 @@ import { cycleRegion, installKeyboard } from '@/commands/keyboard'
 import { useCommandRegistry } from '@/commands/registry'
 import CommandPalette from '@/commands/palette/CommandPalette.vue'
 import ShortcutHelp from '@/commands/ShortcutHelp.vue'
+import { useQueryClient } from '@tanstack/vue-query'
+import { useToast } from '@/design-system/components/toast'
+import { useConnectionStore } from '@/stores/connection'
+import { useDraftsStore } from '@/stores/drafts'
+import DiscardDraftsDialog from './DiscardDraftsDialog.vue'
+import { installDesktopIdleLock, installWebIdleWarning } from './idle'
+import { confirmDiscard, installSessionWatch } from './session'
 import { installUndo, useUndoRedo } from '@/commands/undo'
 import { prefsCommands } from '@/features/settings/commands'
 import { formatContextFrom, formatKey } from '@/i18n/context'
@@ -28,6 +35,40 @@ const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
 
+const client = useClient()
+
+// Sessions, drafts, connection and inactivity (UX-APP-SHELL 4, 11; NFR-SECURITY 3).
+const stopSessionWatch = installSessionWatch(useQueryClient())
+const connection = useConnectionStore()
+if (platform.mode === 'web') connection.attach(client)
+const drafts = useDraftsStore()
+const stopClose = platform.onCloseRequested(() => confirmDiscard())
+const isOpen = computed(() => shell.state.kind === 'open')
+let stopIdle: () => void = () => undefined
+watch(
+  isOpen,
+  (open) => {
+    stopIdle()
+    stopIdle = () => undefined
+    if (!open) return
+    if (platform.mode === 'web') {
+      stopIdle = installWebIdleWarning({ client, toast: useToast(), t: (key) => t(key) })
+    } else {
+      stopIdle = installDesktopIdleLock({
+        minutes: computed(() => prefs.prefs.lockAfterMinutes),
+        encrypted: computed(() => shell.state.kind === 'open' && shell.state.book.encrypted),
+        // An idle lock discards drafts without asking (UX-APP-SHELL 4.7).
+        lock: async () => {
+          drafts.discardAll()
+          await client.call('lock_book', {})
+          shell.idleLocked()
+        },
+      })
+    }
+  },
+  { immediate: true },
+)
+
 // Commands and the keyboard model (UX-APP-SHELL 5, 7).
 const registry = useCommandRegistry()
 const undo = useUndoRedo(() => shell.state.kind === 'open')
@@ -35,7 +76,7 @@ const unregister = registry.register(
   globalCommands({
     router,
     shell,
-    client: useClient(),
+    client,
     platform,
     undo,
     cycleRegion: (backwards) => {
@@ -114,6 +155,10 @@ const stopAfter = router.afterEach((to, from, failure) => {
   })
 })
 onBeforeUnmount(() => {
+  stopIdle()
+  stopClose()
+  stopSessionWatch()
+  connection.detach()
   stopKeyboard()
   unregister()
   unregisterPrefs()
@@ -136,6 +181,7 @@ onBeforeUnmount(() => {
   </main>
   <CommandPalette v-if="shell.state.kind === 'open'" :view="currentView()" />
   <ShortcutHelp :view="currentView()" />
+  <DiscardDraftsDialog />
   <div class="o-visually-hidden" aria-live="polite">{{ announcement }}</div>
 </template>
 

@@ -10,6 +10,10 @@
       "whole": "{sign}{number} {unit}"
     }
   },
+  "banner": {
+    "connection_lost": "Die Verbindung zum ocash-Server ist unterbrochen. Neuer Versuch läuft …",
+    "try_now": "Jetzt versuchen"
+  },
   "command": {
     "book": {
       "close": "Buch schließen",
@@ -76,6 +80,17 @@
       "in": "Vergrößern",
       "out": "Verkleinern",
       "reset": "Zoom zurücksetzen"
+    }
+  },
+  "drafts": {
+    "badge": "Entwurf",
+    "confirm": {
+      "consequence": "Unfertige Buchungen werden nicht gespeichert und lassen sich nicht wiederherstellen.",
+      "discard": "Verwerfen",
+      "go_to": "Zum Entwurf",
+      "many": "{count} unfertige Buchungen verwerfen?",
+      "one": "Ihre unfertige Buchung in {account} verwerfen?",
+      "unnamed": "Ihre unfertige Buchung verwerfen?"
     }
   },
   "ds": {
@@ -315,6 +330,10 @@
       "comma": "ein Komma",
       "point": "einen Punkt"
     }
+  },
+  "session": {
+    "idle_warning": "Dieses Buch wird in 60 Sekunden gesperrt.",
+    "stay_unlocked": "Entsperrt lassen"
   },
   "settings": {
     "date_format": {

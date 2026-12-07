@@ -6,6 +6,8 @@ import type { Platform } from '@/platform/platform'
 import type { useShellStore } from '@/stores/shell'
 import { defineCommand, type Command } from './registry'
 import type { UndoRedo } from './undo'
+import { confirmDiscardThen } from '@/shell/session'
+import { useDraftsStore } from '@/stores/drafts'
 
 export interface GlobalDeps {
   router: Router
@@ -178,11 +180,13 @@ export function globalCommands(d: GlobalDeps): Command[] {
       context: 'open',
       group: 'book',
       available: () => d.shell.state.kind === 'open' && d.shell.state.book.encrypted,
-      run: async () => {
-        // Task 15 puts the drafts check in front of this.
-        await d.client.call(desktop ? 'lock_book' : 'lock', {})
-        d.shell.sessionLost(new OcashError(desktop ? 'session.missing' : 'session.locked'))
-      },
+      // Unfinished drafts are confirmed first (UX-APP-SHELL 4.7).
+      run: () =>
+        confirmDiscardThen(async () => {
+          await d.client.call(desktop ? 'lock_book' : 'lock', {})
+          useDraftsStore().discardAll()
+          d.shell.sessionLost(new OcashError(desktop ? 'session.missing' : 'session.locked'))
+        }),
     }),
     defineCommand({
       id: 'book.close',

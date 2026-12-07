@@ -20,8 +20,8 @@ fn nfr_security_csp_matches_the_server() {
 }
 
 #[test]
-fn only_the_api_command_is_granted() {
+fn the_capability_applies_to_the_main_window_only() {
+    // The permissions themselves are pinned in tests/capabilities.rs (plan decision 15).
     let cap = read("capabilities/default.json");
     assert_eq!(cap["windows"], serde_json::json!(["main"]));
-    assert_eq!(cap["permissions"], serde_json::json!(["allow-api"]));
 }
