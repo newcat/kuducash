@@ -56,5 +56,7 @@
   "setup.accounts.row": "Accessible name of one account row in the setup flow. {n}: its position, 1, 2, …",
   "setup.accounts.remove_named": "{name}: the account name typed in that row.",
   "setup.accounts.starting_balances": "Stored name of the account that balances starting balances; created once in the UI language, then user data.",
-  "setup.accounts.starting_balance": "Description of each starting-balance transaction; stored as user data."
+  "setup.accounts.starting_balance": "Description of each starting-balance transaction; stored as user data.",
+  "migration.backup": "{file}: the backup file name, shown in bold, e.g. \"My finances.backup-20261205-143000-migration.ocash\".",
+  "migration.failed": "{path}: the path of the backup file (relative to the books folder in web mode)."
 }

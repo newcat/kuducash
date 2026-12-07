@@ -107,6 +107,7 @@ describe('openBookAt', () => {
       kind: 'migration',
       target: { mode: 'desktop', path: PATH, name: null },
       backupFileName: 'Household.before-upgrade.ocash',
+      formatVersion: 1,
     })
   })
 

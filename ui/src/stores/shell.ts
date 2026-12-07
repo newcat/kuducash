@@ -24,7 +24,7 @@ export type ShellState =
       /** The desktop keychain holds the key: one-click Unlock (FEAT-UNLOCK 4.2). */
       remembered: boolean
     }
-  | { kind: 'migration'; target: BookTarget; backupFileName: string }
+  | { kind: 'migration'; target: BookTarget; backupFileName: string; formatVersion?: number }
   | {
       kind: 'open'
       book: BookInfoDto
@@ -163,9 +163,14 @@ export const useShellStore = defineStore('shell', {
       }
     },
 
-    migrationFor(target: BookTarget, backupFileName: string): void {
+    migrationFor(target: BookTarget, backupFileName: string, formatVersion?: number): void {
       this.target = target
-      this.state = { kind: 'migration', target, backupFileName }
+      this.state = {
+        kind: 'migration',
+        target,
+        backupFileName,
+        ...(formatVersion === undefined ? {} : { formatVersion }),
+      }
     },
 
     /** The start screen; this window no longer has a book. */

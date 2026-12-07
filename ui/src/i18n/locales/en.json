@@ -461,7 +461,6 @@
     },
     "area_coming": "Not available yet",
     "areas": "Areas",
-    "back_to_start": "Back to start",
     "book_menu": "Book menu: {name}",
     "fatal": {
       "retry": "Try again",
@@ -469,7 +468,7 @@
     },
     "loading": "Loading…",
     "migration": {
-      "title": "Update book"
+      "title": "Upgrade this book"
     },
     "not_found": {
       "text": "This page doesn't exist, or what it showed was deleted.",
@@ -477,7 +476,6 @@
       "to_overview": "Go to Overview",
       "to_start": "Go to start"
     },
-    "placeholder": "This screen isn't available yet.",
     "resize": "Resize sidebar",
     "search": "Search or run a command",
     "settings": "Settings",
@@ -489,8 +487,11 @@
       "empty_text": "Create one to get started, or import your GnuCash book.",
       "empty_title": "No books yet.",
       "import": "Import from GnuCash…",
+      "missing": "This file can't be found. It may have been moved or deleted.",
       "not_an_ocash_book": "This file isn't an ocash book.",
       "open": "Open a book…",
+      "recent": "Recent books",
+      "remove": "Remove from list",
       "title": "Books",
       "unencrypted": "This book isn't encrypted. Web mode opens only encrypted books; protect it in the desktop app first."
     },
@@ -745,5 +746,17 @@
       "minus": "Borrowed",
       "plus": "Paid"
     }
+  },
+  "migration": {
+    "backup": "A backup copy is saved first: {file}",
+    "cancel": "Cancel",
+    "copied": "Details copied.",
+    "copy_details": "Copy details",
+    "failed": "The upgrade didn't work. Your book wasn't changed, and the backup is at {path}.",
+    "older": "This book was made with an older version of ocash. To open it, ocash needs to upgrade it.",
+    "show_in_folder": "Show in folder",
+    "title": "Upgrade this book",
+    "upgrade": "Upgrade and open",
+    "warning": "After upgrading, older versions of ocash can't open this book."
   }
 }

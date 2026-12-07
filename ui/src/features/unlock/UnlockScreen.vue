@@ -165,7 +165,7 @@ async function unlock(): Promise<void> {
           { recoveryUnlock: usedRecovery },
         )
       } else if (result.kind === 'needs_migration') {
-        shell.migrationFor(tg, result.backup_file_name)
+        shell.migrationFor(tg, result.backup_file_name, result.format_version)
       } else if (result.kind === 'needs_key') {
         // The keychain's key no longer works (FEAT-UNLOCK 4.3).
         shell.unlockFor(tg, { reason: remembered_key_failed ? 'remembered_failed' : null })
@@ -182,7 +182,7 @@ async function unlock(): Promise<void> {
         })
         broadcast({ type: 'unlocked' })
       } else if (result.kind === 'needs_migration') {
-        shell.migrationFor(tg, result.backup_file_name)
+        shell.migrationFor(tg, result.backup_file_name, result.format_version)
       } else if (isBookProblem(result)) {
         error.value = problemMessage(result, translate, usedRecovery)
       }

@@ -42,7 +42,7 @@ export async function openBookAt(path: string, d: OpenDeps): Promise<OpenProblem
       d.shell.unlockFor(target, { reason: remembered_key_failed ? 'remembered_failed' : null })
       return null
     case 'needs_migration':
-      d.shell.migrationFor(target, result.backup_file_name)
+      d.shell.migrationFor(target, result.backup_file_name, result.format_version)
       return null
     default:
       return result

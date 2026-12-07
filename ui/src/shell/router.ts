@@ -28,7 +28,7 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
     { path: '/', component: Empty, meta: { state: 'any' } },
     {
       path: '/start',
-      component: () => import('./StartScreen.vue'),
+      component: () => import('@/features/book/StartScreen.vue'),
       meta: { state: 'start', titleKey: 'shell.start.title' },
     },
     {
@@ -43,7 +43,7 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
     },
     {
       path: '/migration',
-      component: () => import('./MigrationPlaceholder.vue'),
+      component: () => import('@/features/book/MigrationScreen.vue'),
       meta: { state: 'migration', titleKey: 'shell.migration.title' },
     },
     {

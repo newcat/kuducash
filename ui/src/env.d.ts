@@ -4,6 +4,9 @@ interface ImportMetaEnv {
   readonly VITE_GALLERY?: string
 }
 
+/** The ocash version, from the workspace Cargo.toml at build time. */
+declare const __OCASH_VERSION__: string
+
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }

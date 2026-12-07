@@ -461,7 +461,6 @@
     },
     "area_coming": "Noch nicht verfügbar",
     "areas": "Bereiche",
-    "back_to_start": "Zurück zum Start",
     "book_menu": "Buchmenü: {name}",
     "fatal": {
       "retry": "Erneut versuchen",
@@ -469,7 +468,7 @@
     },
     "loading": "Wird geladen …",
     "migration": {
-      "title": "Buch aktualisieren"
+      "title": "Dieses Buch aktualisieren"
     },
     "not_found": {
       "text": "Diese Seite gibt es nicht, oder ihr Inhalt wurde gelöscht.",
@@ -477,7 +476,6 @@
       "to_overview": "Zur Übersicht",
       "to_start": "Zum Start"
     },
-    "placeholder": "Dieser Bildschirm ist noch nicht verfügbar.",
     "resize": "Breite der Seitenleiste ändern",
     "search": "Suchen oder Befehl ausführen",
     "settings": "Einstellungen",
@@ -489,8 +487,11 @@
       "empty_text": "Legen Sie eines an, um loszulegen, oder importieren Sie Ihr GnuCash-Buch.",
       "empty_title": "Noch keine Bücher.",
       "import": "Aus GnuCash importieren …",
+      "missing": "Diese Datei wurde nicht gefunden. Sie wurde vielleicht verschoben oder gelöscht.",
       "not_an_ocash_book": "Diese Datei ist kein ocash-Buch.",
       "open": "Buch öffnen …",
+      "recent": "Zuletzt geöffnete Bücher",
+      "remove": "Aus der Liste entfernen",
       "title": "Bücher",
       "unencrypted": "Dieses Buch ist nicht verschlüsselt. Im Webmodus lassen sich nur verschlüsselte Bücher öffnen. Schützen Sie es zuerst in der Desktop-App."
     },
@@ -745,5 +746,17 @@
       "minus": "Geliehen",
       "plus": "Getilgt"
     }
+  },
+  "migration": {
+    "backup": "Zuerst wird eine Sicherungskopie gespeichert: {file}",
+    "cancel": "Abbrechen",
+    "copied": "Details kopiert.",
+    "copy_details": "Details kopieren",
+    "failed": "Die Aktualisierung hat nicht funktioniert. Ihr Buch wurde nicht verändert, die Sicherung liegt unter {path}.",
+    "older": "Dieses Buch wurde mit einer älteren ocash-Version erstellt. Um es zu öffnen, muss ocash es aktualisieren.",
+    "show_in_folder": "Im Ordner zeigen",
+    "title": "Dieses Buch aktualisieren",
+    "upgrade": "Aktualisieren und öffnen",
+    "warning": "Nach der Aktualisierung können ältere ocash-Versionen dieses Buch nicht mehr öffnen."
   }
 }

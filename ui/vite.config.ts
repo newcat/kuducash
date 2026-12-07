@@ -1,9 +1,11 @@
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
+import { ocashVersion } from './scripts/version.mjs'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [vue()],
+  define: { __OCASH_VERSION__: JSON.stringify(ocashVersion()) },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: { target: 'es2022', sourcemap: false },
   server: {
