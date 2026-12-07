@@ -50,7 +50,7 @@ async function desktopUnlock(over: MockHandlers = {}, remembered = false) {
 }
 
 /** Web mode without a session, then Unlock for `file`. */
-async function webUnlock(over: MockHandlers = {}, path = '/start') {
+async function webUnlock(over: MockHandlers = {}, path = '/start', webFile?: null) {
   let session = false
   const book = openBookHandlers()
   const handlers: MockHandlers = {
@@ -81,7 +81,7 @@ async function webUnlock(over: MockHandlers = {}, path = '/start') {
     if (result.kind === 'unlocked') session = true
     return result
   }
-  const m = await mountShell({ handlers, path })
+  const m = await mountShell({ handlers, path, ...(webFile === null ? { webFile } : {}) })
   return m
 }
 
@@ -203,6 +203,30 @@ describe('the unlock screen', () => {
     const { router } = await webUnlock({}, '/accounts/checking')
     expect(router.currentRoute.value.path).toBe('/unlock')
     expect(router.currentRoute.value.query.next).toBe('/accounts/checking')
+    await userEvent.type(field(), `${PASSPHRASE}{Enter}`)
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/accounts/checking')
+  })
+
+  it('UX-APP-SHELL 4.3: a deep link in a brand-new tab keeps its view through the start screen', async () => {
+    const { router } = await webUnlock(
+      {
+        list_books: () => ({
+          books: [{ file_name: 'household.ocash', status: 'unlockable' }],
+        }),
+      },
+      '/accounts/checking',
+      null,
+    )
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/start')
+    expect(router.currentRoute.value.query.next).toBe('/accounts/checking')
+    await userEvent.click(await screen.findByText('household.ocash'))
+    await settle()
+    expect(router.currentRoute.value.query).toMatchObject({
+      file: 'household.ocash',
+      next: '/accounts/checking',
+    })
     await userEvent.type(field(), `${PASSPHRASE}{Enter}`)
     await settle()
     expect(router.currentRoute.value.path).toBe('/accounts/checking')

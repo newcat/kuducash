@@ -175,7 +175,9 @@ The shell is always in exactly one of these states:
      ocash binds no shortcut for them.
 3. **Web mode deep links:** reloading the page or opening a route URL in a new tab shows
    the same view, provided the session is unlocked. Otherwise the unlock screen
-   appears first and then continues to that view.
+   appears first and then continues to that view. A new tab that doesn't know which
+   book to unlock shows the start screen first; the book opened from its list then
+   continues to that view.
 4. **Desktop:** the window reopens on the last view of the book it shows. On a fresh
    book, it opens on Overview.
 5. An unknown or stale route (e.g. a deleted account) shows a "not found" message in
@@ -490,13 +492,7 @@ Notes:
 
 ## Open questions
 
-1. **Deep link in a brand-new web tab.** Section 6 rule 3 says a route URL opened in a
-   new tab shows the unlock screen first and then continues to that view. A brand-new tab
-   without a session doesn't know which book to unlock, and M6a sends it to the start
-   screen (`session.missing`), so the deep link is lost. A reload, or a tab whose session
-   was locked, keeps its book and follows rule 3. Should the start screen keep `next` and
-   pass it on to the book the user picks? (Proposal: yes, when the user opens a book from
-   the start screen's list in the same tab.)
+None.
 
 ## Resolved questions
 
@@ -534,4 +530,12 @@ Notes:
    forbids that word in plain mode. (Proposal: show them in plain mode in a third
    group, "Other", after Categories, only when such accounts exist. Raise the glossary
    conflict as a separate glossary fix.)
+   _Proposal accepted_
+7. **Deep link in a brand-new web tab.** Section 4 rule 3 says a route URL opened in a
+   new tab shows the unlock screen first and then continues to that view. A brand-new tab
+   without a session doesn't know which book to unlock, and M6a sends it to the start
+   screen (`session.missing`), so the deep link is lost. A reload, or a tab whose session
+   was locked, keeps its book and follows rule 3. Should the start screen keep `next` and
+   pass it on to the book the user picks? (Proposal: yes, when the user opens a book from
+   the start screen's list in the same tab.)
    _Proposal accepted_

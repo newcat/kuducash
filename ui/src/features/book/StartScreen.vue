@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useClient } from '@/api'
 import type { OcashError } from '@/api/errors'
 import type { BookFileDto } from '@/api/generated/types'
@@ -25,6 +25,7 @@ import { isBookProblem, problemMessage } from './problems'
  */
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const client = useClient()
 const platform = usePlatform()
 const shell = useShellStore()
@@ -42,6 +43,9 @@ interface Entry {
   open: () => void
   path: string | null
 }
+
+/** The deep link a brand-new web tab started with, kept until a book is opened. */
+const next = computed(() => route.query.next)
 
 // Web: the server's books folder (UX-APP-SHELL 2.3).
 const books = useQuery<BookFileDto[], OcashError>({
@@ -90,7 +94,15 @@ const entries = computed<Entry[]>(() => {
       name: b.file_name,
       detail: explanation(b),
       available: b.status === 'unlockable',
-      open: () => void router.push({ path: '/unlock', query: { file: b.file_name } }),
+      open: () =>
+        void router.push({
+          path: '/unlock',
+          // A kept deep link goes on to the unlock screen (UX-APP-SHELL 4.3).
+          query: {
+            file: b.file_name,
+            ...(typeof next.value === 'string' ? { next: next.value } : {}),
+          },
+        }),
       path: null,
     }))
 })

@@ -29,8 +29,8 @@ test('UX-APP-SHELL-AC21: losing the server shows the banner and blocks editing; 
 test('UX-APP-SHELL-AC7 / UX-APP-SHELL-AC24: a deep link waits for unlock, reload keeps the view, Lock book makes the server forget the key', async ({
   page,
 }) => {
-  // A locked session of a tab that knows its book (a brand-new tab without one is an open
-  // question in UX-APP-SHELL).
+  // A locked session of a tab that knows its book. A brand-new tab goes through the start
+  // screen first (UX-APP-SHELL 4.3), unit-tested in UnlockScreen.test.ts.
   await unlock(page)
   await page.locator('main').focus()
   await page.keyboard.press('ControlOrMeta+Shift+L')

@@ -215,7 +215,14 @@ onMounted(async () => {
   void focusField()
   // Without a book to unlock there's nothing to do here; an open book is routed on by the shell.
   if (!target.value) {
-    if (shell.state.kind !== 'open') anotherBook()
+    if (shell.state.kind !== 'open') {
+      // A deep link in a brand-new web tab: the start screen keeps where it was going and
+      // hands it on to the book opened there (UX-APP-SHELL 4.3).
+      const next = route.query.next
+      // A fresh start state would make the shell route to a bare /start.
+      if (shell.state.kind !== 'start') shell.toStart()
+      void router.push(typeof next === 'string' ? { path: '/start', query: { next } } : '/start')
+    }
     return
   }
   try {
