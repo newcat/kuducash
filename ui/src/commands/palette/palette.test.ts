@@ -93,8 +93,8 @@ describe('command palette', () => {
     expect(groupItems(dialog, 'recent')).toEqual(['account:groceries'])
     expect(within(dialog).getByText('Commands')).toBeTruthy()
     expect(groupItems(dialog, 'commands')).toContain('command:go.overview')
-    // M5 views have no commands of their own, so "Commands in this view" is empty and not shown.
-    expect(dialog.querySelector('[data-group="view"]')).toBeNull()
+    // The register has commands of its own (FEAT-REGISTER): "Commands in this view".
+    expect(groupItems(dialog, 'view')).toContain('command:register.reverseOrder')
     await userEvent.keyboard('{Escape}')
     await settle()
     expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull()
@@ -170,7 +170,7 @@ describe('command palette', () => {
         '.palette__label',
       )
       const available = useCommandRegistry()
-        .inContext(null)
+        .inContext(path.startsWith('/accounts/') ? 'register' : null)
         .filter((c) => c.available())
         .map((c) => c.id)
       expect(listed).toEqual(expected(available, (k, p) => i18n.global.t(k, p ?? {})))

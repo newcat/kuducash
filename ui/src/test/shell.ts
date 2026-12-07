@@ -111,6 +111,16 @@ export function openBookHandlers(over: MockHandlers = {}): MockHandlers {
         prices_used: [],
       },
     }),
+    // An empty register for every account; register tests override these.
+    register_page: (r) => ({ total: 0, matched: 0, offset: r.offset, rows: [] }),
+    register_summary: () => ({
+      balance: [{ amount: '0.00', commodity: EUR }],
+      cleared: [{ amount: '0.00', commodity: EUR }],
+      including_upcoming: null,
+      has_numbers: false,
+      mixed: false,
+    }),
+    register_position_of: () => null,
     ...over,
   }
 }

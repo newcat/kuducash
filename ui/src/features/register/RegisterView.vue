@@ -1,0 +1,526 @@
+<script setup lang="ts">
+import { Check, Ellipsis, Lock } from '@lucide/vue'
+import { useQuery } from '@tanstack/vue-query'
+import { computed, h, onBeforeUnmount, ref, watch, type VNode } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import type {
+  AccountDto,
+  MoneyDto,
+  RegisterEntryDto,
+  RegisterQueryDto,
+  RegisterScopeDto,
+  SignModeDto,
+} from '@/api/generated/types'
+import { localToday, useAllAccounts, useAllCommodities, useBookOverview } from '@/api/queries'
+import { toMenuItem, useCommandRegistry } from '@/commands/registry'
+import OBadge from '@/design-system/components/OBadge.vue'
+import OButton from '@/design-system/components/OButton.vue'
+import ODate from '@/design-system/components/ODate.vue'
+import OEmptyState from '@/design-system/components/OEmptyState.vue'
+import OIcon from '@/design-system/components/OIcon.vue'
+import OIconButton from '@/design-system/components/OIconButton.vue'
+import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import OMenu from '@/design-system/components/OMenu.vue'
+import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import OTable from '@/design-system/components/OTable.vue'
+import OTooltip from '@/design-system/components/OTooltip.vue'
+import type { MenuItem } from '@/design-system/components/menu'
+import type { OColumn } from '@/design-system/components/table'
+import { useFormat } from '@/i18n/context'
+import { commodityView, type CommodityView } from '@/i18n/format/commodity'
+import { formatMoney, formatPrice } from '@/i18n/format/money'
+import { formatDecimal } from '@/i18n/format/number'
+import { amountSpeech } from '@/i18n/format/speech'
+import { usePlatform } from '@/platform/platform'
+import ViewHeader from '@/shell/ViewHeader.vue'
+import { usePrefsStore } from '@/stores/prefs'
+import { registerViewCommands } from './commands'
+import {
+  amountTone,
+  categoryCell,
+  directionsFor,
+  fullName,
+  registerColumns,
+  rowAccount,
+  statusIcon,
+  type ColumnId,
+} from './present'
+import RegisterAmount from './RegisterAmount.vue'
+import RegisterSummary from './RegisterSummary.vue'
+import { useRegister, useRegisterSummary } from './use-register'
+
+/** An account's register (FEAT-REGISTER 1–4, 8, 11, 12). The selection lives in the URL. */
+const props = defineProps<{ account: AccountDto; transactionId: string | null }>()
+const { t } = useI18n()
+const router = useRouter()
+const prefs = usePrefsStore()
+const registry = useCommandRegistry()
+const platform = usePlatform()
+const ctx = useFormat()
+const accounts = useAllAccounts()
+const commodities = useAllCommodities()
+const overview = useBookOverview()
+
+const byId = computed(() => new Map((accounts.data.value ?? []).map((a) => [a.id, a])))
+const views = computed(
+  () => new Map((commodities.data.value ?? []).map((c) => [c.id, commodityView(c)])),
+)
+const UNKNOWN: CommodityView = { kind: 'currency', code: 'XXX', scale: 2 }
+const viewOf = (id: string): CommodityView => views.value.get(id) ?? UNKNOWN
+const codeOf = (v: CommodityView) => (v.kind === 'currency' ? v.code : v.symbol)
+
+const id = computed(() => props.account.id)
+const children = computed(() => (accounts.data.value ?? []).filter((a) => a.parent === id.value))
+const include = computed(
+  () => props.account.placeholder || prefs.prefs.includeSubaccounts[id.value] === true,
+)
+/** The account and, with Include sub-accounts, its descendants (a tree walk, not accounting). */
+const scopeIds = computed<ReadonlySet<string>>(() => {
+  const ids = new Set([id.value])
+  if (!include.value) return ids
+  const all = accounts.data.value ?? []
+  for (let added = true; added;) {
+    added = false
+    for (const a of all) {
+      if (a.parent !== null && ids.has(a.parent) && !ids.has(a.id)) {
+        ids.add(a.id)
+        added = true
+      }
+    }
+  }
+  return ids
+})
+const expert = computed(() => prefs.prefs.expert)
+const oldestFirst = computed(() => prefs.prefs.registerOrder === 'oldest_first')
+const sign = computed<SignModeDto>(() => (expert.value ? 'expert' : 'plain'))
+const scope = computed<RegisterScopeDto>(() => ({
+  account: id.value,
+  include_subaccounts: include.value,
+}))
+const query = computed<RegisterQueryDto>(() => ({
+  scope: scope.value,
+  order: prefs.prefs.registerOrder,
+  sign: sign.value,
+  filter: null,
+}))
+const reg = useRegister(query)
+const summary = useRegisterSummary(scope, sign)
+const today = localToday()
+
+const isCategory = computed(
+  () => props.account.class === 'income' || props.account.class === 'expense',
+)
+const own = computed(() => viewOf(props.account.commodity))
+const security = computed(() => own.value.kind === 'security')
+const mixed = computed(() => summary.data.value?.mixed ?? false)
+const directions = computed(() => directionsFor(props.account))
+
+// --- The "Upcoming" divider (§2.4, plan decision 13) ---
+const upcomingExists = computed(() => (summary.data.value?.including_upcoming ?? null) !== null)
+const lastBeforeToday = useQuery({
+  queryKey: computed(() => ['register_divider', query.value, today] as const),
+  queryFn: () => reg.positionOfDate(today),
+  enabled: upcomingExists,
+})
+const isUpcoming = (e: RegisterEntryDto | null | undefined) =>
+  e !== null && e !== undefined && e.transaction.post_date > today
+/** The display position the divider takes, or null when there's none. */
+const dividerAt = computed<number | null>(() => {
+  const p = lastBeforeToday.data.value
+  if (!upcomingExists.value || p === undefined) return null
+  // With nothing on or before today the core answers the oldest row, which is upcoming.
+  const allUpcoming = isUpcoming(reg.rows.value[p])
+  const at = oldestFirst.value ? (allUpcoming ? p : p + 1) : allUpcoming ? p + 1 : p
+  return at <= 0 || at >= reg.matched.value ? null : at
+})
+
+type DisplayRow = { kind: 'entry'; entry: RegisterEntryDto } | { kind: 'divider' }
+const DIVIDER: DisplayRow = { kind: 'divider' }
+const display = computed<readonly (DisplayRow | null)[]>(() => {
+  const out: (DisplayRow | null)[] = reg.rows.value.map((e) =>
+    e === null ? null : { kind: 'entry', entry: e },
+  )
+  const at = dividerAt.value
+  if (at !== null) out.splice(at, 0, DIVIDER)
+  return out
+})
+const toDisplay = (position: number) => {
+  const at = dividerAt.value
+  return at !== null && position >= at ? position + 1 : position
+}
+const fromDisplay = (index: number) => {
+  const at = dividerAt.value
+  return at !== null && index > at ? index - 1 : index
+}
+const DIVIDER_KEY = '\u0000divider'
+const rowKey = (r: DisplayRow) => (r.kind === 'divider' ? DIVIDER_KEY : r.entry.transaction.id)
+
+// --- Cells ---
+const memoOf = (e: RegisterEntryDto) =>
+  e.transaction.splits.find((s) => scopeIds.value.has(s.account) && s.memo !== '')?.memo ?? ''
+
+function flowAmount(m: MoneyDto): VNode {
+  const negative = m.amount.startsWith('-')
+  return h(RegisterAmount, {
+    value: m.amount,
+    commodity: viewOf(m.commodity),
+    marker: mixed.value,
+    sign: 'always',
+    direction: t(negative ? directions.value.minus : directions.value.plus),
+    tinted: amountTone(props.account, m.amount) === 'positive',
+  })
+}
+
+function voidedAmounts(e: RegisterEntryDto): VNode {
+  const translate = (k: string, p?: Record<string, unknown>) => t(k, p ?? {})
+  return h(
+    'span',
+    { class: 'register__amounts' },
+    e.voided_amounts.flatMap((m) => {
+      const view = viewOf(m.commodity)
+      const text = mixed.value
+        ? formatMoney(m.amount, view, ctx.value, { sign: 'always' })
+        : formatDecimal(m.amount, ctx.value.formats, view.scale, 'exceptZero')
+      return [
+        h('s', { 'aria-hidden': 'true' }, text),
+        h(
+          'span',
+          { class: 'o-visually-hidden' },
+          t('register.voided_speech', {
+            amount: amountSpeech(m.amount, view, ctx.value, translate),
+          }),
+        ),
+      ]
+    }),
+  )
+}
+
+function amounts(e: RegisterEntryDto, pick: (m: MoneyDto) => VNode | null): VNode {
+  return h(
+    'span',
+    { class: 'register__amounts' },
+    e.amounts.map(pick).filter((n): n is VNode => n !== null),
+  )
+}
+
+function expertSide(e: RegisterEntryDto, side: 'debit' | 'credit'): VNode | string {
+  if (e.transaction.void !== null) return side === 'debit' ? voidedAmounts(e) : ''
+  return amounts(e, (m) => {
+    const negative = m.amount.startsWith('-')
+    if ((side === 'credit') !== negative || /^-?0*\.?0*$/.test(m.amount)) return null
+    return h(RegisterAmount, {
+      value: m.amount,
+      commodity: viewOf(m.commodity),
+      marker: mixed.value,
+      sign: 'never',
+    })
+  })
+}
+
+function balanceCell(e: RegisterEntryDto): VNode | string {
+  return e.balance === null
+    ? ''
+    : h(RegisterAmount, { value: e.balance, commodity: own.value, sign: 'auto' })
+}
+
+function categoryNode(e: RegisterEntryDto): VNode | string {
+  const c = categoryCell(e, scopeIds.value, byId.value, expert.value, (k, p) => t(k, p ?? {}))
+  return c.tooltip === null
+    ? c.text
+    : h(OTooltip, { text: c.tooltip }, () => h('span', { class: 'register__text' }, c.text))
+}
+
+function accountNode(e: RegisterEntryDto): string {
+  const one = rowAccount(e, scopeIds.value)
+  if (one !== null) return byId.value.get(one)?.name ?? ''
+  const names = new Set(
+    e.transaction.splits
+      .filter((s) => scopeIds.value.has(s.account))
+      .map((s) => byId.value.get(s.account)?.name ?? ''),
+  )
+  return [...names].join(', ')
+}
+
+const defaultCurrency = computed(() => {
+  const dc = overview.data.value?.settings.default_currency
+  return dc === undefined ? '' : codeOf(viewOf(dc))
+})
+
+const CELLS: Record<
+  ColumnId,
+  { header: () => string; numeric?: boolean; cell: (e: RegisterEntryDto) => VNode | string }
+> = {
+  date: {
+    header: () => t('register.column.date'),
+    cell: (e) => h(ODate, { value: e.transaction.post_date }),
+  },
+  number: { header: () => t('register.column.number'), cell: (e) => e.transaction.number ?? '' },
+  description: {
+    header: () => t('register.column.description'),
+    cell: (e) => {
+      const memo = memoOf(e)
+      return h('span', { class: 'register__description' }, [
+        h('span', { class: 'register__line' }, [
+          h('span', { class: 'register__text' }, e.transaction.description),
+          e.transaction.void !== null ? h(OBadge, null, () => t('register.voided')) : null,
+        ]),
+        memo === '' ? null : h('span', { class: 'register__memo' }, memo),
+      ])
+    },
+  },
+  account: { header: () => t('register.column.account'), cell: accountNode },
+  category: {
+    header: () => t(expert.value ? 'register.column.transfer.expert' : 'register.column.category'),
+    cell: categoryNode,
+  },
+  status: {
+    header: () => t(expert.value ? 'register.column.r.expert' : 'register.column.status'),
+    cell: (e) => {
+      const s = statusIcon(e.status)
+      return s.icon === null
+        ? ''
+        : h(OIcon, { icon: s.icon === 'check' ? Check : Lock, label: t(s.label) })
+    },
+  },
+  amount: {
+    header: () =>
+      mixed.value
+        ? t('register.column.amount_mixed')
+        : t('register.column.amount', { currency: codeOf(own.value) }),
+    numeric: true,
+    cell: (e) => (e.transaction.void !== null ? voidedAmounts(e) : amounts(e, flowAmount)),
+  },
+  debit: {
+    header: () => t('register.column.debit.expert'),
+    numeric: true,
+    cell: (e) => expertSide(e, 'debit'),
+  },
+  credit: {
+    header: () => t('register.column.credit.expert'),
+    numeric: true,
+    cell: (e) => expertSide(e, 'credit'),
+  },
+  shares: {
+    header: () => t('register.column.shares'),
+    numeric: true,
+    cell: (e) =>
+      e.transaction.void !== null
+        ? voidedAmounts(e)
+        : amounts(e, (m) =>
+            h(RegisterAmount, { value: m.amount, commodity: viewOf(m.commodity), sign: 'always' }),
+          ),
+  },
+  price: {
+    header: () => t('register.column.price'),
+    numeric: true,
+    cell: (e) =>
+      e.security?.price == null
+        ? ''
+        : formatPrice(e.security.price, viewOf(e.transaction.currency), ctx.value),
+  },
+  value: {
+    header: () => t('register.column.value', { currency: defaultCurrency.value }),
+    numeric: true,
+    cell: (e) =>
+      e.security === null
+        ? ''
+        : h(RegisterAmount, { value: e.security.value, commodity: viewOf(e.transaction.currency) }),
+  },
+  balance: { header: () => t('register.column.balance'), numeric: true, cell: balanceCell },
+  held: { header: () => t('register.column.held'), numeric: true, cell: balanceCell },
+}
+
+const columns = computed<OColumn<DisplayRow>[]>(() =>
+  registerColumns({
+    expert: expert.value,
+    security: security.value,
+    category: isCategory.value,
+    numbers: summary.data.value?.has_numbers ?? false,
+    subaccounts: include.value,
+    mixed: mixed.value,
+  }).map((cid) => {
+    const def = CELLS[cid]
+    return {
+      id: cid,
+      header: def.header(),
+      ...(def.numeric ? { numeric: true } : {}),
+      cell: (r: DisplayRow) => (r.kind === 'entry' ? def.cell(r.entry) : ''),
+    }
+  }),
+)
+
+// --- Selection (plan decision 11) ---
+const table = ref<{
+  scrollToIndex: (i: number, align?: 'start' | 'center' | 'auto') => void
+} | null>(null)
+const scrollTarget = ref<number | null>(null)
+let selectedHere: string | null = null
+
+function onSelect(key: string) {
+  if (key === DIVIDER_KEY) return
+  selectedHere = key
+  void router.replace(`/accounts/${id.value}/transactions/${key}`)
+}
+
+watch(
+  () => props.transactionId,
+  async (txn) => {
+    if (txn === null || txn === selectedHere) return
+    let position: number | null
+    try {
+      position = await reg.positionOf(txn)
+    } catch {
+      // The register's own error state reports a failing book; the URL stays as it is.
+      return
+    }
+    if (position === null) {
+      void router.replace(`/accounts/${id.value}`)
+      return
+    }
+    reg.setRange(position, position)
+    scrollTarget.value = position
+  },
+  { immediate: true },
+)
+watch([scrollTarget, table, dividerAt], ([target, tbl]) => {
+  if (target === null || tbl === null) return
+  tbl.scrollToIndex(toDisplay(target), 'center')
+  scrollTarget.value = null
+})
+
+function onRange(start: number, end: number) {
+  reg.setRange(fromDisplay(start), fromDisplay(end))
+}
+
+// --- Commands and the overflow menu (plan decisions 15, 16) ---
+function toggleSubaccounts() {
+  prefs.set('includeSubaccounts', {
+    ...prefs.prefs.includeSubaccounts,
+    [id.value]: !include.value,
+  })
+}
+function reverseOrder() {
+  prefs.set('registerOrder', oldestFirst.value ? 'newest_first' : 'oldest_first')
+}
+const unregister = registry.register(
+  registerViewCommands({
+    canToggleSubaccounts: () => children.value.length > 0 && !props.account.placeholder,
+    toggleSubaccounts,
+    oldestFirst: () => oldestFirst.value,
+    reverseOrder,
+  }),
+)
+onBeforeUnmount(unregister)
+
+const tr = (k: string, p?: Record<string, string>) => t(k, p ?? {})
+const menuItems = computed<MenuItem[]>(() => {
+  const items: MenuItem[] = []
+  const edit = registry.byId('account.edit')
+  if (edit) items.push(toMenuItem(edit, platform, tr))
+  if (children.value.length > 0) {
+    items.push({
+      id: 'register.includeSubaccounts',
+      label: t('command.register.include_subaccounts'),
+      checked: include.value,
+      disabled: props.account.placeholder,
+      run: toggleSubaccounts,
+    })
+  }
+  const reverse = registry.byId('register.reverseOrder')
+  if (reverse) items.push(toMenuItem(reverse, platform, tr))
+  return items
+})
+function editAccount() {
+  void registry.byId('account.edit')?.run()
+}
+
+const parentPath = computed(() => {
+  const full = fullName(props.account, byId.value)
+  const cut = full.lastIndexOf(' › ')
+  return cut < 0 ? '' : full.slice(0, cut)
+})
+const label = computed(() => t('register.label', { name: props.account.name }))
+</script>
+
+<template>
+  <div class="register">
+    <ViewHeader :title="account.name" v-bind="parentPath ? { parentPath } : {}">
+      <template #menu>
+        <OMenu :items="menuItems" :label="t('register.menu.more')">
+          <template #trigger>
+            <OIconButton :label="t('register.menu.more')" :icon="Ellipsis" />
+          </template>
+        </OMenu>
+      </template>
+    </ViewHeader>
+    <RegisterSummary :summary="summary.data.value" :category="isCategory" :commodity="viewOf" />
+    <OInlineMessage v-if="reg.isError.value" tone="danger">
+      {{ t('register.error') }}
+      <template #action>
+        <OButton @click="reg.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+      </template>
+    </OInlineMessage>
+    <OSkeleton v-if="reg.isPending.value" :rows="8" />
+    <OEmptyState
+      v-else-if="reg.total.value === 0 && !reg.isError.value"
+      :title="t('register.empty')"
+      text=""
+    >
+      <template #actions>
+        <OButton @click="editAccount">{{ t('command.account.edit') }}</OButton>
+      </template>
+    </OEmptyState>
+    <div v-else-if="reg.matched.value > 0" class="register__table">
+      <OTable
+        ref="table"
+        :rows="display"
+        :columns="columns"
+        :row-key="rowKey"
+        :label="label"
+        :selected="transactionId"
+        :divider="(r: DisplayRow) => (r.kind === 'divider' ? t('register.upcoming') : null)"
+        :muted="(r: DisplayRow) => r.kind === 'entry' && isUpcoming(r.entry)"
+        @select="onSelect"
+        @range="onRange"
+      />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.register {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+}
+.register__table {
+  flex: 1;
+  min-block-size: 0;
+}
+:deep(.register__description) {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+:deep(.register__line) {
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-2);
+  min-inline-size: 0;
+}
+:deep(.register__text) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:deep(.register__memo) {
+  font-size: var(--o-text-sm);
+  color: var(--o-color-text-muted);
+}
+:deep(.register__amounts) {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+</style>

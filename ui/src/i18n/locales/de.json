@@ -127,6 +127,11 @@
       "rename": "Umbenennen",
       "show_hidden": "Ausgeblendete Konten zeigen",
       "unhide": "Einblenden"
+    },
+    "register": {
+      "include_subaccounts": "Unterkonten einbeziehen",
+      "newest_first": "Neueste zuerst anzeigen",
+      "oldest_first": "Älteste zuerst anzeigen"
     }
   },
   "drafts": {
@@ -1023,6 +1028,50 @@
       "cleared": "Bestätigt",
       "not_reconciled": "Nicht bestätigt",
       "reconciled": "Abgeglichen"
+    },
+    "menu": {
+      "more": "Weitere Aktionen"
+    },
+    "label": "Buchungen von {name}",
+    "summary": {
+      "balance": "Saldo",
+      "cleared": "Bestätigt",
+      "including_upcoming": "Einschließlich geplanter",
+      "label": "Übersicht",
+      "mixed": "Salden werden nicht angezeigt, weil diese Konten verschiedene Währungen verwenden."
+    },
+    "upcoming": "Geplant",
+    "voided": "Storniert",
+    "voided_speech": "storniert, war {amount}",
+    "amount_speech": "{direction}, {amount}",
+    "empty": "Noch keine Buchungen.",
+    "error": "Die Buchungen konnten nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
+    "column": {
+      "account": "Konto",
+      "category": "Kategorie",
+      "date": "Datum",
+      "description": "Beschreibung",
+      "number": "Nummer",
+      "status": "Status",
+      "transfer": {
+        "expert": "Gegenkonto"
+      },
+      "r": {
+        "expert": "A"
+      },
+      "amount": "Betrag ({currency})",
+      "amount_mixed": "Betrag",
+      "debit": {
+        "expert": "Soll"
+      },
+      "credit": {
+        "expert": "Haben"
+      },
+      "balance": "Saldo",
+      "shares": "Anteile",
+      "price": "Kurs",
+      "value": "Wert ({currency})",
+      "held": "Bestand"
     }
   }
 }

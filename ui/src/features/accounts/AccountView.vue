@@ -7,23 +7,17 @@ import OButton from '@/design-system/components/OButton.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import NotFoundView from '@/shell/NotFoundView.vue'
-import ViewHeader from '@/shell/ViewHeader.vue'
+import RegisterView from '@/features/register/RegisterView.vue'
 
-/** An account: its header in M5; FEAT-REGISTER brings the register (plan decision 13). */
+/** An account's view: its register (FEAT-REGISTER 1.1), once the accounts are loaded. */
 const { t } = useI18n()
 const route = useRoute()
 const accounts = useAllAccounts()
 const byId = computed(() => new Map((accounts.data.value ?? []).map((a) => [a.id, a])))
 const account = computed(() => byId.value.get(String(route.params.accountId)) ?? null)
-const parentPath = computed(() => {
-  const names: string[] = []
-  for (let p = account.value?.parent ?? null; p !== null;) {
-    const parent = byId.value.get(p)
-    if (!parent) break
-    names.unshift(parent.name)
-    p = parent.parent
-  }
-  return names.join(' › ')
+const transactionId = computed(() => {
+  const t = route.params.transactionId
+  return typeof t === 'string' ? t : null
 })
 </script>
 
@@ -36,6 +30,11 @@ const parentPath = computed(() => {
       <OButton @click="accounts.refetch()">{{ t('shell.fatal.retry') }}</OButton>
     </template>
   </OInlineMessage>
-  <ViewHeader v-else-if="account" :title="account.name" v-bind="parentPath ? { parentPath } : {}" />
+  <RegisterView
+    v-else-if="account"
+    :key="account.id"
+    :account="account"
+    :transaction-id="transactionId"
+  />
   <NotFoundView v-else />
 </template>

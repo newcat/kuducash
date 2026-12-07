@@ -6,6 +6,8 @@ export type MenuItem =
       shortcut?: string
       disabled?: boolean
       danger?: boolean
+      /** A toggle (role `menuitemcheckbox`): its current state. */
+      checked?: boolean
       run: () => void
     }
   | { separator: true }

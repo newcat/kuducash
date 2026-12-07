@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItemIndicator,
   DropdownMenuItem,
   DropdownMenuPortal,
   DropdownMenuRoot,
@@ -8,7 +10,9 @@ import {
   DropdownMenuTrigger,
 } from 'reka-ui'
 import { isSeparator, type MenuItem } from './menu'
+import { Check } from '@lucide/vue'
 import OButton from './OButton.vue'
+import OIcon from './OIcon.vue'
 import OKbd from './OKbd.vue'
 
 defineProps<{ items: readonly MenuItem[]; label: string }>()
@@ -28,6 +32,19 @@ defineProps<{ items: readonly MenuItem[]; label: string }>()
           :key="isSeparator(item) ? `sep-${String(i)}` : item.id"
         >
           <DropdownMenuSeparator v-if="isSeparator(item)" class="o-menu__separator" />
+          <DropdownMenuCheckboxItem
+            v-else-if="item.checked !== undefined"
+            :data-item-id="item.id"
+            class="o-menu__item"
+            :model-value="item.checked"
+            :disabled="item.disabled ?? false"
+            @select="item.run()"
+          >
+            <span>{{ item.label }}</span>
+            <DropdownMenuItemIndicator class="o-menu__check"
+              ><OIcon :icon="Check"
+            /></DropdownMenuItemIndicator>
+          </DropdownMenuCheckboxItem>
           <DropdownMenuItem
             v-else
             :data-item-id="item.id"

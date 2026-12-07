@@ -13,8 +13,12 @@ const props = withDefaults(
     selected?: string | null
     /** The estimate in px before rows are measured; rows follow --o-row-height. */
     rowHeight?: number
+    /** A full-width heading row in place of cells (e.g. "Upcoming"); null for a normal row. */
+    divider?: (row: Row) => string | null
+    /** Rows shown in `text-muted`. */
+    muted?: (row: Row) => boolean
   }>(),
-  { selected: null, rowHeight: 36 },
+  { selected: null, rowHeight: 36, divider: () => null, muted: () => false },
 )
 const emit = defineEmits<{
   activate: [row: Row]
@@ -161,6 +165,9 @@ function onClick(row: number, col: number) {
           :key="keyOf(item.index)"
           :ref="(el) => virtualizer.measureElement(el as HTMLElement | null)"
           class="o-table__row"
+          :class="{
+            'o-table__row--muted': rows[item.index] != null && muted(rows[item.index] as Row),
+          }"
           role="row"
           :data-index="item.index"
           :aria-rowindex="item.index + 2"
@@ -173,20 +180,36 @@ function onClick(row: number, col: number) {
           @dblclick="rows[item.index] != null && emit('activate', rows[item.index] as Row)"
         >
           <div
-            v-for="(col, c) in columns"
-            :id="cellId(item.index, c)"
-            :key="col.id"
-            class="o-table__cell"
-            :class="{
-              'o-cell--numeric': col.numeric,
-              'o-cell--active': active.row === item.index && active.col === c,
-            }"
-            role="gridcell"
-            @click="onClick(item.index, c)"
+            v-if="rows[item.index] != null && divider(rows[item.index] as Row) !== null"
+            :id="cellId(item.index, 0)"
+            class="o-table__divider"
+            :class="{ 'o-cell--active': active.row === item.index }"
+            role="columnheader"
+            :aria-colspan="columns.length"
           >
-            <span v-if="rows[item.index] == null" class="o-table__placeholder" aria-hidden="true" />
-            <Cell v-else :content="col.cell(rows[item.index] as Row)" />
+            {{ divider(rows[item.index] as Row) }}
           </div>
+          <template v-else>
+            <div
+              v-for="(col, c) in columns"
+              :id="cellId(item.index, c)"
+              :key="col.id"
+              class="o-table__cell"
+              :class="{
+                'o-cell--numeric': col.numeric,
+                'o-cell--active': active.row === item.index && active.col === c,
+              }"
+              role="gridcell"
+              @click="onClick(item.index, c)"
+            >
+              <span
+                v-if="rows[item.index] == null"
+                class="o-table__placeholder"
+                aria-hidden="true"
+              />
+              <Cell v-else :content="col.cell(rows[item.index] as Row)" />
+            </div>
+          </template>
         </div>
       </div>
     </div>
@@ -250,6 +273,20 @@ function onClick(row: number, col: number) {
 .o-table__header {
   font-weight: var(--o-weight-semibold);
   color: var(--o-color-text-muted);
+}
+.o-table__row--muted,
+.o-table__row--muted :deep(*) {
+  color: var(--o-color-text-muted);
+}
+.o-table__divider {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  padding-inline: var(--o-cell-padding-x);
+  font-size: var(--o-text-sm);
+  font-weight: var(--o-weight-semibold);
+  color: var(--o-color-text-muted);
+  background: var(--o-color-surface-sunken);
 }
 .o-table__placeholder {
   display: block;

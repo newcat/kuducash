@@ -57,3 +57,17 @@ export function commodityMarker(
 export function isPositive(value: DecimalText): boolean {
   return !value.startsWith('-') && /[1-9]/.test(value)
 }
+
+/**
+ * A price per unit (NFR-I18N 3.4): all its stored digits, then the currency's code, e.g.
+ * "200 EUR" or "98.4100 EUR".
+ */
+export function formatPrice(
+  value: DecimalText,
+  currency: CommodityView,
+  ctx: FormatContext,
+): string {
+  const digits = value.split('.')[1]?.length ?? 0
+  const unit = currency.kind === 'currency' ? currency.code : currency.symbol
+  return `${formatDecimal(value, ctx.formats, digits)} ${unit}`
+}

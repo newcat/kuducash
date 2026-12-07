@@ -17,6 +17,8 @@ declare module 'vue-router' {
     titleKey?: MessageKey
     /** Rendered without the shell and without waiting for boot (the dev gallery). */
     bare?: boolean
+    /** The view's command context (`view:<name>`), e.g. the register's commands. */
+    view?: string
   }
 }
 
@@ -54,13 +56,13 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
     {
       path: '/accounts/:accountId',
       component: () => import('@/features/accounts/AccountView.vue'),
-      meta: { state: 'open', titleKey: 'shell.account.title' },
+      meta: { state: 'open', titleKey: 'shell.account.title', view: 'register' },
     },
     {
       // M5 shows the account; FEAT-REGISTER opens the transaction.
       path: '/accounts/:accountId/transactions/:transactionId',
       component: () => import('@/features/accounts/AccountView.vue'),
-      meta: { state: 'open', titleKey: 'shell.account.title' },
+      meta: { state: 'open', titleKey: 'shell.account.title', view: 'register' },
     },
     {
       path: '/settings/:section?',

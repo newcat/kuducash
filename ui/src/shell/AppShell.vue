@@ -154,8 +154,8 @@ watch(
   { immediate: true },
 )
 installUndo({ undo: () => undo.undo(), t: (key) => t(key) })
-// M5 views have no commands of their own; FEAT specs add `meta.view`.
-const currentView = (): string | null => null
+// A view with commands of its own names its context in `meta.view` (e.g. the register).
+const currentView = (): string | null => route.meta.view ?? null
 let stopKeyboard: () => void = () => undefined
 onMounted(() => {
   stopKeyboard = installKeyboard({ registry, platform, prefs, currentView })
