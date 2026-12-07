@@ -29,6 +29,10 @@ pub enum StorageError {
     MigrationFailed { backup: PathBuf },
     #[error("the book is not in a state that allows this")]
     WrongState,
+    #[error("the rewrite was cancelled")]
+    RewriteCancelled,
+    #[error("the rewritten copy didn't match the book")]
+    RewriteVerifyFailed,
 }
 
 impl StorageError {
@@ -46,6 +50,8 @@ impl StorageError {
             StorageError::InvalidInput => "storage.invalid_input",
             StorageError::MigrationFailed { .. } => "storage.migration_failed",
             StorageError::WrongState => "storage.wrong_state",
+            StorageError::RewriteCancelled => "storage.rewrite_cancelled",
+            StorageError::RewriteVerifyFailed => "storage.rewrite_verify_failed",
         }
     }
 }

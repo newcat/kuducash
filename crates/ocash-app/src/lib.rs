@@ -17,6 +17,7 @@ pub mod open;
 pub mod ports;
 pub mod queries;
 pub mod recovery_key;
+pub mod rewrite;
 pub mod secret;
 pub mod session;
 pub mod strength;

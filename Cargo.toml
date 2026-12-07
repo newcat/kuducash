@@ -17,7 +17,7 @@ icu_normalizer = "2"
 icu_casemap = "2"
 proptest = "1"
 rust_decimal_macros = "1"
-rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl"] }
+rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl", "hooks"] }
 tempfile = "3.27"
 getrandom = "0.4"
 zeroize = "1.9"
@@ -37,6 +37,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "json", "env-filter"] }
 toml = "1"
 rustix = { version = "1", features = ["process"] }
+fs4 = { version = "1", default-features = false, features = ["sync"] }
 
 # PBKDF2 with 256,000 rounds (SQLCipher 4) takes seconds per derivation in an
 # unoptimised build; optimising dependencies keeps encrypted-book tests fast.

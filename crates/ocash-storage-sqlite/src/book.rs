@@ -477,6 +477,16 @@ impl Book {
         Ok(self.read(|r| r.meta())?.book_id)
     }
 
+    /// Runs `f` on the book's connection, outside any transaction.
+    pub(crate) fn with_connection<T>(
+        &self,
+        f: impl FnOnce(&mut Connection) -> Result<T, StorageError>,
+    ) -> Result<T, StorageError> {
+        let mut guard = self.lock();
+        let conn = guard.as_mut().ok_or(StorageError::WrongState)?;
+        f(conn)
+    }
+
     fn lock(&self) -> MutexGuard<'_, Option<Connection>> {
         self.conn.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -583,6 +593,12 @@ impl Book {
         let conn = guard.as_ref().ok_or(StorageError::WrongState)?;
         let book_id = BookReader { conn }.meta()?.book_id;
         backup::write_backup(conn, &self.path, book_id, self.key.as_ref(), reason, clock)
+    }
+
+    /// The backups ocash wrote for this book, of every reason, newest first.
+    pub fn own_backups(&self) -> Result<Vec<PathBuf>, StorageError> {
+        let book_id = self.book_id()?;
+        backup::ocash_backups(&self.path, book_id, self.key.as_ref(), None)
     }
 
     /// Turns off `synchronous` for generating test books in bulk: a crash may then lose

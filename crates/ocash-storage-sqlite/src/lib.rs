@@ -26,6 +26,7 @@ mod key;
 mod migrate;
 mod registry;
 mod repo;
+mod rewrite;
 mod store;
 
 pub use book::{
@@ -37,3 +38,15 @@ pub use integrity::{DamageReport, IntegrityProblem};
 pub use key::{BookKey, KeyError, Passphrase, RawKey, derive_raw_key};
 pub use migrate::migrate_book;
 pub use registry::BookRegistry;
+
+/// `BookFiles::export_to` with a hook that runs between the export and its verification,
+/// so tests can damage the copy (FEAT-BOOK-ENCRYPTION-AC3).
+#[doc(hidden)]
+pub fn export_with_hook_for_tests(
+    book: &Book,
+    target: &ocash_app::secret::NewEncryption,
+    cancel: &ocash_app::rewrite::CancelFlag,
+    before_verify: impl FnOnce(&std::path::Path),
+) -> Result<std::path::PathBuf, StorageError> {
+    rewrite::export(book, target, cancel, before_verify)
+}

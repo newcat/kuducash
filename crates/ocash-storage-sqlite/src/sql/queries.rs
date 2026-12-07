@@ -405,3 +405,14 @@ pub(crate) const AMOUNTS_AFTER_PLACE_BEFORE_KEY: &str = "SELECT amount FROM spli
 
 pub(crate) const AMOUNTS_BEFORE_KEY: &str = "SELECT amount FROM split
     WHERE account_id = ?1 AND (ord_post_date, ord_entered_at, txn_id) < (?2, ?3, ?4)";
+
+// Rewriting a book file (FEAT-BOOK-ENCRYPTION 7).
+pub(crate) const REWRITE_EXPORT: &str = "SELECT sqlcipher_export('rewrite')";
+pub(crate) const REWRITE_MARK_CLEAN: &str =
+    "UPDATE rewrite.book_meta SET clean_close = 1 WHERE id = 1";
+pub(crate) const LIST_TABLES: &str = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name";
+
+/// Counts the rows of `table`, a name read from `sqlite_master`.
+pub(crate) fn count_rows(table: &str) -> String {
+    format!("SELECT count(*) FROM \"{}\"", table.replace('"', "\"\""))
+}

@@ -2,20 +2,21 @@
 
 use std::fs::File;
 use std::io::{ErrorKind, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ocash_app::open::OpenOutcome;
 use ocash_app::ports::{BookFiles, FileKind};
+use ocash_app::rewrite::CancelFlag;
 use ocash_app::secret::NewEncryption;
 use ocash_app::secret::{BookKey, RawKey};
 use ocash_app::{AppError, Origin, SystemClock};
 use ocash_domain::book::BookName;
 use ocash_domain::ids::BookId;
 
-use crate::StorageError;
 use crate::book::{Book, Encryption, NewBook, create_book, open_book};
 use crate::connection::PLAIN_HEADER;
 use crate::schema::APPLICATION_ID;
+use crate::{StorageError, rewrite};
 
 /// Opens and closes SQLite book files for the application's `Library`.
 #[derive(Debug, Default, Clone, Copy)]
@@ -78,6 +79,43 @@ impl BookFiles for SqliteBookFiles {
             }
             other => AppError::from(other),
         })
+    }
+
+    fn export_to(
+        &self,
+        store: &Book,
+        target: &NewEncryption,
+        cancel: &CancelFlag,
+    ) -> Result<PathBuf, AppError> {
+        Ok(rewrite::export(store, target, cancel, |_| ())?)
+    }
+
+    fn replace(
+        &self,
+        store: Book,
+        temp: &Path,
+        key: Option<BookKey>,
+    ) -> Result<Book, (Option<Book>, AppError)> {
+        rewrite::replace(store, temp, key).map_err(|(b, e)| (b, AppError::from(e)))
+    }
+
+    fn free_space(&self, folder: &Path) -> Result<u64, AppError> {
+        Ok(rewrite::free_space(folder)?)
+    }
+
+    fn file_size(&self, store: &Book) -> Result<u64, AppError> {
+        Ok(rewrite::file_size(store)?)
+    }
+
+    fn own_backups(&self, store: &Book) -> Result<Vec<PathBuf>, AppError> {
+        Ok(store.own_backups()?)
+    }
+
+    fn delete_files(&self, paths: &[PathBuf]) -> Result<(), AppError> {
+        for p in paths {
+            std::fs::remove_file(p).map_err(|e| AppError::from(StorageError::Io(e)))?;
+        }
+        Ok(())
     }
 
     /// Reads only the header: a plain SQLite file carries its `application_id` at byte 68

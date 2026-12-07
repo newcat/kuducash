@@ -20,6 +20,7 @@ use crate::history::{
 };
 use crate::integrity::IntegrityReport;
 use crate::open::OpenOutcome;
+use crate::rewrite::CancelFlag;
 use crate::secret::{BookKey, NewEncryption, RawKey};
 use crate::{AppError, BackupReason, Clock, Origin};
 
@@ -217,4 +218,32 @@ pub trait BookFiles: Send + Sync + 'static {
         encryption: NewEncryption,
         origin: Origin,
     ) -> Result<Self::Store, AppError>;
+    /// Writes a copy of the open book with `target`'s encryption to a new temporary file
+    /// in the book's folder (mode 0600) and verifies it: opened with the target key,
+    /// `integrity_check`, and the same number of rows in every table (FEAT-BOOK-ENCRYPTION
+    /// 7.1). Returns the temporary file. On any failure the temporary file is removed:
+    /// `storage.rewrite_cancelled` when `cancel` was set, `storage.rewrite_verify_failed`
+    /// when the copy doesn't match.
+    fn export_to(
+        &self,
+        store: &Self::Store,
+        target: &NewEncryption,
+        cancel: &CancelFlag,
+    ) -> Result<PathBuf, AppError>;
+    /// Closes the book, renames `temp` over it and opens the result with `key`. If the
+    /// rename fails, the original is opened again and returned with the error.
+    fn replace(
+        &self,
+        store: Self::Store,
+        temp: &Path,
+        key: Option<BookKey>,
+    ) -> Result<Self::Store, (Option<Self::Store>, AppError)>;
+    /// Bytes available to the user in the file system holding `folder`.
+    fn free_space(&self, folder: &Path) -> Result<u64, AppError>;
+    /// The size of the open book's files on disk.
+    fn file_size(&self, store: &Self::Store) -> Result<u64, AppError>;
+    /// The backups ocash wrote for this book (DOM-BOOK rule 18), of every reason.
+    fn own_backups(&self, store: &Self::Store) -> Result<Vec<PathBuf>, AppError>;
+    /// Deletes files; only ever given paths from `own_backups` or temporary files.
+    fn delete_files(&self, paths: &[PathBuf]) -> Result<(), AppError>;
 }
