@@ -7,7 +7,7 @@ use jiff::civil::Date;
 use ocash_domain::account::{Account, AccountClass, AccountTree, plain_display, total_balance};
 use ocash_domain::ids::{AccountId, CommodityId};
 use ocash_domain::money::{Commodity, Money, MoneyError};
-use ocash_domain::price::{AggregateValuation, PriceTable, Valuation};
+use ocash_domain::price::{AggregateValuation, PriceLookup, PriceTable, Valuation};
 use rust_decimal::Decimal;
 
 use crate::AppError;
@@ -35,12 +35,28 @@ pub enum SignMode {
 pub enum SidebarValue {
     /// A leaf account in a currency: its balance.
     Balance(Money),
-    /// A leaf account holding a security: the holding's value.
-    Valued(Valuation),
+    /// A leaf account holding a security: the holding's value, and what the tooltip
+    /// shows (FEAT-ACCOUNTS 3.3).
+    Valued {
+        valuation: Valuation,
+        holding: Holding,
+    },
     /// An account with sub-accounts: the total, converted.
     Aggregate(AggregateValuation),
     /// Category totals are switched off.
     NotShown,
+}
+
+/// A holding's quantity and the price it was valued with: "5.0000 VWCE × 200.00 EUR,
+/// 28 Nov 2026". Without a price, `unit_price` and `price_date` are `None`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Holding {
+    /// In the security, at its scale.
+    pub quantity: Money,
+    /// One unit of the security in the target currency.
+    pub unit_price: Option<Money>,
+    /// The date of the oldest price the rate came from.
+    pub price_date: Option<Date>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -174,7 +190,27 @@ impl<S: BookStore> BookSession<S> {
                         let v = table
                             .value_of(money, target, today, policy)
                             .map_err(price_error)?;
-                        SidebarValue::Valued(signs.valuation(a.class, v))
+                        // The same lookup value_of uses, so the two can't disagree.
+                        let (unit_price, price_date) =
+                            match table.price_at(a.commodity, target, today, policy) {
+                                PriceLookup::Found(rate) => (
+                                    Some(Money::new(rate.value, target)),
+                                    rate.prices_used.iter().map(|u| u.date).min(),
+                                ),
+                                PriceLookup::Missing => (None, None),
+                            };
+                        let mut quantity = signs.amount(a.class, amounts[&a.id]);
+                        if let Some(c) = commodities.get(&a.commodity) {
+                            quantity.rescale(u32::from(c.scale().get()));
+                        }
+                        SidebarValue::Valued {
+                            valuation: signs.valuation(a.class, v),
+                            holding: Holding {
+                                quantity: Money::new(quantity, a.commodity),
+                                unit_price,
+                                price_date,
+                            },
+                        }
                     }
                 } else {
                     let totals = total_balance(&tree, a.id, &amounts).map_err(AppError::Money)?;

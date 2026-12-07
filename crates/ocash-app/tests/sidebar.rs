@@ -84,16 +84,29 @@ fn feat_accounts_ac10_a_holding_is_valued_with_its_price() {
         )
         .unwrap();
     let fresh = sidebar(&f, d(2026, 3, 1), CategoryPeriod::ThisMonth);
-    let SidebarValue::Valued(v) = value(&fresh, f.acme_shares) else {
+    let SidebarValue::Valued {
+        valuation: v,
+        holding: h,
+    } = value(&fresh, f.acme_shares)
+    else {
         panic!("expected a valuation");
     };
     assert_eq!(v.amount, Some(Money::new(dec!(1000.00), f.eur)));
     assert_eq!(v.status, ValuationStatus::Converted);
+    assert_eq!(h.quantity, Money::new(dec!(5.0000), f.acme));
+    assert_eq!(h.quantity.amount().scale(), 4, "shown as 5.0000");
+    assert_eq!(h.unit_price, Some(Money::new(dec!(200), f.eur)));
+    assert_eq!(h.price_date, Some(d(2026, 3, 1)));
     let old = sidebar(&f, d(2026, 3, 31), CategoryPeriod::ThisMonth);
-    let SidebarValue::Valued(v) = value(&old, f.acme_shares) else {
+    let SidebarValue::Valued {
+        valuation: v,
+        holding: h,
+    } = value(&old, f.acme_shares)
+    else {
         panic!("expected a valuation");
     };
     assert_eq!(v.status, ValuationStatus::Stale);
+    assert_eq!(h.price_date, Some(d(2026, 3, 1)));
 
     // A holding without any price: shares moved in at no value.
     let vwce = f
@@ -139,10 +152,16 @@ fn feat_accounts_ac10_a_holding_is_valued_with_its_price() {
         )
         .unwrap();
     let b = sidebar(&f, d(2026, 3, 1), CategoryPeriod::ThisMonth);
-    let SidebarValue::Valued(v) = value(&b, holding) else {
+    let SidebarValue::Valued {
+        valuation: v,
+        holding: h,
+    } = value(&b, holding)
+    else {
         panic!("expected a valuation");
     };
     assert_eq!((v.status, &v.amount), (ValuationStatus::Missing, &None));
+    assert_eq!((&h.unit_price, h.price_date), (&None, None));
+    assert_eq!(h.quantity, Money::new(dec!(5.0000), vwce.id()));
 }
 
 fn account(
@@ -282,4 +301,78 @@ fn income_is_positive_in_plain_mode_and_negative_in_expert_mode() {
         value(&expert, f.salary),
         &SidebarValue::Balance(Money::new(dec!(-2500.00), f.eur))
     );
+}
+
+#[test]
+fn feat_accounts_ac11_net_worth_converts_and_lists_what_is_missing() {
+    let f = Fixture::new();
+    pay(&f, d(2026, 3, 1), f.salary, f.checking, dec!(3180.25));
+    let card = f
+        .session
+        .create_account(
+            Origin::Desktop,
+            account(
+                "Credit card",
+                AccountClass::Liability,
+                AccountKind::CreditCard,
+                CommodityChoice::Existing(f.eur),
+                None,
+            ),
+        )
+        .unwrap()
+        .value
+        .id;
+    pay(&f, d(2026, 3, 1), card, f.groceries, dec!(312.40));
+    let us_income = f
+        .session
+        .create_account(
+            Origin::Desktop,
+            account(
+                "US salary",
+                AccountClass::Income,
+                AccountKind::Category,
+                CommodityChoice::Existing(f.usd),
+                None,
+            ),
+        )
+        .unwrap()
+        .value
+        .id;
+    // A transaction in USD only, so no USD price is derived.
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.usd,
+                d(2026, 3, 1),
+                "Pay",
+                &[
+                    (f.savings_us, dec!(1000.00), dec!(1000.00)),
+                    (us_income, dec!(-1000.00), dec!(-1000.00)),
+                ],
+            ),
+        )
+        .unwrap();
+    let b = sidebar(&f, d(2026, 3, 1), CategoryPeriod::ThisMonth);
+    assert_eq!(b.net_worth.known, Money::new(dec!(2867.85), f.eur));
+    assert!(b.net_worth.is_incomplete());
+    assert_eq!(
+        b.net_worth.unconverted,
+        vec![Money::new(dec!(1000.00), f.usd)]
+    );
+    f.session
+        .set_price(
+            Origin::Desktop,
+            PriceDraft {
+                commodity: f.usd,
+                currency: f.eur,
+                date: d(2026, 3, 1),
+                value: dec!(0.92),
+                source: PriceSource::User,
+            },
+        )
+        .unwrap();
+    let b = sidebar(&f, d(2026, 3, 1), CategoryPeriod::ThisMonth);
+    assert_eq!(b.net_worth.known, Money::new(dec!(3787.85), f.eur));
+    assert!(!b.net_worth.is_incomplete());
 }

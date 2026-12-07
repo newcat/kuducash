@@ -174,8 +174,8 @@ impl SidebarBalancesDto {
                     account: r.account.as_uuid().into(),
                     value: match &r.value {
                         SidebarValue::Balance(m) => SidebarValueDto::Balance { money: m.into() },
-                        SidebarValue::Valued(v) => SidebarValueDto::Valued {
-                            valuation: v.into(),
+                        SidebarValue::Valued { valuation, .. } => SidebarValueDto::Valued {
+                            valuation: valuation.into(),
                         },
                         SidebarValue::Aggregate(a) => SidebarValueDto::Aggregate {
                             aggregate: a.into(),
