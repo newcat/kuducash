@@ -358,3 +358,145 @@ fn opening_balance_kind_is_reserved() {
         .unwrap_err();
     assert_eq!(err.code(), "account.kind_reserved");
 }
+
+fn category(
+    f: &Fixture,
+    name: &str,
+    parent: Option<ocash_domain::ids::AccountId>,
+) -> ocash_domain::account::Account {
+    let mut dr = draft_account(name, CommodityChoice::Existing(f.eur));
+    dr.class = AccountClass::Expense;
+    dr.kind = Some(AccountKind::Category);
+    dr.parent = parent;
+    f.session.create_account(Origin::Desktop, dr).unwrap().value
+}
+
+fn parent_of(
+    f: &Fixture,
+    id: ocash_domain::ids::AccountId,
+) -> Option<ocash_domain::ids::AccountId> {
+    f.book()
+        .read(|r| r.accounts())
+        .unwrap()
+        .into_iter()
+        .find(|a| a.id == id)
+        .unwrap()
+        .parent
+}
+
+#[test]
+fn feat_accounts_ac21_rename_is_one_entry_and_refuses_a_sibling_name() {
+    let f = Fixture::new();
+    let before = f.history_count();
+    let c = f
+        .session
+        .rename_account(
+            Origin::Desktop,
+            f.groceries,
+            AccountName::parse("Supermarket").unwrap(),
+        )
+        .unwrap();
+    assert_eq!(c.value.name.as_str(), "Supermarket");
+    assert_eq!(f.history_count(), before + 1);
+    let e = f.entry(c.seq);
+    assert_eq!(e.summary.key, "history.rename_account");
+    category(&f, "Rent", None);
+    let err = f
+        .session
+        .rename_account(
+            Origin::Desktop,
+            f.groceries,
+            AccountName::parse("rent").unwrap(),
+        )
+        .unwrap_err();
+    assert_eq!(err.code(), "account.duplicate_name");
+}
+
+#[test]
+fn feat_accounts_ac13_move_into_a_same_class_parent() {
+    let f = Fixture::new();
+    let coffee = category(&f, "Coffee", None);
+    let c = f
+        .session
+        .move_account(Origin::Desktop, coffee.id, Some(f.food))
+        .unwrap();
+    assert_eq!(parent_of(&f, coffee.id), Some(f.food));
+    assert_eq!(f.entry(c.seq).summary.key, "history.move_account");
+    f.session
+        .move_account(Origin::Desktop, coffee.id, None)
+        .unwrap();
+    assert_eq!(parent_of(&f, coffee.id), None);
+}
+
+#[test]
+fn feat_accounts_ac12_move_into_another_class_is_refused() {
+    let f = Fixture::new();
+    let coffee = category(&f, "Coffee", None);
+    let err = f
+        .session
+        .move_account(Origin::Desktop, coffee.id, Some(f.checking))
+        .unwrap_err();
+    assert_eq!(err.code(), "account.class_mismatch");
+}
+
+#[test]
+fn feat_accounts_ac14_move_into_a_name_collision_is_refused() {
+    let f = Fixture::new();
+    category(&f, "Groceries", Some(f.food));
+    let before = f.history_count();
+    let err = f
+        .session
+        .move_account(Origin::Desktop, f.groceries, Some(f.food))
+        .unwrap_err();
+    assert_eq!(err.code(), "account.duplicate_name");
+    assert_eq!(f.history_count(), before);
+    assert_eq!(parent_of(&f, f.groceries), None);
+}
+
+#[test]
+fn move_below_itself_is_refused() {
+    let f = Fixture::new();
+    let drinks = category(&f, "Drinks", Some(f.food));
+    let err = f
+        .session
+        .move_account(Origin::Desktop, f.food, Some(drinks.id))
+        .unwrap_err();
+    assert_eq!(err.code(), "account.cycle");
+}
+
+#[test]
+fn feat_accounts_ac15_hidden_account_still_counts_in_net_worth() {
+    use ocash_app::queries::sidebar::{CategoryPeriod, SignMode};
+    let f = Fixture::new();
+    let old = f
+        .session
+        .create_account_starting(
+            Origin::Desktop,
+            draft_account("Old savings", CommodityChoice::Existing(f.eur)),
+            Some(starting(dec!(120.00))),
+        )
+        .unwrap()
+        .value;
+    let today = d(2026, 12, 7);
+    let worth = || {
+        f.session
+            .sidebar_balances(today, CategoryPeriod::ThisMonth, SignMode::Plain)
+            .unwrap()
+            .net_worth
+    };
+    let before = worth();
+    let c = f
+        .session
+        .set_account_hidden(Origin::Desktop, old.id, true)
+        .unwrap();
+    assert!(c.value.hidden);
+    assert_eq!(f.entry(c.seq).summary.key, "history.hide_account");
+    assert_eq!(worth(), before);
+    f.session.undo(Origin::Desktop).unwrap();
+    assert!(!named(&f, "Old savings").hidden);
+    let c = f
+        .session
+        .set_account_hidden(Origin::Desktop, old.id, false)
+        .unwrap();
+    assert_eq!(f.entry(c.seq).summary.key, "history.unhide_account");
+}

@@ -87,6 +87,9 @@ macro_rules! store_read {
             ) -> Result<Vec<TransactionId>, AppError> {
                 Ok(self.r().transactions_with_splits_in(accounts)?)
             }
+            fn transaction_count(&self, account: AccountId) -> Result<u64, AppError> {
+                Ok(self.r().transaction_count(account)?)
+            }
             fn transaction(&self, id: TransactionId) -> Result<Option<Transaction>, AppError> {
                 Ok(self.r().transaction(id)?)
             }

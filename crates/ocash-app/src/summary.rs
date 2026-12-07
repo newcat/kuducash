@@ -20,6 +20,11 @@ pub const CREATE_TRANSACTIONS: &str = "history.create_transactions";
 pub const CREATE_ACCOUNT: &str = "history.create_account";
 pub const UPDATE_ACCOUNT: &str = "history.update_account";
 pub const DELETE_ACCOUNT: &str = "history.delete_account";
+/// Params `old` and `name`.
+pub const RENAME_ACCOUNT: &str = "history.rename_account";
+pub const MOVE_ACCOUNT: &str = "history.move_account";
+pub const HIDE_ACCOUNT: &str = "history.hide_account";
+pub const UNHIDE_ACCOUNT: &str = "history.unhide_account";
 /// `{symbol}`
 pub const CREATE_SECURITY: &str = "history.create_security";
 pub const DELETE_COMMODITY: &str = "history.delete_commodity";

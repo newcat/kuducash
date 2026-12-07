@@ -178,6 +178,16 @@ impl BookReader<'_> {
             .collect()
     }
 
+    /// The number of distinct transactions with a split in `account`.
+    pub fn transaction_count(&self, account: AccountId) -> Result<u64, StorageError> {
+        let n: i64 =
+            self.conn()
+                .query_row(queries::COUNT_ACCOUNT_TXNS, [account.to_string()], |r| {
+                    r.get(0)
+                })?;
+        Ok(u64::try_from(n).unwrap_or(0))
+    }
+
     /// Splits whose ordering copies differ from their transaction (DOM-DATA-MODEL-AC7).
     #[doc(hidden)]
     pub fn count_ordering_mismatches_for_tests(&self) -> Result<i64, StorageError> {

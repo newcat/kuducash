@@ -1,6 +1,6 @@
 //! Account commands (DOM-ACCOUNT).
 
-use ocash_domain::account::{Account, AccountError, AccountKind, AccountTree};
+use ocash_domain::account::{Account, AccountError, AccountKind, AccountName, AccountTree};
 use ocash_domain::ids::{AccountId, CommodityId};
 use ocash_domain::money::{Commodity, Namespace};
 
@@ -149,6 +149,91 @@ impl<S: BookStore> BookSession<S> {
                 value: account,
             })
         })
+    }
+
+    /// Changes one stored account through `change`, validated as an update, with the
+    /// summary `key`.
+    fn change_account(
+        &self,
+        origin: Origin,
+        command: &str,
+        id: AccountId,
+        change: impl FnOnce(&mut Account),
+        summary: impl FnOnce(&Account, &Account) -> Summary,
+    ) -> Result<Committed<Account>, AppError> {
+        self.command(origin, command, |w| {
+            let tree = tree(w)?;
+            let existing = tree.get(id).cloned().ok_or(AccountError::NotFound)?;
+            let mut updated = existing.clone();
+            change(&mut updated);
+            tree.validate_update(&updated, &commodity(w, updated.commodity)?)?;
+            Ok(Outcome {
+                summary: summary(&existing, &updated),
+                changes: vec![Change::update(
+                    EntityState::Account(existing),
+                    EntityState::Account(updated.clone()),
+                )],
+                value: updated,
+            })
+        })
+    }
+
+    /// Renames an account (FEAT-ACCOUNTS 2.5).
+    pub fn rename_account(
+        &self,
+        origin: Origin,
+        id: AccountId,
+        name: AccountName,
+    ) -> Result<Committed<Account>, AppError> {
+        self.change_account(
+            origin,
+            "rename_account",
+            id,
+            |a| a.name = name,
+            |old, new| {
+                Summary::new(summary::RENAME_ACCOUNT)
+                    .with("old", old.name.as_str())
+                    .with("name", new.name.as_str())
+            },
+        )
+    }
+
+    /// Moves an account, with its sub-accounts, below `parent` or to the top level
+    /// (FEAT-ACCOUNTS 5; DOM-ACCOUNT rules 5 and 8).
+    pub fn move_account(
+        &self,
+        origin: Origin,
+        id: AccountId,
+        parent: Option<AccountId>,
+    ) -> Result<Committed<Account>, AppError> {
+        self.change_account(
+            origin,
+            "move_account",
+            id,
+            |a| a.parent = parent,
+            |_, new| name_summary(summary::MOVE_ACCOUNT, new),
+        )
+    }
+
+    /// Hides or unhides an account (FEAT-ACCOUNTS 6; DOM-ACCOUNT rule 12).
+    pub fn set_account_hidden(
+        &self,
+        origin: Origin,
+        id: AccountId,
+        hidden: bool,
+    ) -> Result<Committed<Account>, AppError> {
+        let key = if hidden {
+            summary::HIDE_ACCOUNT
+        } else {
+            summary::UNHIDE_ACCOUNT
+        };
+        self.change_account(
+            origin,
+            "set_account_hidden",
+            id,
+            |a| a.hidden = hidden,
+            |_, new| name_summary(key, new),
+        )
     }
 
     /// Deletes an account with no splits and no children (DOM-ACCOUNT rules 13 and 14).

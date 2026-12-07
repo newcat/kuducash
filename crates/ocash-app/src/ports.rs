@@ -59,6 +59,8 @@ pub trait StoreRead {
         &self,
         accounts: &[AccountId],
     ) -> Result<Vec<TransactionId>, AppError>;
+    /// The number of distinct transactions with a split in `account`.
+    fn transaction_count(&self, account: AccountId) -> Result<u64, AppError>;
     fn transaction(&self, id: TransactionId) -> Result<Option<Transaction>, AppError>;
     fn price(&self, id: PriceId) -> Result<Option<Price>, AppError>;
     fn prices(&self) -> Result<Vec<Price>, AppError>;

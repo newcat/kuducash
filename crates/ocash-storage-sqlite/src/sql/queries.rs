@@ -157,6 +157,9 @@ pub(crate) const SELECT_ACCOUNT_TXNS: &str =
     "SELECT DISTINCT s.ord_post_date, s.ord_entered_at, s.txn_id
     FROM split s WHERE s.account_id = ?1";
 
+pub(crate) const COUNT_ACCOUNT_TXNS: &str =
+    "SELECT count(DISTINCT txn_id) FROM split WHERE account_id = ?1";
+
 /// Compares dates and timestamps (text), never decimals.
 pub(crate) const COUNT_ORDERING_MISMATCHES: &str = "SELECT count(*) FROM split s
     JOIN txn t ON t.id = s.txn_id
