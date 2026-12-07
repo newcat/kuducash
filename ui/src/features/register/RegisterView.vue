@@ -7,7 +7,9 @@ import { useRouter } from 'vue-router'
 import type {
   AccountDto,
   MoneyDto,
+  DateText,
   RegisterEntryDto,
+  RegisterFilterDto,
   RegisterQueryDto,
   RegisterScopeDto,
   SignModeDto,
@@ -32,9 +34,14 @@ import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatMoney, formatPrice } from '@/i18n/format/money'
 import { formatDecimal } from '@/i18n/format/number'
 import { amountSpeech } from '@/i18n/format/speech'
+import { parseAmount } from '@/i18n/parse/amount'
 import { usePlatform } from '@/platform/platform'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { usePrefsStore } from '@/stores/prefs'
+import { useRegisterFilters } from '@/stores/register-filters'
+import FilterBar from './FilterBar.vue'
+import GoToDateDialog from './GoToDateDialog.vue'
+import { parseFiscalStart, periodRange } from './period'
 import { registerViewCommands } from './commands'
 import {
   amountTone,
@@ -98,15 +105,38 @@ const scope = computed<RegisterScopeDto>(() => ({
   account: id.value,
   include_subaccounts: include.value,
 }))
+const today = localToday()
+const filters = useRegisterFilters()
+/** The filter as the core takes it (FEAT-REGISTER 9); null while everything is at its default. */
+const filter = computed<RegisterFilterDto | null>(() => {
+  const f = filters.get(id.value)
+  const fiscal = parseFiscalStart(overview.data.value?.settings.fiscal_year_start)
+  const range = periodRange(f.period, today, fiscal, f.custom)
+  const text = f.text.trim()
+  if (range.from === null && range.to === null && text === '' && f.status === null) return null
+  // The text also counts as an amount when it reads as one (plan decision 4).
+  const amount =
+    text === '' ? null : parseAmount(text, ctx.value.formats, viewOf(props.account.commodity))
+  return {
+    from: range.from,
+    to: range.to,
+    text: text === '' ? null : text,
+    amount: amount?.ok ? amount.value : null,
+    status: f.status,
+  }
+})
+const filterActive = computed(() => filter.value !== null)
+function clearFilters() {
+  filters.clear(id.value)
+}
 const query = computed<RegisterQueryDto>(() => ({
   scope: scope.value,
   order: prefs.prefs.registerOrder,
   sign: sign.value,
-  filter: null,
+  filter: filter.value,
 }))
 const reg = useRegister(query)
 const summary = useRegisterSummary(scope, sign)
-const today = localToday()
 
 const isCategory = computed(
   () => props.account.class === 'income' || props.account.class === 'expense',
@@ -389,6 +419,25 @@ watch([scrollTarget, table, dividerAt], ([target, tbl]) => {
   scrollTarget.value = null
 })
 
+/** Go to date… selects the row at the position once its page has arrived. */
+const selectAt = ref<number | null>(null)
+watch([selectAt, () => reg.rows.value], ([at, rows]) => {
+  if (at === null) return
+  const row = rows[at]
+  if (row === null || row === undefined) return
+  selectAt.value = null
+  onSelect(row.transaction.id)
+})
+const goToDateOpen = ref(false)
+async function goToDate(date: DateText) {
+  goToDateOpen.value = false
+  const position = await reg.positionOfDate(date)
+  if (reg.matched.value === 0) return
+  reg.setRange(position, position)
+  scrollTarget.value = position
+  selectAt.value = position
+}
+
 function onRange(start: number, end: number) {
   reg.setRange(fromDisplay(start), fromDisplay(end))
 }
@@ -409,6 +458,11 @@ const unregister = registry.register(
     toggleSubaccounts,
     oldestFirst: () => oldestFirst.value,
     reverseOrder,
+    goToDate: () => {
+      goToDateOpen.value = true
+    },
+    filterActive: () => filterActive.value,
+    clearFilters,
   }),
 )
 onBeforeUnmount(unregister)
@@ -427,8 +481,10 @@ const menuItems = computed<MenuItem[]>(() => {
       run: toggleSubaccounts,
     })
   }
-  const reverse = registry.byId('register.reverseOrder')
-  if (reverse) items.push(toMenuItem(reverse, platform, tr))
+  for (const cid of ['register.reverseOrder', 'register.goToDate']) {
+    const c = registry.byId(cid)
+    if (c) items.push(toMenuItem(c, platform, tr))
+  }
   return items
 })
 function editAccount() {
@@ -441,6 +497,10 @@ const parentPath = computed(() => {
   return cut < 0 ? '' : full.slice(0, cut)
 })
 const label = computed(() => t('register.label', { name: props.account.name }))
+const count = (n: number) => formatDecimal(String(n), ctx.value.formats, 0)
+const showing = computed(() =>
+  t('register.filter.showing', { shown: count(reg.matched.value), total: count(reg.total.value) }),
+)
 </script>
 
 <template>
@@ -455,6 +515,13 @@ const label = computed(() => t('register.label', { name: props.account.name }))
       </template>
     </ViewHeader>
     <RegisterSummary :summary="summary.data.value" :category="isCategory" :commodity="viewOf" />
+    <FilterBar :account-id="account.id" :category="isCategory" />
+    <p v-if="filterActive && !reg.isPending.value" class="register__showing">
+      <span>{{ showing }}</span>
+      <OButton variant="ghost" @click="clearFilters">{{
+        t('command.register.clear_filters')
+      }}</OButton>
+    </p>
     <OInlineMessage v-if="reg.isError.value" tone="danger">
       {{ t('register.error') }}
       <template #action>
@@ -471,6 +538,15 @@ const label = computed(() => t('register.label', { name: props.account.name }))
         <OButton @click="editAccount">{{ t('command.account.edit') }}</OButton>
       </template>
     </OEmptyState>
+    <OEmptyState
+      v-else-if="reg.matched.value === 0 && filterActive && !reg.isError.value"
+      :title="t('register.filter.no_results')"
+      text=""
+    >
+      <template #actions>
+        <OButton @click="clearFilters">{{ t('command.register.clear_filters') }}</OButton>
+      </template>
+    </OEmptyState>
     <div v-else-if="reg.matched.value > 0" class="register__table">
       <OTable
         ref="table"
@@ -485,6 +561,12 @@ const label = computed(() => t('register.label', { name: props.account.name }))
         @range="onRange"
       />
     </div>
+    <GoToDateDialog
+      v-if="goToDateOpen"
+      :initial="today"
+      @go="goToDate"
+      @close="goToDateOpen = false"
+    />
   </div>
 </template>
 
@@ -494,6 +576,14 @@ const label = computed(() => t('register.label', { name: props.account.name }))
   flex-direction: column;
   block-size: 100%;
   min-block-size: 0;
+}
+.register__showing {
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-3);
+  margin: 0;
+  font-size: var(--o-text-sm);
+  color: var(--o-color-text-muted);
 }
 .register__table {
   flex: 1;

@@ -129,6 +129,8 @@
       "unhide": "Unhide"
     },
     "register": {
+      "clear_filters": "Clear filters",
+      "go_to_date": "Go to date…",
       "include_subaccounts": "Include sub-accounts",
       "newest_first": "Show newest first",
       "oldest_first": "Show oldest first"
@@ -1025,6 +1027,7 @@
       "within": "Within these accounts"
     },
     "status": {
+      "all": "All",
       "cleared": "Cleared",
       "not_reconciled": "Not cleared",
       "reconciled": "Reconciled"
@@ -1072,6 +1075,32 @@
       "price": "Price",
       "value": "Value ({currency})",
       "held": "Shares held"
+    },
+    "filter": {
+      "from": "From",
+      "label": "Filter transactions",
+      "no_results": "No transactions match these filters.",
+      "period": "Period",
+      "search": "Search",
+      "showing": "Showing {shown} of {total} transactions",
+      "status": "Status",
+      "to": "To"
+    },
+    "period": {
+      "all": "All",
+      "custom": "Custom range",
+      "last_fiscal_year": "Last fiscal year",
+      "last_month": "Last month",
+      "last_year": "Last year",
+      "this_fiscal_year": "This fiscal year",
+      "this_month": "This month",
+      "this_year": "This year"
+    },
+    "go_to_date": {
+      "cancel": "Cancel",
+      "date": "Date",
+      "submit": "Go",
+      "title": "Go to date"
     }
   }
 }

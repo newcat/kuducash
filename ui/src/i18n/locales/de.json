@@ -129,6 +129,8 @@
       "unhide": "Einblenden"
     },
     "register": {
+      "clear_filters": "Filter zurücksetzen",
+      "go_to_date": "Gehe zu Datum…",
       "include_subaccounts": "Unterkonten einbeziehen",
       "newest_first": "Neueste zuerst anzeigen",
       "oldest_first": "Älteste zuerst anzeigen"
@@ -1025,6 +1027,7 @@
       "within": "Innerhalb dieser Konten"
     },
     "status": {
+      "all": "Alle",
       "cleared": "Bestätigt",
       "not_reconciled": "Nicht bestätigt",
       "reconciled": "Abgeglichen"
@@ -1072,6 +1075,32 @@
       "price": "Kurs",
       "value": "Wert ({currency})",
       "held": "Bestand"
+    },
+    "filter": {
+      "from": "Von",
+      "label": "Buchungen filtern",
+      "no_results": "Keine Buchungen passen zu diesen Filtern.",
+      "period": "Zeitraum",
+      "search": "Suchen",
+      "showing": "{shown} von {total} Buchungen",
+      "status": "Status",
+      "to": "Bis"
+    },
+    "period": {
+      "all": "Alle",
+      "custom": "Eigener Zeitraum",
+      "last_fiscal_year": "Letztes Geschäftsjahr",
+      "last_month": "Letzter Monat",
+      "last_year": "Letztes Jahr",
+      "this_fiscal_year": "Dieses Geschäftsjahr",
+      "this_month": "Dieser Monat",
+      "this_year": "Dieses Jahr"
+    },
+    "go_to_date": {
+      "cancel": "Abbrechen",
+      "date": "Datum",
+      "submit": "Los",
+      "title": "Gehe zu Datum"
     }
   }
 }

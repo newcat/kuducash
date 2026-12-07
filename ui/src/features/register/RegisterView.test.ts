@@ -11,6 +11,7 @@ import type {
 import type { MockHandlers } from '@/api/mock'
 import { localToday } from '@/api/queries'
 import { PREFS_KEY } from '@/stores/prefs'
+import { useRegisterFilters } from '@/stores/register-filters'
 import { ACCOUNTS, failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 
 const EUR = 'c-eur'
@@ -451,5 +452,149 @@ describe('RegisterView', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
     expect(bodyRows().length).toBeGreaterThan(0)
     expect(bodyRows()[0]?.textContent).toContain('Row t0')
+  })
+
+  describe('filters and Go to date', () => {
+    const forty = Array.from({ length: 40 }, (_, i) =>
+      entry(`t${String(i)}`, {
+        desc: i % 13 === 0 ? 'REWE Markt' : `Shop ${String(i)}`,
+        balance: `${String(-i)}.00`,
+      }),
+    )
+    /** The core filters; this stand-in matches description text only. */
+    function filtered(): MockHandlers {
+      return handlers(list(forty), summary(), {
+        register_page: (r) => {
+          const text = r.query.filter?.text?.toLowerCase() ?? null
+          const rows =
+            text === null
+              ? forty
+              : forty.filter((e) => e.transaction.description.toLowerCase().includes(text))
+          return {
+            total: 40,
+            matched: rows.length,
+            offset: r.offset,
+            rows: rows.slice(r.offset, r.offset + r.limit),
+          }
+        },
+      })
+    }
+    const lastQuery = (client: { calls: { name: string; request: unknown }[] }) =>
+      (
+        client.calls.filter((c) => c.name === 'register_page').at(-1)?.request as {
+          query: { filter: Record<string, unknown> | null }
+        }
+      ).query
+
+    it('FEAT-REGISTER-AC22: This month + "rewe" sends from/to/text and shows "Showing 4 of 40 transactions"; balances equal the unfiltered ones', async () => {
+      const { client } = await open('/accounts/checking', filtered())
+      const unfiltered = new Map(
+        bodyRows().map((r) => [r.textContent, visible(cell(r, 'Balance'))] as const),
+      )
+      await userEvent.click(screen.getByRole('combobox', { name: 'Period' }))
+      await settle()
+      await userEvent.click(screen.getByRole('option', { name: 'This month' }))
+      await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'rewe')
+      await new Promise((r) => setTimeout(r, 250))
+      await settle()
+      const today = localToday()
+      const filter = lastQuery(client).filter
+      expect(filter).toMatchObject({ text: 'rewe', from: `${today.slice(0, 7)}-01`, amount: null })
+      expect(String(filter?.to)).toMatch(new RegExp(`^${today.slice(0, 7)}-(28|29|30|31)$`))
+      expect(screen.getByText('Showing 4 of 40 transactions')).toBeTruthy()
+      const rows = bodyRows()
+      expect(rows).toHaveLength(4)
+      for (const r of rows) {
+        expect(r.textContent).toContain('REWE Markt')
+        const before = [...unfiltered.entries()].find(([k]) => k === r.textContent)
+        if (before) expect(visible(cell(r, 'Balance'))).toBe(before[1])
+      }
+      expect(visible(cell(rows[1] as Element, 'Balance'))).toBe('−13.00')
+    })
+
+    it('typing an amount in de-DE ("42,50") also sends amount 42.50', async () => {
+      setPrefs({ formats: 'de-DE' })
+      const { client } = await open('/accounts/checking', filtered())
+      await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), '42,50')
+      await new Promise((r) => setTimeout(r, 250))
+      await settle()
+      expect(lastQuery(client).filter).toMatchObject({ text: '42,50', amount: '42.50' })
+    })
+
+    it('Clear filters resets the store and the query', async () => {
+      const { client } = await open('/accounts/checking', filtered())
+      useRegisterFilters().set('checking', {
+        ...useRegisterFilters().get('checking'),
+        text: 'rewe',
+      })
+      await settle()
+      expect(screen.getByText('Showing 4 of 40 transactions')).toBeTruthy()
+      await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+      await settle()
+      expect(useRegisterFilters().get('checking').text).toBe('')
+      expect(lastQuery(client).filter).toBeNull()
+      expect(screen.queryByText(/^Showing/)).toBeNull()
+      expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search' }).value).toBe('')
+    })
+
+    it('filters are kept per account for the session', async () => {
+      const { router, client } = await open('/accounts/checking', filtered())
+      useRegisterFilters().set('checking', {
+        ...useRegisterFilters().get('checking'),
+        text: 'rewe',
+      })
+      await settle()
+      await router.push('/accounts/savings')
+      await settle()
+      expect(lastQuery(client).filter).toBeNull()
+      await router.push('/accounts/checking')
+      await settle()
+      expect(lastQuery(client).filter).toMatchObject({ text: 'rewe' })
+      expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search' }).value).toBe('rewe')
+    })
+
+    it('no results shows "No transactions match these filters." with Clear filters', async () => {
+      await open('/accounts/checking', filtered())
+      useRegisterFilters().set('checking', {
+        ...useRegisterFilters().get('checking'),
+        text: 'nothing like it',
+      })
+      await settle()
+      expect(screen.getByText('No transactions match these filters.')).toBeTruthy()
+      expect(screen.queryByRole('grid')).toBeNull()
+      await userEvent.click(
+        screen.getAllByRole('button', { name: 'Clear filters' }).at(-1) as HTMLElement,
+      )
+      await settle()
+      expect(screen.getByRole('grid')).toBeTruthy()
+    })
+
+    it('Go to date selects the row the core returns and scrolls to it', async () => {
+      const dated = Array.from({ length: 30 }, (_, i) =>
+        entry(`d${String(i)}`, { date: addDays('2026-03-30', -i) }),
+      )
+      const { router, client } = await open('/accounts/checking', handlers(list(dated)))
+      await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+      await settle()
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Go to date…' }))
+      await settle()
+      const dialog = screen.getByRole('dialog', { name: 'Go to date' })
+      const paste = new Event('paste', { bubbles: true, cancelable: true }) as Event & {
+        clipboardData: { getData: () => string }
+      }
+      paste.clipboardData = { getData: () => '2026-03-10' }
+      ;(dialog.querySelector('[data-reka-date-field-segment="day"]') as Element).dispatchEvent(
+        paste,
+      )
+      await settle()
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Go' }))
+      await settle()
+      const call = client.calls.filter((c) => c.name === 'register_go_to_date').at(-1)
+      expect(call?.request).toMatchObject({ date: '2026-03-10' })
+      expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/transactions/d20')
+      expect(screen.queryByRole('dialog', { name: 'Go to date' })).toBeNull()
+      // The table scrolled to the row and made it active (stubLayout can't scroll for real).
+      expect(grid().getAttribute('aria-activedescendant')).toMatch(/-r20-c0$/)
+    })
   })
 })

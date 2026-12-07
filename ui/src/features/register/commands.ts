@@ -7,6 +7,9 @@ export interface RegisterViewOps {
   toggleSubaccounts(): void
   oldestFirst(): boolean
   reverseOrder(): void
+  goToDate(): void
+  filterActive(): boolean
+  clearFilters(): void
 }
 
 /** The register's view commands (FEAT-REGISTER, UX notes: Commands). */
@@ -30,6 +33,24 @@ export function registerViewCommands(ops: RegisterViewOps): Command[] {
       available: () => true,
       run: () => {
         ops.reverseOrder()
+      },
+    }),
+    defineCommand({
+      id: 'register.goToDate',
+      label: 'command.register.go_to_date',
+      context: 'view:register',
+      available: () => true,
+      run: () => {
+        ops.goToDate()
+      },
+    }),
+    defineCommand({
+      id: 'register.clearFilters',
+      label: 'command.register.clear_filters',
+      context: 'view:register',
+      available: () => ops.filterActive(),
+      run: () => {
+        ops.clearFilters()
       },
     }),
   ]
