@@ -31,15 +31,15 @@ Planned and existing specs, in rough dependency order. Status values are defined
 |----|-------|--------|
 | UX-PRINCIPLES | UX principles, voice and cross-cutting interaction rules | accepted |
 | UX-DESIGN-SYSTEM | Tokens, themes, density and base components (styled Reka UI) | implemented |
-| UX-APP-SHELL | Navigation, layout, command palette, keyboard model | accepted |
+| UX-APP-SHELL | Navigation, layout, command palette, keyboard model | implemented |
 
 ## Features (MVP)
 
 | ID | Title | Status |
 |----|-------|--------|
-| FEAT-BOOK-CREATE | Create and open a book: setup flow, starter templates, migration screen | accepted |
-| FEAT-BOOK-ENCRYPTION | Protect, change passphrase, remove protection, recovery key, remember on device | accepted |
-| FEAT-UNLOCK | Unlock screen, recovery-key unlock, remembered devices, locking | accepted |
+| FEAT-BOOK-CREATE | Create and open a book: setup flow, starter templates, migration screen | implemented |
+| FEAT-BOOK-ENCRYPTION | Protect, change passphrase, remove protection, recovery key, remember on device | implemented |
+| FEAT-UNLOCK | Unlock screen, recovery-key unlock, remembered devices, locking | implemented |
 | FEAT-ACCOUNTS | Manage accounts and categories, starting balances, sidebar balances | accepted |
 | FEAT-REGISTER | Account register: view, enter, edit, split, void and delete transactions | accepted |
 | FEAT-SEARCH | Find and filter transactions | planned |

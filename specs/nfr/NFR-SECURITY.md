@@ -352,7 +352,11 @@ machine or the server process while a book is unlocked.
 
 ## Open questions
 
-None.
+1. **AC21 after a passphrase change.** AC21 says that after a passphrase change the
+   keychain entry "is gone". FEAT-BOOK-ENCRYPTION 5.4 and AC9 say a remembered book's entry
+   is *replaced* by the new key. M6a reads AC21 as "the old key is gone" and tests that the
+   entry holds the new key and not the old one. Should AC21 say "that entry no longer holds
+   the old key"? (Proposal: yes.)
 
 ## Resolved questions
 

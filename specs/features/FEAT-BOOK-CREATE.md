@@ -1,7 +1,7 @@
 ---
 id: FEAT-BOOK-CREATE
 title: Create and open a book — setup flow, starter templates, opening, migration screen
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-BOOK, DOM-ACCOUNT, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, FEAT-ACCOUNTS, FEAT-BOOK-ENCRYPTION, FEAT-UNLOCK, NFR-SECURITY]
 ---
 

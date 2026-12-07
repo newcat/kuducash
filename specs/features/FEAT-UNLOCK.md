@@ -1,7 +1,7 @@
 ---
 id: FEAT-UNLOCK
 title: Unlock and lock — unlock screen, recovery-key unlock, remembered devices, locking
-status: accepted
+status: implemented
 depends_on: [DOM-BOOK, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-SECURITY, NFR-I18N, FEAT-BOOK-ENCRYPTION, FEAT-BOOK-CREATE]
 ---
 

@@ -91,6 +91,47 @@ to the same session, so they share one history (DOM-HISTORY rule 12). An open en
 book is handed out only with its key. The last handle released, or `close_all` (Lock
 everywhere, desktop Lock book), closes the book cleanly, which drops its key.
 
+### Operation scopes
+
+Each operation in `ocash-api` has a scope that says who runs it:
+
+- **Book**: commands and queries on one open book. Both transports pass them to
+  `call_book` with the caller's `BookHandle`.
+- **Library**: operations on an open book that need the `Library`, such as rewrites
+  (`protect_book`, `change_passphrase`, `remove_protection`), `verify_key`,
+  `show_recovery_key`, `rewrite_progress` and `cancel_rewrite`. Both transports route them
+  to `call_library`.
+- **Lifecycle**: operations that both transports implement themselves, because each needs
+  its own state: windows on desktop, sessions and cookies in web mode. Examples are
+  `create_book`, `migrate_book` and `cancel_migration`. The contract only lists them.
+
+### Rewriting a book file
+
+Protect, change passphrase and remove protection (FEAT-BOOK-ENCRYPTION 7) all run
+`Library::rewrite`, synchronously in the calling request:
+
+1. The book's `BookSession` turns read-only. Commands fail with `app.book_busy`, and
+   reads go on.
+2. The phases are `checking_space → writing → verifying → replacing → done`. The storage
+   exports a new file with the target encryption and verifies it. `rewrite_progress` and
+   `cancel_rewrite` run beside the request. Cancel stops the export through an SQLite
+   progress handler, and it is refused once `replacing` has started.
+3. In `replacing`, `Library` waits for calls in flight, closes the store, renames the
+   files, reopens the book and puts a new `BookSession` under the same generation, so every
+   handle on the book stays valid.
+4. Web mode then ends every *other* session on the book after a passphrase change
+   (FEAT-BOOK-ENCRYPTION 5.4). Desktop replaces the keychain entry if the book is
+   remembered.
+
+### Pending migrations
+
+When unlocking or opening returns `NeedsMigration` (DOM-BOOK rule 17), the key stays in
+the transport, never in the UI. Desktop keeps a `PendingMigration` per window. The server
+keeps a *pending* session behind the session cookie, which only `migrate_book`,
+`cancel_migration` and `lock` accept, and which expires with the idle timeout. The backup
+name shown on the migration screen is computed from the same timestamp the migration's
+backup uses.
+
 ## Request flow (example: create a transaction)
 
 1. The UI calls `client.call('create_transaction', dto)` on its `OcashClient`, inside a

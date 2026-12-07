@@ -41,6 +41,9 @@ Testing Library, and the whole shell against a mock client through `mountShell`
 - `stores/` — Pinia stores for real cross-component state: shell, preferences, drafts,
   connection, per-book device state.
 - `features/` — one folder per feature area (`overview/`, `accounts/`, `settings/`, …).
+  `book/` holds the start screen, opening books, the migration screen and the setup flow
+  (`book/create/`). `unlock/` holds the unlock screen. `protection/` holds Settings →
+  Book → Protection, its dialogs, the rewrite progress and the passphrase fields.
 - `i18n/` — catalogs, formatting and parsing (NFR-I18N).
 
 ## The gallery

@@ -1,7 +1,7 @@
 ---
 id: UX-APP-SHELL
 title: App shell — layout, navigation, command palette and keyboard model
-status: accepted
+status: implemented
 depends_on: [UX-PRINCIPLES, UX-DESIGN-SYSTEM, DOM-GLOSSARY, DOM-BOOK, DOM-ACCOUNT, DOM-HISTORY]
 ---
 

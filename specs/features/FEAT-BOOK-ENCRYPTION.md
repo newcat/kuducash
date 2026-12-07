@@ -1,7 +1,7 @@
 ---
 id: FEAT-BOOK-ENCRYPTION
 title: Book protection — encrypt, change passphrase, remove protection, recovery key
-status: accepted
+status: implemented
 depends_on: [DOM-BOOK, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-SECURITY, NFR-I18N]
 ---
 
@@ -290,7 +290,11 @@ UX-PRINCIPLES P5 allows.
 
 ## Open questions
 
-None.
+1. **Printing the recovery key (section 4.2).** The spec says web mode prints "via
+   `window.print()` on a dedicated print route". M6a prints a print-only block inside the
+   recovery-key step instead: a separate route would have to hand the key over through
+   shared state, which NFR-SECURITY 7.2 forbids. Should 4.2 say "prints the recovery-key
+   step with a print-only layout" instead? (Proposal: yes. The printout is the same.)
 
 ## Resolved questions
 

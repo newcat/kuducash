@@ -64,6 +64,19 @@ trusted_proxies = ["127.0.0.1"]
 public_origin = "https://books.example.org"
 ```
 
+## Creating books
+
+The start screen can create a book in the books folder (FEAT-BOOK-CREATE 6). Whoever can
+reach the server may create one, just as they may unlock one (ADR 0007). Creating goes
+through the same guards as unlocking:
+
+- It is refused over plain HTTP from another machine, like unlocking.
+- Protection is required: web mode serves encrypted books only (`book.protection_required`).
+- Every creation counts against the client address's unlock limit. After 5 within
+  15 minutes, the delays below apply.
+- Key derivation shares the unlock gate.
+- A created book starts a session, so creating a book also logs in.
+
 ## Sessions and limits
 
 - A session ends after `idle_timeout_minutes` without activity, and after
