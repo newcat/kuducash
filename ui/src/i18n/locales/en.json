@@ -662,6 +662,23 @@
     "wrong_recovery_key": "That recovery key doesn't unlock this book."
   },
   "setup": {
+    "accounts": {
+      "add": "Add another account",
+      "balance": "Balance today",
+      "cash": "Cash",
+      "checking": "Checking",
+      "currency": "Currency",
+      "direction": "Direction",
+      "hint": "Add the accounts you want to track, with what's in them today. You can add more later.",
+      "name": "Name",
+      "remove": "Remove this account",
+      "remove_named": "Remove {name}",
+      "row": "Account {n}",
+      "starting_balance": "Starting balance",
+      "starting_balances": "Starting balances",
+      "title": "Which accounts do you have?",
+      "type": "Type"
+    },
     "back": "Back",
     "book": {
       "change": "Change…",
@@ -675,7 +692,17 @@
       "saved_as": "Saved as {file}"
     },
     "cancel": "Cancel",
+    "categories": {
+      "everyday": "Everyday (recommended)",
+      "income": "Income",
+      "minimal": "Minimal",
+      "none": "None",
+      "none_text": "I'll create my own.",
+      "spending": "Spending",
+      "title": "Start with some categories?"
+    },
     "continue": "Continue",
+    "finish": "Finish",
     "protection": {
       "create": "Create book",
       "none": "Don't protect this book",
@@ -683,6 +710,8 @@
       "protect": "Protect with a passphrase (recommended)",
       "protect_text": "Your book is encrypted on disk. Only someone with the passphrase can open it."
     },
+    "ready": "Your book is ready.",
+    "skip": "Skip",
     "step": "Step {n} of 4: {step}",
     "steps": {
       "accounts": "Your accounts",
@@ -691,5 +720,30 @@
       "protection": "Protection"
     },
     "title": "Create a book"
+  },
+  "account_type": {
+    "bank": "Bank account",
+    "cash": "Cash",
+    "credit_card": "Credit card",
+    "investment": "Investment",
+    "loan": "Loan",
+    "other_asset": "Other asset",
+    "other_debt": "Other debt",
+    "payable": "Money I owe",
+    "receivable": "Money owed to me"
+  },
+  "direction": {
+    "asset": {
+      "minus": "Money out",
+      "plus": "Money in"
+    },
+    "credit_card": {
+      "minus": "Charge",
+      "plus": "Payment"
+    },
+    "debt": {
+      "minus": "Borrowed",
+      "plus": "Paid"
+    }
   }
 }

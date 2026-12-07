@@ -662,6 +662,23 @@
     "wrong_recovery_key": "Dieser Wiederherstellungsschlüssel entsperrt dieses Buch nicht."
   },
   "setup": {
+    "accounts": {
+      "add": "Weiteres Konto hinzufügen",
+      "balance": "Stand heute",
+      "cash": "Bargeld",
+      "checking": "Girokonto",
+      "currency": "Währung",
+      "direction": "Richtung",
+      "hint": "Fügen Sie die Konten hinzu, die Sie verfolgen möchten, mit ihrem heutigen Stand. Weitere können Sie später hinzufügen.",
+      "name": "Name",
+      "remove": "Dieses Konto entfernen",
+      "remove_named": "{name} entfernen",
+      "row": "Konto {n}",
+      "starting_balance": "Anfangsbestand",
+      "starting_balances": "Anfangsbestände",
+      "title": "Welche Konten haben Sie?",
+      "type": "Art"
+    },
     "back": "Zurück",
     "book": {
       "change": "Ändern…",
@@ -675,7 +692,17 @@
       "saved_as": "Gespeichert als {file}"
     },
     "cancel": "Abbrechen",
+    "categories": {
+      "everyday": "Alltag (empfohlen)",
+      "income": "Einnahmen",
+      "minimal": "Minimal",
+      "none": "Keine",
+      "none_text": "Ich lege meine eigenen an.",
+      "spending": "Ausgaben",
+      "title": "Mit einigen Kategorien beginnen?"
+    },
     "continue": "Weiter",
+    "finish": "Fertig",
     "protection": {
       "create": "Buch anlegen",
       "none": "Dieses Buch nicht schützen",
@@ -683,6 +710,8 @@
       "protect": "Mit einer Passphrase schützen (empfohlen)",
       "protect_text": "Ihr Buch wird auf dem Datenträger verschlüsselt. Nur wer die Passphrase kennt, kann es öffnen."
     },
+    "ready": "Ihr Buch ist bereit.",
+    "skip": "Überspringen",
     "step": "Schritt {n} von 4: {step}",
     "steps": {
       "accounts": "Ihre Konten",
@@ -691,5 +720,30 @@
       "protection": "Schutz"
     },
     "title": "Buch anlegen"
+  },
+  "account_type": {
+    "bank": "Bankkonto",
+    "cash": "Bargeld",
+    "credit_card": "Kreditkarte",
+    "investment": "Geldanlage",
+    "loan": "Kredit",
+    "other_asset": "Sonstiges Vermögen",
+    "other_debt": "Sonstige Schulden",
+    "payable": "Geld, das ich schulde",
+    "receivable": "Geld, das mir zusteht"
+  },
+  "direction": {
+    "asset": {
+      "minus": "Geldausgang",
+      "plus": "Geldeingang"
+    },
+    "credit_card": {
+      "minus": "Belastung",
+      "plus": "Zahlung"
+    },
+    "debt": {
+      "minus": "Geliehen",
+      "plus": "Getilgt"
+    }
   }
 }

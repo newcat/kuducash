@@ -2,71 +2,16 @@ import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { OcashError } from '@/api/errors'
-import type { CreateBookDto, StrengthDto } from '@/api/generated/types'
-import type { MockHandlers } from '@/api/mock'
 import { resetToasts } from '@/design-system/components/toast'
-import { BOOK, failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
-
-const PASSPHRASE = 'glacier tulip mortar violin'
-const KEY = '0C51-260Z-4RPK-8ET2-9585-EQK5-DHSQ-N0C8-HYB9-V95B-PAWW-1HYE-TQE0-NDFR'
-const STRONG: StrengthDto = { score: 4, weak: false, warning: null, suggestions: [] }
-
-const createdDto = (protectedBook: boolean): CreateBookDto => ({
-  book: { ...BOOK, name: 'Meine Finanzen', encrypted: protectedBook },
-  file_name: 'Meine Finanzen.ocash',
-  recovery_key: protectedBook ? KEY : null,
-})
-
-/** The setup flow from the start state, with no book open yet. */
-async function setup(mode: 'desktop' | 'web', over: MockHandlers = {}) {
-  let opened = false
-  const book = openBookHandlers()
-  const handlers: MockHandlers = {
-    ...book,
-    book_overview: (r) => {
-      if (!opened) throw new OcashError('session.missing')
-      return book.book_overview!(r)
-    },
-    list_books: () => ({ books: [] }),
-    server_info: () => ({
-      show_book_list: true,
-      unlock_allowed: true,
-      idle_timeout_minutes: 15,
-      session_max_hours: 12,
-    }),
-    create_defaults: () => ({ folder: '/home/anna/Dokumente' }),
-    preview_book_file: (r) => ({ file_name: `${r.name}.ocash` }),
-    keychain_available: () => ({ available: true }),
-    estimate_passphrase: () => STRONG,
-    create_book: (r) => {
-      opened = true
-      return createdDto(r.protection.kind === 'passphrase')
-    },
-    ...over,
-  }
-  const m = await mountShell({ mode, handlers, path: '/start/create', webFile: null })
-  await settle()
-  return m
-}
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-async function toProtection(): Promise<void> {
-  await userEvent.click(screen.getByRole('button', { name: /^(Continue|Weiter)$/ }))
-  await settle()
-}
-
-async function fillPassphrase(): Promise<HTMLInputElement[]> {
-  const first = screen.getByLabelText<HTMLInputElement>('Passphrase')
-  const second = screen.getByLabelText<HTMLInputElement>(
-    /^(Repeat passphrase|Passphrase wiederholen)$/,
-  )
-  await userEvent.type(first, PASSPHRASE)
-  await userEvent.type(second, PASSPHRASE)
-  await wait(200)
-  await settle()
-  return [first, second]
-}
+import { failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
+import {
+  createdDto,
+  fillPassphrase,
+  mountSetup as setup,
+  PASSPHRASE,
+  toProtection,
+  wait,
+} from './testing'
 
 describe('the setup flow, steps 1 and 2', () => {
   let restore: () => void = () => undefined
@@ -133,7 +78,7 @@ describe('the setup flow, steps 1 and 2', () => {
     expect(client.calls.some((c) => c.name === 'create_book')).toBe(false)
   })
 
-  it('FEAT-BOOK-CREATE-AC4: protected creation shows the recovery-key step; unprotected opens the book without it', async () => {
+  it('FEAT-BOOK-CREATE-AC4: protected creation shows the recovery-key step; unprotected goes to step 3 without it', async () => {
     const { client, shell } = await setup('desktop')
     await toProtection()
     await fillPassphrase()
@@ -165,15 +110,8 @@ describe('the setup flow, steps 1 and 2', () => {
       remember: false,
     })
     expect(screen.queryByRole('heading', { name: 'Save your recovery key' })).toBeNull()
-    expect(second.shell.state).toMatchObject({
-      kind: 'open',
-      book: { name: 'Meine Finanzen', encrypted: false },
-    })
-    expect(second.shell.target).toEqual({
-      mode: 'desktop',
-      path: '/home/anna/Dokumente/Meine Finanzen.ocash',
-      name: 'Meine Finanzen',
-    })
+    expect(screen.getByText('Step 3 of 4: Your accounts')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Which accounts do you have?' })).toBeTruthy()
     expect(JSON.parse(localStorage.getItem('ocash.recent.v1') ?? '[]')).toEqual([
       expect.objectContaining({ path: '/home/anna/Dokumente/Meine Finanzen.ocash' }),
     ])
@@ -206,7 +144,8 @@ describe('the setup flow, steps 1 and 2', () => {
     const skip = screen.queryByRole('button', { name: 'Skip anyway' })
     if (skip) await userEvent.click(skip)
     await settle()
-    expect(shell.state.kind).toBe('open')
+    expect(screen.getByText('Step 3 of 4: Your accounts')).toBeTruthy()
+    expect(shell.state.kind).toBe('start')
     expect(sessionStorage.getItem('ocash.web.book.v1')).toBe('Meine Finanzen.ocash')
   })
 

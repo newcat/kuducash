@@ -11,9 +11,13 @@ import ViewHeader from '@/shell/ViewHeader.vue'
 import { broadcast } from '@/shell/tabs'
 import { usePrefsStore } from '@/stores/prefs'
 import { useRecentBooks } from '@/stores/recent'
+import { useToast } from '@/design-system/components/toast'
 import { rememberWebFile, useShellStore, type BookTarget } from '@/stores/shell'
 import { beforeCreation, canGoBack, next, previous, stepNumber, type Step } from './setup'
+import { newRow, type AccountRow } from './rows'
+import StepAccounts from './StepAccounts.vue'
 import StepBook from './StepBook.vue'
+import StepCategories from './StepCategories.vue'
 import StepProtection from './StepProtection.vue'
 
 /**
@@ -27,6 +31,7 @@ const platform = usePlatform()
 const prefs = usePrefsStore()
 const shell = useShellStore()
 const recent = useRecentBooks()
+const toast = useToast()
 const desktop = platform.mode === 'desktop'
 
 const step = ref<Step>('book')
@@ -40,6 +45,8 @@ const created = shallowRef<{ book: BookInfoDto; target: BookTarget } | null>(nul
 /** Shown once in the recovery-key step, then dropped (FEAT-BOOK-ENCRYPTION 3). */
 const recoveryKey = ref<string | null>(null)
 const accountsCreated = ref(false)
+/** Step 3's rows, kept here so Back from step 4 finds them as they were. */
+const rows = ref<AccountRow[]>([])
 const ctx = computed(() => ({
   recoveryKey: recoveryKey.value !== null,
   accountsCreated: accountsCreated.value,
@@ -51,6 +58,12 @@ const STEP_TITLE: Record<Step, string> = {
   recovery: 'setup.steps.protection',
   accounts: 'setup.steps.accounts',
   categories: 'setup.steps.categories',
+}
+/** The heading of each step; the indicator uses the short titles above. */
+const STEP_HEADING: Record<Step, string> = {
+  ...STEP_TITLE,
+  accounts: 'setup.accounts.title',
+  categories: 'setup.categories.title',
 }
 const number = computed(() => stepNumber(step.value))
 const indicator = computed(() =>
@@ -65,14 +78,29 @@ function joinPath(dir: string, file: string): string {
 
 function advance(): void {
   const to = next(step.value, ctx.value)
-  // Steps 3 and 4 come with FEAT-BOOK-CREATE's next slice; until then the book opens here.
-  if (to === null || to === 'accounts' || to === 'categories') finish()
-  else step.value = to
+  if (to === null) finish()
+  else enter(to)
+}
+
+function enter(to: Step): void {
+  if (to === 'accounts' && rows.value.length === 0) {
+    const main = currency.value ?? 'EUR'
+    rows.value = [
+      newRow('bank', t('setup.accounts.checking'), main),
+      newRow('cash', t('setup.accounts.cash'), main),
+    ]
+  }
+  step.value = to
 }
 
 function back(): void {
   const to = previous(step.value)
   if (to && canGoBack(step.value, ctx.value)) step.value = to
+}
+
+function accountsDone(created: boolean): void {
+  accountsCreated.value = created
+  advance()
 }
 
 function cancel(): void {
@@ -100,8 +128,7 @@ function onCreated(dto: CreateBookDto): void {
 
 function recoveryDone(): void {
   recoveryKey.value = null
-  step.value = 'accounts'
-  advance()
+  enter('accounts')
 }
 
 /** Leaves the flow on the open book (FEAT-BOOK-CREATE 2, After setup). */
@@ -111,6 +138,8 @@ function finish(): void {
   recoveryKey.value = null
   shell.opened(c.book, c.target)
   if (c.target.mode === 'web') broadcast({ type: 'unlocked' })
+  // No celebration, only a toast (UX-PRINCIPLES P3).
+  toast.show({ text: t('setup.ready'), tone: 'success' })
 }
 </script>
 
@@ -123,7 +152,7 @@ function finish(): void {
         <div class="setup__bar" :style="{ inlineSize: `${number * 25}%` }" />
       </div>
     </div>
-    <h2 v-if="step !== 'recovery'" class="setup__title">{{ t(STEP_TITLE[step]) }}</h2>
+    <h2 v-if="step !== 'recovery'" class="setup__title">{{ t(STEP_HEADING[step]) }}</h2>
     <StepBook
       v-if="step === 'book'"
       v-model:name="name"
@@ -166,6 +195,38 @@ function finish(): void {
       @done="recoveryDone"
       @skipped="recoveryDone"
     />
+    <StepAccounts
+      v-else-if="step === 'accounts'"
+      v-model:rows="rows"
+      :main-currency="currency ?? 'EUR'"
+      @done="accountsDone"
+    >
+      <template #actions="{ pending }">
+        <div class="setup__actions">
+          <OButton type="submit" variant="primary" :pending="pending">{{
+            t('setup.continue')
+          }}</OButton>
+          <OButton variant="ghost" :disabled="pending" @click="accountsDone(false)">{{
+            t('setup.skip')
+          }}</OButton>
+        </div>
+      </template>
+    </StepAccounts>
+    <StepCategories v-else-if="step === 'categories'" @done="finish">
+      <template #actions="{ pending }">
+        <div class="setup__actions">
+          <OButton type="submit" variant="primary" :pending="pending">{{
+            t('setup.finish')
+          }}</OButton>
+          <OButton v-if="canGoBack(step, ctx)" :disabled="pending" @click="back">{{
+            t('setup.back')
+          }}</OButton>
+          <OButton variant="ghost" :disabled="pending" @click="finish">{{
+            t('setup.skip')
+          }}</OButton>
+        </div>
+      </template>
+    </StepCategories>
   </section>
 </template>
 

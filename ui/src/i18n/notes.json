@@ -52,5 +52,9 @@
   "book.problem.damaged_backup": "{backup}: the path of the latest backup file.",
   "setup.step": "Step indicator of the setup flow. {n}: the step number, 1 to 4; {step}: the step title, e.g. \"Protection\".",
   "setup.book.saved_as": "{file}: the file name the new book gets, e.g. \"My finances.ocash\".",
-  "setup.book.default_name": "Default name of a new book; the user can change it."
+  "setup.book.default_name": "Default name of a new book; the user can change it.",
+  "setup.accounts.row": "Accessible name of one account row in the setup flow. {n}: its position, 1, 2, …",
+  "setup.accounts.remove_named": "{name}: the account name typed in that row.",
+  "setup.accounts.starting_balances": "Stored name of the account that balances starting balances; created once in the UI language, then user data.",
+  "setup.accounts.starting_balance": "Description of each starting-balance transaction; stored as user data."
 }
