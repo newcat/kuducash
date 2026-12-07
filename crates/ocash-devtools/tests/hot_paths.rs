@@ -7,7 +7,9 @@ use std::time::{Duration, Instant};
 
 use jiff::civil::{Date, date};
 use ocash_app::ports::BookStore;
-use ocash_app::queries::register::{RegisterOrder, RegisterPage, RegisterQuery, RegisterScope};
+use ocash_app::queries::register::{
+    RegisterFilter, RegisterOrder, RegisterPage, RegisterQuery, RegisterScope,
+};
 use ocash_app::queries::sidebar::{CategoryPeriod, SignMode};
 use ocash_app::session::{BookSession, SplitDraft, TransactionDraft};
 use ocash_app::{Origin, RandomIds, SystemClock};
@@ -110,6 +112,53 @@ fn p1_largest_register_opens_and_jumps_15_years_back() {
     assert_eq!(newest.rows[0].balance, Some(naive));
     let naive_back = own_balance(splits, earlier.rows[0].transaction.post_date).unwrap();
     assert_eq!(earlier.rows[0].balance, Some(naive_back));
+}
+
+/// NFR-PERFORMANCE "first search results ≤ 1 s", for the register's filter (FEAT-REGISTER
+/// 7): what the UI asks for after one debounced keystroke in the largest register — the
+/// first page and the Upcoming divider's position — with a text filter that matches.
+#[test]
+#[ignore = "run by just perf"]
+fn p1_filtered_largest_register_first_results() {
+    let (_dir, path) = copy();
+    let s = open(&path);
+    let account = largest(&s);
+    let unfiltered = RegisterQuery {
+        scope: RegisterScope {
+            account,
+            include_subaccounts: false,
+        },
+        order: RegisterOrder::NewestFirst,
+        sign: SignMode::Expert,
+        filter: None,
+    };
+    let first = s.register_page(&unfiltered, 0, 1).unwrap();
+    let word: String = first.rows[0]
+        .transaction
+        .description
+        .chars()
+        .take(4)
+        .collect();
+    let q = RegisterQuery {
+        filter: Some(RegisterFilter {
+            from: None,
+            to: None,
+            text: Some(word),
+            amount: None,
+            status: None,
+        }),
+        ..unfiltered
+    };
+    let page = timed(
+        "P1 filtered largest register, first page and divider",
+        1000,
+        || {
+            let page = s.register_page(&q, 0, 200).unwrap();
+            s.register_go_to_date(&q, today()).unwrap();
+            page
+        },
+    );
+    assert!(page.matched >= 1);
 }
 
 #[test]

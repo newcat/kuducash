@@ -425,15 +425,24 @@ const table = ref<{
 const scrollTarget = ref<number | null>(null)
 let selectedHere: string | null = null
 
+/**
+ * The row just selected here, until the route reports it: a context menu opened by the
+ * same right-click must act on that row, not on the one the URL still names.
+ */
+const justSelected = ref<string | null>(null)
+
 function onSelect(key: string) {
   if (key === DIVIDER_KEY) return
   selectedHere = key
+  justSelected.value = key
   void router.replace(`/accounts/${id.value}/transactions/${key}`)
 }
 
 watch(
   () => props.transactionId,
   async (txn) => {
+    // The route has caught up (or moved elsewhere): it is the selection again.
+    justSelected.value = null
     if (txn === null || txn === selectedHere) return
     let position: number | null
     try {
@@ -451,6 +460,21 @@ watch(
   },
   { immediate: true },
 )
+// After a change of filter, order or scope, find the selected row in the new rows. A row
+// the filter now hides stays named in the URL, unselected in view, until the filter changes.
+watch(reg.generation, async () => {
+  const txn = props.transactionId
+  if (txn === null) return
+  let position: number | null
+  try {
+    position = await reg.positionOf(txn)
+  } catch {
+    return
+  }
+  if (position === null) return
+  reg.setRange(position, position)
+  scrollTarget.value = position
+})
 watch([scrollTarget, table, dividerAt], ([target, tbl]) => {
   if (target === null || tbl === null) return
   tbl.scrollToIndex(toDisplay(target), 'center')
@@ -522,7 +546,7 @@ function withStatus(txn: string, status: RowStatusDto | null) {
 
 /** The selected row, when its page is loaded. */
 const selectedEntry = computed<RegisterEntryDto | null>(() => {
-  const txn = props.transactionId
+  const txn = justSelected.value ?? props.transactionId
   if (txn === null) return null
   return reg.rows.value.find((e) => e?.transaction.id === txn) ?? null
 })

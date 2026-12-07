@@ -711,6 +711,40 @@ describe('RegisterView', () => {
       expect(bodyRows()[0]?.getAttribute('aria-selected')).toBe('true')
     })
 
+    it('right-clicking a row that is not selected opens the menu for that row', async () => {
+      const book = stateful([rewe(), entry('t2', { desc: 'Bakery' })])
+      const { client, router } = await open('/accounts/checking/transactions/t1', book.h)
+      const bakery = bodyRows().find((r) => r.textContent.includes('Bakery')) as HTMLElement
+      const cell = within(bakery).getAllByRole('gridcell')[1] as HTMLElement
+      cell.dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }),
+      )
+      await settle()
+      expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/transactions/t2')
+      await userEvent.click(screen.getByRole('menuitem', { name: /^Delete transaction/ }))
+      await settle()
+      expect(client.calls.find((c) => c.name === 'delete_transaction')?.request).toEqual({
+        id: 't2',
+      })
+    })
+
+    it('reversing the order keeps the table and finds the selected row again', async () => {
+      const book = stateful([rewe(), entry('t2', { desc: 'Bakery' })])
+      const { client } = await open('/accounts/checking/transactions/t2', book.h)
+      const before = grid()
+      await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+      await settle()
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Show oldest first' }))
+      await settle()
+      // The rows stay while the new order loads: no skeleton, no remounted table.
+      expect(grid()).toBe(before)
+      const located = client.calls.filter((c) => c.name === 'register_position_of')
+      expect(located.at(-1)?.request).toMatchObject({
+        query: { order: 'oldest_first' },
+        transaction: 't2',
+      })
+    })
+
     it('FEAT-REGISTER-AC14: Void… requires a reason; "cheque cancelled" is sent; toast with Undo', async () => {
       const book = stateful([rewe()])
       const { client } = await open('/accounts/checking/transactions/t1', book.h)

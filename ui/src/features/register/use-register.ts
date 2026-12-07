@@ -27,10 +27,21 @@ export function useRegister(query: Ref<RegisterQueryDto>) {
   /** Page offsets, most recently used last. */
   const pages = ref<number[]>([0])
   const known = ref<{ total: number; matched: number } | null>(null)
+  /**
+   * The rows of the previous query, shown until the new query's first page arrives, so a
+   * change of filter, order or scope doesn't blank the table (it would lose the user's place).
+   */
+  const previous = ref<{
+    known: { total: number; matched: number }
+    rows: readonly (RegisterEntryDto | null)[]
+  } | null>(null)
+  /** Counts queries whose first rows have arrived after a change; the view relocates on it. */
+  const generation = ref(0)
 
   watch(
     () => JSON.stringify(query.value),
     () => {
+      if (known.value !== null) previous.value = { known: known.value, rows: fresh.value }
       pages.value = [0]
       known.value = null
     },
@@ -75,12 +86,17 @@ export function useRegister(query: Ref<RegisterQueryDto>) {
           newest = { at: r.dataUpdatedAt, page: r.data }
         }
       }
-      if (newest) known.value = { total: newest.page.total, matched: newest.page.matched }
+      if (newest) {
+        const reset = known.value === null && previous.value !== null
+        known.value = { total: newest.page.total, matched: newest.page.matched }
+        previous.value = null
+        if (reset) generation.value += 1
+      }
     },
     { immediate: true },
   )
 
-  const rows = computed<readonly (RegisterEntryDto | null)[]>(() => {
+  const fresh = computed<readonly (RegisterEntryDto | null)[]>(() => {
     const out: (RegisterEntryDto | null)[] = new Array<RegisterEntryDto | null>(
       known.value?.matched ?? 0,
     ).fill(null)
@@ -94,11 +110,17 @@ export function useRegister(query: Ref<RegisterQueryDto>) {
     return out
   })
 
+  const rows = computed(() =>
+    known.value === null && previous.value !== null ? previous.value.rows : fresh.value,
+  )
+  const counts = computed(() => known.value ?? previous.value?.known ?? null)
+
   return {
     rows,
-    total: computed(() => known.value?.total ?? 0),
-    matched: computed(() => known.value?.matched ?? 0),
-    isPending: computed(() => known.value === null && !results.value.some((r) => r.isError)),
+    total: computed(() => counts.value?.total ?? 0),
+    matched: computed(() => counts.value?.matched ?? 0),
+    isPending: computed(() => counts.value === null && !results.value.some((r) => r.isError)),
+    generation,
     isError: computed(() => results.value.some((r) => r.isError)),
     refetch: () => Promise.all(results.value.map((r) => r.refetch())),
     setRange,

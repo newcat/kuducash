@@ -132,6 +132,7 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+/** A click or a right-click (before a context menu opens) makes the cell active. */
 function onClick(row: number, col: number) {
   void moveTo({ row, col })
 }
@@ -213,6 +214,7 @@ function onClick(row: number, col: number) {
               }"
               role="gridcell"
               @click="onClick(item.index, c)"
+              @contextmenu="onClick(item.index, c)"
             >
               <span
                 v-if="rows[item.index] == null"
