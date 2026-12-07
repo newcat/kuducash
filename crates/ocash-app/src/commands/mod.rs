@@ -6,5 +6,6 @@ pub(crate) mod check;
 pub(crate) mod commodity;
 pub(crate) mod compaction;
 pub(crate) mod price;
+pub(crate) mod setup;
 pub(crate) mod transaction;
 pub(crate) mod undo;

@@ -21,6 +21,7 @@ pub mod secret;
 pub mod session;
 pub mod strength;
 pub mod summary;
+pub mod templates;
 
 pub use commands::compaction::Compaction;
 pub use commands::undo::{BULK_UNDO_THRESHOLD, Preview};

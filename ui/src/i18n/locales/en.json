@@ -270,6 +270,11 @@
     "web": {
       "bad_file_name": "That isn't a book in the server's books folder. Choose a book from the list.",
       "book_list_hidden": "This server doesn't list its books. Enter the book's file name."
+    },
+    "setup": {
+      "unknown_category": "This category isn't part of the chosen starter set. Reload the page and try again.",
+      "parent_missing": "A category can only be added together with the category it belongs to. Tick that one too.",
+      "not_an_account_type": "Only bank accounts, cash, debts and similar accounts can be added here. Add categories in the next step."
     }
   },
   "history": {
@@ -294,7 +299,9 @@
     "update_account": "Changed '{name}'",
     "update_settings": "Changed the book settings",
     "update_transaction": "Changed transaction '{description}'",
-    "void_transaction": "Voided transaction '{description}'"
+    "void_transaction": "Voided transaction '{description}'",
+    "set_up_accounts": "Set up your accounts",
+    "set_up_categories": "Set up starter categories"
   },
   "palette": {
     "empty": "No results for '{query}'. Try another word, or search all transactions.",

@@ -28,5 +28,7 @@
   "parse.amount.invalid": "{separator}: parse.separator.comma or .point; {example}: an amount formatted in the user's Formats locale.",
   "parse.amount.too_many_decimals": "Plural by {scale}: 0 | 1 | more decimal places allowed.",
   "parse.amount.preview": "Live result of an expression typed in an amount field, e.g. '= 15,70'.",
-  "parse.date.invalid": "{example}: today's date in the user's short format."
+  "parse.date.invalid": "{example}: today's date in the user's short format.",
+  "history.set_up_accounts": "Past-tense summary of the setup step that adds the user's accounts, also read after 'Undo: '. {count} (not shown): the number of accounts.",
+  "history.set_up_categories": "Past-tense summary of the setup step that adds starter categories, also read after 'Undo: '. {count} (not shown): the number of categories."
 }

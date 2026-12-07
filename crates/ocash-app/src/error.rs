@@ -59,6 +59,15 @@ pub enum AppError {
     /// The book behind a handle was closed or locked.
     #[error("the book is closed")]
     BookClosed,
+    /// A setup-flow category slug that isn't in the chosen template (FEAT-BOOK-CREATE 3).
+    #[error("the category isn't part of the template")]
+    UnknownCategory,
+    /// A setup-flow category whose parent wasn't chosen.
+    #[error("the category's parent wasn't chosen")]
+    ParentMissing,
+    /// A setup-flow account row that isn't an Asset or Liability account.
+    #[error("only Asset and Liability accounts are set up with balances")]
+    NotAnAccountType,
     /// A file name that isn't a single `.ocash` file inside the books folder.
     #[error("the file name isn't a book in the books folder")]
     BadFileName,
@@ -88,6 +97,9 @@ impl AppError {
             AppError::CompactionInFuture => "app.compaction_in_future",
             AppError::BookClosed => "app.book_closed",
             AppError::BadFileName => "web.bad_file_name",
+            AppError::UnknownCategory => "setup.unknown_category",
+            AppError::ParentMissing => "setup.parent_missing",
+            AppError::NotAnAccountType => "setup.not_an_account_type",
         }
     }
 }

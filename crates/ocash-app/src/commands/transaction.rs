@@ -81,7 +81,7 @@ pub(crate) fn transaction_summary(
 impl<S: BookStore> BookSession<S> {
     /// Builds a transaction from a draft. Split ids of `old` are kept where the draft
     /// names them; new splits get new ids.
-    fn build_transaction(
+    pub(crate) fn build_transaction(
         &self,
         id: TransactionId,
         entered_at: jiff::Timestamp,

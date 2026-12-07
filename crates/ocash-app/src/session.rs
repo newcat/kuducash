@@ -114,6 +114,44 @@ impl fmt::Debug for AccountDraft {
     }
 }
 
+/// One account of the setup flow's step 3 (FEAT-BOOK-CREATE 2). `starting_balance` is
+/// the balance in plain sign, which for Asset and Liability accounts is the raw split
+/// amount (DOM-ACCOUNT rule 17): a credit card owing 312.40 is `-312.40`.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SetUpAccountRow {
+    pub name: AccountName,
+    pub class: AccountClass,
+    pub kind: AccountKind,
+    /// An ISO 4217 code; added to the book when first used.
+    pub currency: String,
+    pub starting_balance: Option<Decimal>,
+}
+
+impl fmt::Debug for SetUpAccountRow {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SetUpAccountRow")
+            .field("class", &self.class)
+            .field("kind", &self.kind)
+            .field("starting_balance", &"[redacted]")
+            .finish_non_exhaustive()
+    }
+}
+
+/// The names the core stores for starting balances, in the UI language (NFR-I18N 7):
+/// the opening-balance account ("Starting balances") and the transaction description
+/// ("Starting balance").
+#[derive(Clone, PartialEq, Eq)]
+pub struct StartingBalanceLabels {
+    pub account_name: String,
+    pub description: String,
+}
+
+impl fmt::Debug for StartingBalanceLabels {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("StartingBalanceLabels([redacted])")
+    }
+}
+
 /// A new security (DOM-MONEY rule 3).
 #[derive(Clone, PartialEq, Eq)]
 pub struct SecurityDraft {

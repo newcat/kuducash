@@ -38,3 +38,8 @@ pub const CHECK_BOOK: &str = "history.check_book";
 
 /// `{before}`: the date before which the history was removed.
 pub const COMPACT_HISTORY: &str = "history.compact_history";
+
+/// Setup flow step 3 (FEAT-BOOK-CREATE 2): `count` accounts with their starting balances.
+pub const SET_UP_ACCOUNTS: &str = "history.set_up_accounts";
+/// Setup flow step 4: `count` starter categories.
+pub const SET_UP_CATEGORIES: &str = "history.set_up_categories";

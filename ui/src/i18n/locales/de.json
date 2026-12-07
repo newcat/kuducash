@@ -270,6 +270,11 @@
     "web": {
       "bad_file_name": "Das ist kein Buch im Buchordner des Servers. Wählen Sie ein Buch aus der Liste.",
       "book_list_hidden": "Dieser Server zeigt seine Bücher nicht an. Geben Sie den Dateinamen des Buchs ein."
+    },
+    "setup": {
+      "unknown_category": "Diese Kategorie gehört nicht zur gewählten Vorlage. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+      "parent_missing": "Eine Kategorie kann nur zusammen mit ihrer übergeordneten Kategorie angelegt werden. Wählen Sie diese ebenfalls aus.",
+      "not_an_account_type": "Hier lassen sich nur Konten wie Bankkonten, Bargeld oder Schulden anlegen. Kategorien kommen im nächsten Schritt."
     }
   },
   "history": {
@@ -294,7 +299,9 @@
     "update_account": "„{name}“ geändert",
     "update_settings": "Bucheinstellungen geändert",
     "update_transaction": "Buchung „{description}“ geändert",
-    "void_transaction": "Buchung „{description}“ storniert"
+    "void_transaction": "Buchung „{description}“ storniert",
+    "set_up_accounts": "Konten eingerichtet",
+    "set_up_categories": "Startkategorien eingerichtet"
   },
   "palette": {
     "empty": "Keine Ergebnisse für „{query}“. Versuchen Sie ein anderes Wort oder durchsuchen Sie alle Buchungen.",
