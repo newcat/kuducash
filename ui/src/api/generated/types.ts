@@ -40,6 +40,12 @@ export type ChangeDto = { entity: EntityRefDto, before: EntityStateDto | null, a
 
 export type ChangePassphraseRequest = { current: KeyInput, passphrase: SecretText, };
 
+export type ChooseBookFileRequest = { book_files: string, all_files: string, };
+
+export type ChooseFolderRequest = { current: string, };
+
+export type ChosenPathDto = { path: string | null, };
+
 export type CommittedDto<T> = { value: T, seq: number, };
 
 export type CommodityChoiceDto = { "kind": "currency", code: string, } | { "kind": "existing", id: IdText, };
@@ -62,6 +68,8 @@ export type CreateBookDto = { book: BookInfoDto, file_name: string, recovery_key
 
 export type CreateBookRequest = { folder: string | null, name: string, default_currency: string, protection: ProtectionDto, remember: boolean, };
 
+export type CreateDefaultsDto = { folder: string, };
+
 export type CreateSecurityRequest = { draft: SecurityDraftDto, };
 
 export type CreateTransactionRequest = { draft: TransactionDraftDto, };
@@ -83,6 +91,8 @@ export type EntityRefDto = { "kind": "account", id: IdText, } | { "kind": "commo
 export type EntityStateDto = { "entity": "account", "state": AccountDto } | { "entity": "commodity", "state": CommodityDto } | { "entity": "transaction", "state": TransactionDto } | { "entity": "price", "state": PriceDto } | { "entity": "book_settings", "state": BookSettingsDto } | { "entity": "book_meta", "state": BookMetaDto };
 
 export type EstimatePassphraseRequest = { passphrase: SecretText, book_name: string, file_name: string, };
+
+export type ExistsDto = { exists: Array<boolean>, };
 
 export type FailedAttemptsDto = { count: number, latest_at: TimestampText, latest_address: string, };
 
@@ -119,6 +129,14 @@ export type OpenBookRequest = { path: string, key: KeyInput | null, remember: bo
 export type OpenResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "needs_key" } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, backup_file_name: string, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
 
 export type PageRequest = { offset: number, limit: number, };
+
+export type PathRequest = { path: string, };
+
+export type PathsRequest = { paths: Array<string>, };
+
+export type PreviewBookFileDto = { file_name: string, };
+
+export type PreviewBookFileRequest = { folder: string, name: string, };
 
 export type PreviewDto = { seq: number, command: string, summary: SummaryDto, };
 
@@ -163,6 +181,8 @@ export type RemoveProtectionRequest = { current: KeyInput, };
 export type RenameBookRequest = { name: string, };
 
 export type RepairDto = { "kind": "ordering_copies", splits: number, } | { "kind": "checkpoints", account: IdText, };
+
+export type RequestOpenDto = { "kind": "here" } | { "kind": "focused", label: string, } | { "kind": "new_window", label: string, };
 
 export type RewriteDoneDto = { recovery_key: RecoveryKeyText | null, };
 
@@ -260,6 +280,8 @@ export type VoidDto = { reason: string, voided_at: TimestampText, originals: Arr
 
 export type VoidTransactionRequest = { id: IdText, reason: string, };
 
+export type WindowStartDto = { pending_path: string | null, };
+
 export interface Operations {
   create_transaction: { request: CreateTransactionRequest; response: CommittedDto<TransactionDto> };
   create_transactions: { request: CreateTransactionsRequest; response: CommittedDto<Array<TransactionDto>> };
@@ -319,4 +341,11 @@ export interface Operations {
   lock_book: { request: EmptyRequest; response: EmptyResponse };
   forget_device: { request: EmptyRequest; response: EmptyResponse };
   keychain_available: { request: EmptyRequest; response: KeychainAvailableDto };
+  create_defaults: { request: EmptyRequest; response: CreateDefaultsDto };
+  preview_book_file: { request: PreviewBookFileRequest; response: PreviewBookFileDto };
+  choose_folder: { request: ChooseFolderRequest; response: ChosenPathDto };
+  choose_book_file: { request: ChooseBookFileRequest; response: ChosenPathDto };
+  book_files_exist: { request: PathsRequest; response: ExistsDto };
+  request_open: { request: PathRequest; response: RequestOpenDto };
+  window_start: { request: EmptyRequest; response: WindowStartDto };
 }

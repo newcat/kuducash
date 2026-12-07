@@ -315,3 +315,80 @@ pub enum MigrateResultDto {
     Failed { backup: String },
     Other { result: OpenResultDto },
 }
+
+/// The desktop's defaults for a new book: the folder step 1 starts in (FEAT-BOOK-CREATE 2).
+#[derive(Serialize, Deserialize, TS)]
+pub struct CreateDefaultsDto {
+    pub folder: String,
+}
+
+/// `preview_book_file`: the file a book called `name` would get in `folder`.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PreviewBookFileRequest {
+    pub folder: String,
+    pub name: String,
+}
+
+/// The file name creation would use now; nothing is created (FEAT-BOOK-CREATE 2.1).
+#[derive(Serialize, Deserialize, TS)]
+pub struct PreviewBookFileDto {
+    pub file_name: String,
+}
+
+/// `choose_folder`: the folder the dialog starts in.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct ChooseFolderRequest {
+    pub current: String,
+}
+
+/// What a native dialog returned; `None` when the user cancelled.
+#[derive(Serialize, Deserialize, TS)]
+pub struct ChosenPathDto {
+    pub path: Option<String>,
+}
+
+/// Several paths, for example the recent books to check.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PathsRequest {
+    pub paths: Vec<String>,
+}
+
+/// Whether each path of a `PathsRequest` exists, in the same order.
+#[derive(Serialize, Deserialize, TS)]
+pub struct ExistsDto {
+    pub exists: Vec<bool>,
+}
+
+/// One path.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PathRequest {
+    pub path: String,
+}
+
+/// Where a book asked for by `request_open` opens (DOM-BOOK rule 13, UX-APP-SHELL 7):
+/// in this window, in the window that already shows it, or in a new window.
+#[derive(Serialize, Deserialize, TS, Debug, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum RequestOpenDto {
+    Here,
+    Focused { label: String },
+    NewWindow { label: String },
+}
+
+/// What a window should do first: open the book it was made for, if any.
+#[derive(Serialize, Deserialize, TS)]
+pub struct WindowStartDto {
+    pub pending_path: Option<String>,
+}
+
+/// `choose_book_file`: the open dialog's filter names, in the UI's language.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct ChooseBookFileRequest {
+    pub book_files: String,
+    pub all_files: String,
+}

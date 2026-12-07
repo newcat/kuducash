@@ -3,18 +3,23 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use jiff::Timestamp;
 use ocash_api::dto::lifecycle::{
-    BookInfoDto, DesktopOpenDto, EmptyResponse, KeychainAvailableDto, OpenBookRequest,
-    OpenResultDto,
+    BookInfoDto, CreateBookDto, CreateBookRequest, DesktopOpenDto, EmptyResponse, ExistsDto,
+    KeychainAvailableDto, MigrateResultDto, OpenBookRequest, OpenResultDto, PathsRequest,
+    PreviewBookFileDto, PreviewBookFileRequest, ProtectionDto, WindowStartDto,
 };
 use ocash_api::dto::requests::EmptyRequest;
+use ocash_api::wire::RecoveryKeyText;
 use ocash_api::{ApiError, parse_request, to_response};
-use ocash_app::library::{BookHandle, Library};
+use ocash_app::library::{BookHandle, Library, MigrateOutcome};
 use ocash_app::open::OpenOutcome;
-use ocash_app::secret::{BookKey, RawKey};
-use ocash_app::{AppError, RandomIds, SystemClock};
+use ocash_app::secret::{BookKey, NewEncryption, RawKey};
+use ocash_app::{AppError, BackupReason, Clock, Origin, RandomIds, SystemClock};
+use ocash_domain::book::BookName;
 use ocash_storage_sqlite::SqliteBookFiles;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -24,7 +29,22 @@ use crate::keychain::KeyStore;
 pub struct Desktop {
     pub library: Library<SqliteBookFiles>,
     windows: Mutex<HashMap<String, BookHandle>>,
+    /// The book a window was made for, taken once by `window_start`.
+    pending_paths: Mutex<HashMap<String, PathBuf>>,
+    /// Per window, the book waiting for the user to agree to its upgrade (plan decision 9).
+    migrations: Mutex<HashMap<String, PendingMigration>>,
+    next_window: AtomicU64,
     keychain: Box<dyn KeyStore>,
+}
+
+/// A book that needs an upgrade, kept until the user agrees or cancels. The key stays here,
+/// never in the UI; the backup's name is computed from `planned_at`, so the name shown is
+/// the name written (DOM-BOOK rule 17).
+pub struct PendingMigration {
+    pub path: PathBuf,
+    pub key: Option<BookKey>,
+    pub planned_at: Timestamp,
+    pub remember: bool,
 }
 
 /// The keychain account that maps a book file to its book id: an encrypted file's header
@@ -45,12 +65,54 @@ impl Desktop {
                 std::sync::Arc::new(RandomIds),
             ),
             windows: Mutex::new(HashMap::new()),
+            pending_paths: Mutex::new(HashMap::new()),
+            migrations: Mutex::new(HashMap::new()),
+            next_window: AtomicU64::new(1),
             keychain,
         }
     }
 
+    /// Window `label` was made to open `path`; `window_start` hands it out once.
+    pub fn set_pending_path(&self, label: &str, path: PathBuf) {
+        lock(&self.pending_paths).insert(label.to_owned(), path);
+    }
+
+    /// Window `label` shows the upgrade screen for `pending`.
+    pub fn set_pending_migration(&self, label: &str, pending: PendingMigration) {
+        lock(&self.migrations).insert(label.to_owned(), pending);
+    }
+
+    /// A label for a new book window that no window uses yet.
+    #[must_use]
+    pub fn next_window_label(&self) -> String {
+        format!("book-{}", self.next_window.fetch_add(1, Ordering::Relaxed))
+    }
+
+    /// The window showing the book at `path`, other than `except` (DOM-BOOK rule 13).
+    #[must_use]
+    pub fn window_with(&self, path: &Path, except: Option<&str>) -> Option<String> {
+        let canonical = std::fs::canonicalize(path).ok()?;
+        let windows = self.windows();
+        let mut labels: Vec<&String> = windows
+            .iter()
+            .filter(|(label, h)| h.path == canonical && Some(label.as_str()) != except)
+            .map(|(label, _)| label)
+            .collect();
+        labels.sort();
+        labels.first().map(|l| (*l).clone())
+    }
+
+    /// Whether window `label` shows the start screen: no book, no upgrade screen, and no
+    /// book on its way.
+    #[must_use]
+    pub fn shows_start(&self, label: &str) -> bool {
+        !self.windows().contains_key(label)
+            && !lock(&self.migrations).contains_key(label)
+            && !lock(&self.pending_paths).contains_key(label)
+    }
+
     fn windows(&self) -> MutexGuard<'_, HashMap<String, BookHandle>> {
-        self.windows.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.windows)
     }
 
     /// The book open in window `label`.
@@ -61,6 +123,8 @@ impl Desktop {
 
     /// A window closed: its handle goes back to the library.
     pub fn window_closed(&self, label: &str) {
+        lock(&self.pending_paths).remove(label);
+        lock(&self.migrations).remove(label);
         let handle = self.windows().remove(label);
         if let Some(h) = handle {
             let _ = self.library.release(h);
@@ -97,8 +161,144 @@ impl Desktop {
                     available: self.keychain.available(),
                 })
             }
+            "preview_book_file" => {
+                let req: PreviewBookFileRequest = parse_request(request)?;
+                let stem = ocash_app::files::book_file_stem(&req.name);
+                let path = ocash_app::files::free_book_path(Path::new(&req.folder), &stem);
+                to_response(&PreviewBookFileDto {
+                    file_name: file_name_of(&path),
+                })
+            }
+            "book_files_exist" => {
+                let req: PathsRequest = parse_request(request)?;
+                to_response(&ExistsDto {
+                    exists: req.paths.iter().map(|p| Path::new(p).is_file()).collect(),
+                })
+            }
+            "window_start" => {
+                parse_request::<EmptyRequest>(request)?;
+                let path = lock(&self.pending_paths).remove(label);
+                to_response(&WindowStartDto {
+                    pending_path: path.map(|p| p.to_string_lossy().into_owned()),
+                })
+            }
             _ => Err(ApiError::unknown_operation()),
         }
+    }
+
+    /// Runs a lifecycle operation (creating and migrating books) for window `label`.
+    pub fn lifecycle(&self, label: &str, name: &str, request: Value) -> Result<Value, ApiError> {
+        match name {
+            "create_book" => self.create_book(label, parse_request(request)?),
+            "migrate_book" => {
+                parse_request::<EmptyRequest>(request)?;
+                self.migrate_book(label)
+            }
+            "cancel_migration" => {
+                parse_request::<EmptyRequest>(request)?;
+                // The key leaves memory with the pending migration.
+                lock(&self.migrations).remove(label).ok_or_else(missing)?;
+                to_response(&EmptyResponse {})
+            }
+            _ => Err(ApiError::unknown_operation()),
+        }
+    }
+
+    /// Puts `handle` in window `label`, releasing the book it showed before.
+    fn show(&self, label: &str, handle: BookHandle) {
+        lock(&self.migrations).remove(label);
+        let previous = self.windows().insert(label.to_owned(), handle);
+        if let Some(old) = previous {
+            let _ = self.library.release(old);
+        }
+    }
+
+    /// Creates a book in the chosen folder and shows it in window `label`
+    /// (FEAT-BOOK-CREATE 2).
+    fn create_book(&self, label: &str, req: CreateBookRequest) -> Result<Value, ApiError> {
+        let folder = req.folder.ok_or_else(|| ApiError::bad_field("folder"))?;
+        let name = BookName::parse(&req.name).map_err(|e| ApiError::new(e.code()))?;
+        let encryption = match req.protection {
+            ProtectionDto::None => NewEncryption::None,
+            ProtectionDto::Passphrase { passphrase } => {
+                NewEncryption::Passphrase(passphrase.into_passphrase()?)
+            }
+        };
+        let created = self.library.create(
+            Path::new(&folder),
+            name,
+            &req.default_currency,
+            encryption,
+            Origin::Desktop,
+        )?;
+        let handle = created.handle;
+        let described = book_info(&self.library, &handle).and_then(|info| {
+            let raw = self.library.raw_key_of(&handle)?;
+            Ok((info, raw))
+        });
+        let (info, raw) = match described {
+            Ok(d) => d,
+            Err(e) => {
+                let _ = self.library.release(handle);
+                return Err(e);
+            }
+        };
+        if req.remember && raw.is_some() {
+            self.remember(&handle);
+        }
+        self.show(label, handle);
+        to_response(&CreateBookDto {
+            book: info,
+            file_name: created.file_name,
+            recovery_key: raw.as_ref().map(RecoveryKeyText::from_raw),
+        })
+    }
+
+    /// Upgrades the book window `label` is waiting on, with the key kept for it.
+    fn migrate_book(&self, label: &str) -> Result<Value, ApiError> {
+        let pending = lock(&self.migrations).remove(label).ok_or_else(missing)?;
+        let outcome = self.library.migrate(
+            &pending.path,
+            pending.key,
+            Origin::Desktop,
+            pending.planned_at,
+        )?;
+        let result = match outcome {
+            MigrateOutcome::Done(OpenOutcome::Opened(handle)) => {
+                let info = match book_info(&self.library, &handle) {
+                    Ok(info) => info,
+                    Err(e) => {
+                        let _ = self.library.release(handle);
+                        return Err(e);
+                    }
+                };
+                if pending.remember {
+                    self.remember(&handle);
+                }
+                self.show(label, handle);
+                MigrateResultDto::Opened { book: info }
+            }
+            // The desktop shows where the backup is (FEAT-BOOK-CREATE 5).
+            MigrateOutcome::Failed { backup } => MigrateResultDto::Failed {
+                backup: backup.display().to_string(),
+            },
+            MigrateOutcome::Done(other) => {
+                let path = pending.path;
+                let planned_at = pending.planned_at;
+                MigrateResultDto::Other {
+                    result: OpenResultDto::from_outcome(
+                        other,
+                        || backup_name(&path, planned_at),
+                        |h| {
+                            // Unreachable: `Opened` is handled above.
+                            let _ = self.library.release(h);
+                            Err(ApiError::new("api.internal"))
+                        },
+                    )?,
+                }
+            }
+        };
+        to_response(&result)
     }
 
     fn forget(&self, book_id: &str, canonical: &Path) {
@@ -146,13 +346,23 @@ impl Desktop {
     fn open_book(&self, label: &str, req: OpenBookRequest) -> Result<Value, ApiError> {
         let path = PathBuf::from(&req.path);
         let mut remembered_key_failed = false;
+        // Kept for a migration the user still has to agree to (plan decision 9).
+        let mut retained: Option<BookKey> = None;
         let outcome = match req.key {
-            Some(key) => self.library.open(&path, Some(key.into_book_key()?))?,
+            Some(key) => {
+                let key = key.into_book_key()?;
+                retained = Some(key.duplicate());
+                self.library.open(&path, Some(key))?
+            }
             None => match self.remembered(&path) {
                 None => self.library.open(&path, None)?,
                 Some((id, canonical, raw)) => {
                     let outcome = match raw {
-                        Some(raw) => self.library.open(&path, Some(BookKey::Raw(raw)))?,
+                        Some(raw) => {
+                            let key = BookKey::Raw(raw);
+                            retained = Some(key.duplicate());
+                            self.library.open(&path, Some(key))?
+                        }
                         None => OpenOutcome::WrongKey,
                     };
                     if let OpenOutcome::WrongKey = outcome {
@@ -165,14 +375,21 @@ impl Desktop {
                 }
             },
         };
-        let backup_name = || {
-            ocash_app::files::backup_file_name(
-                &path,
-                ocash_app::Clock::now(&ocash_app::SystemClock),
-                ocash_app::BackupReason::Migration,
-            )
-        };
-        let result = OpenResultDto::from_outcome(outcome, backup_name, |handle| {
+        let planned_at = SystemClock.now();
+        if let OpenOutcome::NeedsMigration { .. } = outcome {
+            self.set_pending_migration(
+                label,
+                PendingMigration {
+                    path: path.clone(),
+                    key: retained.take(),
+                    planned_at,
+                    remember: req.remember,
+                },
+            );
+        }
+        drop(retained);
+        let backup = || backup_name(&path, planned_at);
+        let result = OpenResultDto::from_outcome(outcome, backup, |handle| {
             let info = match book_info(&self.library, &handle) {
                 Ok(info) => info,
                 Err(e) => {
@@ -183,10 +400,7 @@ impl Desktop {
             if req.remember {
                 self.remember(&handle);
             }
-            let previous = self.windows().insert(label.to_owned(), handle);
-            if let Some(old) = previous {
-                let _ = self.library.release(old);
-            }
+            self.show(label, handle);
             Ok(info)
         })?;
         to_response(&DesktopOpenDto {
@@ -194,6 +408,21 @@ impl Desktop {
             remembered_key_failed,
         })
     }
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn file_name_of(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// The name of the backup a migration planned at `at` writes next to the book.
+fn backup_name(path: &Path, at: Timestamp) -> String {
+    ocash_app::files::backup_file_name(path, at, BackupReason::Migration)
 }
 
 fn missing() -> ApiError {

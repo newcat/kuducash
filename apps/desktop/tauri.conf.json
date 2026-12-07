@@ -17,6 +17,15 @@
     "icon": [
       "icons/icon.png",
       "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "ocash"
+        ],
+        "name": "ocash book",
+        "role": "Editor"
+      }
     ]
   }
 }

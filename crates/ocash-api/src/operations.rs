@@ -24,9 +24,11 @@ use crate::dto::history::{
     CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
 };
 use crate::dto::lifecycle::{
-    BookListDto, CreateBookDto, CreateBookRequest, DesktopOpenDto, EmptyResponse,
-    KeychainAvailableDto, MigrateResultDto, OpenBookRequest, ServerInfoDto, SessionStatusDto,
-    StrengthDto, UnlockRequest, UnlockResultDto,
+    BookListDto, ChooseBookFileRequest, ChooseFolderRequest, ChosenPathDto, CreateBookDto,
+    CreateBookRequest, CreateDefaultsDto, DesktopOpenDto, EmptyResponse, ExistsDto,
+    KeychainAvailableDto, MigrateResultDto, OpenBookRequest, PathRequest, PathsRequest,
+    PreviewBookFileDto, PreviewBookFileRequest, RequestOpenDto, ServerInfoDto, SessionStatusDto,
+    StrengthDto, UnlockRequest, UnlockResultDto, WindowStartDto,
 };
 use crate::dto::price::PriceDto;
 use crate::dto::protection::{
@@ -318,5 +320,12 @@ operations! {
         lock_book: EmptyRequest => EmptyResponse;
         forget_device: EmptyRequest => EmptyResponse;
         keychain_available: EmptyRequest => KeychainAvailableDto;
+        create_defaults: EmptyRequest => CreateDefaultsDto;
+        preview_book_file: PreviewBookFileRequest => PreviewBookFileDto;
+        choose_folder: ChooseFolderRequest => ChosenPathDto;
+        choose_book_file: ChooseBookFileRequest => ChosenPathDto;
+        book_files_exist: PathsRequest => ExistsDto;
+        request_open: PathRequest => RequestOpenDto;
+        window_start: EmptyRequest => WindowStartDto;
     }
 }

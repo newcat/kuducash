@@ -3,16 +3,21 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic, clippy::float_cmp)]
 
+pub mod dialogs;
 pub mod hardening;
 pub mod ipc;
 pub mod keychain;
 pub mod logging;
 pub mod navigation;
+pub mod os_open;
 pub mod windows;
 
-use tauri::{Builder, Manager, Runtime, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{Builder, Manager, RunEvent, Runtime, WindowEvent};
 
 use crate::keychain::OsKeyStore;
+use crate::os_open::{
+    absolute, build_window, exit_when_last_window_closes, open_from_os, paths_from_args,
+};
 use crate::windows::Desktop;
 
 /// Adds the desktop state, the `api` command and window bookkeeping to `builder`. Tests
@@ -32,20 +37,60 @@ pub fn configure<R: Runtime>(builder: Builder<R>, desktop: Desktop) -> Builder<R
 pub fn run() {
     hardening::harden_process();
     logging::install_panic_hook();
-    configure(
-        tauri::Builder::default(),
-        Desktop::new(Box::new(OsKeyStore)),
-    )
-    .setup(|app| {
-        if let Ok(dir) = app.path().app_log_dir() {
-            logging::init(&dir);
+    // Single-instance comes first: a later launch hands its files to this process
+    // (FEAT-BOOK-CREATE 4.5) and exits.
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            for path in paths_from_args(&args) {
+                open_from_os(app, absolute(path, std::path::Path::new(&cwd)));
+            }
+        }))
+        .plugin(tauri_plugin_dialog::init());
+    let app = configure(builder, Desktop::new(Box::new(OsKeyStore)))
+        .setup(|app| {
+            if let Ok(dir) = app.path().app_log_dir() {
+                logging::init(&dir);
+            }
+            build_window(app, "main")?;
+            let args: Vec<String> = std::env::args().collect();
+            let cwd = std::env::current_dir().unwrap_or_default();
+            let mut paths = paths_from_args(&args).into_iter();
+            if let Some(first) = paths.next() {
+                app.state::<Desktop>()
+                    .set_pending_path("main", absolute(first, &cwd));
+            }
+            for path in paths {
+                open_from_os(app.handle(), absolute(path, &cwd));
+            }
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("ocash failed to start");
+    app.run(|app, event| match event {
+        // Closing the last window leaves the app running on macOS (FEAT-BOOK-CREATE 8).
+        RunEvent::ExitRequested {
+            code: None, api, ..
+        } if !exit_when_last_window_closes(std::env::consts::OS) => {
+            api.prevent_exit();
         }
-        WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-            .title("ocash")
-            .on_navigation(navigation::is_app_url)
-            .build()?;
-        Ok(())
-    })
-    .run(tauri::generate_context!())
-    .expect("ocash failed to start");
+        #[cfg(target_os = "macos")]
+        RunEvent::Reopen {
+            has_visible_windows: false,
+            ..
+        } => {
+            let label = app.state::<Desktop>().next_window_label();
+            if build_window(app, &label).is_err() {
+                tracing::warn!(code = "window.build_failed", "opening a window failed");
+            }
+        }
+        #[cfg(target_os = "macos")]
+        RunEvent::Opened { urls } => {
+            for path in urls.iter().filter_map(|u| u.to_file_path().ok()) {
+                open_from_os(app, path);
+            }
+        }
+        _ => {
+            let _ = app;
+        }
+    });
 }

@@ -1,9 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window may call the api command, and the window calls the shell makes: title, close confirmation and zoom.",
+  "description": "App windows (the first and every book window) may call the api command, and the window calls the shell makes: title, close confirmation and zoom.",
   "windows": [
-    "main"
+    "main",
+    "book-*"
   ],
   "permissions": [
     "allow-api",

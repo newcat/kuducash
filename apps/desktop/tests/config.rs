@@ -20,8 +20,17 @@ fn nfr_security_csp_matches_the_server() {
 }
 
 #[test]
-fn the_capability_applies_to_the_main_window_only() {
+fn capability_windows_are_main_and_book_windows() {
     // The permissions themselves are pinned in tests/capabilities.rs (plan decision 15).
     let cap = read("capabilities/default.json");
-    assert_eq!(cap["windows"], serde_json::json!(["main"]));
+    assert_eq!(cap["windows"], serde_json::json!(["main", "book-*"]));
+}
+
+#[test]
+fn config_registers_ocash_file_association() {
+    let conf = read("tauri.conf.json");
+    assert_eq!(
+        conf["bundle"]["fileAssociations"],
+        serde_json::json!([{ "ext": ["ocash"], "name": "ocash book", "role": "Editor" }])
+    );
 }

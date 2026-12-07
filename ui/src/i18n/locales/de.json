@@ -184,6 +184,9 @@
       "unexpected": "ocash hat eine unerwartete Antwort erhalten. Versuchen Sie es noch einmal; falls es wieder passiert, helfen die Details unten bei einer Meldung."
     },
     "details": "Code: {code}",
+    "dialog": {
+      "unavailable": "ocash konnte den Dateidialog nicht anzeigen. Starten Sie ocash neu und versuchen Sie es noch einmal."
+    },
     "id": {
       "invalid": "ocash hat einen ungültigen Verweis erhalten. Laden Sie die Seite neu und versuchen Sie es noch einmal."
     },
@@ -230,6 +233,11 @@
       "missing": "Es ist kein Buch entsperrt. Wählen Sie ein Buch, um weiterzuarbeiten.",
       "unknown": "Der ocash-Server wurde neu gestartet, deshalb ist das Buch gesperrt. Entsperren Sie es, um weiterzuarbeiten.",
       "migration_pending": "Dieses Buch muss aktualisiert werden, bevor es sich öffnen lässt. Wählen Sie „Aktualisieren und öffnen“ oder brechen Sie ab und wählen Sie ein anderes Buch."
+    },
+    "setup": {
+      "unknown_category": "Diese Kategorie gehört nicht zur gewählten Vorlage. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+      "parent_missing": "Eine Kategorie kann nur zusammen mit ihrer übergeordneten Kategorie angelegt werden. Wählen Sie diese ebenfalls aus.",
+      "not_an_account_type": "Hier lassen sich nur Konten wie Bankkonten, Bargeld oder Schulden anlegen. Kategorien kommen im nächsten Schritt."
     },
     "storage": {
       "already_exists": "Eine Datei mit diesem Namen gibt es bereits. Wählen Sie einen anderen Namen.",
@@ -282,10 +290,8 @@
       "bad_file_name": "Das ist kein Buch im Buchordner des Servers. Wählen Sie ein Buch aus der Liste.",
       "book_list_hidden": "Dieser Server zeigt seine Bücher nicht an. Geben Sie den Dateinamen des Buchs ein."
     },
-    "setup": {
-      "unknown_category": "Diese Kategorie gehört nicht zur gewählten Vorlage. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
-      "parent_missing": "Eine Kategorie kann nur zusammen mit ihrer übergeordneten Kategorie angelegt werden. Wählen Sie diese ebenfalls aus.",
-      "not_an_account_type": "Hier lassen sich nur Konten wie Bankkonten, Bargeld oder Schulden anlegen. Kategorien kommen im nächsten Schritt."
+    "window": {
+      "open_failed": "ocash konnte kein neues Fenster öffnen. Schließen Sie ein Fenster und versuchen Sie es noch einmal."
     }
   },
   "history": {

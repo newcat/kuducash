@@ -23,5 +23,5 @@ fn the_capability_grants_only_the_api_and_the_window_calls_the_shell_needs() {
             "core:window:allow-set-title",
         ]
     );
-    assert_eq!(v["windows"], serde_json::json!(["main"]));
+    assert_eq!(v["windows"], serde_json::json!(["main", "book-*"]));
 }

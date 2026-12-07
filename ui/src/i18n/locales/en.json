@@ -184,6 +184,9 @@
       "unexpected": "ocash got an answer it didn't expect. Try again; if it keeps happening, the details below help to report it."
     },
     "details": "Code: {code}",
+    "dialog": {
+      "unavailable": "ocash couldn't show the file dialog. Restart ocash and try again."
+    },
     "id": {
       "invalid": "ocash received an invalid reference. Reload the page and try again."
     },
@@ -230,6 +233,11 @@
       "missing": "No book is unlocked. Choose a book to continue.",
       "unknown": "The ocash server was restarted, so the book is locked. Unlock it to continue.",
       "migration_pending": "This book needs to be upgraded before it can be opened. Choose Upgrade and open, or cancel and choose another book."
+    },
+    "setup": {
+      "unknown_category": "This category isn't part of the chosen starter set. Reload the page and try again.",
+      "parent_missing": "A category can only be added together with the category it belongs to. Tick that one too.",
+      "not_an_account_type": "Only bank accounts, cash, debts and similar accounts can be added here. Add categories in the next step."
     },
     "storage": {
       "already_exists": "A file with this name already exists. Choose another name.",
@@ -282,10 +290,8 @@
       "bad_file_name": "That isn't a book in the server's books folder. Choose a book from the list.",
       "book_list_hidden": "This server doesn't list its books. Enter the book's file name."
     },
-    "setup": {
-      "unknown_category": "This category isn't part of the chosen starter set. Reload the page and try again.",
-      "parent_missing": "A category can only be added together with the category it belongs to. Tick that one too.",
-      "not_an_account_type": "Only bank accounts, cash, debts and similar accounts can be added here. Add categories in the next step."
+    "window": {
+      "open_failed": "ocash couldn't open a new window. Close a window and try again."
     }
   },
   "history": {

@@ -44,6 +44,7 @@
     "book.protection_required",
     "book.threshold_out_of_range",
     "book.unknown_commodity",
+    "dialog.unavailable",
     "id.invalid",
     "key.empty",
     "key.too_long",
@@ -123,7 +124,8 @@
     "unlock.insecure_http",
     "unlock.too_many_attempts",
     "web.bad_file_name",
-    "web.book_list_hidden"
+    "web.book_list_hidden",
+    "window.open_failed"
   ],
   "history": [
     "history.change_passphrase",
