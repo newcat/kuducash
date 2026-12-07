@@ -9,6 +9,7 @@
     "placeholder",
     "commodity"
   ],
+  "allowed": ["credit card"],
   "labels": {
     "Account class equity": { "plain": "Other", "expert": "Equity" },
     "Commodity": { "plain": "Currency / Security", "expert": "Commodity" },

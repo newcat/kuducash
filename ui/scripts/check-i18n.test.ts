@@ -14,6 +14,8 @@ interface Tree {
   de: object
   keys?: { errors: string[]; history: string[]; strength: string[]; templates: string[] }
   terms?: { en: string[]; de: string[] }
+  /** English phrases that contain a forbidden word but aren't the term, e.g. "credit card". */
+  allowed?: string[]
   deCaseSensitive?: boolean
 }
 
@@ -27,7 +29,10 @@ function makeRoot(tree: Tree): string {
   write('src/i18n/locales/en.json', JSON.stringify(tree.en))
   write('src/i18n/locales/de.json', JSON.stringify(tree.de))
   const terms = tree.terms ?? { en: ['split'], de: ['Buchungszeile'] }
-  write('src/i18n/terms/en.json', JSON.stringify({ forbidden: terms.en, labels: {} }))
+  write(
+    'src/i18n/terms/en.json',
+    JSON.stringify({ forbidden: terms.en, allowed: tree.allowed ?? [], labels: {} }),
+  )
   write(
     'src/i18n/terms/de.json',
     JSON.stringify({
@@ -124,6 +129,18 @@ describe('catalog check', () => {
       makeRoot({ en: { a: 'x' }, de: { a: 'Soll und Haben' }, terms, deCaseSensitive: true }),
     )
     expect(noun.status).toBe(1)
+  })
+
+  it('an allowed phrase is not the forbidden term; the word alone still fails', () => {
+    const terms = { en: ['credit'], de: ['Haben'] }
+    const allowed = ['credit card']
+    const card = run(makeRoot({ en: { a: 'Credit card' }, de: { a: 'x' }, terms, allowed }))
+    expect(card.status).toBe(0)
+    const alone = run(
+      makeRoot({ en: { a: 'Credit card or credit' }, de: { a: 'x' }, terms, allowed }),
+    )
+    expect(alone.status).toBe(1)
+    expect(alone.out).toContain('forbidden term: en a ("credit")')
   })
 
   it('forbidden terms match whole words only', () => {

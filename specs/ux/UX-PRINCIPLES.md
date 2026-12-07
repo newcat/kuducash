@@ -234,7 +234,11 @@ UX-DESIGN-SYSTEM. Navigation, the shell, shortcuts and the palette are in UX-APP
 
 ## Open questions
 
-None.
+- P2 forbids *credit* in plain mode, but FEAT-ACCOUNTS 1.1 and FEAT-REGISTER 4.1 use
+  "Credit card" as the plain-mode account type. Is "credit card" (the product, not the
+  accounting term) allowed? (Proposal: yes. The catalog lint treats "credit card" as an
+  allowed phrase, listed in `ui/src/i18n/terms/en.json`, and still flags "credit" on its
+  own. No behaviour changes.)
 
 ## Resolved questions
 

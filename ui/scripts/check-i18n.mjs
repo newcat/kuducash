@@ -90,7 +90,16 @@ for (const key of [...core.history, ...core.strength, ...core.templates])
 for (const lang of LANGS) {
   // German nouns are capitalised, so its terms match case-sensitively: "Haben" (credit)
   // is forbidden, the verb "haben" isn't (NFR-I18N 7.6 lets translators refine the list).
-  const { forbidden, caseSensitive = false } = readJson(`src/i18n/terms/${lang}.json`)
+  // `allowed` lists phrases that contain a forbidden word without being the accounting term,
+  // such as the plain type "Credit card" of FEAT-ACCOUNTS 1.1; they're removed before matching.
+  const { forbidden, allowed = [], caseSensitive = false } = readJson(`src/i18n/terms/${lang}.json`)
+  const allowedRes = allowed.map(
+    (phrase) =>
+      new RegExp(
+        `(?<![\\p{L}\\p{N}])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+        caseSensitive ? 'gu' : 'giu',
+      ),
+  )
   const res = forbidden.map((term) => ({
     term,
     re: new RegExp(
@@ -100,7 +109,8 @@ for (const lang of LANGS) {
   }))
   for (const [key, message] of catalogs[lang]) {
     if (key.split('.').at(-1) === 'expert') continue
-    const hit = res.find(({ re }) => re.test(message))
+    const rest = allowedRes.reduce((text, re) => text.replace(re, ' '), message)
+    const hit = res.find(({ re }) => re.test(rest))
     if (hit) fail('forbidden term', `${lang} ${key} ("${hit.term}")`)
   }
 }
