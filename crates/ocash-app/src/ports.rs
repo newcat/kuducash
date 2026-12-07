@@ -76,6 +76,20 @@ impl std::fmt::Debug for SearchRow {
     }
 }
 
+/// The sums of an account's split amounts by reconcile state; voided splits count as
+/// zero.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub struct StateBalances {
+    pub cleared: Decimal,
+    pub reconciled: Decimal,
+}
+
+impl std::fmt::Debug for StateBalances {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("StateBalances([redacted])")
+    }
+}
+
 /// Read access to one book.
 pub trait StoreRead {
     fn settings(&self) -> Result<BookSettings, AppError>;
@@ -152,6 +166,14 @@ pub trait StoreRead {
     /// Every account's own balance as of `date`; accounts with no splits by then are
     /// left out.
     fn own_balances_as_of(&self, date: Date) -> Result<HashMap<AccountId, Decimal>, AppError>;
+    /// One account's own balance as of `date` (DOM-ACCOUNT rule 15).
+    fn own_balance_as_of(&self, account: AccountId, date: Date) -> Result<Decimal, AppError>;
+    /// The account's amounts summed by reconcile state.
+    fn state_balances(&self, account: AccountId) -> Result<StateBalances, AppError>;
+    /// Whether any row of the set's register is dated after `date`.
+    fn has_rows_after(&self, accounts: &[AccountId], date: Date) -> Result<bool, AppError>;
+    /// Whether any transaction of the set's register has a number.
+    fn has_numbers(&self, accounts: &[AccountId]) -> Result<bool, AppError>;
     /// The transactions with these ids that exist, in no particular order.
     fn transactions(&self, ids: &[TransactionId]) -> Result<Vec<Transaction>, AppError>;
     /// The current state of one entity, or `None` if it doesn't exist.

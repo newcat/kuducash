@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use ocash_domain::ids::{AccountId, PriceId, SplitId, TransactionId};
 use ocash_domain::money::format_amount;
 use ocash_domain::price::{Price, transaction_prices};
-use ocash_domain::transaction::{self, Split, Transaction};
+use ocash_domain::transaction::{self, ReconcileState, Split, Transaction};
 use rust_decimal::Decimal;
 
 use crate::context::StoreContext;
@@ -331,6 +331,54 @@ impl<S: BookStore> BookSession<S> {
             Ok(Outcome {
                 summary: transaction_summary(summary::UNVOID_TRANSACTION, &restored, &ctx)?,
                 value: restored,
+                changes,
+            })
+        })
+    }
+
+    /// Marks the splits of `account` in each transaction as Cleared (`cleared`) or Not
+    /// reconciled, as one command (FEAT-REGISTER 10.9, FEAT-RECONCILE 4.5 and 4.6).
+    /// Reconciled splits are refused, and then nothing changes.
+    pub fn set_cleared(
+        &self,
+        origin: Origin,
+        account: AccountId,
+        transactions: &[TransactionId],
+        cleared: bool,
+    ) -> Result<Committed<Vec<Transaction>>, AppError> {
+        let state = if cleared {
+            ReconcileState::Cleared
+        } else {
+            ReconcileState::NotReconciled
+        };
+        self.command(origin, "set_cleared", |w| {
+            let mut changes = Vec::new();
+            let mut changed = Vec::with_capacity(transactions.len());
+            for id in transactions {
+                let old = w.transaction(*id)?.ok_or_else(not_found)?;
+                let mut new = old.clone();
+                for s in new.splits.iter_mut().filter(|s| s.account == account) {
+                    if matches!(s.reconcile, ReconcileState::Reconciled { .. }) {
+                        return Err(AppError::ReconciledNotToggled);
+                    }
+                    s.reconcile = state;
+                }
+                let (c, _) = self.replace(w, old, &new)?;
+                changes.extend(c);
+                changed.push(new);
+            }
+            let key = if cleared {
+                summary::MARK_CLEARED
+            } else {
+                summary::MARK_NOT_CLEARED
+            };
+            let mut summary = Summary::new(key).with("count", changed.len().to_string());
+            if let [one] = changed.as_slice() {
+                summary = summary.with("description", one.description.clone());
+            }
+            Ok(Outcome {
+                summary,
+                value: changed,
                 changes,
             })
         })

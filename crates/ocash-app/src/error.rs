@@ -51,6 +51,9 @@ pub enum AppError {
     /// Transaction prices change only with their transaction (DOM-PRICE rule 5).
     #[error("a transaction price can't be changed directly")]
     DerivedPrice,
+    /// Reconciled splits change only during reconciliation (FEAT-REGISTER 10.9).
+    #[error("a reconciled split can't be marked cleared or not cleared")]
+    ReconciledNotToggled,
     /// A page size of 0 or above the limit (NFR-PERFORMANCE 3.1).
     #[error("the page size must be between 1 and 500")]
     PageSize,
@@ -140,6 +143,7 @@ impl AppError {
             AppError::CommodityInUse => "app.commodity_in_use",
             AppError::DerivedPrice => "app.derived_price",
             AppError::PageSize => "app.page_size",
+            AppError::ReconciledNotToggled => "transaction.reconciled_not_toggled",
             AppError::CompactionInFuture => "app.compaction_in_future",
             AppError::BookClosed => "app.book_closed",
             AppError::BadFileName => "web.bad_file_name",

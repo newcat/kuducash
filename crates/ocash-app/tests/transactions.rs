@@ -322,3 +322,126 @@ fn create_transactions_records_one_entry_for_all() {
     assert!(matches!(err, ocash_app::AppError::Batch { index: 1, .. }));
     assert_eq!(f.history_count(), n + 1);
 }
+
+fn reconcile_of(
+    f: &Fixture,
+    id: ocash_domain::ids::TransactionId,
+) -> Vec<(ocash_domain::ids::AccountId, ReconcileState)> {
+    let t = f.book().read(|r| r.transaction(id)).unwrap().unwrap();
+    t.splits.iter().map(|s| (s.account, s.reconcile)).collect()
+}
+
+fn checking_payment(f: &Fixture, states: &[ReconcileState]) -> ocash_domain::ids::TransactionId {
+    let mut splits: Vec<_> = states
+        .iter()
+        .map(|_| (f.checking, dec!(-1.00), dec!(-1.00)))
+        .collect();
+    let total = rust_decimal::Decimal::from(states.len());
+    splits.push((f.groceries, total, total));
+    let mut t = draft(f.eur, d(2026, 3, 1), "REWE Markt", &splits);
+    for (i, s) in states.iter().enumerate() {
+        t.splits[i].reconcile = *s;
+    }
+    f.session
+        .create_transaction(Origin::Desktop, t)
+        .unwrap()
+        .value
+        .id
+}
+
+#[test]
+fn feat_register_ac15_set_cleared_toggles_and_undoes() {
+    let f = Fixture::new();
+    let t = checking_payment(&f, &[ReconcileState::NotReconciled]);
+    let before = f.history_count();
+    let c = f
+        .session
+        .set_cleared(Origin::Desktop, f.checking, &[t], true)
+        .unwrap();
+    assert_eq!(f.history_count(), before + 1);
+    let e = f.entry(c.seq);
+    assert_eq!(e.summary.key, "history.mark_cleared");
+    assert_eq!(e.summary.params["count"], "1");
+    assert_eq!(e.summary.params["description"], "REWE Markt");
+    assert_eq!(
+        reconcile_of(&f, t),
+        vec![
+            (f.checking, ReconcileState::Cleared),
+            (f.groceries, ReconcileState::NotReconciled)
+        ]
+    );
+    let c = f
+        .session
+        .set_cleared(Origin::Desktop, f.checking, &[t], false)
+        .unwrap();
+    assert_eq!(f.entry(c.seq).summary.key, "history.mark_not_cleared");
+    assert_eq!(reconcile_of(&f, t)[0].1, ReconcileState::NotReconciled);
+    f.session.undo(Origin::Desktop).unwrap();
+    assert_eq!(reconcile_of(&f, t)[0].1, ReconcileState::Cleared);
+}
+
+#[test]
+fn set_cleared_sets_every_split_of_the_account() {
+    let f = Fixture::new();
+    let t = checking_payment(
+        &f,
+        &[ReconcileState::Cleared, ReconcileState::NotReconciled],
+    );
+    f.session
+        .set_cleared(Origin::Desktop, f.checking, &[t], true)
+        .unwrap();
+    let states = reconcile_of(&f, t);
+    assert_eq!(
+        &states[..2],
+        &[
+            (f.checking, ReconcileState::Cleared),
+            (f.checking, ReconcileState::Cleared)
+        ]
+    );
+    f.session
+        .set_cleared(Origin::Desktop, f.checking, &[t], false)
+        .unwrap();
+    let states = reconcile_of(&f, t);
+    assert_eq!(
+        &states[..2],
+        &[
+            (f.checking, ReconcileState::NotReconciled),
+            (f.checking, ReconcileState::NotReconciled)
+        ]
+    );
+}
+
+#[test]
+fn set_cleared_refuses_a_reconciled_split() {
+    let f = Fixture::new();
+    let t = checking_payment(&f, &[ReconcileState::Reconciled { on: d(2026, 3, 31) }]);
+    let before = f.history_count();
+    let err = f
+        .session
+        .set_cleared(Origin::Desktop, f.checking, &[t], false)
+        .unwrap_err();
+    assert_eq!(err.code(), "transaction.reconciled_not_toggled");
+    assert_eq!(f.history_count(), before);
+    assert_eq!(
+        reconcile_of(&f, t)[0].1,
+        ReconcileState::Reconciled { on: d(2026, 3, 31) }
+    );
+}
+
+#[test]
+fn set_cleared_on_many_transactions_is_one_entry() {
+    let f = Fixture::new();
+    let ids: Vec<_> = (0..3)
+        .map(|_| checking_payment(&f, &[ReconcileState::NotReconciled]))
+        .collect();
+    let before = f.history_count();
+    let c = f
+        .session
+        .set_cleared(Origin::Desktop, f.checking, &ids, true)
+        .unwrap();
+    assert_eq!(f.history_count(), before + 1);
+    let e = f.entry(c.seq);
+    assert_eq!(e.summary.params["count"], "3");
+    assert!(!e.summary.params.contains_key("description"));
+    assert_eq!(c.value.len(), 3);
+}

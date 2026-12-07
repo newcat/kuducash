@@ -9,7 +9,7 @@ use ocash_app::history::{
     BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryQuery, NewEntry, Seq,
 };
 use ocash_app::integrity::IntegrityReport;
-use ocash_app::ports::{BookStore, RegisterRow, SearchRow, StoreRead, StoreWrite};
+use ocash_app::ports::{BookStore, RegisterRow, SearchRow, StateBalances, StoreRead, StoreWrite};
 use ocash_app::{AppError, BackupReason, Clock};
 use ocash_domain::account::Account;
 use ocash_domain::book::BookSettings;
@@ -184,6 +184,30 @@ macro_rules! store_read {
                 txn: TransactionId,
             ) -> Result<Option<u64>, AppError> {
                 Ok(checkpoint::position_of_txn(self.r().conn(), accounts, txn)?)
+            }
+            fn own_balance_as_of(
+                &self,
+                account: AccountId,
+                date: Date,
+            ) -> Result<Decimal, AppError> {
+                Ok(checkpoint::own_balance_as_of(
+                    self.r().conn(),
+                    account,
+                    date,
+                )?)
+            }
+            fn state_balances(&self, account: AccountId) -> Result<StateBalances, AppError> {
+                let (cleared, reconciled) = checkpoint::state_balances(self.r().conn(), account)?;
+                Ok(StateBalances {
+                    cleared,
+                    reconciled,
+                })
+            }
+            fn has_rows_after(&self, accounts: &[AccountId], date: Date) -> Result<bool, AppError> {
+                Ok(checkpoint::has_rows_after(self.r().conn(), accounts, date)?)
+            }
+            fn has_numbers(&self, accounts: &[AccountId]) -> Result<bool, AppError> {
+                Ok(checkpoint::has_numbers(self.r().conn(), accounts)?)
             }
             fn own_balances_as_of(
                 &self,

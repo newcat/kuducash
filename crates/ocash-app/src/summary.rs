@@ -13,6 +13,9 @@ pub const UPDATE_TRANSACTION: &str = "history.update_transaction";
 pub const VOID_TRANSACTION: &str = "history.void_transaction";
 pub const UNVOID_TRANSACTION: &str = "history.unvoid_transaction";
 pub const DELETE_TRANSACTION: &str = "history.delete_transaction";
+/// Params: `count`, and `description` when it is one transaction.
+pub const MARK_CLEARED: &str = "history.mark_cleared";
+pub const MARK_NOT_CLEARED: &str = "history.mark_not_cleared";
 /// `{count}`
 pub const CREATE_TRANSACTIONS: &str = "history.create_transactions";
 

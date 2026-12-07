@@ -91,5 +91,7 @@
   "settings.starting_balances.edit_title": "{name}: the account.",
   "settings.starting_balances.changed": "{name}: the account.",
   "settings.starting_balances.added": "{name}: the account.",
-  "settings.starting_balances.removed": "{name}: the account."
+  "settings.starting_balances.removed": "{name}: the account.",
+  "history.mark_cleared": "Past-tense summary of a change, also read after 'Undo: '. Plural by {count}: the first form (count 1) names the transaction by {description}, the second gives the number of transactions.",
+  "history.mark_not_cleared": "Past-tense summary of a change, also read after 'Undo: '. Plural by {count}: the first form (count 1) names the transaction by {description}, the second gives the number of transactions."
 }

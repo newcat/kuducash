@@ -367,6 +367,17 @@ pub(crate) const SET_REGISTER_KEY_AT: &str = "SELECT DISTINCT ord_post_date, ord
     txn_id FROM split WHERE account_id IN (SELECT value FROM json_each(?1))
     ORDER BY ord_post_date, ord_entered_at, txn_id LIMIT 1 OFFSET ?2";
 
+pub(crate) const STATE_AMOUNTS: &str = "SELECT amount, reconcile_state FROM split
+    WHERE account_id = ?1 AND reconcile_state <> 'not_reconciled' AND void_amount IS NULL";
+
+pub(crate) const SET_HAS_ROWS_AFTER: &str = "SELECT EXISTS (SELECT 1 FROM split
+    WHERE account_id IN (SELECT value FROM json_each(?1)) AND ord_post_date > ?2)";
+
+pub(crate) const SET_HAS_NUMBERS: &str = "SELECT EXISTS (SELECT 1 FROM split s
+    JOIN txn t ON t.id = s.txn_id
+    WHERE s.account_id IN (SELECT value FROM json_each(?1))
+      AND t.number IS NOT NULL AND t.number <> '')";
+
 pub(crate) const SELECT_ACCOUNT_SCALES: &str = "SELECT a.id, c.scale
     FROM account a JOIN commodity c ON c.id = a.commodity_id ORDER BY a.id";
 

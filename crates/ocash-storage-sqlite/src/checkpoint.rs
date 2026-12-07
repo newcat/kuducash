@@ -708,6 +708,54 @@ pub(crate) fn rows_at(
     Ok(out)
 }
 
+/// One account's own balance as of `date`.
+pub(crate) fn own_balance_as_of(
+    conn: &Connection,
+    account: AccountId,
+    date: Date,
+) -> Result<Decimal, StorageError> {
+    let id = account.to_string();
+    let scale = account_scale(conn, &id)?;
+    Ok(balance_as_of(conn, &id, scale, &codec::format_date(date))?.0)
+}
+
+/// The account's Cleared and Reconciled amounts, summed in Rust.
+pub(crate) fn state_balances(
+    conn: &Connection,
+    account: AccountId,
+) -> Result<(Decimal, Decimal), StorageError> {
+    let id = account.to_string();
+    let scale = account_scale(conn, &id)?;
+    let mut stmt = conn.prepare_cached(queries::STATE_AMOUNTS)?;
+    let mut rows = stmt.query([&id])?;
+    let (mut cleared, mut reconciled) = (Decimal::ZERO, Decimal::ZERO);
+    while let Some(r) = rows.next()? {
+        let amount = codec::parse_amount_column(&r.get::<_, String>(0)?, scale, "split", "amount")?;
+        match r.get::<_, String>(1)?.as_str() {
+            "cleared" => cleared = add(cleared, amount)?,
+            "reconciled" => reconciled = add(reconciled, amount)?,
+            _ => return Err(corrupt("split", "reconcile_state")),
+        }
+    }
+    Ok((cleared, reconciled))
+}
+
+pub(crate) fn has_rows_after(
+    conn: &Connection,
+    accounts: &[AccountId],
+    date: Date,
+) -> Result<bool, StorageError> {
+    Ok(conn.query_row(
+        queries::SET_HAS_ROWS_AFTER,
+        params![id_list(accounts), codec::format_date(date)],
+        |r| r.get(0),
+    )?)
+}
+
+pub(crate) fn has_numbers(conn: &Connection, accounts: &[AccountId]) -> Result<bool, StorageError> {
+    Ok(conn.query_row(queries::SET_HAS_NUMBERS, [id_list(accounts)], |r| r.get(0))?)
+}
+
 /// The position of the set's last row dated on or before `date`, if any.
 pub(crate) fn position_of_date(
     conn: &Connection,

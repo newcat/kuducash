@@ -125,6 +125,29 @@ pub struct RegisterPage {
     pub rows: Vec<RegisterEntry>,
 }
 
+/// The summary strip of a register (FEAT-REGISTER 1.3), in display signs, per
+/// commodity of the scope.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RegisterSummary {
+    /// As of today.
+    pub balance: Vec<Money>,
+    /// Splits that are Cleared or Reconciled; empty for categories.
+    pub cleared: Vec<Money>,
+    /// Including future-dated transactions; `None` when there are none.
+    pub including_upcoming: Option<Vec<Money>>,
+    pub has_numbers: bool,
+    pub mixed: bool,
+}
+
+impl std::fmt::Debug for RegisterSummary {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RegisterSummary")
+            .field("has_numbers", &self.has_numbers)
+            .field("mixed", &self.mixed)
+            .finish_non_exhaustive()
+    }
+}
+
 /// The accounts of a scope and what the register needs to know about them.
 #[derive(Debug, Clone)]
 pub(crate) struct ScopeInfo {
@@ -473,6 +496,65 @@ impl<S: BookStore> BookSession<S> {
                 matched: total,
                 offset,
                 rows: entries(r, rows, &info, q.sign)?,
+            })
+        })
+    }
+
+    /// The summary strip of a register as of `today`, the device's local date.
+    pub fn register_summary(
+        &self,
+        scope: &RegisterScope,
+        sign: SignMode,
+        today: Date,
+    ) -> Result<RegisterSummary, AppError> {
+        self.store().read(|r| {
+            let info = scope_accounts(r, scope)?;
+            let negate = info.negate(sign);
+            let commodities: HashMap<AccountId, CommodityId> = r
+                .accounts()?
+                .into_iter()
+                .map(|a| (a.id, a.commodity))
+                .collect();
+            let upcoming = r.has_rows_after(&info.accounts, today)?;
+            let category = matches!(info.class, AccountClass::Income | AccountClass::Expense);
+            let zero = || -> BTreeMap<CommodityId, Decimal> {
+                info.commodities
+                    .iter()
+                    .map(|c| (*c, Decimal::ZERO))
+                    .collect()
+            };
+            let (mut balance, mut cleared, mut all) = (zero(), zero(), zero());
+            let add = |m: &mut BTreeMap<CommodityId, Decimal>, c: CommodityId, v: Decimal| {
+                let e = m.entry(c).or_insert(Decimal::ZERO);
+                *e = e.checked_add(v).ok_or_else(overflow)?;
+                Ok::<(), AppError>(())
+            };
+            for account in &info.accounts {
+                let c = commodities.get(account).copied().ok_or_else(overflow)?;
+                add(&mut balance, c, r.own_balance_as_of(*account, today)?)?;
+                if upcoming {
+                    add(&mut all, c, r.own_balance_as_of(*account, Date::MAX)?)?;
+                }
+                if !category {
+                    let states = r.state_balances(*account)?;
+                    let sum = states
+                        .cleared
+                        .checked_add(states.reconciled)
+                        .ok_or_else(overflow)?;
+                    add(&mut cleared, c, sum)?;
+                }
+            }
+            let money = |m: BTreeMap<CommodityId, Decimal>| -> Vec<Money> {
+                m.into_iter()
+                    .map(|(c, a)| Money::new(signed(a, negate), c))
+                    .collect()
+            };
+            Ok(RegisterSummary {
+                balance: money(balance),
+                cleared: if category { Vec::new() } else { money(cleared) },
+                including_upcoming: upcoming.then(|| money(all)),
+                has_numbers: r.has_numbers(&info.accounts)?,
+                mixed: info.mixed(),
             })
         })
     }

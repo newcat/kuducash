@@ -1007,3 +1007,152 @@ fn go_to_date_and_position_of_respect_the_filter() {
         Some(3)
     );
 }
+
+fn summary(
+    f: &Fixture,
+    account: AccountId,
+    today: jiff::civil::Date,
+) -> ocash_app::queries::register::RegisterSummary {
+    f.session
+        .register_summary(
+            &RegisterScope {
+                account,
+                include_subaccounts: true,
+            },
+            SignMode::Plain,
+            today,
+        )
+        .unwrap()
+}
+
+#[test]
+fn feat_register_ac11_summary_separates_upcoming() {
+    let f = Fixture::new();
+    described(&f, d(2026, 12, 6), "In", dec!(-100.00));
+    described(&f, d(2026, 12, 7), "Today", dec!(20.00));
+    let s = summary(&f, f.checking, d(2026, 12, 7));
+    assert_eq!(s.balance, vec![Money::new(dec!(80.00), f.eur)]);
+    assert_eq!(s.including_upcoming, None);
+    described(&f, d(2026, 12, 14), "Rent", dec!(50.00));
+    let s = summary(&f, f.checking, d(2026, 12, 7));
+    assert_eq!(s.balance, vec![Money::new(dec!(80.00), f.eur)]);
+    assert_eq!(
+        s.including_upcoming,
+        Some(vec![Money::new(dec!(30.00), f.eur)])
+    );
+}
+
+#[test]
+fn feat_register_ac1_empty_account_summary_is_zero() {
+    let f = Fixture::new();
+    let s = summary(&f, f.checking, d(2026, 12, 7));
+    assert_eq!(s.balance, vec![Money::zero(f.eur)]);
+    assert_eq!(s.cleared, vec![Money::zero(f.eur)]);
+    assert_eq!(s.including_upcoming, None);
+    assert!(!s.has_numbers);
+    assert!(!s.mixed);
+}
+
+#[test]
+fn cleared_sums_cleared_and_reconciled_and_is_empty_for_categories() {
+    let f = Fixture::new();
+    let make = |amount: Decimal, state: ReconcileState| {
+        let mut t = draft(
+            f.eur,
+            d(2026, 3, 1),
+            "X",
+            &[
+                (f.checking, amount, amount),
+                (f.groceries, -amount, -amount),
+            ],
+        );
+        t.splits[0].reconcile = state;
+        f.session.create_transaction(Origin::Desktop, t).unwrap();
+    };
+    make(dec!(2400.00), ReconcileState::Cleared);
+    make(
+        dec!(-42.50),
+        ReconcileState::Reconciled { on: d(2026, 3, 31) },
+    );
+    make(dec!(-950.00), ReconcileState::NotReconciled);
+    let s = summary(&f, f.checking, d(2026, 12, 7));
+    assert_eq!(s.cleared, vec![Money::new(dec!(2357.50), f.eur)]);
+    assert_eq!(s.balance, vec![Money::new(dec!(1407.50), f.eur)]);
+    assert!(summary(&f, f.groceries, d(2026, 12, 7)).cleared.is_empty());
+}
+
+#[test]
+fn summary_of_a_mixed_scope_is_per_commodity() {
+    let f = Fixture::new();
+    let assets = new_account(
+        &f,
+        "Savings group",
+        AccountClass::Asset,
+        AccountKind::Other,
+        f.eur,
+        None,
+        true,
+    );
+    let eur = new_account(
+        &f,
+        "Savings",
+        AccountClass::Asset,
+        AccountKind::Bank,
+        f.eur,
+        Some(assets),
+        false,
+    );
+    let usd = new_account(
+        &f,
+        "Dollars",
+        AccountClass::Asset,
+        AccountKind::Bank,
+        f.usd,
+        Some(assets),
+        false,
+    );
+    txn(
+        &f,
+        d(2026, 3, 1),
+        &[
+            (eur, dec!(10.00), dec!(10.00)),
+            (f.salary, dec!(-10.00), dec!(-10.00)),
+        ],
+    );
+    txn(
+        &f,
+        d(2026, 3, 2),
+        &[
+            (eur, dec!(-9.20), dec!(-9.20)),
+            (usd, dec!(9.20), dec!(10.00)),
+        ],
+    );
+    let s = summary(&f, assets, d(2026, 12, 7));
+    assert!(s.mixed);
+    let mut expected = vec![
+        Money::new(dec!(0.80), f.eur),
+        Money::new(dec!(10.00), f.usd),
+    ];
+    expected.sort_by_key(Money::commodity);
+    assert_eq!(s.balance, expected);
+}
+
+#[test]
+fn has_numbers_reflects_any_row_with_a_number() {
+    let f = Fixture::new();
+    described(&f, d(2026, 3, 1), "A", dec!(1.00));
+    assert!(!summary(&f, f.checking, d(2026, 12, 7)).has_numbers);
+    let mut t = draft(
+        f.eur,
+        d(2026, 3, 2),
+        "B",
+        &[
+            (f.checking, dec!(-1), dec!(-1)),
+            (f.groceries, dec!(1), dec!(1)),
+        ],
+    );
+    t.number = Some("1042".into());
+    f.session.create_transaction(Origin::Desktop, t).unwrap();
+    assert!(summary(&f, f.checking, d(2026, 12, 7)).has_numbers);
+    assert!(summary(&f, f.groceries, d(2026, 12, 7)).has_numbers);
+}
