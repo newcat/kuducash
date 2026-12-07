@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { OcashError } from '@/api/errors'
 import type { AccountDto, CommodityDto, StartingBalanceRowDto } from '@/api/generated/types'
@@ -14,6 +14,7 @@ import OField from '@/design-system/components/OField.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import OSelect from '@/design-system/components/OSelect.vue'
 import {
+  applyTypedSign,
   defaultDirection,
   toStartingBalance,
   typeOf,
@@ -49,6 +50,18 @@ const direction = ref<Direction>(
   props.row ? (negative ? 'minus' : 'plus') : type.value ? defaultDirection(type.value) : 'plus',
 )
 const asOf = ref(props.row?.date ?? localToday())
+// A typed minus moves onto the direction, as in the register (FEAT-REGISTER 4.1 §3). After
+// the render, so the amount field sees the signed value and then the magnitude: a change.
+watch(
+  amount,
+  (value) => {
+    const typed = applyTypedSign(value, direction.value)
+    if (typed.amount === value) return
+    amount.value = typed.amount
+    direction.value = typed.direction
+  },
+  { flush: 'post' },
+)
 const valid = ref(true)
 const error = ref<string | null>(null)
 const pending = ref(false)

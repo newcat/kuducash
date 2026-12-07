@@ -371,6 +371,11 @@ async function endRename() {
   await nextTick()
   scroller.value?.focus()
 }
+// Leaving the field (a click elsewhere) cancels without taking focus back: otherwise the
+// tree's keys would stay paused for a rename nobody sees.
+function onLeaveRename(id: string) {
+  if (accountDialogs.renaming === id) accountDialogs.renaming = null
+}
 async function onRename(id: string, name: string) {
   if (name.trim() === '') {
     renameError.value = t('accounts.dialog.name_missing')
@@ -560,6 +565,7 @@ const dropReason = computed(() => {
               @chevron="onChevron(v.index)"
               @rename="(name: string) => onRename(v.row.id, name)"
               @cancel-rename="endRename"
+              @leave-rename="onLeaveRename(v.row.id)"
             />
           </div>
           <div

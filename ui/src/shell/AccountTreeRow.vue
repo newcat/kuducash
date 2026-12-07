@@ -28,11 +28,17 @@ const props = defineProps<{
   renaming?: boolean
   renameError?: string | null
 }>()
-const emit = defineEmits<{ chevron: []; rename: [name: string]; cancelRename: [] }>()
+const emit = defineEmits<{
+  chevron: []
+  rename: [name: string]
+  cancelRename: []
+  leaveRename: []
+}>()
 const { t } = useI18n()
 const ctx = useFormat()
 
-// Inline rename: Enter saves, Esc cancels; the tree's own keys pause meanwhile.
+// Inline rename: Enter saves, Esc or leaving the field cancels; the tree's own keys pause
+// meanwhile.
 const draftName = ref(props.label)
 const input = useTemplateRef<HTMLInputElement>('input')
 const errorId = `rename-${useId()}`
@@ -133,6 +139,7 @@ const markerText = computed(() => {
       :aria-invalid="renameError ? 'true' : undefined"
       :aria-describedby="renameError ? errorId : undefined"
       @keydown="onRenameKey"
+      @blur="emit('leaveRename')"
       @click.stop
     />
     <span v-if="renameError" :id="errorId" role="alert" class="account-tree__rename-error">

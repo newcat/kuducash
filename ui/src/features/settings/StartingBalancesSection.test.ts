@@ -74,6 +74,28 @@ describe('Settings → Book → Starting balances', () => {
     expect(lastToast()?.action?.label).toBe('Undo')
   })
 
+  it('FEAT-ACCOUNTS 4.1: typing -50 for Checking picks Money out, shows 50.00 and sends -50.00', async () => {
+    const { client } = await open()
+    await userEvent.click(within(rowOf('Checking')).getByRole('button', { name: 'Edit' }))
+    await settle()
+    const dialog = screen.getByRole('dialog', { name: 'Starting balance of Checking' })
+    const amount = within(dialog).getByLabelText('Starting balance')
+    await userEvent.clear(amount)
+    await userEvent.type(amount, '-50')
+    await userEvent.tab()
+    await settle()
+    expect((amount as HTMLInputElement).value).toBe('50.00')
+    expect(within(dialog).getByRole('combobox', { name: 'Direction' }).textContent).toContain(
+      'Money out',
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await settle()
+    expect(
+      (client.calls.find((c) => c.name === 'set_starting_balance')?.request as { amount: string })
+        .amount,
+    ).toBe('-50.00')
+  })
+
   it('Remove sends delete_transaction for that row, with Undo', async () => {
     const { client } = await open()
     await userEvent.click(within(rowOf('Credit card')).getByRole('button', { name: 'Remove' }))

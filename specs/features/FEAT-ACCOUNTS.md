@@ -333,6 +333,12 @@ changes an acceptance criterion.
    balance creates no transaction. When editing an existing one in Settings → Starting
    balances, does saving zero remove it, like **Remove**? (Proposal: yes, and it's
    undoable.)
+4. **A parent limits the type list (section 2.2) versus AC5.** Section 2.2 says choosing
+   a parent first limits the Type list to the parent's class. AC5 then chooses "Bank
+   account" after "Inside: Food" (Expense), which a limited list wouldn't offer, and
+   expects Inside to reset. Both can't hold. The implementation offers every type after a
+   parent is chosen and resets Inside, with the hint, when the class changes. Should
+   section 2.2 say instead that the parent limits only the default type? (Proposal: yes.)
 
 ## Resolved questions
 

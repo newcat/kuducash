@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Trash2 } from '@lucide/vue'
-import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import { OcashError } from '@/api/errors'
@@ -22,6 +22,7 @@ import { usePrefsStore } from '@/stores/prefs'
 import {
   ASSET_DEBT_TYPES,
   accountType,
+  applyTypedSign,
   defaultDirection,
   toStartingBalance,
 } from '@/features/accounts/account-types'
@@ -34,6 +35,20 @@ import { duplicateRows, newRow, type AccountRow } from './rows'
  */
 const props = defineProps<{ mainCurrency: string }>()
 const rows = defineModel<AccountRow[]>('rows', { required: true })
+// A typed minus moves onto the direction, as in the register (FEAT-REGISTER 4.1 §3). After
+// the render, so the amount field sees the signed value and then the magnitude: a change.
+watch(
+  () => rows.value.map((r) => r.amount),
+  () => {
+    for (const row of rows.value) {
+      const typed = applyTypedSign(row.amount, row.direction)
+      if (typed.amount === row.amount) continue
+      row.amount = typed.amount
+      row.direction = typed.direction
+    }
+  },
+  { flush: 'post' },
+)
 const emit = defineEmits<{ done: [created: boolean] }>()
 
 const i18n = useI18n()

@@ -5,6 +5,7 @@ import {
   accountType,
   defaultDirection,
   iconFor,
+  applyTypedSign,
   toStartingBalance,
   typeOf,
 } from './account-types'
@@ -71,11 +72,25 @@ describe('account types', () => {
   it('FEAT-BOOK-CREATE-AC7: a Charge of 312.40 is -312.40; Money in keeps the sign; zero and empty are none', () => {
     expect(toStartingBalance('312.40', 'minus')).toBe('-312.40')
     expect(toStartingBalance('1250.00', 'plus')).toBe('1250.00')
-    expect(toStartingBalance('-5', 'plus')).toBe('5')
     expect(toStartingBalance('0.00', 'plus')).toBeNull()
     expect(toStartingBalance(null, 'minus')).toBeNull()
     expect(defaultDirection(accountType('bank'))).toBe('plus')
     expect(defaultDirection(accountType('credit_card'))).toBe('minus')
     expect(defaultDirection(accountType('loan'))).toBe('minus')
+  })
+
+  // A typed sign follows FEAT-REGISTER 4.1 §3 (the direction labels FEAT-ACCOUNTS 4.1 uses):
+  // a minus picks the minus option and the amount keeps its magnitude. It never flips.
+  it('FEAT-ACCOUNTS 4.1: a typed -200 with Money in is stored as -200, never +200', () => {
+    expect(toStartingBalance('-200', 'plus')).toBe('-200')
+    expect(toStartingBalance('-200', 'minus')).toBe('-200')
+    expect(toStartingBalance('-312.40', 'minus')).toBe('-312.40')
+  })
+
+  it('applyTypedSign moves a typed minus onto the direction', () => {
+    expect(applyTypedSign('-200.00', 'plus')).toEqual({ amount: '200.00', direction: 'minus' })
+    expect(applyTypedSign('-200', 'minus')).toEqual({ amount: '200', direction: 'minus' })
+    expect(applyTypedSign('200', 'minus')).toEqual({ amount: '200', direction: 'minus' })
+    expect(applyTypedSign(null, 'plus')).toEqual({ amount: null, direction: 'plus' })
   })
 })

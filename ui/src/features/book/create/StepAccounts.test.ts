@@ -67,6 +67,23 @@ describe('setup step 3: accounts', () => {
     expect(screen.getByText('Step 4 of 4: Categories')).toBeTruthy()
   })
 
+  it('FEAT-ACCOUNTS 4.1: a typed -200 picks Money out, shows 200.00 and is sent as -200.00', async () => {
+    const { client } = await toAccounts()
+    await userEvent.type(balances()[0]!, '-200')
+    await userEvent.tab()
+    await settle()
+    expect((balances()[0] as HTMLInputElement).value).toBe('200.00')
+    expect(screen.getAllByRole('combobox', { name: 'Direction' })[0]?.textContent).toContain(
+      'Money out',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    await settle()
+    const request = client.calls.find((c) => c.name === 'set_up_accounts')?.request as {
+      rows: { starting_balance: string | null }[]
+    }
+    expect(request.rows[0]?.starting_balance).toBe('-200.00')
+  })
+
   it('FEAT-BOOK-CREATE-AC7: Credit card 312.40 Charge is sent as -312.40', async () => {
     const { client } = await toAccounts()
     await chooseOption(screen.getAllByRole('combobox', { name: 'Type' })[0]!, 'Credit card')

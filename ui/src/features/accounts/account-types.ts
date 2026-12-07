@@ -130,6 +130,19 @@ export function defaultDirection(type: AssetDebtType): Direction {
 }
 
 /**
+ * A typed sign, as FEAT-REGISTER 4.1 §3 has it for the direction labels FEAT-ACCOUNTS 4.1
+ * uses: a minus picks the `minus` option and the amount keeps its magnitude. (A leading `+`
+ * never reaches the model: the amount field drops it when it parses.)
+ */
+export function applyTypedSign(
+  amount: DecimalText | null,
+  direction: Direction,
+): { amount: DecimalText | null; direction: Direction } {
+  if (amount?.startsWith('-')) return { amount: amount.slice(1), direction: 'minus' }
+  return { amount, direction }
+}
+
+/**
  * The starting balance in plain sign, which is the raw split amount (plan decision 4):
  * the `minus` side negates it. Exact decimal strings only; empty or zero means none.
  */
@@ -140,6 +153,7 @@ export function toStartingBalance(
   if (amount === null) return null
   if (new Decimal(amount).isZero()) return null
   // Only the sign changes, so the scale the user typed is kept ("312.40", not "312.4").
-  const abs = amount.replace(/^[-+]/, '')
-  return direction === 'minus' ? `-${abs}` : abs
+  const typed = applyTypedSign(amount, direction)
+  const abs = typed.amount ?? ''
+  return typed.direction === 'minus' ? `-${abs}` : abs
 }

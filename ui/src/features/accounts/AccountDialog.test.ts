@@ -176,6 +176,27 @@ describe('Add / Edit account dialog', () => {
     expect(router.currentRoute.value.fullPath).toBe('/accounts/new-1')
   })
 
+  it('FEAT-ACCOUNTS 4.1: a typed -200 picks Money out and keeps 200, stored as -200.00', async () => {
+    const { client } = await open({
+      create_account: () => committed(created({})),
+    })
+    await runCommand('account.new')
+    await userEvent.type(field('Name'), 'Overdrawn')
+    await userEvent.type(field('Starting balance'), '-200')
+    await userEvent.tab()
+    await settle()
+    expect((field('Starting balance') as HTMLInputElement).value).toBe('200.00')
+    expect(within(dialog()).getByRole('combobox', { name: 'Direction' }).textContent).toContain(
+      'Money out',
+    )
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Add account' }))
+    await settle()
+    const call = client.calls.find((c) => c.name === 'create_account')
+    expect(
+      (call?.request as { starting_balance: { amount: string } }).starting_balance.amount,
+    ).toBe('-200.00')
+  })
+
   it('FEAT-ACCOUNTS-AC5: Bank account after Inside: Food resets Inside with an inline hint', async () => {
     await open()
     useAccountDialogs().openAdd({ parent: 'food' })

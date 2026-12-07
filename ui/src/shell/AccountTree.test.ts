@@ -114,6 +114,23 @@ describe('account tree interactions', () => {
     expect(row('Wallet')).toBeTruthy()
   })
 
+  it('rename ends when the field loses focus: click another row, then the arrow keys work', async () => {
+    const { client } = await open()
+    await focusRow('Cash')
+    await userEvent.keyboard('{F2}')
+    const input = within(row('Cash')).getByRole('textbox', { name: 'Name' })
+    await userEvent.type(input, 'xyz')
+    await userEvent.click(row('Checking'))
+    await settle()
+    expect(within(tree()).queryByRole('textbox')).toBeNull()
+    expect(client.calls.filter((c) => c.name === 'rename_account')).toHaveLength(0)
+    // The click opened Checking; back on the tree, its keys work again.
+    tree().focus()
+    const before = tree().getAttribute('aria-activedescendant')
+    await userEvent.keyboard('{ArrowDown}')
+    expect(tree().getAttribute('aria-activedescendant')).not.toBe(before)
+  })
+
   it('F2 rename refuses an empty or duplicate name and stays editing', async () => {
     const { client } = await open({ rename_account: failWith('account.duplicate_name') })
     await focusRow('Cash')

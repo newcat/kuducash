@@ -40,7 +40,7 @@ import {
   toUpdated,
   type AccountForm,
 } from './account-form'
-import { ACCOUNT_TYPES } from './account-types'
+import { ACCOUNT_TYPES, applyTypedSign } from './account-types'
 import type { AccountActions } from './actions'
 import SecurityDialog from './SecurityDialog.vue'
 
@@ -254,6 +254,18 @@ const showStarting = computed(
     (form.value.currency.kind === 'currency' || chosenCommodity.value?.is_currency === true),
 )
 const startingValid = ref(true)
+// A typed minus moves onto the direction, as in the register (FEAT-REGISTER 4.1 §3). After
+// the render, so the amount field sees the signed value and then the magnitude: a change.
+watch(
+  () => form.value.startingAmount,
+  (amount) => {
+    const typed = applyTypedSign(amount, form.value.direction)
+    if (typed.amount === amount) return
+    form.value.startingAmount = typed.amount
+    form.value.direction = typed.direction
+  },
+  { flush: 'post' },
+)
 const directionOptions = computed(() => {
   const set = ACCOUNT_TYPES.find((a) => a.key === form.value.typeKey)?.directions ?? 'asset'
   return [
