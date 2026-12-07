@@ -23,6 +23,8 @@ const props = defineProps<{
   label: string
   placeholder?: string
   filter?: (q: string, o: ComboOption<T>) => boolean
+  /** A disabled field keeps showing its value; its OField hint says why (UX-PRINCIPLES P8). */
+  disabled?: boolean
 }>()
 const model = defineModel<T | null>({ required: true })
 const { t } = useI18n()
@@ -51,7 +53,13 @@ const labelOf = (v: unknown) => props.options.find((o) => o.value === v)?.label 
 </script>
 
 <template>
-  <ComboboxRoot v-model="model" ignore-filter open-on-click reset-search-term-on-blur>
+  <ComboboxRoot
+    v-model="model"
+    :disabled="disabled ?? false"
+    ignore-filter
+    open-on-click
+    reset-search-term-on-blur
+  >
     <ComboboxAnchor class="o-combobox">
       <ComboboxInput
         v-model="search"

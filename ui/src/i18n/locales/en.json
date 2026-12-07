@@ -95,7 +95,8 @@
       "previous": "Move focus to previous region"
     },
     "settings": {
-      "open": "Settings"
+      "open": "Settings",
+      "starting_balances": "Starting balances"
     },
     "sidebar": {
       "toggle": "Toggle sidebar"
@@ -110,6 +111,22 @@
       "in": "Zoom in",
       "out": "Zoom out",
       "reset": "Reset zoom"
+    },
+    "account": {
+      "delete": "Delete account…",
+      "edit": "Edit account…",
+      "hide": "Hide",
+      "hide_hidden": "Hide hidden accounts",
+      "merge": "Merge into…",
+      "move": "Move to…",
+      "new": "Add account…",
+      "new_category": "Add category…",
+      "new_child": "Add sub-account…",
+      "new_sub_category": "Add sub-category…",
+      "open": "Open",
+      "rename": "Rename",
+      "show_hidden": "Show hidden accounts",
+      "unhide": "Unhide"
     }
   },
   "drafts": {
@@ -808,12 +825,14 @@
     "bank": "Bank account",
     "cash": "Cash",
     "credit_card": "Credit card",
+    "income": "Income category",
     "investment": "Investment",
     "loan": "Loan",
     "other_asset": "Other asset",
     "other_debt": "Other debt",
     "payable": "Money I owe",
-    "receivable": "Money owed to me"
+    "receivable": "Money owed to me",
+    "spending": "Spending category"
   },
   "direction": {
     "asset": {
@@ -840,5 +859,106 @@
     "title": "Upgrade this book",
     "upgrade": "Upgrade and open",
     "warning": "After upgrading, older versions of ocash can't open this book."
+  },
+  "accounts": {
+    "toast": {
+      "deleted": "Deleted '{name}'",
+      "hid": "Hid '{name}'",
+      "moved": "Moved '{name}' into {parent}",
+      "moved_top": "Moved '{name}' to the top level",
+      "unhid": "Unhid '{name}'"
+    },
+    "dialog": {
+      "add_category_title": "Add category",
+      "add_title": "Add account",
+      "edit_title": "Edit account",
+      "name": "Name",
+      "name_missing": "Enter a name.",
+      "name_taken": "There's already an account called '{name}' here.",
+      "type": "Type",
+      "class": {
+        "expert": "Class"
+      },
+      "kind": {
+        "expert": "Kind"
+      },
+      "type_children": "Move the sub-accounts out first.",
+      "type_parent": "Choose a different 'Inside' first.",
+      "inside": "Inside",
+      "top_level": "Top level",
+      "parent_reset": "'Inside' is back to Top level, because {parent} holds a different type.",
+      "currency": "Currency",
+      "currency_locked": "The currency can't change because this account has transactions.",
+      "add_security": "Add security…",
+      "starting_balance": "Starting balance",
+      "direction": "Direction",
+      "as_of": "As of",
+      "group": "Use only to group other accounts",
+      "group_locked": "Accounts with transactions can't be groups.",
+      "more": "More",
+      "code": "Account number",
+      "description": "Description",
+      "notes": "Notes",
+      "hidden": "Hide from lists",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "class": {
+      "asset": {
+        "expert": "Asset"
+      },
+      "liability": {
+        "expert": "Liability"
+      },
+      "equity": {
+        "expert": "Equity"
+      },
+      "income": {
+        "expert": "Income"
+      },
+      "expense": {
+        "expert": "Expense"
+      }
+    },
+    "kind": {
+      "bank": {
+        "expert": "Bank"
+      },
+      "cash": {
+        "expert": "Cash"
+      },
+      "investment": {
+        "expert": "Investment"
+      },
+      "receivable": {
+        "expert": "Receivable"
+      },
+      "credit_card": {
+        "expert": "Credit card"
+      },
+      "loan": {
+        "expert": "Loan"
+      },
+      "payable": {
+        "expert": "Payable"
+      },
+      "opening_balance": {
+        "expert": "Opening balances"
+      },
+      "category": {
+        "expert": "Category"
+      },
+      "other": {
+        "expert": "Other"
+      }
+    },
+    "security": {
+      "name": "Name",
+      "namespace": "Exchange",
+      "scale": "Decimal places",
+      "scale_invalid": "Enter the decimal places as a whole number, for example 4.",
+      "symbol": "Symbol",
+      "title": "Add security"
+    }
   }
 }

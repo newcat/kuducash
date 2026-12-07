@@ -1,0 +1,339 @@
+import { cleanup, screen, within } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AccountDto, CommodityDto } from '@/api/generated/types'
+import type { MockHandlers } from '@/api/mock'
+import { useCommandRegistry } from '@/commands/registry'
+import { resetToasts } from '@/design-system/components/toast'
+import { usePrefsStore } from '@/stores/prefs'
+import { ACCOUNTS, failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
+import { expectNoForbiddenTerm } from '@/test/terms'
+import { useAccountDialogs } from './dialogs'
+
+const EUR: CommodityDto = {
+  id: 'c-eur',
+  namespace: 'CURRENCY',
+  symbol: 'EUR',
+  name: 'Euro',
+  scale: 2,
+  is_currency: true,
+}
+const VWCE: CommodityDto = {
+  id: 'c-vwce',
+  namespace: 'XETRA',
+  symbol: 'VWCE',
+  name: 'Vanguard FTSE All-World',
+  scale: 4,
+  is_currency: false,
+}
+
+const committed = <T>(value: T) => ({ value, seq: 1 })
+
+function created(over: Partial<AccountDto>): AccountDto {
+  return {
+    id: 'new-1',
+    name: 'Checking 2',
+    class: 'asset',
+    kind: 'bank',
+    commodity: 'c-eur',
+    parent: null,
+    placeholder: false,
+    hidden: false,
+    code: null,
+    description: null,
+    notes: null,
+    last_statement: null,
+    pending_statement: null,
+    ...over,
+  }
+}
+
+async function open(over: MockHandlers = {}, path = '/overview') {
+  const mounted = await mountShell({
+    path,
+    handlers: openBookHandlers({
+      list_commodities: () => ({ total: 2, offset: 0, rows: [EUR, VWCE] }),
+      account_name_free: () => true,
+      account_usage: () => ({ transactions: 0, children: 0, balances: [] }),
+      account_targets: () => [],
+      ...over,
+    }),
+  })
+  return mounted
+}
+
+const dialog = () => screen.getByRole('dialog')
+const field = (name: string | RegExp) => within(dialog()).getByLabelText(name)
+
+async function choose(
+  label: string | RegExp,
+  option: string | RegExp,
+  search?: string,
+): Promise<void> {
+  const box = within(dialog()).getByRole('combobox', { name: label })
+  await userEvent.click(box)
+  await settle()
+  // Long lists (the ISO currencies) are virtualised: typing narrows them first.
+  if (search !== undefined) {
+    await userEvent.clear(box)
+    await userEvent.type(box, search)
+    await settle()
+  }
+  await userEvent.click(screen.getByRole('option', { name: option }))
+  await settle()
+}
+
+/** The date field is segmented; pasting ISO text sets it (NFR-I18N 5.4). */
+function pasteDate(root: HTMLElement, text: string): void {
+  const paste = new Event('paste', { bubbles: true, cancelable: true }) as Event & {
+    clipboardData: { getData: () => string }
+  }
+  paste.clipboardData = { getData: () => text }
+  root.querySelector('[data-reka-date-field-segment="day"]')?.dispatchEvent(paste)
+}
+
+async function runCommand(id: string): Promise<void> {
+  await useCommandRegistry().byId(id)?.run()
+  await settle()
+}
+
+describe('Add / Edit account dialog', () => {
+  let restore: () => void = () => undefined
+  beforeEach(() => {
+    localStorage.clear()
+    restore = stubLayout()
+  })
+  afterEach(() => {
+    cleanup()
+    resetToasts()
+    restore()
+    vi.useRealTimers()
+  })
+
+  it('FEAT-ACCOUNTS-AC1: plain Type lists the eleven types in order and no label has a forbidden term', async () => {
+    await open()
+    await runCommand('account.new')
+    expect(within(dialog()).getByRole('heading', { name: 'Add account' })).toBeTruthy()
+    expectNoForbiddenTerm(dialog().textContent)
+    await userEvent.click(within(dialog()).getByRole('combobox', { name: 'Type' }))
+    await settle()
+    expect(screen.getAllByRole('option').map((o) => o.textContent.trim())).toEqual([
+      'Bank account',
+      'Cash',
+      'Investment',
+      'Money owed to me',
+      'Other asset',
+      'Credit card',
+      'Loan',
+      'Money I owe',
+      'Other debt',
+      'Spending category',
+      'Income category',
+    ])
+    expectNoForbiddenTerm(document.body.textContent)
+  })
+
+  it("the empty tree's Add account opens the dialog (FEAT-ACCOUNTS UX notes)", async () => {
+    await open({ list_accounts: () => ({ total: 0, offset: 0, rows: [] }) })
+    await userEvent.click(screen.getByRole('button', { name: 'Add account' }))
+    await settle()
+    expect(within(dialog()).getByRole('heading', { name: 'Add account' })).toBeTruthy()
+  })
+
+  it('FEAT-ACCOUNTS-AC2: Checking 2 with 1,250.00 Money in as of 2026-11-01 is one create_account, then its view opens', async () => {
+    const { client, router } = await open({
+      create_account: () => committed(created({})),
+    })
+    await runCommand('account.new')
+    await userEvent.type(field('Name'), 'Checking 2')
+    await userEvent.type(field('Starting balance'), '1,250.00')
+    pasteDate(dialog(), '2026-11-01')
+    await settle()
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Add account' }))
+    await settle()
+    const calls = client.calls.filter((c) => c.name === 'create_account')
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.request).toEqual({
+      draft: {
+        name: 'Checking 2',
+        class: 'asset',
+        kind: 'bank',
+        commodity: { kind: 'existing', id: 'c-eur' },
+        parent: null,
+        placeholder: false,
+        hidden: false,
+        code: null,
+        description: null,
+        notes: null,
+      },
+      starting_balance: {
+        amount: '1250.00',
+        as_of: '2026-11-01',
+        labels: { account_name: 'Starting balances', description: 'Starting balance' },
+      },
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(router.currentRoute.value.fullPath).toBe('/accounts/new-1')
+  })
+
+  it('FEAT-ACCOUNTS-AC5: Bank account after Inside: Food resets Inside with an inline hint', async () => {
+    await open()
+    useAccountDialogs().openAdd({ parent: 'food' })
+    await settle()
+    expect((field('Inside') as HTMLInputElement).value).toBe('Food')
+    expect(within(dialog()).queryByRole('combobox', { name: 'Starting balance' })).toBeNull()
+    await choose('Type', 'Bank account')
+    expect((field('Inside') as HTMLInputElement).value).toBe('Top level')
+    expect(dialog().textContent).toContain(
+      "'Inside' is back to Top level, because Food holds a different type.",
+    )
+  })
+
+  it('FEAT-ACCOUNTS-AC6: with transactions, Currency and Group are disabled and explained; Bank → Cash saves', async () => {
+    const checking = ACCOUNTS.find((a) => a.id === 'checking')!
+    const { client } = await open({
+      account_usage: () => ({ transactions: 12, children: 0, balances: [] }),
+      update_account: (r) => committed(r.account),
+    })
+    useAccountDialogs().openEdit('checking')
+    await settle()
+    expect(within(dialog()).getByRole('heading', { name: 'Edit account' })).toBeTruthy()
+    expect(field('Currency').hasAttribute('disabled')).toBe(true)
+    expect(dialog().textContent).toContain(
+      "The currency can't change because this account has transactions.",
+    )
+    expect(
+      within(dialog())
+        .getByRole('checkbox', { name: 'Use only to group other accounts' })
+        .hasAttribute('disabled'),
+    ).toBe(true)
+    expect(dialog().textContent).toContain("Accounts with transactions can't be groups.")
+    expect(within(dialog()).queryByLabelText('Starting balance')).toBeNull()
+    await choose('Type', 'Cash')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
+    await settle()
+    const update = client.calls.find((c) => c.name === 'update_account')
+    expect(update?.request).toEqual({ account: { ...checking, kind: 'cash' } })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('FEAT-ACCOUNTS-AC22: expert mode shows Class and Kind, offers Equity/other, never opening_balance', async () => {
+    const { client } = await open({
+      create_account: (r) => committed(created({ ...r.draft, kind: 'other', commodity: 'c-eur' })),
+    })
+    usePrefsStore().set('expert', true)
+    await runCommand('account.new')
+    expect(within(dialog()).queryByRole('combobox', { name: 'Type' })).toBeNull()
+    await choose('Class', 'Equity')
+    await userEvent.click(within(dialog()).getByRole('combobox', { name: 'Kind' }))
+    await settle()
+    expect(screen.getAllByRole('option').map((o) => o.textContent.trim())).toEqual(['Other'])
+    await userEvent.keyboard('{Escape}')
+    await settle()
+    await userEvent.type(field('Name'), 'Adjustments 2')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Add account' }))
+    await settle()
+    const call = client.calls.find((c) => c.name === 'create_account')
+    expect(call?.request).toMatchObject({
+      draft: { class: 'equity', kind: 'other' },
+      starting_balance: null,
+    })
+  })
+
+  it('duplicate name hint from account_name_free after the debounce, one call per pause', async () => {
+    const { client } = await open({ account_name_free: (r) => r.name.toLowerCase() !== 'savings' })
+    await runCommand('account.new')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+    await user.type(field('Name'), 'Savings')
+    await vi.advanceTimersByTimeAsync(200)
+    vi.useRealTimers()
+    await settle()
+    const checks = client.calls.filter((c) => c.name === 'account_name_free')
+    expect(checks).toHaveLength(1)
+    expect(checks[0]?.request).toEqual({ parent: null, name: 'Savings', except: null })
+    expect(dialog().textContent).toContain("There's already an account called 'Savings' here.")
+  })
+
+  it('no starting balance field for a security, and none when editing or for categories', async () => {
+    await open()
+    await runCommand('account.new')
+    expect(within(dialog()).queryByLabelText('Starting balance')).not.toBeNull()
+    await runCommand('account.newCategory')
+    expect(within(dialog()).getByRole('heading', { name: 'Add category' })).toBeTruthy()
+    expect(within(dialog()).queryByLabelText('Starting balance')).toBeNull()
+    usePrefsStore().set('expert', true)
+    await runCommand('account.new')
+    await choose('Kind', 'Investment')
+    await choose('Currency', /VWCE/, 'VWCE')
+    expect(within(dialog()).queryByLabelText('Starting balance')).toBeNull()
+  })
+
+  it('Enter submits once while pending', async () => {
+    let release: () => void = () => undefined
+    const { client } = await open({
+      create_account: () =>
+        new Promise((resolve) => {
+          release = () => {
+            resolve(committed(created({})))
+          }
+        }),
+    })
+    await runCommand('account.new')
+    await userEvent.type(field('Name'), 'Checking 2{Enter}{Enter}')
+    await settle()
+    expect(client.calls.filter((c) => c.name === 'create_account')).toHaveLength(1)
+    release()
+    await settle()
+  })
+
+  it('server error account.duplicate_name shows inline on Name', async () => {
+    await open({ create_account: failWith('account.duplicate_name') })
+    await runCommand('account.new')
+    await userEvent.type(field('Name'), 'Checking{Enter}')
+    await settle()
+    const name = field('Name')
+    expect(name.getAttribute('aria-invalid')).toBe('true')
+    expect(dialog().textContent).toContain(
+      'Another account in the same place already has this name. Choose a different name.',
+    )
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('expert "Add security…" opens SecurityDialog and selects the created security', async () => {
+    const ACME: CommodityDto = {
+      id: 'c-acme',
+      namespace: 'NYSE',
+      symbol: 'ACME',
+      name: 'Acme Corp',
+      scale: 0,
+      is_currency: false,
+    }
+    let commodities = [EUR, VWCE]
+    const { client } = await open({
+      list_commodities: () => ({ total: commodities.length, offset: 0, rows: commodities }),
+      create_security: () => {
+        commodities = [...commodities, ACME]
+        return committed(ACME)
+      },
+    })
+    usePrefsStore().set('expert', true)
+    await runCommand('account.new')
+    await choose('Kind', 'Investment')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Add security…' }))
+    await settle()
+    const security = screen.getByRole('dialog', { name: 'Add security' })
+    await userEvent.type(within(security).getByLabelText('Exchange'), 'NYSE')
+    await userEvent.type(within(security).getByLabelText('Symbol'), 'ACME')
+    await userEvent.type(within(security).getByLabelText('Name'), 'Acme Corp')
+    await userEvent.clear(within(security).getByLabelText('Decimal places'))
+    await userEvent.type(within(security).getByLabelText('Decimal places'), '0')
+    await userEvent.click(within(security).getByRole('button', { name: 'Add security' }))
+    await settle()
+    expect(client.calls.find((c) => c.name === 'create_security')?.request).toEqual({
+      draft: { namespace: 'NYSE', symbol: 'ACME', name: 'Acme Corp', scale: 0 },
+    })
+    expect(screen.queryByRole('dialog', { name: 'Add security' })).toBeNull()
+    expect((field('Currency') as HTMLInputElement).value).toContain('ACME')
+  })
+})

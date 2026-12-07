@@ -8,6 +8,7 @@ import type { BookInfoDto } from '@/api/generated/types'
 import { useAllCommodities, useBookOverview } from '@/api/queries'
 import OIconButton from '@/design-system/components/OIconButton.vue'
 import OToastHost from '@/design-system/components/OToastHost.vue'
+import AccountDialogHost from '@/features/accounts/AccountDialogHost.vue'
 import { usePrefsStore } from '@/stores/prefs'
 import { NARROW_MAX, useShellStore } from '@/stores/shell'
 import Sidebar from './Sidebar.vue'
@@ -97,6 +98,7 @@ function skipToMain(e: Event) {
       <RouterView />
       <OToastHost />
     </main>
+    <AccountDialogHost />
   </div>
 </template>
 

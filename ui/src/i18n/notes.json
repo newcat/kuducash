@@ -69,5 +69,12 @@
   "shell.tree.holding": "Tooltip of an investment's value in the sidebar. {quantity}: the number of shares with their symbol; {price}: the price of one share; {date}: the price's date.",
   "shell.tree.stale": "Warning icon next to a value computed with an old price. {date}: the price's date.",
   "shell.tree.no_price": "{symbol}: the security's symbol, e.g. VWCE.",
-  "shell.tree.incomplete": "Warning icon next to a total that couldn't convert every amount. {list}: the amounts, separated by commas."
+  "shell.tree.incomplete": "Warning icon next to a total that couldn't convert every amount. {list}: the amounts, separated by commas.",
+  "accounts.toast.moved": "{name}: the moved account; {parent}: the account it now belongs to.",
+  "accounts.toast.moved_top": "{name}: the moved account.",
+  "accounts.toast.hid": "{name}: the account.",
+  "accounts.toast.unhid": "{name}: the account.",
+  "accounts.toast.deleted": "{name}: the deleted account.",
+  "accounts.dialog.name_taken": "{name}: the name typed.",
+  "accounts.dialog.parent_reset": "{parent}: the account chosen before, e.g. Food."
 }

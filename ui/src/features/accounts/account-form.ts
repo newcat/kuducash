@@ -1,0 +1,200 @@
+import type {
+  AccountClassDto,
+  AccountDraftDto,
+  AccountDto,
+  AccountKindDto,
+  CommodityChoiceDto,
+  DateText,
+  DecimalText,
+  StartingBalanceDto,
+  StartingBalanceLabelsDto,
+} from '@/api/generated/types'
+import { localToday } from '@/api/queries'
+import {
+  ACCOUNT_TYPES,
+  accountType,
+  toStartingBalance,
+  typeOf,
+  type AccountType,
+  type Direction,
+} from './account-types'
+
+/** The Add / Edit account dialog's fields (FEAT-ACCOUNTS 2.1). */
+export interface AccountForm {
+  name: string
+  /** The plain-mode type; null for Equity, which has no plain type. */
+  typeKey: string | null
+  cls: AccountClassDto
+  kind: AccountKindDto
+  parent: string | null
+  currency: CommodityChoiceDto
+  startingAmount: DecimalText | null
+  direction: Direction
+  asOf: DateText
+  placeholder: boolean
+  code: string
+  description: string
+  notes: string
+  hidden: boolean
+}
+
+/** Kinds per class (DOM-ACCOUNT rule 2) without `opening_balance`, which ocash reserves (§1.2). */
+export const KINDS: Record<AccountClassDto, readonly AccountKindDto[]> = {
+  asset: ['bank', 'cash', 'investment', 'receivable', 'other'],
+  liability: ['credit_card', 'loan', 'payable', 'other'],
+  equity: ['other'],
+  income: ['category'],
+  expense: ['category'],
+}
+export const CLASSES: readonly AccountClassDto[] = [
+  'asset',
+  'liability',
+  'equity',
+  'income',
+  'expense',
+]
+
+/** Kinds that may hold a security (DOM-ACCOUNT rule 3). */
+export const allowsSecurity = (kind: AccountKindDto): boolean =>
+  kind === 'investment' || kind === 'other'
+
+const directionFor = (cls: AccountClassDto, kind: AccountKindDto): Direction => {
+  const t = typeOf(cls, kind)
+  return t && t.directions !== null && t.directions !== 'asset' ? 'minus' : 'plus'
+}
+
+export function initialForm(opts: {
+  mode: 'create' | 'edit'
+  account?: AccountDto
+  parent?: AccountDto
+  category?: boolean
+  defaultCurrency: string
+}): AccountForm {
+  const a = opts.account
+  if (opts.mode === 'edit' && a) {
+    return {
+      name: a.name,
+      typeKey: typeOf(a.class, a.kind)?.key ?? null,
+      cls: a.class,
+      kind: a.kind,
+      parent: a.parent,
+      currency: { kind: 'existing', id: a.commodity },
+      startingAmount: null,
+      direction: directionFor(a.class, a.kind),
+      asOf: localToday(),
+      placeholder: a.placeholder,
+      code: a.code ?? '',
+      description: a.description ?? '',
+      notes: a.notes ?? '',
+      hidden: a.hidden,
+    }
+  }
+  const p = opts.parent
+  // A new account takes the parent's class; its first plain type, or the class's first kind.
+  const type: AccountType | null = p
+    ? (typesFor(p, false)[0] ?? null)
+    : opts.category
+      ? (ACCOUNT_TYPES.find((t) => t.key === 'spending') ?? null)
+      : accountType('bank')
+  const cls = p?.class ?? type?.class ?? 'asset'
+  const kind = type?.kind ?? KINDS[cls][0] ?? 'other'
+  return {
+    name: '',
+    typeKey: type?.key ?? null,
+    cls,
+    kind,
+    parent: p?.id ?? null,
+    currency: { kind: 'existing', id: p?.commodity ?? opts.defaultCurrency },
+    startingAmount: null,
+    direction: directionFor(cls, kind),
+    asOf: localToday(),
+    placeholder: false,
+    code: '',
+    description: '',
+    notes: '',
+    hidden: false,
+  }
+}
+
+/** Plain types that may go inside `parent` (§2.2): those of its class, or all at the top level. */
+export function typesFor(parent: AccountDto | null, _expert: boolean): AccountType[] {
+  return parent ? ACCOUNT_TYPES.filter((t) => t.class === parent.class) : [...ACCOUNT_TYPES]
+}
+
+/**
+ * Sets class and kind. A parent of another class is reset to the top level without asking
+ * (§2.2, AC5); `parentReset` tells the dialog to show its hint.
+ */
+export function chooseClassKind(
+  f: AccountForm,
+  cls: AccountClassDto,
+  kind: AccountKindDto,
+  accounts: readonly AccountDto[],
+): { form: AccountForm; parentReset: boolean } {
+  const parent = f.parent === null ? null : (accounts.find((a) => a.id === f.parent) ?? null)
+  const parentReset = parent !== null && parent.class !== cls
+  return {
+    form: {
+      ...f,
+      cls,
+      kind,
+      typeKey: typeOf(cls, kind)?.key ?? null,
+      parent: parentReset ? null : f.parent,
+      direction: directionFor(cls, kind),
+    },
+    parentReset,
+  }
+}
+
+export function chooseType(
+  f: AccountForm,
+  type: AccountType,
+  accounts: readonly AccountDto[],
+): { form: AccountForm; parentReset: boolean } {
+  return chooseClassKind(f, type.class, type.kind, accounts)
+}
+
+const text = (s: string): string | null => (s.trim() === '' ? null : s.trim())
+
+export function toDraft(f: AccountForm): AccountDraftDto {
+  return {
+    name: f.name.trim(),
+    class: f.cls,
+    kind: f.kind,
+    commodity: f.currency,
+    parent: f.parent,
+    placeholder: f.placeholder,
+    hidden: f.hidden,
+    code: text(f.code),
+    description: text(f.description),
+    notes: text(f.notes),
+  }
+}
+
+/** The starting balance to send, or null for none (§4.3). Only Asset and Liability have one. */
+export function toStartingBalanceDto(
+  f: AccountForm,
+  labels: StartingBalanceLabelsDto,
+): StartingBalanceDto | null {
+  if (f.cls !== 'asset' && f.cls !== 'liability') return null
+  const amount = toStartingBalance(f.startingAmount, f.direction)
+  return amount === null ? null : { amount, as_of: f.asOf, labels }
+}
+
+/** The edited account for `update_account`; the commodity is always one the book has. */
+export function toUpdated(f: AccountForm, account: AccountDto): AccountDto {
+  const d = toDraft(f)
+  return {
+    ...account,
+    name: d.name,
+    class: d.class,
+    kind: f.kind,
+    commodity: f.currency.kind === 'existing' ? f.currency.id : account.commodity,
+    parent: d.parent,
+    placeholder: d.placeholder,
+    hidden: d.hidden,
+    code: d.code,
+    description: d.description,
+    notes: d.notes,
+  }
+}

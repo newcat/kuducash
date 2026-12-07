@@ -10,8 +10,8 @@ import OEmptyState from '@/design-system/components/OEmptyState.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OSwitch from '@/design-system/components/OSwitch.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
 import { iconFor } from '@/features/accounts/account-types'
+import { useAccountDialogs } from '@/features/accounts/dialogs'
 import { commodityView } from '@/i18n/format/commodity'
 import { readBookState, stringList, writeBookState } from '@/stores/book-storage'
 import { useDraftsStore } from '@/stores/drafts'
@@ -24,6 +24,7 @@ const { bookId } = defineProps<{ bookId: string }>()
 
 const { t } = useI18n()
 const drafts = useDraftsStore()
+const accountDialogs = useAccountDialogs()
 const prefs = usePrefsStore()
 const route = useRoute()
 const router = useRouter()
@@ -317,10 +318,7 @@ function onChevron(i: number) {
       :text="t('shell.tree.empty_text')"
     >
       <template #actions>
-        <!-- FEAT-ACCOUNTS (M6) brings adding accounts. -->
-        <OTooltip :text="t('shell.area_coming')">
-          <OButton aria-disabled="true">{{ t('shell.tree.add_account') }}</OButton>
-        </OTooltip>
+        <OButton @click="accountDialogs.openAdd()">{{ t('shell.tree.add_account') }}</OButton>
       </template>
     </OEmptyState>
     <div

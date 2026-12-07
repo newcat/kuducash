@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resetToasts, useToast } from '@/design-system/components/toast'
 import { windowTitle } from '@/shell/title'
 import { mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
+import { expectNoForbiddenTerm } from '@/test/terms'
 import { mountSetup, toAccounts, toProtection } from './testing'
 
 const item = (name: string) => screen.getByRole('treeitem', { name })
@@ -181,19 +182,8 @@ describe('setup step 4: categories, and after setup', () => {
   })
 
   it('FEAT-BOOK-CREATE-AC19: no forbidden term in setup flow texts; "Starting balances" label used', async () => {
-    const forbidden = [
-      'debit',
-      'credit',
-      'split',
-      'ledger',
-      'journal',
-      'equity',
-      'placeholder',
-      'commodity',
-    ]
     const check = () => {
-      const text = document.body.textContent.toLowerCase().replaceAll('credit card', '')
-      for (const term of forbidden) expect(text, term).not.toContain(term)
+      expectNoForbiddenTerm(document.body.textContent)
     }
     const { client } = await mountSetup('desktop')
     check()

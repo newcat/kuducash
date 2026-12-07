@@ -95,7 +95,8 @@
       "previous": "Fokus in den vorherigen Bereich"
     },
     "settings": {
-      "open": "Einstellungen"
+      "open": "Einstellungen",
+      "starting_balances": "Anfangsbestände"
     },
     "sidebar": {
       "toggle": "Seitenleiste ein- oder ausblenden"
@@ -110,6 +111,22 @@
       "in": "Vergrößern",
       "out": "Verkleinern",
       "reset": "Zoom zurücksetzen"
+    },
+    "account": {
+      "delete": "Konto löschen…",
+      "edit": "Konto bearbeiten…",
+      "hide": "Ausblenden",
+      "hide_hidden": "Ausgeblendete Konten verbergen",
+      "merge": "Zusammenführen mit…",
+      "move": "Verschieben nach…",
+      "new": "Konto hinzufügen…",
+      "new_category": "Kategorie hinzufügen…",
+      "new_child": "Unterkonto hinzufügen…",
+      "new_sub_category": "Unterkategorie hinzufügen…",
+      "open": "Öffnen",
+      "rename": "Umbenennen",
+      "show_hidden": "Ausgeblendete Konten zeigen",
+      "unhide": "Einblenden"
     }
   },
   "drafts": {
@@ -808,12 +825,14 @@
     "bank": "Bankkonto",
     "cash": "Bargeld",
     "credit_card": "Kreditkarte",
+    "income": "Einnahmenkategorie",
     "investment": "Geldanlage",
     "loan": "Kredit",
     "other_asset": "Sonstiges Vermögen",
     "other_debt": "Sonstige Schulden",
     "payable": "Geld, das ich schulde",
-    "receivable": "Geld, das mir zusteht"
+    "receivable": "Geld, das mir zusteht",
+    "spending": "Ausgabenkategorie"
   },
   "direction": {
     "asset": {
@@ -840,5 +859,106 @@
     "title": "Dieses Buch aktualisieren",
     "upgrade": "Aktualisieren und öffnen",
     "warning": "Nach der Aktualisierung können ältere ocash-Versionen dieses Buch nicht mehr öffnen."
+  },
+  "accounts": {
+    "toast": {
+      "deleted": "„{name}“ gelöscht",
+      "hid": "„{name}“ ausgeblendet",
+      "moved": "„{name}“ nach {parent} verschoben",
+      "moved_top": "„{name}“ auf die oberste Ebene verschoben",
+      "unhid": "„{name}“ eingeblendet"
+    },
+    "dialog": {
+      "add_category_title": "Kategorie hinzufügen",
+      "add_title": "Konto hinzufügen",
+      "edit_title": "Konto bearbeiten",
+      "name": "Name",
+      "name_missing": "Gib einen Namen ein.",
+      "name_taken": "Hier gibt es schon ein Konto namens „{name}“.",
+      "type": "Typ",
+      "class": {
+        "expert": "Kontoklasse"
+      },
+      "kind": {
+        "expert": "Kontoart"
+      },
+      "type_children": "Verschiebe zuerst die Unterkonten.",
+      "type_parent": "Wähle zuerst ein anderes „In“.",
+      "inside": "In",
+      "top_level": "Oberste Ebene",
+      "parent_reset": "„In“ steht wieder auf Oberste Ebene, weil {parent} einen anderen Typ enthält.",
+      "currency": "Währung",
+      "currency_locked": "Die Währung kann sich nicht ändern, weil dieses Konto Buchungen hat.",
+      "add_security": "Wertpapier hinzufügen…",
+      "starting_balance": "Anfangsbestand",
+      "direction": "Richtung",
+      "as_of": "Stand",
+      "group": "Nur zum Gruppieren anderer Konten verwenden",
+      "group_locked": "Konten mit Buchungen können keine Gruppen sein.",
+      "more": "Mehr",
+      "code": "Kontonummer",
+      "description": "Beschreibung",
+      "notes": "Notizen",
+      "hidden": "In Listen ausblenden",
+      "save": "Speichern",
+      "cancel": "Abbrechen"
+    },
+    "class": {
+      "asset": {
+        "expert": "Aktiva"
+      },
+      "liability": {
+        "expert": "Passiva"
+      },
+      "equity": {
+        "expert": "Eigenkapital"
+      },
+      "income": {
+        "expert": "Ertrag"
+      },
+      "expense": {
+        "expert": "Aufwand"
+      }
+    },
+    "kind": {
+      "bank": {
+        "expert": "Bank"
+      },
+      "cash": {
+        "expert": "Bargeld"
+      },
+      "investment": {
+        "expert": "Depot"
+      },
+      "receivable": {
+        "expert": "Forderung"
+      },
+      "credit_card": {
+        "expert": "Kreditkarte"
+      },
+      "loan": {
+        "expert": "Darlehen"
+      },
+      "payable": {
+        "expert": "Verbindlichkeit"
+      },
+      "opening_balance": {
+        "expert": "Eröffnungsbilanz"
+      },
+      "category": {
+        "expert": "Kategorie"
+      },
+      "other": {
+        "expert": "Sonstige"
+      }
+    },
+    "security": {
+      "name": "Name",
+      "namespace": "Börse",
+      "scale": "Nachkommastellen",
+      "scale_invalid": "Gib die Nachkommastellen als ganze Zahl ein, zum Beispiel 4.",
+      "symbol": "Symbol",
+      "title": "Wertpapier hinzufügen"
+    }
   }
 }
