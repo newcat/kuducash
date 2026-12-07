@@ -120,4 +120,77 @@ describe('OTable', () => {
     await flushPromises()
     expect(w.findAll('[role="columnheader"]').map((h) => h.text())).toEqual(['Name', 'Amount'])
   })
+
+  it('renders skeleton cells for null rows and marks them busy', async () => {
+    const some: (Row | null)[] = [rows[0] as Row, null, rows[2] as Row]
+    const w = mount(OTable<Row>, {
+      props: { rows: some, columns, rowKey: (r: Row) => r.id, label: 'T' },
+      attachTo: document.body,
+      global: testGlobal(),
+    })
+    await flushPromises()
+    const body = w.findAll('.o-table__body [role="row"]')
+    expect(body).toHaveLength(3)
+    expect(body[1]?.attributes('aria-busy')).toBe('true')
+    expect(body[1]?.findAll('.o-table__placeholder')).toHaveLength(2)
+    expect(body[0]?.attributes('aria-busy')).toBeUndefined()
+    expect(body[0]?.text()).toContain('Row 0')
+  })
+
+  it('emits range for the visible rows after scrolling', async () => {
+    const w = mount(OTable<Row>, {
+      props: {
+        rows: rows.slice(0, 10_000),
+        columns,
+        rowKey: (r: Row) => r.id,
+        label: 'T',
+        rowHeight: ROW,
+      },
+      attachTo: document.body,
+      global: testGlobal(),
+    })
+    await flushPromises()
+    const first = w.emitted('range')?.at(-1) as [number, number] | undefined
+    expect(first?.[0]).toBe(0)
+    const scroller = w.get('.o-table__scroller').element as HTMLElement
+    scroller.scrollTop = 5000 * ROW
+    scroller.dispatchEvent(new Event('scroll'))
+    await new Promise((r) => setTimeout(r, 50))
+    await flushPromises()
+    const [start, end] = w.emitted('range')?.at(-1) as [number, number]
+    expect(start).toBeLessThanOrEqual(5000)
+    expect(end).toBeGreaterThanOrEqual(5000)
+  })
+
+  it('UX-DESIGN-SYSTEM-AC18: 100,000 placeholder rows still render a bounded number', async () => {
+    const empty: (Row | null)[] = Array.from({ length: 100_000 }, () => null)
+    const w = mount(OTable<Row>, {
+      props: { rows: empty, columns, rowKey: (r: Row) => r.id, label: 'T', rowHeight: ROW },
+      attachTo: document.body,
+      global: testGlobal(),
+    })
+    await flushPromises()
+    const rendered = w.findAll('.o-table__body [role="row"]').length
+    expect(rendered).toBeGreaterThan(1)
+    expect(rendered).toBeLessThanOrEqual(Math.ceil(VIEWPORT / ROW) + 2 * 8)
+  })
+
+  it('scrollToIndex moves the active row without emitting select', async () => {
+    const w = mount(OTable<Row>, {
+      props: {
+        rows: rows.slice(0, 1000),
+        columns,
+        rowKey: (r: Row) => r.id,
+        label: 'T',
+        rowHeight: ROW,
+      },
+      attachTo: document.body,
+      global: testGlobal(),
+    })
+    await flushPromises()
+    ;(w.vm as unknown as { scrollToIndex: (i: number) => void }).scrollToIndex(500)
+    await flushPromises()
+    expect(w.get('[role="grid"]').attributes('aria-activedescendant')).toMatch(/-r500-c0$/)
+    expect(w.emitted('select')).toBeUndefined()
+  })
 })

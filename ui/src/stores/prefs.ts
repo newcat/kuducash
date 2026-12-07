@@ -17,7 +17,14 @@ export interface Prefs {
   categoryTotals: 'this_month' | 'this_year' | 'none'
   sidebarWidth: number
   lockAfterMinutes: 0 | 5 | 15 | 30 | 60
+  /** The register's order on this device (FEAT-REGISTER 2.2). */
+  registerOrder: 'newest_first' | 'oldest_first'
+  /** "Include sub-accounts" per account id (FEAT-REGISTER 8.1). */
+  includeSubaccounts: Readonly<Record<string, boolean>>
 }
+
+/** Remembered "Include sub-accounts" choices kept at most; the oldest go first. */
+const MAX_INCLUDE_ENTRIES = 500
 
 export const PREFS_KEY = 'ocash.prefs.v1'
 
@@ -34,6 +41,8 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   categoryTotals: 'this_month',
   sidebarWidth: 260,
   lockAfterMinutes: 0,
+  registerOrder: 'newest_first',
+  includeSubaccounts: Object.freeze({}),
 })
 
 const oneOf =
@@ -54,6 +63,12 @@ const valid: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   categoryTotals: oneOf(['this_month', 'this_year', 'none'] as const),
   sidebarWidth: (v): v is number => typeof v === 'number' && v >= 200 && v <= 400,
   lockAfterMinutes: oneOf([0, 5, 15, 30, 60] as const),
+  registerOrder: oneOf(['newest_first', 'oldest_first'] as const),
+  includeSubaccounts: (v): v is Record<string, boolean> =>
+    typeof v === 'object' &&
+    v !== null &&
+    !Array.isArray(v) &&
+    Object.values(v).every((b) => typeof b === 'boolean'),
 }
 
 /** Stored preferences; anything missing or invalid falls back per field. */
@@ -70,6 +85,10 @@ export function loadPrefs(raw: string | null): Prefs {
   for (const key of Object.keys(valid) as (keyof Prefs)[]) {
     const value = stored[key]
     if (valid[key](value)) (prefs as Record<keyof Prefs, unknown>)[key] = value
+  }
+  const included = Object.entries(prefs.includeSubaccounts)
+  if (included.length > MAX_INCLUDE_ENTRIES) {
+    prefs.includeSubaccounts = Object.fromEntries(included.slice(-MAX_INCLUDE_ENTRIES))
   }
   return prefs
 }

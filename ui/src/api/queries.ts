@@ -14,6 +14,8 @@ import type {
   BookOverviewDto,
   CategoryPeriodDto,
   CommodityDto,
+  RegisterQueryDto,
+  RegisterScopeDto,
   SidebarBalancesDto,
   SignModeDto,
 } from './generated/types'
@@ -28,6 +30,9 @@ export const queryKeys = {
   sidebar: (today: string, period: CategoryPeriodDto, sign: SignModeDto) =>
     ['sidebar', today, period, sign] as const,
   peekUndo: ['peek_undo'] as const,
+  register: (q: RegisterQueryDto) => ['register', q] as const,
+  registerSummary: (scope: RegisterScopeDto, sign: SignModeDto, today: string) =>
+    ['register_summary', scope, sign, today] as const,
   peekRedo: ['peek_redo'] as const,
 }
 

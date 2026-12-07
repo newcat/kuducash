@@ -27,6 +27,17 @@ describe('preferences core', () => {
     })
   })
 
+  it('registerOrder and includeSubaccounts fall back when invalid', () => {
+    expect(loadPrefs(null)).toMatchObject({ registerOrder: 'newest_first', includeSubaccounts: {} })
+    expect(
+      loadPrefs('{"registerOrder":"oldest_first","includeSubaccounts":{"a":true,"b":false}}'),
+    ).toMatchObject({ registerOrder: 'oldest_first', includeSubaccounts: { a: true, b: false } })
+    expect(
+      loadPrefs('{"registerOrder":"sideways","includeSubaccounts":{"a":"yes"}}'),
+    ).toMatchObject({ registerOrder: 'newest_first', includeSubaccounts: {} })
+    expect(loadPrefs('{"includeSubaccounts":[true]}').includeSubaccounts).toEqual({})
+  })
+
   it('set() persists to ocash.prefs.v1', () => {
     const store = usePrefsStore()
     store.set('density', 'compact')

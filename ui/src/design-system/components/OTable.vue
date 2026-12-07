@@ -1,11 +1,12 @@
-<script setup lang="ts" generic="Row">
+<script setup lang="ts" generic="Row extends object">
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, ref, useId, watch, type VNode } from 'vue'
 import { moveCell, type CellPosition, type OColumn } from './table'
 
 const props = withDefaults(
   defineProps<{
-    rows: readonly Row[]
+    /** `null` is a row that isn't loaded yet: it shows skeleton cells (UX-DESIGN-SYSTEM 11). */
+    rows: readonly (Row | null)[]
     columns: readonly OColumn<Row>[]
     rowKey: (row: Row) => string
     label: string
@@ -15,7 +16,12 @@ const props = withDefaults(
   }>(),
   { selected: null, rowHeight: 36 },
 )
-const emit = defineEmits<{ activate: [row: Row]; select: [key: string] }>()
+const emit = defineEmits<{
+  activate: [row: Row]
+  select: [key: string]
+  /** The first and last rendered row index (with overscan), whenever they change. */
+  range: [start: number, end: number]
+}>()
 
 const id = useId()
 // The grid itself scrolls, so the scroll region is keyboard-reachable (WCAG 2.1.1).
@@ -32,6 +38,25 @@ const virtualizer = useVirtualizer(
 )
 const items = computed(() => virtualizer.value.getVirtualItems())
 const total = computed(() => virtualizer.value.getTotalSize())
+
+watch(
+  () => {
+    const list = items.value
+    return [list[0]?.index ?? 0, list.at(-1)?.index ?? 0] as const
+  },
+  ([start, end]) => {
+    emit('range', start, end)
+  },
+  { immediate: true },
+)
+
+/** A row's key; placeholders are keyed by position. */
+const keyOf = (index: number): string => {
+  const row = props.rows[index]
+  return row === null || row === undefined
+    ? `\u0000placeholder-${String(index)}`
+    : props.rowKey(row)
+}
 
 const cellId = (row: number, col: number) => `${id}-r${String(row)}-c${String(col)}`
 const activeId = computed(() =>
@@ -61,15 +86,25 @@ async function moveTo(next: CellPosition) {
   active.value = next
   virtualizer.value.scrollToIndex(next.row, { align: 'auto' })
   const row = props.rows[next.row]
-  if (rowChanged && row !== undefined) emit('select', props.rowKey(row))
+  if (rowChanged && row !== undefined && row !== null) emit('select', props.rowKey(row))
   await nextTick()
 }
+
+/** Scrolls to a row and makes it the active one, without a `select` event. */
+function scrollToIndex(index: number, align: 'start' | 'center' | 'auto' = 'auto') {
+  if (props.rows.length === 0) return
+  const row = Math.min(Math.max(index, 0), props.rows.length - 1)
+  active.value = { ...active.value, row }
+  virtualizer.value.scrollToIndex(row, { align })
+}
+
+defineExpose({ scrollToIndex })
 
 function onKeydown(e: KeyboardEvent) {
   if (props.rows.length === 0) return
   if (e.key === 'Enter') {
     const row = props.rows[active.value.row]
-    if (row !== undefined) emit('activate', row)
+    if (row !== undefined && row !== null) emit('activate', row)
     e.preventDefault()
     return
   }
@@ -123,20 +158,19 @@ function onClick(row: number, col: number) {
       <div class="o-table__spacer" :style="{ blockSize: `${String(total)}px` }">
         <div
           v-for="item in items"
-          :key="rowKey(rows[item.index] as Row)"
+          :key="keyOf(item.index)"
           :ref="(el) => virtualizer.measureElement(el as HTMLElement | null)"
           class="o-table__row"
           role="row"
           :data-index="item.index"
           :aria-rowindex="item.index + 2"
-          :aria-selected="
-            selected !== null ? rowKey(rows[item.index] as Row) === selected : undefined
-          "
+          :aria-selected="selected !== null ? keyOf(item.index) === selected : undefined"
+          :aria-busy="rows[item.index] === null ? 'true' : undefined"
           :style="{
             gridTemplateColumns: template,
             transform: `translateY(${String(item.start)}px)`,
           }"
-          @dblclick="emit('activate', rows[item.index] as Row)"
+          @dblclick="rows[item.index] != null && emit('activate', rows[item.index] as Row)"
         >
           <div
             v-for="(col, c) in columns"
@@ -150,7 +184,8 @@ function onClick(row: number, col: number) {
             role="gridcell"
             @click="onClick(item.index, c)"
           >
-            <Cell :content="col.cell(rows[item.index] as Row)" />
+            <span v-if="rows[item.index] == null" class="o-table__placeholder" aria-hidden="true" />
+            <Cell v-else :content="col.cell(rows[item.index] as Row)" />
           </div>
         </div>
       </div>
@@ -215,6 +250,13 @@ function onClick(row: number, col: number) {
 .o-table__header {
   font-weight: var(--o-weight-semibold);
   color: var(--o-color-text-muted);
+}
+.o-table__placeholder {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--o-space-3);
+  border-radius: var(--o-radius-sm);
+  background: var(--o-color-surface-sunken);
 }
 .o-cell--numeric {
   justify-content: flex-end;
