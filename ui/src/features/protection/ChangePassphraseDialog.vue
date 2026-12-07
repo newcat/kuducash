@@ -54,6 +54,7 @@ interface Field {
   focus(): void
 }
 interface PassphraseFields extends Field {
+  ready(): Promise<boolean>
   showErrors(): void
 }
 const current = useTemplateRef<Field>('current')
@@ -67,18 +68,17 @@ function close(): void {
 
 async function proceed(): Promise<void> {
   if (stage.value !== 'form' || checking.value) return
+  checking.value = true
+  const ok = (await fields.value?.ready()) ?? false
   currentError.value = currentFilled.value ? null : t('protection.current.empty')
-  if (!valid.value) fields.value?.showErrors()
-  if (currentError.value) {
-    current.value?.focus()
-    return
-  }
-  if (!valid.value) {
-    fields.value?.focus()
+  if (!ok) fields.value?.showErrors()
+  if (currentError.value || !ok) {
+    checking.value = false
+    if (currentError.value) current.value?.focus()
+    else fields.value?.focus()
     return
   }
   error.value = null
-  checking.value = true
   const key = await toKeyInput(current.value?.value() ?? '')
   try {
     await client.call('verify_key', { current: key })

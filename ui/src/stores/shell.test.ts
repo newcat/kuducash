@@ -45,6 +45,19 @@ describe('shell states', () => {
     expect(shell.state).toEqual({ kind: 'start' })
   })
 
+  it('a late session.missing after Lock keeps the unlock screen for the same book', () => {
+    const { shell } = attached()
+    shell.opened(BOOK, { mode: 'web', file: 'Household.ocash' })
+    shell.sessionLost(new OcashError('session.locked'))
+    // A query that was in flight when the lock cleared the cookie.
+    shell.sessionLost(new OcashError('session.missing'))
+    expect(shell.state).toMatchObject({
+      kind: 'unlock',
+      target: { mode: 'web', file: 'Household.ocash' },
+      reason: 'session.locked',
+    })
+  })
+
   it('other session codes keep the current book as the target', () => {
     const { shell } = attached()
     shell.opened(BOOK, { mode: 'web', file: 'Household.ocash' })

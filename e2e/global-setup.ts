@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startServers } from './helpers/servers'
 
@@ -10,6 +12,14 @@ const here = fileURLToPath(new URL('.', import.meta.url))
  * the gallery preview and ocash-server. The returned function is Playwright's teardown.
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
+  // Books created by earlier runs (setup flow, protection journey) would change file names
+  // and the start screen's list; only the generated book stays.
+  const books = join(here, '.books')
+  if (existsSync(books)) {
+    for (const name of readdirSync(books)) {
+      if (name !== 'Household.ocash') rmSync(join(books, name), { recursive: true, force: true })
+    }
+  }
   execFileSync(
     'cargo',
     [

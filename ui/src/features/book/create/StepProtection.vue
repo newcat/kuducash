@@ -56,6 +56,7 @@ const pending = ref(false)
 const error = ref<string | null>(null)
 /** The passphrase fields' exposed methods. */
 interface PassphraseFields {
+  ready(): Promise<boolean>
   value(): string
   clear(): void
   showErrors(): void
@@ -66,12 +67,13 @@ const fields = useTemplateRef<PassphraseFields>('fields')
 async function create(): Promise<void> {
   if (pending.value) return
   const protect = choice.value === 'passphrase'
-  if (protect && !valid.value) {
+  pending.value = true
+  if (protect && !((await fields.value?.ready()) ?? false)) {
+    pending.value = false
     fields.value?.showErrors()
     fields.value?.focus()
     return
   }
-  pending.value = true
   error.value = null
   const passphrase = protect ? (fields.value?.value() ?? '') : ''
   fields.value?.clear()

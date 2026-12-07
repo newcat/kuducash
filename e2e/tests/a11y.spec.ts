@@ -88,8 +88,15 @@ test('UX-PRINCIPLES-AC10: 200 % zoom at 1024×640 keeps every control of every v
   await page.setViewportSize({ width: 512, height: 320 })
   const problems = await tour(page, WIDE_VIEWS, async (view) => {
     const found: unknown[] = await layoutProblems(page)
-    // The sidebar stays reachable through its toggle.
-    const withSidebar = !['start', 'palette', 'shortcut help'].includes(view.name)
+    // The sidebar stays reachable through its toggle; screens without a book have none.
+    const withSidebar = ![
+      'start',
+      'unlock',
+      'setup step 1',
+      'setup step 2',
+      'palette',
+      'shortcut help',
+    ].includes(view.name)
     if (withSidebar && !(await page.locator('[data-sidebar-toggle]').isVisible()))
       found.push('sidebar toggle not visible')
     return found

@@ -64,6 +64,15 @@ describe('OPassphraseFields', () => {
   })
   afterEach(cleanup)
 
+  it('ready() waits for the pending estimate, so a submit right after typing is not lost', async () => {
+    const { fields, valid } = setup()
+    await userEvent.type(passphrase(), 'glacier tulip mortar violin')
+    await userEvent.type(repeat(), 'glacier tulip mortar violin')
+    // Still inside the debounce: not valid yet, but ready() fetches the estimate now.
+    expect(valid.value).toBe(false)
+    expect(await fields.value?.ready()).toBe(true)
+  })
+
   it('FEAT-BOOK-ENCRYPTION-AC17: weak passphrase keeps valid false until acknowledged', async () => {
     const { valid } = setup()
     await typeBoth('Password1234!')

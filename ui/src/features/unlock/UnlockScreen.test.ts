@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OcashError } from '@/api/errors'
 import type { MockHandlers } from '@/api/mock'
 import type { DesktopOpenDto } from '@/api/generated/types'
+import { useCommandRegistry } from '@/commands/registry'
 import { resetToasts } from '@/design-system/components/toast'
 import { writeBookState } from '@/stores/book-storage'
 import { BOOK, failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
@@ -364,6 +365,32 @@ describe('the unlock screen', () => {
     release()
     await settle()
     expect(client.calls.filter((c) => c.name === 'unlock')).toHaveLength(1)
+  })
+
+  it('FEAT-UNLOCK 2: a web tab with a session it did not unlock itself names the book after Lock', async () => {
+    const { shell } = await mountShell({
+      webFile: null,
+      path: '/overview',
+      handlers: openBookHandlers({
+        lock: () => ({}),
+        server_info: () => ({
+          show_book_list: true,
+          unlock_allowed: true,
+          idle_timeout_minutes: 15,
+          session_max_hours: 12,
+        }),
+        session_status: () => ({
+          idle_seconds_left: 900,
+          max_seconds_left: 3600,
+          file_name: 'household.ocash',
+        }),
+      }),
+    })
+    await settle()
+    expect(shell.target).toEqual({ mode: 'web', file: 'household.ocash' })
+    await useCommandRegistry().byId('book.lock')?.run()
+    await settle()
+    expect(screen.getByRole('heading', { name: 'Unlock household.ocash' })).toBeTruthy()
   })
 
   it('FEAT-UNLOCK 6.3: unlock_allowed false shows the plain-HTTP explanation instead of the form', async () => {

@@ -23,6 +23,8 @@ async fn nfr_security_ac7_idle_and_maximum_age() {
     assert_eq!(status.status, 200, "{}", status.text());
     assert_eq!(status.json()["idle_seconds_left"], 60);
     assert_eq!(status.json()["max_seconds_left"], 46 * 60);
+    // A tab that didn't unlock itself learns which book to name on its unlock screen.
+    assert_eq!(status.json()["file_name"], "enc.ocash");
     app.clock.advance(minutes(1));
     let locked = app.call(&s, "peek_undo", json!({})).await;
     assert_eq!(locked.status, 401);

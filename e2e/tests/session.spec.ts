@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { IDS } from '../helpers/ids'
-import { unlock } from '../helpers/unlock'
+import { E2E_PASSPHRASE, unlock } from '../helpers/unlock'
 
 const BANNER = 'Connection to the ocash server was lost. Trying again…'
 
@@ -29,13 +29,19 @@ test('UX-APP-SHELL-AC21: losing the server shows the banner and blocks editing; 
 test('UX-APP-SHELL-AC7 / UX-APP-SHELL-AC24: a deep link waits for unlock, reload keeps the view, Lock book makes the server forget the key', async ({
   page,
 }) => {
+  // A locked session of a tab that knows its book (a brand-new tab without one is an open
+  // question in UX-APP-SHELL).
+  await unlock(page)
+  await page.locator('main').focus()
+  await page.keyboard.press('ControlOrMeta+Shift+L')
+  await expect(page).toHaveURL(/\/unlock/)
+
   await page.goto(`/accounts/${IDS.checking}`)
   await expect(page).toHaveURL(/\/unlock\?/)
   expect(new URL(page.url()).searchParams.get('next')).toBe(`/accounts/${IDS.checking}`)
-
-  await unlock(page)
-  await page.goto(`/accounts/${IDS.checking}`)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Checking')
+  await page.getByLabel('Passphrase', { exact: true }).fill(E2E_PASSPHRASE)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Checking', { timeout: 30_000 })
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Checking')
 

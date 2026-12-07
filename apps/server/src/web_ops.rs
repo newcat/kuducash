@@ -349,8 +349,15 @@ async fn session_status(
 ) -> Result<Value, ApiError> {
     parse_request::<ocash_api::dto::requests::EmptyRequest>(request)?;
     let r = session(state, headers, true).await?;
+    let file_name = r
+        .handle
+        .path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     to_response(&SessionStatusDto {
         idle_seconds_left: r.idle_seconds_left,
         max_seconds_left: r.max_seconds_left,
+        file_name,
     })
 }

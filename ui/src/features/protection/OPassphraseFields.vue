@@ -45,32 +45,43 @@ const submitted = ref(false)
 
 let version = 0
 let timer: ReturnType<typeof setTimeout> | null = null
+/** The estimate on its way, so a submit can wait for it (see `ready`). */
+let inflight: Promise<void> = Promise.resolve()
 const DEBOUNCE_MS = 150
+
+function request(mine: number): Promise<void> {
+  return client
+    .call('estimate_passphrase', {
+      passphrase: first.value?.value ?? '',
+      book_name: props.bookName,
+      file_name: props.fileName,
+    })
+    .then(
+      (s) => s,
+      // Without an estimate the passphrase is treated as weak (NFR-SECURITY 1.3).
+      (): StrengthDto => ({ score: 0, weak: true, warning: null, suggestions: [] }),
+    )
+    .then((s) => {
+      if (mine !== version) return
+      strength.value = s
+      estimating.value = false
+    })
+}
 
 function estimate(): void {
   const mine = ++version
   if (timer) clearTimeout(timer)
+  timer = null
   const text = first.value?.value ?? ''
   strength.value = null
   estimating.value = text !== ''
-  if (text === '') return
+  if (text === '') {
+    inflight = Promise.resolve()
+    return
+  }
   timer = setTimeout(() => {
-    void client
-      .call('estimate_passphrase', {
-        passphrase: first.value?.value ?? '',
-        book_name: props.bookName,
-        file_name: props.fileName,
-      })
-      .then(
-        (s) => s,
-        // Without an estimate the passphrase is treated as weak (NFR-SECURITY 1.3).
-        (): StrengthDto => ({ score: 0, weak: true, warning: null, suggestions: [] }),
-      )
-      .then((s) => {
-        if (mine !== version) return
-        strength.value = s
-        estimating.value = false
-      })
+    timer = null
+    inflight = request(mine)
   }, DEBOUNCE_MS)
 }
 
@@ -88,13 +99,16 @@ function onFirstInput(): void {
 }
 
 const weak = computed(() => strength.value?.weak === true)
-watchEffect(() => {
-  valid.value =
+const isValid = computed(
+  () =>
     filled.value &&
     matches.value &&
     !estimating.value &&
     strength.value !== null &&
-    (!weak.value || acknowledged.value)
+    (!weak.value || acknowledged.value),
+)
+watchEffect(() => {
+  valid.value = isValid.value
 })
 
 const firstError = computed(() =>
@@ -122,6 +136,20 @@ function describedBy(...parts: (string | null)[]): string {
 }
 
 defineExpose({
+  /**
+   * Whether the fields are valid once the strength estimate for the current text is in. A
+   * submit right after typing (or after a password manager filled the fields) waits for it
+   * instead of being ignored.
+   */
+  async ready(): Promise<boolean> {
+    if (timer) {
+      clearTimeout(timer)
+      timer = null
+      inflight = request(version)
+    }
+    await inflight
+    return isValid.value
+  },
   /** The passphrase, read from the input when it's sent. */
   value: (): string => first.value?.value ?? '',
   /** Empties both fields, right after sending (NFR-SECURITY 7.2). */

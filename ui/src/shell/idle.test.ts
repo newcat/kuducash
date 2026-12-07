@@ -66,7 +66,11 @@ describe('inactivity', () => {
   it('NFR-SECURITY-AC7: the warning toast appears at 60 s left; Stay unlocked touches the session; activity touches at most once a minute', async () => {
     let left = 900
     const client = createMockClient({
-      session_status: () => ({ idle_seconds_left: left, max_seconds_left: 3600 }),
+      session_status: () => ({
+        idle_seconds_left: left,
+        max_seconds_left: 3600,
+        file_name: 'household.ocash',
+      }),
       session_touch: () => ({}),
     })
     const toast = useToast()

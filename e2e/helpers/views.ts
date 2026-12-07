@@ -2,7 +2,11 @@ import type { Page } from '@playwright/test'
 import { IDS } from './ids'
 import { unlock } from './unlock'
 
-/** "Every view" of M5 (plan Task 16): the shell's screens and its overlays. */
+/**
+ * "Every view": the shell's screens and its overlays (M5), plus the unlock screen and the
+ * setup flow's first two steps (M6a). Views without a session come first: once a view has
+ * unlocked the book, the start-state screens redirect to it.
+ */
 export interface ShellView {
   name: string
   open: (page: Page) => Promise<void>
@@ -20,6 +24,33 @@ export const SHELL_VIEWS: ShellView[] = [
     open: async (page) => {
       await page.goto('/')
       await page.getByRole('heading', { level: 1 }).waitFor()
+      await settle(page)
+    },
+  },
+  {
+    name: 'unlock',
+    open: async (page) => {
+      await page.goto('/unlock?file=Household.ocash')
+      await page.getByRole('heading', { level: 1 }).waitFor()
+      await settle(page)
+    },
+  },
+  {
+    name: 'setup step 1',
+    open: async (page) => {
+      await page.goto('/start/create')
+      await page.getByRole('heading', { level: 1 }).waitFor()
+      await settle(page)
+    },
+  },
+  {
+    name: 'setup step 2',
+    open: async (page) => {
+      await page.goto('/start/create')
+      await page.getByRole('heading', { level: 1 }).waitFor()
+      // Enter continues from step 1, in any UI language.
+      await page.locator('form input').first().press('Enter')
+      await page.locator('input[autocomplete="new-password"]').first().waitFor()
       await settle(page)
     },
   },

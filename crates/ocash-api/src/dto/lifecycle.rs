@@ -243,11 +243,14 @@ impl UnlockResultDto {
     }
 }
 
-/// Seconds until the idle lock and until the maximum age (NFR-SECURITY 3.2).
+/// Seconds until the idle lock and until the maximum age (NFR-SECURITY 3.2), and the
+/// session's book file, which a tab that didn't unlock it needs to name the book after a
+/// lock (DOM-BOOK rule 22, FEAT-UNLOCK 2).
 #[derive(Serialize, Deserialize, TS)]
 pub struct SessionStatusDto {
     pub idle_seconds_left: u64,
     pub max_seconds_left: u64,
+    pub file_name: String,
 }
 
 /// No result: `{}`.

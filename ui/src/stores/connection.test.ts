@@ -26,7 +26,11 @@ describe('connection', () => {
   it('UX-APP-SHELL-AC21: a network failure shows the banner at once, disables editing, and clears when the server answers', async () => {
     const http = fakeHttp(
       openBookHandlers({
-        session_status: () => ({ idle_seconds_left: 900, max_seconds_left: 3600 }),
+        session_status: () => ({
+          idle_seconds_left: 900,
+          max_seconds_left: 3600,
+          file_name: 'household.ocash',
+        }),
         lock: () => ({}),
       }),
       (up) => {
@@ -75,7 +79,7 @@ describe('connection', () => {
     const client = createMockClient({
       session_status: () => {
         if (!reachable) throw OcashError.network()
-        return { idle_seconds_left: 900, max_seconds_left: 3600 }
+        return { idle_seconds_left: 900, max_seconds_left: 3600, file_name: 'household.ocash' }
       },
     })
     const connection = useConnectionStore()

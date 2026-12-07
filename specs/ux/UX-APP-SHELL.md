@@ -490,7 +490,13 @@ Notes:
 
 ## Open questions
 
-None.
+1. **Deep link in a brand-new web tab.** Section 6 rule 3 says a route URL opened in a
+   new tab shows the unlock screen first and then continues to that view. A brand-new tab
+   without a session doesn't know which book to unlock, and M6a sends it to the start
+   screen (`session.missing`), so the deep link is lost. A reload, or a tab whose session
+   was locked, keeps its book and follows rule 3. Should the start screen keep `next` and
+   pass it on to the book the user picks? (Proposal: yes, when the user opens a book from
+   the start screen's list in the same tab.)
 
 ## Resolved questions
 

@@ -35,6 +35,8 @@ const open = computed({
   },
 })
 const valid = ref(false)
+/** Waiting for the strength estimate before protecting. */
+const checking = ref(false)
 const remember = ref(false)
 const backups = ref(0)
 const deleteBackups = ref(true)
@@ -43,6 +45,7 @@ const rewrite = shallowRef<Rewrite<unknown> | null>(null)
 const recoveryKey = ref<string | null>(null)
 
 interface PassphraseFields {
+  ready(): Promise<boolean>
   value(): string
   clear(): void
   showErrors(): void
@@ -52,8 +55,11 @@ const fields = useTemplateRef<PassphraseFields>('fields')
 const keychain = computed(() => deviceStatus.value?.keychain_available ?? false)
 
 async function protect(): Promise<void> {
-  if (stage.value !== 'form') return
-  if (!valid.value) {
+  if (stage.value !== 'form' || checking.value) return
+  checking.value = true
+  const ok = (await fields.value?.ready()) ?? false
+  checking.value = false
+  if (!ok) {
     fields.value?.showErrors()
     fields.value?.focus()
     return
@@ -134,7 +140,9 @@ onMounted(async () => {
         <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
       </div>
       <div class="dialog-form__actions">
-        <OButton type="submit" variant="primary">{{ t('protection.protect.submit') }}</OButton>
+        <OButton type="submit" variant="primary" :pending="checking">{{
+          t('protection.protect.submit')
+        }}</OButton>
         <OButton variant="ghost" @click="openDialog = null">{{ t('protection.cancel') }}</OButton>
       </div>
     </form>

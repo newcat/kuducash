@@ -3,10 +3,15 @@ import type { Page } from '@playwright/test'
 export const E2E_PASSPHRASE = 'e2e-passphrase-1'
 
 /**
- * Unlocks a book through the API (FEAT-UNLOCK's screen arrives in M6), then opens Overview.
+ * Unlocks a book through the API, then opens Overview: a shortcut for tests about something
+ * else (the unlock screen's own journeys are in unlock.spec.ts).
  * A page whose session is already unlocked skips the unlock (key derivation is slow).
  */
-export async function unlock(page: Page, file = 'Household.ocash'): Promise<void> {
+export async function unlock(
+  page: Page,
+  file = 'Household.ocash',
+  passphrase = E2E_PASSPHRASE,
+): Promise<void> {
   await page.goto('/')
   const status = await page.evaluate(
     async ([file_name, passphrase]) => {
@@ -21,7 +26,7 @@ export async function unlock(page: Page, file = 'Household.ocash'): Promise<void
       const body = (await response.json()) as { kind?: string }
       return body.kind ?? `http ${String(response.status)}`
     },
-    [file, E2E_PASSPHRASE] as const,
+    [file, passphrase] as const,
   )
   if (status !== 'unlocked') throw new Error(`unlock failed: ${status}`)
   await page.goto('/overview')

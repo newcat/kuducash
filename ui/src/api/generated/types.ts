@@ -210,7 +210,7 @@ export type ServerInfoDto = { show_book_list: boolean,
  */
 unlock_allowed: boolean, idle_timeout_minutes: number, session_max_hours: number, };
 
-export type SessionStatusDto = { idle_seconds_left: number, max_seconds_left: number, };
+export type SessionStatusDto = { idle_seconds_left: number, max_seconds_left: number, file_name: string, };
 
 export type SetCommodityScaleRequest = { id: IdText, scale: number, };
 

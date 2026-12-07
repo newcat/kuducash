@@ -105,7 +105,18 @@ export const useShellStore = defineStore('shell', {
       if (!deps) throw new Error('shell not attached')
       try {
         const overview = await deps.client.call('book_overview', {}, { background: true })
-        const file = deps.client.mode === 'web' ? storedWebFile() : null
+        const web = deps.client.mode === 'web'
+        let file = web ? storedWebFile() : null
+        // A tab that didn't unlock the book itself asks which file it is, so a lock can
+        // name it (FEAT-UNLOCK 2, DOM-BOOK rule 22).
+        if (web && file === null) {
+          try {
+            const status = await deps.client.call('session_status', {}, { background: true })
+            file = status.file_name === '' ? null : status.file_name
+          } catch {
+            file = null
+          }
+        }
         this.opened(overview.book, file === null ? undefined : { mode: 'web', file })
       } catch (e) {
         this.sessionLost(OcashError.from(e))
@@ -118,7 +129,9 @@ export const useShellStore = defineStore('shell', {
     /** A session error from any call; other errors make the shell fatal only when they're fatal. */
     sessionLost(e: OcashError): void {
       if (e.code === 'session.missing') {
-        this.toStart()
+        // Already locked: a request that was in flight when the lock cleared the cookie
+        // says nothing new, and the unlock screen stays for the same book.
+        if (this.state.kind !== 'unlock') this.toStart()
       } else if (e.code === 'session.unknown') {
         // The server restarted (FEAT-UNLOCK-AC14); without a known file there's no book to name.
         const file = storedWebFile()
