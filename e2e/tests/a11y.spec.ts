@@ -1,33 +1,41 @@
 import { expect, test } from '@playwright/test'
-import { expectNoAxeViolations } from '../helpers/axe'
+import { axeViolations } from '../helpers/axe'
 import { layoutProblems, motionProblems, tabWalk } from '../helpers/checks'
 import { unlock } from '../helpers/unlock'
-import { SHELL_VIEWS } from '../helpers/views'
+import { SHELL_VIEWS, tour, WIDE_VIEWS } from '../helpers/views'
 
+// Each check visits every shell view on one page (helpers/views.ts tour).
 for (const theme of ['light', 'dark'] as const) {
-  for (const view of SHELL_VIEWS) {
-    test(`UX-PRINCIPLES-AC7: no contrast or other axe violations in ${view.name} (${theme})`, async ({
-      page,
-    }) => {
-      await page.emulateMedia({ colorScheme: theme })
-      await view.open(page)
-      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-      await expectNoAxeViolations(page)
-    })
-  }
-}
-
-for (const view of SHELL_VIEWS) {
-  test(`UX-PRINCIPLES-AC2: ${view.name} is fully keyboard traversable with visible focus`, async ({
+  test(`UX-PRINCIPLES-AC7: no contrast or other axe violations in any shell view (${theme})`, async ({
     page,
   }) => {
-    await view.open(page)
-    const walk = await tabWalk(page)
-    expect(walk.missed, 'never reached by Tab').toEqual([])
-    expect(walk.thinRing, 'focus ring under 2 px').toEqual([])
-    expect(walk.backward, 'Shift+Tab reaches the same elements').toEqual(walk.forward)
+    await page.emulateMedia({ colorScheme: theme })
+    const problems = await tour(page, SHELL_VIEWS, async () => {
+      const themed = (await page.locator('html').getAttribute('data-theme')) === theme
+      return [
+        ...(themed ? [] : [{ rule: 'theme not applied', impact: null, nodes: [] }]),
+        ...(await axeViolations(page)),
+      ]
+    })
+    expect(problems).toEqual({})
   })
 }
+
+test('UX-PRINCIPLES-AC2: every shell view is fully keyboard traversable with visible focus', async ({
+  page,
+}) => {
+  const problems = await tour(page, SHELL_VIEWS, async () => {
+    const walk = await tabWalk(page)
+    return [
+      ...walk.missed.map((el) => `never reached by Tab: ${el}`),
+      ...walk.thinRing.map((el) => `focus ring under 2 px: ${el}`),
+      ...(JSON.stringify(walk.backward) === JSON.stringify(walk.forward)
+        ? []
+        : ['Shift+Tab reaches other elements than Tab']),
+    ]
+  })
+  expect(problems).toEqual({})
+})
 
 test('UX-PRINCIPLES-AC4: amounts in the tree are right-aligned with tabular numerals', async ({
   page,
@@ -73,17 +81,18 @@ test('UX-PRINCIPLES-AC9: reduced motion in the shell: palette, menu, drawer anim
   expect(await motionProblems(page), 'book menu').toEqual([])
 })
 
-for (const view of SHELL_VIEWS.filter((v) => !v.name.startsWith('drawer'))) {
-  test(`UX-PRINCIPLES-AC10: 200 % zoom at 1024×640: ${view.name} keeps every control reachable without overlap`, async ({
-    page,
-  }) => {
-    // The CSS viewport of a 1024×640 window at 200 % zoom.
-    await page.setViewportSize({ width: 512, height: 320 })
-    await view.open(page)
-    expect(await layoutProblems(page)).toEqual([])
+test('UX-PRINCIPLES-AC10: 200 % zoom at 1024×640 keeps every control of every view reachable without overlap', async ({
+  page,
+}) => {
+  // The CSS viewport of a 1024×640 window at 200 % zoom.
+  await page.setViewportSize({ width: 512, height: 320 })
+  const problems = await tour(page, WIDE_VIEWS, async (view) => {
+    const found: unknown[] = await layoutProblems(page)
     // The sidebar stays reachable through its toggle.
-    if (view.name !== 'start' && !['palette', 'shortcut help'].includes(view.name)) {
-      await expect(page.locator('[data-sidebar-toggle]')).toBeVisible()
-    }
+    const withSidebar = !['start', 'palette', 'shortcut help'].includes(view.name)
+    if (withSidebar && !(await page.locator('[data-sidebar-toggle]').isVisible()))
+      found.push('sidebar toggle not visible')
+    return found
   })
-}
+  expect(problems).toEqual({})
+})

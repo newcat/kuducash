@@ -154,11 +154,12 @@ For every task:
 3. **Plan.** Map each acceptance criterion to the code and tests you will write. If any
    criterion can't be mapped cleanly, stop and raise it.
 4. **Test first.** Write failing tests for the acceptance criteria, then make them pass.
+   Use unit, component or integration tests for this (§4.2), never end-to-end tests.
 5. **Implement** the smallest change that satisfies the spec. No speculative features,
    no "while I'm here" refactors outside the spec's scope.
-6. **Verify.** Run `just check` (formatting, lints, type checks, all tests, generated
-   types up to date) and, for UI changes, `just e2e`. All must pass. Never claim
-   something works without having run it.
+6. **Verify.** Run `just check` (formatting, lints, type checks, all tests except
+   end-to-end, generated types up to date). It must pass. Run end-to-end tests only as
+   §4.2 says. Never claim something works without having run it.
 7. **Describe the change**: spec IDs implemented, criteria covered (with test names),
    deviations or open questions, and anything a reviewer should look at closely.
 
@@ -172,7 +173,33 @@ test "FEAT-RECONCILE-AC2: difference is zero when cleared splits match statement
 ```
 
 A criterion without a test is not done. A test without a criterion is fine for
-internal units, but behaviour-level tests should trace to a spec.
+internal units, but behaviour-level tests should trace to a spec. A criterion may be
+covered at any layer of §4.2.
+
+### 4.2 The test pyramid
+
+Many fast tests at the bottom, few slow ones at the top. Put each test at the **lowest
+layer that can fail** for the behaviour it checks.
+
+| Layer | What it covers | Where | Runs in |
+|-------|----------------|-------|---------|
+| Unit | Pure logic: domain rules, parsing, formatting, matching, stores | `#[test]` in the crate; `*.test.ts` without mounting | `just check` |
+| Component | One Vue component: rendering, props, events, keyboard, ARIA | `*.test.ts` with Vue Test Utils or Testing Library (jsdom) | `just check` |
+| Integration | Several parts together: a crate against real SQLite, the API through its transports, the whole UI shell against a mock `OcashClient` (`mountShell`) | `crates/*/tests`, `apps/*/tests`, `ui/src/**/*.test.ts` | `just check` |
+| End-to-end | Only what needs a real browser and the real server: layout, zoom and clipping, contrast (axe), visible focus, motion, CSP and network requests, sessions with cookies and reload, and a few critical journeys | `e2e/tests` (Playwright) | `just e2e` |
+
+**End-to-end tests are slow and run seldom.**
+
+- Don't run them while working, and never for test-first work (red, then green). They
+  only confirm behaviour at the end.
+- When you change an end-to-end test, or behaviour one of them covers, run **only the
+  affected spec files**, once, when the change is otherwise done:
+  `just e2e tests/<name>.spec.ts` (or `just e2e -g <criterion>`).
+- Run the full `just e2e` before merging a feature branch, before a release, and in a
+  full review of a branch. CI runs it too.
+- A new end-to-end test needs a reason a lower layer can't give. A check that applies to
+  every view is one test that visits all views (`tour` in `e2e/helpers/views.ts`), not
+  one test per view.
 
 ## 5. Engineering rules
 
@@ -299,7 +326,9 @@ A task is done when all of these hold:
 
 - [ ] The spec is `accepted` (or the task is a bug fix against an `implemented` spec).
 - [ ] Every acceptance criterion in scope has at least one passing test that names it.
-- [ ] `just check` passes locally (and `just e2e` for UI changes).
+- [ ] `just check` passes locally. Affected end-to-end specs pass if you changed them or
+      the behaviour they cover; the full `just e2e` passes before a feature branch is
+      merged (§4.2).
 - [ ] API changes are exposed via both transports, and generated TS types are
       regenerated and committed.
 - [ ] The feature works in both desktop and web mode.

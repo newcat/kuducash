@@ -106,6 +106,47 @@ describe('AppShell', () => {
     )
   })
 
+  it('UX-APP-SHELL-AC3: the plain sidebar shows Accounts and Categories without equity, and the navigation', async () => {
+    await mountShell({ path: '/overview' })
+    const nav = screen.getByRole('navigation', { name: 'Sidebar' })
+    const tree = within(nav).getByRole('tree')
+    for (const group of ['Accounts', 'Categories'])
+      expect(within(tree).getByRole('treeitem', { name: new RegExp(`^${group}`) })).toBeTruthy()
+    expect(within(tree).queryByRole('treeitem', { name: /Opening balances/ })).toBeNull()
+    expect(within(nav).getByRole('link', { name: 'Overview' })).toBeTruthy()
+    expect(within(nav).getByRole('button', { name: 'Reports' })).toBeTruthy()
+    expect(within(nav).getByRole('button', { name: 'Import' })).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'Settings' })).toBeTruthy()
+  })
+
+  it('UX-APP-SHELL-AC7: in web mode a deep link without a session goes to unlock with next', async () => {
+    const { router } = await mountShell({
+      path: '/accounts/checking',
+      handlers: { book_overview: failWith('session.missing') },
+    })
+    expect(router.currentRoute.value.fullPath).toBe('/unlock?next=/accounts/checking')
+  })
+
+  it('UX-APP-SHELL-AC18: at 768 px the sidebar is a drawer; Esc closes it and returns focus to its toggle', async () => {
+    const width = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 768 })
+    try {
+      await mountShell({ path: '/overview' })
+      expect(screen.queryByRole('navigation', { name: 'Sidebar' })).toBeNull()
+      const toggle = screen.getByRole('button', { name: 'Toggle sidebar' })
+      await userEvent.click(toggle)
+      await settle()
+      const drawer = screen.getByRole('dialog')
+      expect(within(drawer).getByRole('navigation', { name: 'Sidebar' })).toBeTruthy()
+      await userEvent.keyboard('{Escape}')
+      await settle()
+      expect(screen.queryByRole('navigation', { name: 'Sidebar' })).toBeNull()
+      expect(document.activeElement).toBe(toggle)
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+    }
+  })
+
   it('shell state follows book_overview', async () => {
     const open = await mountShell({ path: '/' })
     expect(open.shell.state.kind).toBe('open')

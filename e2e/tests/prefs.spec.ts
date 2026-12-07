@@ -1,26 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { unlock } from '../helpers/unlock'
 
-test('UX-DESIGN-SYSTEM-AC4: dark on first paint, light after the OS switches', async ({ page }) => {
-  // Records the theme as the document finishes parsing, before the app's bundle runs.
-  await page.addInitScript(() => {
-    document.addEventListener('DOMContentLoaded', () => {
-      ;(window as unknown as { firstTheme?: string }).firstTheme =
-        document.documentElement.dataset.theme
-    })
-  })
-  await page.emulateMedia({ colorScheme: 'dark' })
-  await unlock(page)
-  expect(await page.evaluate(() => (window as unknown as { firstTheme?: string }).firstTheme)).toBe(
-    'dark',
-  )
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  const url = page.url()
-  await page.emulateMedia({ colorScheme: 'light' })
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  expect(page.url()).toBe(url)
-})
-
+// Theme boot and OS following are unit-tested (ui/src/stores/boot.test.ts, prefs-effects.test.ts).
+// Density needs real layout: jsdom can't show focus and scroll surviving the height change.
 test('UX-DESIGN-SYSTEM-AC5: compact makes controls and rows 28 px, keeping focus and scroll', async ({
   page,
 }) => {

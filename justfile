@@ -41,12 +41,14 @@ ui-check: ui-install
 dev-ui:
     pnpm -C ui dev
 
-# End-to-end tests (Playwright) against the built UI and the gallery build.
-e2e: ui-install
+# End-to-end tests (Playwright) against the built UI and the gallery build. Slow: run them
+# before merging a feature branch or a release, not while working (AGENTS.md 4.2). Arguments
+# go to Playwright, e.g. `just e2e tests/session.spec.ts` or `just e2e -g AC21`.
+e2e *args: ui-install
     pnpm -C ui build
     pnpm -C ui build:gallery
     pnpm -C e2e exec playwright install chromium
-    pnpm -C e2e exec playwright test
+    pnpm -C e2e exec playwright test {{args}}
 
 # Regenerate the TypeScript types of the API contract (ADR 0003).
 gen:

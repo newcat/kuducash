@@ -80,3 +80,24 @@ export const SHELL_VIEWS: ShellView[] = [
     },
   },
 ]
+
+/**
+ * Opens each view in turn on one page (one unlock for all) and runs `check` there. Returns the
+ * problems by view name, only for views that have any, so `toEqual({})` names what failed.
+ */
+export async function tour<T>(
+  page: Page,
+  views: ShellView[],
+  check: (view: ShellView) => Promise<T[]>,
+): Promise<Record<string, T[]>> {
+  const problems: Record<string, T[]> = {}
+  for (const view of views) {
+    await view.open(page)
+    const found = await check(view)
+    if (found.length > 0) problems[view.name] = found
+  }
+  return problems
+}
+
+/** The views at a fixed window size (the drawer view sets its own, narrower size). */
+export const WIDE_VIEWS = SHELL_VIEWS.filter((v) => !v.name.startsWith('drawer'))

@@ -4,7 +4,7 @@ import { SHELL_VIEWS } from '../helpers/views'
 
 const ORIGIN = 'http://127.0.0.1:7343'
 
-test('UX-PRINCIPLES-AC17 / UX-DESIGN-SYSTEM-AC6: no request leaves the origin; Inter comes from the bundle', async ({
+test('UX-PRINCIPLES-AC17 / UX-DESIGN-SYSTEM-AC6 / NFR-SECURITY-AC16: no request leaves the origin, Inter comes from the bundle, no CSP violations', async ({
   page,
 }) => {
   const foreign: string[] = []
@@ -17,13 +17,6 @@ test('UX-PRINCIPLES-AC17 / UX-DESIGN-SYSTEM-AC6: no request leaves the origin; I
     if (/inter.*\.woff2/i.test(r.url()))
       fonts.push({ url: new URL(r.url()).pathname, status: r.status() })
   })
-  for (const view of SHELL_VIEWS) await view.open(page)
-  expect(foreign).toEqual([])
-  expect(fonts.some((f) => f.url.startsWith('/assets/') && f.status === 200)).toBe(true)
-  expect(await page.evaluate(() => document.fonts.check('14px "Inter Variable"'))).toBe(true)
-})
-
-test('NFR-SECURITY-AC16: the built UI runs without CSP violations', async ({ page }) => {
   const violations = collectCspViolations(page)
   for (const view of SHELL_VIEWS) await view.open(page)
   // A menu and a toast as well.
@@ -33,5 +26,9 @@ test('NFR-SECURITY-AC16: the built UI runs without CSP violations', async ({ pag
   await page.getByRole('menu').waitFor()
   await page.keyboard.press('Escape')
   await page.getByRole('radio', { name: 'Compact' }).click()
+
+  expect(foreign).toEqual([])
+  expect(fonts.some((f) => f.url.startsWith('/assets/') && f.status === 200)).toBe(true)
+  expect(await page.evaluate(() => document.fonts.check('14px "Inter Variable"'))).toBe(true)
   expect(violations()).toEqual([])
 })

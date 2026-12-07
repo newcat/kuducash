@@ -20,7 +20,11 @@ Run them with `pnpm -C ui <script>`, or through the `justfile` at the repository
 | `check:bundle`                      | The production build contains no trace of the gallery (UX-DESIGN-SYSTEM-AC17).                                         |
 
 `just check` runs all of the above except `test:perf`. `just e2e` builds the app and the
-gallery and runs the Playwright tests in `e2e/` (axe, keyboard, zoom, CSP, layout).
+gallery and runs the Playwright tests in `e2e/` (axe, focus, zoom, layout, CSP, network,
+real sessions). They are slow: run them as AGENTS.md §4.2 says, not while working. Most
+behaviour is tested here with Vitest: pure logic as unit tests, single components with
+Testing Library, and the whole shell against a mock client through `mountShell`
+(`src/test/shell.ts`).
 
 ## Layout of `src/`
 

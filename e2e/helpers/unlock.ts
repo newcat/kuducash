@@ -2,11 +2,17 @@ import type { Page } from '@playwright/test'
 
 export const E2E_PASSPHRASE = 'e2e-passphrase-1'
 
-/** Unlocks a book through the API (FEAT-UNLOCK's screen arrives in M6), then opens Overview. */
+/**
+ * Unlocks a book through the API (FEAT-UNLOCK's screen arrives in M6), then opens Overview.
+ * A page whose session is already unlocked skips the unlock (key derivation is slow).
+ */
 export async function unlock(page: Page, file = 'Household.ocash'): Promise<void> {
   await page.goto('/')
   const status = await page.evaluate(
     async ([file_name, passphrase]) => {
+      const headers = { 'Content-Type': 'application/json', 'X-Ocash-Request': '1' }
+      const current = await fetch('/api/v1/session_status', { method: 'POST', headers, body: '{}' })
+      if (current.ok) return 'unlocked'
       const response = await fetch('/api/v1/unlock', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Ocash-Request': '1' },

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { IDS } from '../helpers/ids'
 import { unlock } from '../helpers/unlock'
 
 const BANNER = 'Connection to the ocash server was lost. Trying again…'
@@ -23,12 +24,24 @@ test('UX-APP-SHELL-AC21: losing the server shows the banner and blocks editing; 
   await expect(page.getByText(BANNER)).toBeHidden({ timeout: 5000 })
 })
 
-test('UX-APP-SHELL-AC24: Lock book with no drafts locks and shows unlock', async ({ page }) => {
+// The web session against the real server: what the unit tests can't show (cookies, reload,
+// the server forgetting the key). Shell behaviour itself is unit-tested in ui/src/shell.
+test('UX-APP-SHELL-AC7 / UX-APP-SHELL-AC24: a deep link waits for unlock, reload keeps the view, Lock book makes the server forget the key', async ({
+  page,
+}) => {
+  await page.goto(`/accounts/${IDS.checking}`)
+  await expect(page).toHaveURL(/\/unlock\?/)
+  expect(new URL(page.url()).searchParams.get('next')).toBe(`/accounts/${IDS.checking}`)
+
   await unlock(page)
+  await page.goto(`/accounts/${IDS.checking}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Checking')
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Checking')
+
   await page.locator('main').focus()
   await page.keyboard.press('ControlOrMeta+Shift+L')
   await expect(page).toHaveURL(/\/unlock/)
-  // The server forgot the key: the book's data is no longer served.
   const status = await page.evaluate(async () => {
     const r = await fetch('/api/v1/book_overview', {
       method: 'POST',

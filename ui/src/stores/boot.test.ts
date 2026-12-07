@@ -50,4 +50,16 @@ describe('boot.js', () => {
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.documentElement.dataset.density).toBe('comfortable')
   })
+
+  it('UX-DESIGN-SYSTEM-AC4: index.html runs boot.js as a blocking script in <head>, before the app', () => {
+    const html = readFileSync(resolve(import.meta.dirname, '../../index.html'), 'utf8')
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    const boot = doc.head.querySelector('script[src="/boot.js"]')
+    expect(boot).not.toBeNull()
+    // Neither a module nor async/defer: it runs while the document parses, before first paint.
+    for (const attr of ['type', 'async', 'defer']) expect(boot?.hasAttribute(attr)).toBe(false)
+    const scripts = [...doc.querySelectorAll('script')]
+    const app = scripts.findIndex((s) => s.getAttribute('type') === 'module')
+    expect(scripts.indexOf(boot as HTMLScriptElement)).toBeLessThan(app)
+  })
 })

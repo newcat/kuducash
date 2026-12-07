@@ -3,13 +3,15 @@ import { expectNoAxeViolations } from '../helpers/axe'
 import { layoutProblems } from '../helpers/checks'
 import { openGallery, type Density, type Theme } from '../helpers/gallery'
 
-for (const theme of ['light', 'dark'] as Theme[]) {
-  for (const density of ['comfortable', 'compact'] as Density[]) {
-    test(`UX-DESIGN-SYSTEM-AC9: no axe violations (${theme}, ${density})`, async ({ page }) => {
-      await openGallery(page, { theme, density })
-      await expectNoAxeViolations(page)
-    })
-  }
+// Each theme and each density once: contrast depends on the theme, target sizes on the density.
+for (const [theme, density] of [
+  ['light', 'comfortable'],
+  ['dark', 'compact'],
+] as [Theme, Density][]) {
+  test(`UX-DESIGN-SYSTEM-AC9: no axe violations (${theme}, ${density})`, async ({ page }) => {
+    await openGallery(page, { theme, density })
+    await expectNoAxeViolations(page)
+  })
 }
 
 /** Every element the Tab key reaches, as described by the browser after each press. */
