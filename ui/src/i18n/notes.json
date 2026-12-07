@@ -36,5 +36,11 @@
   "history.change_passphrase": "Audit entry, FEAT-BOOK-ENCRYPTION 4.",
   "history.show_recovery_key": "Audit entry, FEAT-BOOK-ENCRYPTION 6.",
   "history.remove_protection": "Audit entry, FEAT-BOOK-ENCRYPTION 8.",
-  "template.category.salary": "Starter template category name (FEAT-BOOK-CREATE 3). Becomes the account's name, in the language at creation."
+  "template.category.salary": "Starter template category name (FEAT-BOOK-CREATE 3). Becomes the account's name, in the language at creation.",
+  "protection.recovery_key.typo_group": "{group}: the number (1–14) of the first group of four characters that has a mistake.",
+  "protection.step.key_label": "Screen-reader text. {key}: the recovery key spelled character by character, groups separated by commas.",
+  "protection.step.file_name": "Default file name when saving the recovery key. {book}: the book name. Keep the .txt ending.",
+  "protection.printout.title": "Heading of the printed recovery key. {book}: the book name.",
+  "protection.printout.date": "{date}: the date the printout was made, already formatted.",
+  "strength.score.2": "Passphrase strength label; a middling score."
 }

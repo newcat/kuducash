@@ -517,6 +517,14 @@
     }
   },
   "strength": {
+    "label": "Strength",
+    "score": {
+      "0": "Too weak",
+      "1": "Weak",
+      "2": "Okay",
+      "3": "Strong",
+      "4": "Very strong"
+    },
     "suggestion": {
       "add_another_word": "Add another word or two. Uncommon words are better.",
       "avoid_own_years": "Avoid years that are associated with you.",
@@ -572,6 +580,50 @@
       "taxes": "Taxes",
       "transport": "Transport",
       "utilities": "Utilities"
+    }
+  },
+  "protection": {
+    "passphrase": {
+      "acknowledge": "I understand, use this passphrase anyway",
+      "acknowledge_needed": "Tick the box to use this passphrase anyway, or choose a stronger one.",
+      "empty": "Enter a passphrase.",
+      "hide": "Hide passphrase",
+      "label": "Passphrase",
+      "mismatch": "The passphrases don't match. Type the same passphrase twice.",
+      "repeat": "Repeat passphrase",
+      "show": "Show passphrase",
+      "tip": "Tip: four or more unrelated words make a strong, memorable passphrase.",
+      "weak": "This passphrase is easy to guess. Anyone who gets a copy of your book file could open it."
+    },
+    "printout": {
+      "date": "Created on {date}",
+      "how": "To use it, choose “Use recovery key instead” on the unlock screen and type the key.",
+      "safe": "Keep it somewhere safe and private, away from the computer with your book file.",
+      "title": "Recovery key for {book}",
+      "what": "This key opens your ocash book if you forget its passphrase."
+    },
+    "recovery_key": {
+      "label": "Recovery key",
+      "typo": "This recovery key has a typo. Check each group.",
+      "typo_group": "This recovery key has a typo. Check group {group}."
+    },
+    "step": {
+      "back": "Back",
+      "continue": "Continue",
+      "copied_clears": "Copied. ocash clears the clipboard in 60 seconds.",
+      "copied_manual": "Remember to clear your clipboard.",
+      "copy": "Copy",
+      "file_name": "ocash recovery key - {book}.txt",
+      "key_label": "Recovery key: {key}",
+      "not_saved": "The file wasn't saved. Try again, or copy the key instead.",
+      "print": "Print…",
+      "save": "Save as file…",
+      "saved": "I've saved my recovery key",
+      "skip": "Skip for now",
+      "skip_anyway": "Skip anyway",
+      "skip_warning": "Without a recovery key, nobody can open this book if the passphrase is forgotten, not even you.",
+      "text": "If you forget your passphrase, this key is the only way to open your book. Keep it somewhere safe: in a password manager, or printed on paper. Don't keep it next to your book file.",
+      "title": "Save your recovery key"
     }
   }
 }

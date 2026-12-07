@@ -517,6 +517,14 @@
     }
   },
   "strength": {
+    "label": "Stärke",
+    "score": {
+      "0": "Zu schwach",
+      "1": "Schwach",
+      "2": "Mittel",
+      "3": "Stark",
+      "4": "Sehr stark"
+    },
     "suggestion": {
       "add_another_word": "Fügen Sie ein oder zwei weitere Wörter hinzu. Ungewöhnliche Wörter sind besser.",
       "avoid_own_years": "Vermeiden Sie Jahreszahlen, die mit Ihnen zu tun haben.",
@@ -572,6 +580,50 @@
       "taxes": "Steuern",
       "transport": "Mobilität",
       "utilities": "Nebenkosten"
+    }
+  },
+  "protection": {
+    "passphrase": {
+      "acknowledge": "Ich verstehe, diese Passphrase trotzdem verwenden",
+      "acknowledge_needed": "Setzen Sie das Häkchen, um diese Passphrase trotzdem zu verwenden, oder wählen Sie eine stärkere.",
+      "empty": "Geben Sie eine Passphrase ein.",
+      "hide": "Passphrase verbergen",
+      "label": "Passphrase",
+      "mismatch": "Die Passphrasen stimmen nicht überein. Geben Sie zweimal dieselbe Passphrase ein.",
+      "repeat": "Passphrase wiederholen",
+      "show": "Passphrase anzeigen",
+      "tip": "Tipp: Vier oder mehr Wörter ohne Zusammenhang ergeben eine starke Passphrase, die man sich gut merken kann.",
+      "weak": "Diese Passphrase ist leicht zu erraten. Wer eine Kopie Ihrer Buchdatei bekommt, könnte sie öffnen."
+    },
+    "printout": {
+      "date": "Erstellt am {date}",
+      "how": "Wählen Sie dazu auf dem Entsperren-Bildschirm „Stattdessen Wiederherstellungsschlüssel verwenden“ und geben Sie den Schlüssel ein.",
+      "safe": "Bewahren Sie ihn sicher und vertraulich auf, nicht beim Computer mit Ihrer Buchdatei.",
+      "title": "Wiederherstellungsschlüssel für {book}",
+      "what": "Dieser Schlüssel öffnet Ihr ocash-Buch, wenn Sie die Passphrase vergessen."
+    },
+    "recovery_key": {
+      "label": "Wiederherstellungsschlüssel",
+      "typo": "Dieser Wiederherstellungsschlüssel enthält einen Tippfehler. Prüfen Sie jede Gruppe.",
+      "typo_group": "Dieser Wiederherstellungsschlüssel enthält einen Tippfehler. Prüfen Sie Gruppe {group}."
+    },
+    "step": {
+      "back": "Zurück",
+      "continue": "Weiter",
+      "copied_clears": "Kopiert. ocash leert die Zwischenablage in 60 Sekunden.",
+      "copied_manual": "Denken Sie daran, Ihre Zwischenablage zu leeren.",
+      "copy": "Kopieren",
+      "file_name": "ocash Wiederherstellungsschlüssel - {book}.txt",
+      "key_label": "Wiederherstellungsschlüssel: {key}",
+      "not_saved": "Die Datei wurde nicht gespeichert. Versuchen Sie es noch einmal oder kopieren Sie den Schlüssel.",
+      "print": "Drucken…",
+      "save": "Als Datei speichern…",
+      "saved": "Ich habe meinen Wiederherstellungsschlüssel gesichert",
+      "skip": "Jetzt überspringen",
+      "skip_anyway": "Trotzdem überspringen",
+      "skip_warning": "Ohne Wiederherstellungsschlüssel kann niemand dieses Buch öffnen, wenn die Passphrase vergessen ist, auch Sie nicht.",
+      "text": "Wenn Sie Ihre Passphrase vergessen, ist dieser Schlüssel die einzige Möglichkeit, Ihr Buch zu öffnen. Bewahren Sie ihn sicher auf: in einem Passwortmanager oder auf Papier gedruckt. Bewahren Sie ihn nicht neben Ihrer Buchdatei auf.",
+      "title": "Wiederherstellungsschlüssel sichern"
     }
   }
 }
