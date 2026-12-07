@@ -560,20 +560,7 @@ Period: All ▾   Filter…  ⌕                       Status: All ▾
 
 ## Open questions
 
-1. **Show history before FEAT-HISTORY.** §1.2's *Show history* and the command
-   `transaction.history` need a history view, which FEAT-HISTORY will specify.
-   (Proposal: hide both until FEAT-HISTORY is implemented, as with "Import…" in
-   resolved question 7.)
-2. **A transaction entirely inside a sub-account scope.** With Include sub-accounts on,
-   a transfer between two of the included accounts (Food › Groceries → Food ›
-   Restaurants in Food's register) has no "other side". (Proposal: one row whose amount
-   is 0 and whose Category cell reads "Within these accounts"; the running balance
-   doesn't change.)
-3. **Status of a row with splits in several included accounts.** §10.9 toggles "this
-   account's splits", but in a sub-account register a row can touch several of the
-   included accounts. (Proposal: the row shows the lowest state of those splits, and
-   `C` is unavailable with "This transaction touches several of these accounts. Open
-   one of them to change it.")
+None.
 
 ## Resolved questions
 
@@ -611,3 +598,34 @@ Period: All ▾   Filter…  ⌕                       Status: All ▾
    the "or import a bank statement" part of the text, until FEAT-IMPORT-BANK is
    implemented, rather than show a button that does nothing.)
    _Proposal accepted_
+8. **Show history before FEAT-HISTORY.** §1.2's *Show history* and the command
+   `transaction.history` need a history view, which FEAT-HISTORY will specify.
+   (Proposal: hide both until FEAT-HISTORY is implemented, as with "Import…" in
+   resolved question 7.)
+   _Proposal accepted_
+9. **A transaction entirely inside a sub-account scope.** With Include sub-accounts on,
+   a transfer between two of the included accounts (Food › Groceries → Food ›
+   Restaurants in Food's register) has no "other side". (Proposal: one row whose amount
+   is 0 and whose Category cell reads "Within these accounts"; the running balance
+   doesn't change.)
+   _Proposal accepted_
+10. **Status of a row with splits in several included accounts.** §10.9 toggles "this
+    account's splits", but in a sub-account register a row can touch several of the
+    included accounts. (Proposal: the row shows the lowest state of those splits, and
+    `C` is unavailable with "This transaction touches several of these accounts. Open
+    one of them to change it.")
+    _Proposal accepted_
+11. **`N` with no register open.** §5.1 sends `N` from another view to the last used
+    account's register, or to Overview's quick entry, which is out of scope. (Proposal:
+    `N` opens the register shown last in this session and starts an entry; with none,
+    the command is unavailable with "Open an account to add a transaction.")
+    _Proposal accepted_
+12. **Copy the spec doesn't give.** (Proposal: the error when the lines exceed the total
+    reads "{amount} too much assigned. Change a line or the total."; a placeholder
+    register's required Account field reports "Choose which account this is for.")
+    _Proposal accepted_
+13. **The "Create category…" dialog.** §5.7 asks for a short dialog to pick the parent
+    and class; FEAT-ACCOUNTS §2.4 says the Add account dialog opened from the register
+    returns to the entry. (Proposal: the Add account dialog in category mode, pre-filled
+    with the typed name, returning to the entry with the new category selected.)
+    _Proposal accepted_
