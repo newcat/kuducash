@@ -20,6 +20,13 @@ function isEditable(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(EDITABLE) !== null
 }
 
+// Widgets whose letters are typeahead but whose Mod and function keys are the shell's.
+const TYPEAHEAD = '[role="tree"]'
+
+function isTypeahead(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(TYPEAHEAD) !== null
+}
+
 const RESERVED = RESERVED_WEB.filter((s) => !RESERVED_EXCEPTIONS.includes(s)).map(
   (s) => parseShortcut(s)[0] as Chord,
 )
@@ -86,6 +93,7 @@ export function installKeyboard(opts: {
     if (e.isComposing || e.key === 'Process' || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key))
       return
     const editable = isEditable(e.target)
+    const letters = !editable && !isTypeahead(e.target)
     const singleKeys = prefs.prefs.singleKeyShortcuts
     const commands = registry.inContext(opts.currentView())
     const shortcuts = commands.flatMap((c) =>
@@ -94,7 +102,7 @@ export function installKeyboard(opts: {
 
     const previous = pending
     pending = null
-    if (previous && Date.now() - previous.at <= SEQUENCE_MS && !editable && singleKeys) {
+    if (previous && Date.now() - previous.at <= SEQUENCE_MS && letters && singleKeys) {
       for (const { c, s } of shortcuts) {
         const [first, second] = s
         if (
@@ -117,13 +125,13 @@ export function installKeyboard(opts: {
       if (s.length !== 1 || !chord || !matches(chord, e, platform.isMac)) continue
       // In a field only Mod+K reaches the shell; Mod+Z and the rest belong to the field.
       if (editable && c.id !== 'palette.open') continue
-      if (isSingleKey(s) && !singleKeys) continue
+      if (isSingleKey(s) && (!singleKeys || !letters)) continue
       if (!c.available()) continue
       run(e, c.id, () => c.run())
       return
     }
 
-    if (!editable && singleKeys) {
+    if (letters && singleKeys) {
       const starts = shortcuts.some(
         ({ s }) => s.length === 2 && s[0] && matches(s[0], e, platform.isMac),
       )

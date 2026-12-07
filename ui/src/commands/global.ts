@@ -15,6 +15,8 @@ export interface GlobalDeps {
   client: OcashClient
   platform: Platform
   undo: UndoRedo
+  /** Reports a failed action (useFailureReport). */
+  report: (error: unknown) => void
   /** Moves focus to the next or previous region (F6). */
   cycleRegion: (backwards: boolean) => void
 }
@@ -183,7 +185,12 @@ export function globalCommands(d: GlobalDeps): Command[] {
       // Unfinished drafts are confirmed first (UX-APP-SHELL 4.7).
       run: () =>
         confirmDiscardThen(async () => {
-          await d.client.call(desktop ? 'lock_book' : 'lock', {})
+          try {
+            await d.client.call(desktop ? 'lock_book' : 'lock', {})
+          } catch (e) {
+            d.report(e)
+            return
+          }
           useDraftsStore().discardAll()
           d.shell.sessionLost(new OcashError(desktop ? 'session.missing' : 'session.locked'))
         }),

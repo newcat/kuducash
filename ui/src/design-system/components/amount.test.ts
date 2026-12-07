@@ -73,6 +73,31 @@ describe('OAmountInput', () => {
     expect(w.get('input').attributes('aria-invalid')).toBe('true')
   })
 
+  it('a valid value reaches the model while typing, so a save without leaving the field sees it', async () => {
+    const w = mount(OAmountInput, {
+      props: { modelValue: '12.50', commodity: eur, label: 'Amount' },
+      global: testGlobal({ format: { formats: 'de-DE' } }),
+    })
+    await w.get('input').trigger('focus')
+    await w.get('input').setValue('125,00')
+    expect(w.emitted('update:modelValue')?.at(-1)).toEqual(['125.00'])
+    expect(w.emitted('update:valid')?.at(-1)).toEqual([true])
+  })
+
+  it('invalid text tells the parent the field is invalid, so a save can be refused', async () => {
+    const w = mount(OAmountInput, {
+      props: { modelValue: '12.50', commodity: eur, label: 'Amount' },
+      global: testGlobal({ format: { formats: 'de-DE' } }),
+    })
+    await w.get('input').trigger('focus')
+    await w.get('input').setValue('abc')
+    expect(w.emitted('update:valid')?.at(-1)).toEqual([false])
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    await w.get('input').setValue('12,5')
+    expect(w.emitted('update:valid')?.at(-1)).toEqual([true])
+    expect(w.emitted('update:modelValue')?.at(-1)).toEqual(['12.50'])
+  })
+
   it('too many decimals names the limit', async () => {
     const w = input({ formats: 'de-DE' })
     await w.get('input').setValue('12,345')

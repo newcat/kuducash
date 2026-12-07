@@ -32,6 +32,7 @@ function commandsFor(p: (typeof PLATFORMS)[number]): Command[] {
     shell: useShellStore(),
     client: createMockClient({}, p.mode),
     platform: createFakePlatform(p),
+    report: () => undefined,
     undo: {
       undoSummary: text,
       redoSummary: text,

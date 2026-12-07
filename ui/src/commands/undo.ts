@@ -2,11 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import type { OcashError } from '@/api/errors'
+import { OcashError } from '@/api/errors'
 import type { PreviewDto } from '@/api/generated/types'
 import { queryKeys } from '@/api/queries'
 import { useToast } from '@/design-system/components/toast'
 import { msg } from '@/i18n/msg'
+import { useFailureReport } from '@/shell/session'
+import { useConnectionStore } from '@/stores/connection'
 
 export interface UndoRedo {
   /** The translated preview, e.g. "Deleted transaction 'REWE Markt'"; empty without one. */
@@ -25,6 +27,8 @@ export function useUndoRedo(enabled: () => boolean = () => true): UndoRedo {
   const client = useClient()
   const queryClient = useQueryClient()
   const { t } = useI18n()
+  const connection = useConnectionStore()
+  const report = useFailureReport()
   const peek = (op: 'peek_undo' | 'peek_redo', key: readonly string[]) =>
     useQuery<PreviewDto | null, OcashError>({
       queryKey: key,
@@ -43,6 +47,17 @@ export function useUndoRedo(enabled: () => boolean = () => true): UndoRedo {
     // Every query may show what changed; the peeks certainly do.
     await queryClient.invalidateQueries()
   }
+  // Undo changes the book: refused while the server is unreachable (UX-APP-SHELL 11.2), and a
+  // failure is reported, never left as an unhandled rejection.
+  const change = async (op: 'undo' | 'redo') => {
+    try {
+      if (connection.readOnly) throw new OcashError('client.offline')
+      await client.call(op, {})
+      await refresh()
+    } catch (e) {
+      report(e)
+    }
+  }
   return {
     undoSummary: computed(() => summary(undoPeek.data.value)),
     redoSummary: computed(() => summary(redoPeek.data.value)),
@@ -54,14 +69,8 @@ export function useUndoRedo(enabled: () => boolean = () => true): UndoRedo {
     ),
     canUndo: computed(() => !!undoPeek.data.value),
     canRedo: computed(() => !!redoPeek.data.value),
-    async undo() {
-      await client.call('undo', {})
-      await refresh()
-    },
-    async redo() {
-      await client.call('redo', {})
-      await refresh()
-    },
+    undo: () => change('undo'),
+    redo: () => change('redo'),
   }
 }
 

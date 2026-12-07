@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { OcashError } from '@/api/errors'
 import { createMockClient } from '@/api/mock'
 import { resetToasts, useToast } from '@/design-system/components/toast'
 import { installDesktopIdleLock, installWebIdleWarning } from './idle'
@@ -22,6 +23,46 @@ describe('inactivity', () => {
     vi.useRealTimers()
   })
 
+  it('NFR-SECURITY-AC7: a session the server ended is reported, from the poll and from a touch', async () => {
+    const lost: string[] = []
+    const client = createMockClient({
+      session_status: () => {
+        throw new OcashError('session.idle')
+      },
+      session_touch: () => {
+        throw new OcashError('session.expired')
+      },
+    })
+    stop = installWebIdleWarning({
+      client,
+      toast: useToast(),
+      t,
+      sessionLost: (e) => lost.push(e.code),
+    })
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(lost).toEqual(['session.idle'])
+    key()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(lost).toEqual(['session.idle', 'session.expired'])
+  })
+
+  it('a failed poll for another reason (network) reports nothing', async () => {
+    const lost: string[] = []
+    const client = createMockClient({
+      session_status: () => {
+        throw OcashError.network()
+      },
+    })
+    stop = installWebIdleWarning({
+      client,
+      toast: useToast(),
+      t,
+      sessionLost: (e) => lost.push(e.code),
+    })
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(lost).toEqual([])
+  })
+
   it('NFR-SECURITY-AC7: the warning toast appears at 60 s left; Stay unlocked touches the session; activity touches at most once a minute', async () => {
     let left = 900
     const client = createMockClient({
@@ -29,7 +70,7 @@ describe('inactivity', () => {
       session_touch: () => ({}),
     })
     const toast = useToast()
-    stop = installWebIdleWarning({ client, toast, t })
+    stop = installWebIdleWarning({ client, toast, t, sessionLost: () => undefined })
     const touches = () => client.calls.filter((c) => c.name === 'session_touch').length
     // Polls run in the background: they don't count as activity on the server.
     await vi.advanceTimersByTimeAsync(30_000)

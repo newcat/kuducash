@@ -2,6 +2,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { cleanup, render, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { flushPromises } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -35,7 +36,7 @@ async function setup(handlers: MockHandlers) {
   })
   render(Host, {
     global: {
-      plugins: [createOcashI18n('en'), [VueQueryPlugin, { queryClient }]],
+      plugins: [createPinia(), createOcashI18n('en'), [VueQueryPlugin, { queryClient }]],
       provide: { [clientKey as symbol]: client },
     },
   })

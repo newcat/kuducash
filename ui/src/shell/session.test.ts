@@ -2,7 +2,8 @@ import { cleanup, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useCommandRegistry } from '@/commands/registry'
-import { useToast } from '@/design-system/components/toast'
+import { resetToasts, useToast } from '@/design-system/components/toast'
+import { useConnectionStore } from '@/stores/connection'
 import { useDraftsStore } from '@/stores/drafts'
 import { discardRequest } from './session'
 import { failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
@@ -13,6 +14,7 @@ const DRAFT = {
   accountName: 'Checking',
   data: { payee: 'REWE Markt' },
 }
+const toastTexts = () => useToast().toasts.value.map((x) => x.text)
 const TITLE = 'Discard your unfinished transaction in Checking?'
 
 describe('sessions and drafts', () => {
@@ -25,6 +27,7 @@ describe('sessions and drafts', () => {
     // An unanswered question would carry over to the next test.
     discardRequest.value?.answer(false)
     cleanup()
+    resetToasts()
     restore()
   })
 
@@ -130,5 +133,45 @@ describe('sessions and drafts', () => {
     expect(shell.state).toEqual({ kind: 'unlock', next: '/overview?x=1', reason: 'session.idle' })
     expect(state.calls).toBe(1)
     expect(useToast().toasts.value).toHaveLength(0)
+  })
+
+  it('UX-PRINCIPLES P8: a failed undo or lock shows its error; nothing is left unhandled', async () => {
+    await mountShell({
+      path: '/settings',
+      handlers: openBookHandlers({
+        undo: failWith('storage.constraint'),
+        lock: failWith('client.network'),
+      }),
+    })
+    await useCommandRegistry().byId('history.undo')?.run()
+    await settle()
+    expect(toastTexts()).toContainEqual(expect.stringMatching(/^The book refused this change/))
+    await useCommandRegistry().byId('book.lock')?.run()
+    await settle()
+    expect(toastTexts()).toContainEqual(expect.stringMatching(/^ocash can't reach its server/))
+  })
+
+  it('UX-APP-SHELL-AC21: undo is refused while the server is unreachable', async () => {
+    const { client } = await mountShell({
+      path: '/settings',
+      handlers: openBookHandlers({ undo: failWith('storage.constraint') }),
+    })
+    useConnectionStore().$patch({ online: false })
+    await useCommandRegistry().byId('history.undo')?.run()
+    await settle()
+    expect(client.calls.some((c) => c.name === 'undo')).toBe(false)
+    expect(toastTexts()).toContainEqual(
+      expect.stringMatching(/^Changes can't be saved while the connection/),
+    )
+  })
+
+  it('UX-APP-SHELL-AC20: a session error from undo returns the shell to Unlock', async () => {
+    const { shell } = await mountShell({
+      path: '/settings',
+      handlers: openBookHandlers({ undo: failWith('session.idle') }),
+    })
+    await useCommandRegistry().byId('history.undo')?.run()
+    await settle()
+    expect(shell.state).toMatchObject({ kind: 'unlock', reason: 'session.idle' })
   })
 })

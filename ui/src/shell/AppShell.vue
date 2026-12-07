@@ -14,7 +14,7 @@ import { useConnectionStore } from '@/stores/connection'
 import { useDraftsStore } from '@/stores/drafts'
 import DiscardDraftsDialog from './DiscardDraftsDialog.vue'
 import { installDesktopIdleLock, installWebIdleWarning } from './idle'
-import { confirmDiscard, installSessionWatch } from './session'
+import { confirmDiscard, installSessionWatch, useFailureReport } from './session'
 import { installUndo, useUndoRedo } from '@/commands/undo'
 import { prefsCommands } from '@/features/settings/commands'
 import { formatContextFrom, formatKey } from '@/i18n/context'
@@ -42,6 +42,7 @@ const stopSessionWatch = installSessionWatch(useQueryClient())
 const connection = useConnectionStore()
 if (platform.mode === 'web') connection.attach(client)
 const drafts = useDraftsStore()
+const report = useFailureReport()
 const stopClose = platform.onCloseRequested(() => confirmDiscard())
 const isOpen = computed(() => shell.state.kind === 'open')
 let stopIdle: () => void = () => undefined
@@ -52,7 +53,16 @@ watch(
     stopIdle = () => undefined
     if (!open) return
     if (platform.mode === 'web') {
-      stopIdle = installWebIdleWarning({ client, toast: useToast(), t: (key) => t(key) })
+      stopIdle = installWebIdleWarning({
+        client,
+        toast: useToast(),
+        t: (key) => t(key),
+        // Like an idle lock, an ended session discards drafts without asking (UX-APP-SHELL 4.7).
+        sessionLost: (e) => {
+          drafts.discardAll()
+          shell.sessionLost(e)
+        },
+      })
     } else {
       stopIdle = installDesktopIdleLock({
         minutes: computed(() => prefs.prefs.lockAfterMinutes),
@@ -60,7 +70,12 @@ watch(
         // An idle lock discards drafts without asking (UX-APP-SHELL 4.7).
         lock: async () => {
           drafts.discardAll()
-          await client.call('lock_book', {})
+          try {
+            await client.call('lock_book', {})
+          } catch (e) {
+            report(e)
+            return
+          }
           shell.idleLocked()
         },
       })
@@ -79,6 +94,7 @@ const unregister = registry.register(
     client,
     platform,
     undo,
+    report,
     cycleRegion: (backwards) => {
       cycleRegion(backwards, platform.mode)
     },

@@ -1,5 +1,6 @@
 import { watch, type Ref } from 'vue'
 import type { OcashClient } from '@/api/client'
+import { OcashError } from '@/api/errors'
 import type { useToast } from '@/design-system/components/toast'
 
 const ACTIVITY = ['keydown', 'pointerdown', 'touchstart'] as const
@@ -25,8 +26,15 @@ export function installWebIdleWarning(opts: {
   client: OcashClient
   toast: ReturnType<typeof useToast>
   t: (key: string) => string
+  /** A poll or touch found the session ended (idle or maximum age): the shell shows Unlock. */
+  sessionLost: (error: OcashError) => void
 }): () => void {
   const { client, toast, t } = opts
+  // These are direct calls, not queries, so the session watch doesn't see their errors.
+  const failed = (e: unknown) => {
+    const error = OcashError.from(e)
+    if (error.isSession) opts.sessionLost(error)
+  }
   let lastTouch = -Infinity
   let warning: string | null = null
   let early: ReturnType<typeof setTimeout> | null = null
@@ -39,8 +47,8 @@ export function installWebIdleWarning(opts: {
     }
     try {
       await client.call('session_touch', {})
-    } catch {
-      // A lost session reaches the shell through the session watch.
+    } catch (e) {
+      failed(e)
     }
   }
 
@@ -48,7 +56,8 @@ export function installWebIdleWarning(opts: {
     let left: number
     try {
       left = (await client.call('session_status', {}, { background: true })).idle_seconds_left
-    } catch {
+    } catch (e) {
+      failed(e)
       return
     }
     if (early) clearTimeout(early)

@@ -1,6 +1,9 @@
 import type { QueryClient } from '@tanstack/vue-query'
 import { shallowRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { OcashError } from '@/api/errors'
+import { presentError } from '@/api/present'
+import { useToast } from '@/design-system/components/toast'
 import { useDraftsStore } from '@/stores/drafts'
 import { useShellStore } from '@/stores/shell'
 
@@ -25,6 +28,32 @@ export function confirmDiscard(): Promise<boolean> {
 /** Runs `action` once the user agreed to lose their drafts, or at once when there are none. */
 export async function confirmDiscardThen(action: () => Promise<void>): Promise<void> {
   if (await confirmDiscard()) await action()
+}
+
+/**
+ * For actions that call the client directly (undo, redo, lock): a session error moves the shell
+ * to Unlock or Start like the session watch does; any other error is shown as a toast
+ * (UX-PRINCIPLES P8). Call it during setup.
+ */
+export function useFailureReport(): (error: unknown) => void {
+  const shell = useShellStore()
+  const toast = useToast()
+  const i18n = useI18n()
+  return (error) => {
+    const e = OcashError.from(error)
+    if (e.isSession) {
+      shell.sessionLost(e)
+      return
+    }
+    toast.show({
+      text: presentError(
+        e,
+        (key, params) => i18n.t(key, params ?? {}),
+        (key) => i18n.te(key),
+      ).message,
+      tone: 'danger',
+    })
+  }
 }
 
 /**

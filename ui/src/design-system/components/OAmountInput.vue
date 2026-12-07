@@ -72,6 +72,21 @@ function message(p: Extract<AmountParse, { ok: false }>): string {
   }
 }
 
+/**
+ * Every valid value reaches the model while typing, so a save that runs before the field is
+ * left (Enter, a shortcut) sees it. Errors appear when the field is left.
+ */
+function onInput() {
+  const p = parsed.value
+  if (p !== null && !p.ok) {
+    emit('update:valid', false)
+    return
+  }
+  error.value = null
+  emit('update:valid', true)
+  emit('update:modelValue', p === null ? null : p.value)
+}
+
 function onBlur() {
   focused.value = false
   const p = parsed.value
@@ -83,9 +98,11 @@ function onBlur() {
   if (!p.ok) {
     // The text stays as typed, for correction (NFR-I18N 4.9).
     error.value = message(p)
+    emit('update:valid', false)
     return
   }
   error.value = null
+  emit('update:valid', true)
   text.value = formatted(p.value)
   emit('update:modelValue', p.value)
 }
@@ -109,6 +126,7 @@ const describedBy = computed(
         :aria-describedby="describedBy"
         :aria-invalid="error || field?.invalid.value ? 'true' : undefined"
         @focus="focused = true"
+        @input="onInput"
         @blur="onBlur"
       />
       <span class="o-amount-input__affix" aria-hidden="true">{{ marker }}</span>

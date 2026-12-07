@@ -151,6 +151,20 @@ describe('keyboard model', () => {
     expect(router.currentRoute.value.path).toBe('/settings')
   })
 
+  it('Review focus 3: letters typed in a tree (typeahead) run no command; Mod and F keys still do', async () => {
+    const { router, shell } = await mountShell({ path: '/settings' })
+    const tree = extra('div', { role: 'tree', tabindex: '0' })
+    tree.focus()
+    press('G')
+    press('O')
+    press('?')
+    await settle()
+    expect(shell.helpOpen).toBe(false)
+    expect(router.currentRoute.value.path).toBe('/settings')
+    tree.focus()
+    expect(press('F6').defaultPrevented).toBe(true)
+  })
+
   for (const mode of ['web', 'desktop'] as const) {
     it(`UX-APP-SHELL-AC16: F6 cycles sidebar → main → toasts; ${mode === 'web' ? 'web leaves the last press to the browser' : 'desktop wraps'}`, async () => {
       await mountShell({ path: '/settings', mode })
