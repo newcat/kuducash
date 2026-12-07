@@ -40,7 +40,9 @@ test('UX-APP-SHELL-AC7: reload keeps the view', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Checking')
 })
 
-test('UX-APP-SHELL-AC7: without a session a deep link goes to unlock with next', async ({ page }) => {
+test('UX-APP-SHELL-AC7: without a session a deep link goes to unlock with next', async ({
+  page,
+}) => {
   await page.goto(`/accounts/${IDS.checking}`)
   await expect(page).toHaveURL(/\/unlock\?/)
   expect(new URL(page.url()).searchParams.get('next')).toBe(`/accounts/${IDS.checking}`)
@@ -53,7 +55,9 @@ test('UX-DESIGN-SYSTEM-AC17: /_design is not served by the production build', as
   await expect(page.locator('[data-gallery-root]')).toHaveCount(0)
 })
 
-test('NFR-I18N-AC15: the sidebar orders Ärzte, Auto, Bank 2, Bank 10 in German', async ({ page }) => {
+test('NFR-I18N-AC15: the sidebar orders Ärzte, Auto, Bank 2, Bank 10 in German', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     localStorage.setItem('ocash.prefs.v1', JSON.stringify({ language: 'de' }))
   })

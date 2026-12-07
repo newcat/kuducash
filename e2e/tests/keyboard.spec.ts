@@ -7,17 +7,26 @@ async function recordPrevented(page: Page): Promise<void> {
     const w = window as unknown as { prevented: { key: string; prevented: boolean }[] }
     w.prevented = []
     window.addEventListener('keydown', (e) => {
-      w.prevented.push({ key: `${e.ctrlKey ? 'Ctrl+' : ''}${e.metaKey ? 'Meta+' : ''}${e.key}`, prevented: e.defaultPrevented })
+      w.prevented.push({
+        key: `${e.ctrlKey ? 'Ctrl+' : ''}${e.metaKey ? 'Meta+' : ''}${e.key}`,
+        prevented: e.defaultPrevented,
+      })
     })
   })
 }
 const prevented = (page: Page) =>
-  page.evaluate(() => (window as unknown as { prevented: { key: string; prevented: boolean }[] }).prevented)
+  page.evaluate(
+    () => (window as unknown as { prevented: { key: string; prevented: boolean }[] }).prevented,
+  )
 
 const region = (page: Page) =>
-  page.evaluate(() => document.activeElement?.closest('[data-region]')?.getAttribute('data-region') ?? null)
+  page.evaluate(
+    () => document.activeElement?.closest('[data-region]')?.getAttribute('data-region') ?? null,
+  )
 
-test('UX-APP-SHELL-AC14: reserved shortcuts are left to the browser in the real app', async ({ page }) => {
+test('UX-APP-SHELL-AC14: reserved shortcuts are left to the browser in the real app', async ({
+  page,
+}) => {
   await unlock(page)
   await recordPrevented(page)
   // Guard against a real reload: the test fails if the page unloads.
@@ -29,7 +38,9 @@ test('UX-APP-SHELL-AC14: reserved shortcuts are left to the browser in the real 
   await page.keyboard.press('ControlOrMeta+F')
   // Mod+R is dispatched in the page so the browser can't act on it.
   await page.evaluate(() => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', ctrlKey: true, bubbles: true, cancelable: true }))
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'r', ctrlKey: true, bubbles: true, cancelable: true }),
+    )
   })
   const events = await prevented(page)
   expect(events.length).toBeGreaterThanOrEqual(3)

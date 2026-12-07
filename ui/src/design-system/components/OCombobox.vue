@@ -11,7 +11,6 @@ import {
   ComboboxPortal,
   ComboboxRoot,
   ComboboxTrigger,
-  ComboboxViewport,
   ComboboxVirtualizer,
 } from 'reka-ui'
 import { computed, ref } from 'vue'
@@ -67,7 +66,7 @@ const labelOf = (v: unknown) => props.options.find((o) => o.value === v)?.label 
     </ComboboxAnchor>
     <ComboboxPortal>
       <ComboboxContent class="o-combobox__content" position="popper" :side-offset="4">
-        <ComboboxViewport class="o-combobox__viewport">
+        <div data-viewport class="o-combobox__viewport">
           <ComboboxEmpty class="o-combobox__empty">{{ t('ds.combobox.empty') }}</ComboboxEmpty>
           <ComboboxVirtualizer
             v-if="virtual"
@@ -105,7 +104,7 @@ const labelOf = (v: unknown) => props.options.find((o) => o.value === v)?.label 
               </ComboboxItem>
             </ComboboxGroup>
           </template>
-        </ComboboxViewport>
+        </div>
       </ComboboxContent>
     </ComboboxPortal>
   </ComboboxRoot>
@@ -151,8 +150,11 @@ const labelOf = (v: unknown) => props.options.find((o) => o.value === v)?.label 
   background: var(--o-color-surface-raised);
   box-shadow: var(--o-shadow-popover);
 }
+/* A plain element, not ComboboxViewport: that one injects an inline <style>, which the CSP
+   blocks (NFR-SECURITY 6.1). */
 .o-combobox__viewport {
   max-block-size: calc(var(--o-row-height) * 10);
+  overflow-y: auto;
 }
 .o-combobox__item {
   display: flex;

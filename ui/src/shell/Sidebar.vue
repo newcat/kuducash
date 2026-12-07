@@ -116,10 +116,9 @@ const unavailable = [
 .sidebar__search-text {
   flex: 1;
   min-inline-size: 0;
-  overflow: hidden;
+  /* Longer labels (German) wrap instead of being cut off (NFR-I18N-AC16). */
+  overflow-wrap: anywhere;
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .sidebar__areas {
   display: flex;
@@ -130,6 +129,7 @@ const unavailable = [
   list-style: none;
 }
 .sidebar__area {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--o-space-3);

@@ -7,7 +7,6 @@ import {
   ComboboxItem,
   ComboboxLabel,
   ComboboxRoot,
-  ComboboxViewport,
   DialogContent,
   DialogOverlay,
   DialogPortal,
@@ -221,7 +220,7 @@ function onOpenChange(open: boolean) {
             auto-focus
           />
           <ComboboxContent class="palette__content">
-            <ComboboxViewport class="palette__viewport">
+            <div data-viewport class="palette__viewport">
               <p v-if="query === ''" class="palette__hint">{{ t('palette.hint.prefixes') }}</p>
               <p v-if="parsed.prefix === '#'" class="palette__note">
                 {{ t('palette.transactions_later') }}
@@ -252,7 +251,7 @@ function onOpenChange(open: boolean) {
                   <OKbd v-if="item.shortcut" :shortcut="item.shortcut" />
                 </ComboboxItem>
               </ComboboxGroup>
-            </ComboboxViewport>
+            </div>
           </ComboboxContent>
         </ComboboxRoot>
       </DialogContent>
@@ -307,6 +306,7 @@ function onOpenChange(open: boolean) {
   overflow: auto;
 }
 .palette__viewport {
+  /* Plain element: ComboboxViewport injects an inline <style> the CSP blocks. */
   padding: var(--o-space-2);
 }
 .palette__hint,

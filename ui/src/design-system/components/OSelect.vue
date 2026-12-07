@@ -8,7 +8,6 @@ import {
   SelectRoot,
   SelectTrigger,
   SelectValue,
-  SelectViewport,
 } from 'reka-ui'
 import { computed } from 'vue'
 import OIcon from './OIcon.vue'
@@ -27,11 +26,11 @@ const selected = computed(() => props.options.find((o) => o.value === model.valu
     </SelectTrigger>
     <SelectPortal>
       <SelectContent class="o-select__content" position="popper" :side-offset="4">
-        <SelectViewport>
+        <div data-viewport class="o-select__viewport">
           <SelectItem v-for="o in options" :key="o.value" :value="o.value" class="o-select__item">
             <SelectItemText>{{ o.label }}</SelectItemText>
           </SelectItem>
-        </SelectViewport>
+        </div>
       </SelectContent>
     </SelectPortal>
   </SelectRoot>
@@ -52,6 +51,12 @@ const selected = computed(() => props.options.find((o) => o.value === model.valu
   color: var(--o-color-text);
   font: inherit;
   font-size: var(--o-text-body);
+}
+/* A plain element, not SelectViewport: that one injects an inline <style>, which the CSP
+   blocks (NFR-SECURITY 6.1). Popper positioning doesn't need it. */
+.o-select__viewport {
+  max-block-size: calc(var(--o-control-height) * 10);
+  overflow-y: auto;
 }
 .o-select__content {
   z-index: var(--o-layer-popover);

@@ -23,7 +23,7 @@ import OTooltip from '@/design-system/components/OTooltip.vue'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { readBookState, stringList, writeBookState } from '@/stores/book-storage'
 import { useDraftsStore } from '@/stores/drafts'
-import { usePrefsStore } from '@/stores/prefs'
+import { usePrefsStore, type Prefs } from '@/stores/prefs'
 import { buildTree, flattenVisible, type TreeGroup, type TreeNode } from './tree'
 
 const { bookId } = defineProps<{ bookId: string }>()
@@ -146,17 +146,38 @@ const baseId = useId()
 const rowId = (i: number) => `${baseId}-row-${String(i)}`
 const active = ref(0)
 const scroller = ref<HTMLElement | null>(null)
+/** The row height in px, from the density's --o-row-height (UX-DESIGN-SYSTEM 6.1). */
+/** `density` is read only so that callers' computed values follow it. */
+function rowPx(el: HTMLElement | null, density: Prefs['density']): number {
+  if (!el) return density === 'compact' ? 28 : 36
+  const value = getComputedStyle(el).getPropertyValue('--o-row-height').trim()
+  const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  const n = Number.parseFloat(value)
+  if (Number.isNaN(n)) return 36
+  return value.endsWith('rem') ? n * rootPx : n
+}
 const virtualizer = useVirtualizer(
   computed(() => {
     // Read here so the options change when the scroller mounts (after the accounts load).
     const el = scroller.value
+    // Density changes the row height: reading it here makes the options follow.
+    const size = rowPx(el, prefs.prefs.density)
     return {
       count: rows.value.length,
       getScrollElement: () => el,
-      estimateSize: () => 32,
+      estimateSize: () => size,
       overscan: 8,
     }
   }),
+)
+// Rows measured at the old density are measured again.
+watch(
+  () => prefs.prefs.density,
+  () => {
+    void nextTick(() => {
+      virtualizer.value.measure()
+    })
+  },
 )
 watch(rows, (r) => {
   if (active.value >= r.length) active.value = Math.max(0, r.length - 1)

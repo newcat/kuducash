@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoAxeViolations } from '../helpers/axe'
+import { layoutProblems } from '../helpers/checks'
 import { openGallery, type Density, type Theme } from '../helpers/gallery'
 
 for (const theme of ['light', 'dark'] as Theme[]) {
@@ -27,7 +28,9 @@ async function tabThrough(page: Page) {
       const cs = getComputedStyle(el)
       const parse = (c: string) => {
         const m = /rgba?\(([\d.]+),? ([\d.]+),? ([\d.]+)(?:,? \/? ?([\d.]+))?\)/.exec(c)
-        return m ? { rgb: [m[1], m[2], m[3]].map(Number), a: m[4] === undefined ? 1 : Number(m[4]) } : null
+        return m
+          ? { rgb: [m[1], m[2], m[3]].map(Number), a: m[4] === undefined ? 1 : Number(m[4]) }
+          : null
       }
       const lum = (rgb: number[]) => {
         const [r2, g, b] = rgb.map((v) => {
@@ -185,4 +188,55 @@ test('UX-DESIGN-SYSTEM-AC16: 1024×640 at 200 % zoom has no clipped or overlappi
     return out
   })
   expect(problems).toEqual([])
+})
+
+test('UX-PRINCIPLES-AC4: OTable amounts are right-aligned with tabular numerals', async ({
+  page,
+}) => {
+  await openGallery(page)
+  const wrong = await page.evaluate(() =>
+    // Amounts in table cells; the section's loose OAmount samples aren't aligned to anything.
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-section="Data"] :is(td, [role=gridcell]) [data-amount]',
+      ),
+    ]
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .map((el) => {
+        const box = (el.closest('td, [role=gridcell]') ?? el.parentElement) as HTMLElement
+        const pad = Number.parseFloat(getComputedStyle(box).paddingRight)
+        const gap = box.getBoundingClientRect().right - pad - el.getBoundingClientRect().right
+        return {
+          text: el.textContent?.trim(),
+          tabular: getComputedStyle(el).fontVariantNumeric.includes('tabular-nums'),
+          aligned: gap < 1.5,
+        }
+      })
+      .filter((a) => !a.tabular || !a.aligned),
+  )
+  expect(
+    await page.locator('[data-section="Data"] :is(td, [role=gridcell]) [data-amount]').count(),
+  ).toBeGreaterThan(0)
+  expect(wrong).toEqual([])
+})
+
+test('NFR-I18N-AC16: German UI at the minimum window size clips nothing in any gallery section', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ocash.prefs.v1', JSON.stringify({ language: 'de' }))
+  })
+  await page.setViewportSize({ width: 1024, height: 640 })
+  await openGallery(page)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+  const sections = await page
+    .locator('[data-section]')
+    .evaluateAll((els) => els.map((e) => e.getAttribute('data-section')))
+  for (const name of sections) {
+    const section = page.locator(`[data-section="${String(name)}"]`)
+    await section.evaluate((el) => {
+      el.scrollIntoView({ block: 'start' })
+    })
+    expect(await layoutProblems(page, `[data-section="${String(name)}"]`), String(name)).toEqual([])
+  }
 })
