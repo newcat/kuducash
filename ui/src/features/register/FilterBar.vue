@@ -96,7 +96,9 @@ defineExpose({
 
 <template>
   <div ref="root" class="filter-bar" role="search" :aria-label="t('register.filter.label')">
-    <OSelect v-model="period" :options="periodOptions" :label="t('register.filter.period')" />
+    <OField :label="t('register.filter.period')">
+      <OSelect v-model="period" :options="periodOptions" :label="t('register.filter.period')" />
+    </OField>
     <template v-if="period === 'custom'">
       <OField :label="t('register.filter.from')">
         <ODateInput
@@ -116,12 +118,9 @@ defineExpose({
     <OField :label="t('register.filter.search')" class="filter-bar__text">
       <OTextInput v-model="text" type="search" />
     </OField>
-    <OSelect
-      v-if="!category"
-      v-model="status"
-      :options="statusOptions"
-      :label="t('register.filter.status')"
-    />
+    <OField v-if="!category" :label="t('register.filter.status')">
+      <OSelect v-model="status" :options="statusOptions" :label="t('register.filter.status')" />
+    </OField>
   </div>
 </template>
 

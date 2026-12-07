@@ -97,7 +97,7 @@ const example = computed(() => {
     </nav>
     <section
       v-if="section === 'book'"
-      class="settings__body"
+      class="settings__body settings__body--wide"
       :aria-label="t('settings.section.book')"
     >
       <ProtectionSection />
@@ -238,6 +238,12 @@ const example = computed(() => {
   gap: var(--o-space-6);
   inline-size: 100%;
   max-inline-size: calc(var(--o-space-9) * 9);
+}
+/* The book section holds a table: let it use all the room next to the section list. */
+.settings__body--wide {
+  flex: 1;
+  min-inline-size: 0;
+  max-inline-size: none;
 }
 .settings__intro,
 .settings__example {

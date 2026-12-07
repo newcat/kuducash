@@ -27,7 +27,7 @@ provide(fieldKey, {
     <label class="o-field__label" :for="controlId">{{ label }}</label>
     <slot />
     <p v-if="hint" :id="hintId" class="o-field__hint">{{ hint }}</p>
-    <div aria-live="polite">
+    <div class="o-field__live" aria-live="polite">
       <OFieldError v-if="error" :id="errorId" class="o-field__error" silent>
         {{ error }}
       </OFieldError>
@@ -46,6 +46,11 @@ provide(fieldKey, {
   line-height: var(--o-text-body-lh);
   font-weight: var(--o-weight-semibold);
   color: var(--o-color-text);
+}
+/* The live region must stay in the DOM so errors are announced, but while it is empty its
+   flex gap would add blank space below the control; cancel that gap. */
+.o-field__live:empty {
+  margin-block-start: calc(-1 * var(--o-space-2));
 }
 .o-field__hint {
   margin: 0;

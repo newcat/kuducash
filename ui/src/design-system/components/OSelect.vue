@@ -9,18 +9,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'reka-ui'
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
+import { fieldKey } from './field'
 import OIcon from './OIcon.vue'
 
 const props = defineProps<{ options: readonly { value: T; label: string }[]; label: string }>()
 const model = defineModel<T>({ required: true })
+const field = inject(fieldKey, null)
 // The trigger shows the label even before the list was ever opened.
 const selected = computed(() => props.options.find((o) => o.value === model.value)?.label ?? '')
 </script>
 
 <template>
   <SelectRoot v-model="model">
-    <SelectTrigger class="o-select" :aria-label="label">
+    <SelectTrigger :id="field?.id" class="o-select" :aria-label="label">
       <SelectValue>{{ selected }}</SelectValue>
       <OIcon :icon="ChevronDown" />
     </SelectTrigger>
