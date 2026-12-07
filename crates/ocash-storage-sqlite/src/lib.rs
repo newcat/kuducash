@@ -24,6 +24,7 @@ mod history_json;
 mod integrity;
 mod key;
 mod migrate;
+mod quickfill;
 mod registry;
 mod repo;
 mod rewrite;

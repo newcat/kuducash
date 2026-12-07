@@ -9,7 +9,9 @@ use ocash_app::history::{
     BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryQuery, NewEntry, Seq,
 };
 use ocash_app::integrity::IntegrityReport;
-use ocash_app::ports::{BookStore, RegisterRow, SearchRow, StateBalances, StoreRead, StoreWrite};
+use ocash_app::ports::{
+    BookStore, DescriptionStat, RegisterRow, SearchRow, StateBalances, StoreRead, StoreWrite,
+};
 use ocash_app::{AppError, BackupReason, Clock};
 use ocash_domain::account::Account;
 use ocash_domain::book::BookSettings;
@@ -23,7 +25,7 @@ use crate::book::{Book, BookReader, BookWriter};
 use crate::history_json::Scales;
 use crate::repo::{account_scale, commodity_scale};
 use crate::sql::queries;
-use crate::{StorageError, checkpoint, history, integrity};
+use crate::{StorageError, checkpoint, history, integrity, quickfill};
 
 impl BookReader<'_> {
     fn meta_state(&self) -> Result<BookMetaState, StorageError> {
@@ -208,6 +210,23 @@ macro_rules! store_read {
             }
             fn has_numbers(&self, accounts: &[AccountId]) -> Result<bool, AppError> {
                 Ok(checkpoint::has_numbers(self.r().conn(), accounts)?)
+            }
+            fn description_stats(
+                &self,
+                account: AccountId,
+            ) -> Result<Vec<DescriptionStat>, AppError> {
+                Ok(quickfill::description_stats(self.r().conn(), account)?)
+            }
+            fn latest_with_description(
+                &self,
+                description: &str,
+                account: Option<AccountId>,
+            ) -> Result<Option<TransactionId>, AppError> {
+                Ok(quickfill::latest_with_description(
+                    self.r().conn(),
+                    description,
+                    account,
+                )?)
             }
             fn own_balances_as_of(
                 &self,

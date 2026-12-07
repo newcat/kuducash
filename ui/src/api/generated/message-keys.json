@@ -55,6 +55,7 @@
     "clipboard.failed",
     "dialog.unavailable",
     "entry.account_not_in_transaction",
+    "entry.conversion_request",
     "entry.unassigned",
     "id.invalid",
     "key.empty",

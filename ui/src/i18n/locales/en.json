@@ -376,7 +376,8 @@
     },
     "entry": {
       "unassigned": "The lines don't add up to the total. Assign the rest, or change the total.",
-      "account_not_in_transaction": "This transaction isn't in this account any more. Reload the register and try again."
+      "account_not_in_transaction": "This transaction isn't in this account any more. Reload the register and try again.",
+      "conversion_request": "ocash couldn't suggest a converted amount. Enter it yourself."
     }
   },
   "history": {

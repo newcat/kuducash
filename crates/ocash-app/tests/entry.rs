@@ -659,3 +659,365 @@ proptest! {
         prop_assert_eq!(ocash_app::ports::BookStore::read(f.book(), |r| r.accounts()).unwrap().len(), accounts_before);
     }
 }
+
+// --- Conversion suggestions (decision 5) ----------------------------------------------
+
+use ocash_app::queries::conversion::{Conversion, ConversionRequest};
+use ocash_app::session::PriceDraft;
+
+fn price(f: &Fixture, commodity: CommodityId, date: jiff::civil::Date, value: Decimal) {
+    f.session
+        .set_price(
+            Origin::Desktop,
+            PriceDraft {
+                commodity,
+                currency: f.eur,
+                date,
+                value,
+                source: PriceSource::User,
+            },
+        )
+        .unwrap();
+}
+
+fn convert(
+    f: &Fixture,
+    commodity: CommodityId,
+    value: Option<Decimal>,
+    amount: Option<Decimal>,
+) -> Result<Option<Conversion>, ocash_app::AppError> {
+    f.session.suggest_conversion(ConversionRequest {
+        commodity,
+        currency: f.eur,
+        date: d(2026, 11, 28),
+        value,
+        amount,
+    })
+}
+
+#[test]
+fn feat_register_ac10_suggests_1000_usd_from_the_rate_of_2026_11_20() {
+    let f = Fixture::new();
+    price(&f, f.usd, d(2026, 11, 20), dec!(0.92));
+    let c = convert(&f, f.usd, Some(dec!(920.00)), None)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        c,
+        Conversion {
+            rate: dec!(0.92),
+            rate_date: d(2026, 11, 20),
+            value: dec!(920.00),
+            amount: dec!(1000.00),
+        }
+    );
+}
+
+#[test]
+fn feat_register_ac10_no_price_means_no_suggestion() {
+    let f = Fixture::new();
+    assert_eq!(convert(&f, f.usd, Some(dec!(920.00)), None).unwrap(), None);
+}
+
+#[test]
+fn suggestion_from_shares_fills_the_value() {
+    let f = Fixture::new();
+    price(&f, f.acme, d(2026, 11, 1), dec!(200));
+    let c = convert(&f, f.acme, None, Some(dec!(5.0000)))
+        .unwrap()
+        .unwrap();
+    assert_eq!((c.value, c.amount), (dec!(1000.00), dec!(5.0000)));
+}
+
+#[test]
+fn suggestion_rounds_half_even_to_the_target_scale() {
+    let f = Fixture::new();
+    price(&f, f.usd, d(2026, 11, 20), dec!(0.92));
+    // 1.00 / 0.92 = 1.0869… → 1.09
+    let c = convert(&f, f.usd, Some(dec!(1.00)), None).unwrap().unwrap();
+    assert_eq!(c.amount, dec!(1.09));
+    // Magnitudes: the sign is the form's business.
+    let c = convert(&f, f.usd, Some(dec!(-920.00)), None)
+        .unwrap()
+        .unwrap();
+    assert_eq!(c.amount, dec!(1000.00));
+}
+
+#[test]
+fn conversion_request_needs_exactly_one_side() {
+    let f = Fixture::new();
+    for (v, a) in [(None, None), (Some(dec!(1)), Some(dec!(1)))] {
+        let err = convert(&f, f.usd, v, a).unwrap_err();
+        assert_eq!(err.code(), "entry.conversion_request");
+    }
+}
+
+// --- QuickFill (decision 6) -----------------------------------------------------------
+
+fn txn(
+    f: &Fixture,
+    date: jiff::civil::Date,
+    desc: &str,
+    splits: &[(AccountId, Decimal)],
+) -> Transaction {
+    let rows: Vec<_> = splits.iter().map(|(a, v)| (*a, *v, *v)).collect();
+    f.session
+        .create_transaction(Origin::Desktop, draft(f.eur, date, desc, &rows))
+        .unwrap()
+        .value
+}
+
+fn suggest(f: &Fixture, account: AccountId, q: &str) -> Vec<String> {
+    f.session.description_suggestions(account, q, 8).unwrap()
+}
+
+#[test]
+fn feat_register_ac6_suggestions_match_word_prefixes_accent_insensitively() {
+    let f = Fixture::new();
+    for desc in ["REWE Markt", "Café Rewe", "Rewind Records", "Sparkasse"] {
+        txn(
+            &f,
+            d(2026, 3, 1),
+            desc,
+            &[(f.checking, dec!(-1)), (f.groceries, dec!(1))],
+        );
+    }
+    let mut got = suggest(&f, f.checking, "rew");
+    got.sort();
+    assert_eq!(got, vec!["Café Rewe", "REWE Markt", "Rewind Records"]);
+    assert_eq!(suggest(&f, f.checking, "cafe re"), vec!["Café Rewe"]);
+    assert_eq!(suggest(&f, f.checking, "markt rewe"), vec!["REWE Markt"]);
+    assert!(suggest(&f, f.checking, "").is_empty());
+    assert!(suggest(&f, f.checking, "  ").is_empty());
+    assert!(suggest(&f, f.checking, "ewe").is_empty());
+}
+
+#[test]
+fn suggestions_rank_this_account_then_uses_then_recency_and_stop_at_8() {
+    let f = Fixture::new();
+    let visa = new_account(
+        &f,
+        "Visa",
+        AccountClass::Liability,
+        AccountKind::CreditCard,
+        f.eur,
+    );
+    for day in 1..=5 {
+        txn(
+            &f,
+            d(2026, 3, day),
+            "REWE City",
+            &[(visa, dec!(-1)), (f.groceries, dec!(1))],
+        );
+    }
+    for day in 1..=2 {
+        txn(
+            &f,
+            d(2026, 3, day),
+            "REWE Markt",
+            &[(f.checking, dec!(-1)), (f.groceries, dec!(1))],
+        );
+    }
+    txn(
+        &f,
+        d(2026, 3, 9),
+        "REWE Neu",
+        &[(visa, dec!(-1)), (f.groceries, dec!(1))],
+    );
+    // In Checking: its own first, then uses (City 5 > Neu 1).
+    assert_eq!(
+        suggest(&f, f.checking, "rewe"),
+        vec!["REWE Markt", "REWE City", "REWE Neu"]
+    );
+    // In Visa: City (5 uses) before Neu (1 use, but newer); Markt isn't in Visa.
+    assert_eq!(
+        suggest(&f, visa, "rewe"),
+        vec!["REWE City", "REWE Neu", "REWE Markt"]
+    );
+    // Equal uses: the newer first.
+    txn(
+        &f,
+        d(2026, 3, 10),
+        "REWE Alt",
+        &[(visa, dec!(-1)), (f.groceries, dec!(1))],
+    );
+    assert_eq!(suggest(&f, visa, "rewe")[1..3], ["REWE Alt", "REWE Neu"]);
+    for n in 0..12 {
+        txn(
+            &f,
+            d(2026, 4, 1),
+            &format!("Shop {n}"),
+            &[(f.checking, dec!(-1)), (f.groceries, dec!(1))],
+        );
+    }
+    assert_eq!(suggest(&f, f.checking, "shop").len(), 8);
+}
+
+#[test]
+fn feat_register_ac6_quickfill_copies_category_amount_direction_and_memo() {
+    let f = Fixture::new();
+    let mut dr = draft(
+        f.eur,
+        d(2026, 3, 1),
+        "REWE Markt",
+        &[
+            (f.checking, dec!(-42.50), dec!(-42.50)),
+            (f.groceries, dec!(42.50), dec!(42.50)),
+        ],
+    );
+    dr.splits[0].memo = "weekly".into();
+    dr.number = Some("17".into());
+    f.session.create_transaction(Origin::Desktop, dr).unwrap();
+    let fm = f
+        .session
+        .quickfill(f.checking, SignMode::Plain, "REWE Markt")
+        .unwrap()
+        .unwrap();
+    assert_eq!(fm.transaction, None);
+    assert_eq!(fm.number, None);
+    assert_eq!(fm.total.value, dec!(-42.50));
+    assert_eq!(fm.memo, "weekly");
+    assert_eq!(fm.lines.len(), 1);
+    assert_eq!(fm.lines[0].split, None);
+    assert_eq!(
+        (fm.lines[0].account, fm.lines[0].portion.value),
+        (f.groceries, dec!(-42.50))
+    );
+}
+
+#[test]
+fn feat_register_ac7_quickfill_copies_three_splits_exactly() {
+    let f = Fixture::new();
+    let household = new_account(
+        &f,
+        "Household",
+        AccountClass::Expense,
+        AccountKind::Category,
+        f.eur,
+    );
+    txn(
+        &f,
+        d(2026, 3, 1),
+        "IKEA",
+        &[
+            (f.checking, dec!(-100.00)),
+            (f.groceries, dec!(70.00)),
+            (household, dec!(30.00)),
+        ],
+    );
+    let fm = f
+        .session
+        .quickfill(f.checking, SignMode::Plain, "IKEA")
+        .unwrap()
+        .unwrap();
+    assert_eq!(fm.total.value, dec!(-100.00));
+    assert_eq!(
+        fm.lines
+            .iter()
+            .map(|l| (l.account, l.portion.value))
+            .collect::<Vec<_>>(),
+        vec![(f.groceries, dec!(-70.00)), (household, dec!(-30.00))]
+    );
+}
+
+#[test]
+fn quickfill_prefers_a_source_in_this_account() {
+    let f = Fixture::new();
+    txn(
+        &f,
+        d(2026, 3, 1),
+        "REWE Markt",
+        &[(f.checking, dec!(-10)), (f.groceries, dec!(10))],
+    );
+    let savings = new_account(&f, "Savings", AccountClass::Asset, AccountKind::Bank, f.eur);
+    txn(
+        &f,
+        d(2026, 3, 5),
+        "REWE Markt",
+        &[(savings, dec!(-99)), (f.groceries, dec!(99))],
+    );
+    let fm = f
+        .session
+        .quickfill(f.checking, SignMode::Plain, "REWE Markt")
+        .unwrap()
+        .unwrap();
+    assert_eq!(fm.total.value, dec!(-10));
+    assert_eq!(fm.account, f.checking);
+}
+
+#[test]
+fn quickfill_from_another_account_maps_the_same_class_split() {
+    let f = Fixture::new();
+    let visa = new_account(
+        &f,
+        "Visa",
+        AccountClass::Liability,
+        AccountKind::CreditCard,
+        f.eur,
+    );
+    txn(
+        &f,
+        d(2026, 3, 1),
+        "Kiosk",
+        &[(visa, dec!(-4.20)), (f.groceries, dec!(4.20))],
+    );
+    assert_eq!(
+        f.session
+            .quickfill(f.checking, SignMode::Plain, "Kiosk")
+            .unwrap(),
+        None
+    );
+    let savings = new_account(&f, "Savings", AccountClass::Asset, AccountKind::Bank, f.eur);
+    txn(
+        &f,
+        d(2026, 3, 2),
+        "Bakery",
+        &[(savings, dec!(-3.10)), (f.groceries, dec!(3.10))],
+    );
+    let fm = f
+        .session
+        .quickfill(f.checking, SignMode::Plain, "Bakery")
+        .unwrap()
+        .unwrap();
+    assert_eq!(fm.account, f.checking);
+    assert_eq!(fm.total.value, dec!(-3.10));
+    assert_eq!(
+        fm.lines
+            .iter()
+            .map(|l| (l.account, l.portion.value))
+            .collect::<Vec<_>>(),
+        vec![(f.groceries, dec!(-3.10))]
+    );
+}
+
+#[test]
+fn quickfill_ignores_voided_sources() {
+    let f = Fixture::new();
+    let t = txn(
+        &f,
+        d(2026, 3, 1),
+        "REWE Markt",
+        &[(f.checking, dec!(-10)), (f.groceries, dec!(10))],
+    );
+    f.session
+        .void_transaction(Origin::Desktop, t.id, "x")
+        .unwrap();
+    assert_eq!(
+        f.session
+            .quickfill(f.checking, SignMode::Plain, "REWE Markt")
+            .unwrap(),
+        None
+    );
+    assert!(suggest(&f, f.checking, "rewe").is_empty());
+}
+
+#[test]
+fn quickfill_of_an_unknown_description_is_none() {
+    let f = Fixture::new();
+    assert_eq!(
+        f.session
+            .quickfill(f.checking, SignMode::Plain, "Nope")
+            .unwrap(),
+        None
+    );
+}

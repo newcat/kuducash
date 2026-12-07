@@ -76,6 +76,28 @@ impl std::fmt::Debug for SearchRow {
     }
 }
 
+/// One distinct description of the book, for QuickFill (FEAT-REGISTER 6.1).
+#[derive(Clone, PartialEq, Eq)]
+pub struct DescriptionStat {
+    pub description: String,
+    /// How many non-voided transactions use it.
+    pub uses: u64,
+    /// The canonical key of its latest use, as text that sorts in canonical order.
+    pub last: String,
+    /// Whether any of them has a split in the asked account.
+    pub in_account: bool,
+}
+
+// Descriptions are financial data (NFR-SECURITY 9).
+impl std::fmt::Debug for DescriptionStat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DescriptionStat")
+            .field("uses", &self.uses)
+            .field("in_account", &self.in_account)
+            .finish_non_exhaustive()
+    }
+}
+
 /// The sums of an account's split amounts by reconcile state; voided splits count as
 /// zero.
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -174,6 +196,15 @@ pub trait StoreRead {
     fn has_rows_after(&self, accounts: &[AccountId], date: Date) -> Result<bool, AppError>;
     /// Whether any transaction of the set's register has a number.
     fn has_numbers(&self, accounts: &[AccountId]) -> Result<bool, AppError>;
+    /// Every distinct non-empty description of non-voided transactions.
+    fn description_stats(&self, account: AccountId) -> Result<Vec<DescriptionStat>, AppError>;
+    /// The latest non-voided transaction in canonical order with exactly this
+    /// description; with `account`, only one with a split in it.
+    fn latest_with_description(
+        &self,
+        description: &str,
+        account: Option<AccountId>,
+    ) -> Result<Option<TransactionId>, AppError>;
     /// The transactions with these ids that exist, in no particular order.
     fn transactions(&self, ids: &[TransactionId]) -> Result<Vec<Transaction>, AppError>;
     /// The current state of one entity, or `None` if it doesn't exist.

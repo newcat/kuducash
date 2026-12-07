@@ -2,7 +2,9 @@
 
 pub mod accounts;
 pub mod catalog;
+pub mod conversion;
 pub mod entry;
 pub mod history;
+pub mod quickfill;
 pub mod register;
 pub mod sidebar;

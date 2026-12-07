@@ -378,6 +378,30 @@ pub(crate) const SET_HAS_NUMBERS: &str = "SELECT EXISTS (SELECT 1 FROM split s
     WHERE s.account_id IN (SELECT value FROM json_each(?1))
       AND t.number IS NOT NULL AND t.number <> '')";
 
+// --- QuickFill (FEAT-REGISTER 6) ---
+
+/// One row per distinct description: uses and the canonical key of the latest use.
+pub(crate) const DESCRIPTION_STATS: &str = "SELECT t.description, COUNT(*),
+    MAX(t.post_date || ' ' || t.entered_at || ' ' || t.id)
+    FROM txn t WHERE t.void_reason IS NULL AND t.description <> ''
+    GROUP BY t.description";
+
+/// The distinct descriptions of non-voided transactions with a split in account ?1.
+pub(crate) const DESCRIPTIONS_IN_ACCOUNT: &str = "SELECT DISTINCT t.description
+    FROM split s JOIN txn t ON t.id = s.txn_id
+    WHERE s.account_id = ?1 AND t.void_reason IS NULL AND t.description <> ''";
+
+/// The latest non-voided transaction with description ?1.
+pub(crate) const LATEST_WITH_DESCRIPTION: &str = "SELECT t.id FROM txn t
+    WHERE t.description = ?1 AND t.void_reason IS NULL
+    ORDER BY t.post_date DESC, t.entered_at DESC, t.id DESC LIMIT 1";
+
+/// The latest non-voided transaction with description ?1 and a split in account ?2.
+pub(crate) const LATEST_WITH_DESCRIPTION_IN: &str = "SELECT t.id FROM split s
+    JOIN txn t ON t.id = s.txn_id
+    WHERE s.account_id = ?2 AND t.description = ?1 AND t.void_reason IS NULL
+    ORDER BY s.ord_post_date DESC, s.ord_entered_at DESC, s.txn_id DESC LIMIT 1";
+
 pub(crate) const SELECT_ACCOUNT_SCALES: &str = "SELECT a.id, c.scale
     FROM account a JOIN commodity c ON c.id = a.commodity_id ORDER BY a.id";
 
