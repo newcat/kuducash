@@ -86,5 +86,10 @@
   "accounts.delete.merge_title": "{name}: the account to remove.",
   "accounts.delete.transactions_to": "Plural: singular | plural. {count}: the number of transactions.",
   "accounts.delete.children_to": "Plural: singular | plural. {count}: the number of sub-accounts.",
-  "accounts.delete.child_taken": "{name}: the sub-account that can't move."
+  "accounts.delete.child_taken": "{name}: the sub-account that can't move.",
+  "settings.starting_balances.amount": "{amount}: e.g. €312.40; {direction}: the direction label, e.g. Charge or Money in.",
+  "settings.starting_balances.edit_title": "{name}: the account.",
+  "settings.starting_balances.changed": "{name}: the account.",
+  "settings.starting_balances.added": "{name}: the account.",
+  "settings.starting_balances.removed": "{name}: the account."
 }

@@ -492,6 +492,24 @@
       "none": "Keine",
       "this_month": "Dieser Monat",
       "this_year": "Dieses Jahr"
+    },
+    "starting_balances": {
+      "account": "Konto",
+      "actions": "Aktionen",
+      "add": "Hinzufügen",
+      "add_title": "Anfangsbestand hinzufügen",
+      "added": "Anfangsbestand für „{name}“ hinzugefügt",
+      "amount": "{amount} {direction}",
+      "amount_header": "Betrag",
+      "changed": "Anfangsbestand von „{name}“ geändert",
+      "date": "Datum",
+      "edit": "Bearbeiten",
+      "edit_title": "Anfangsbestand von {name}",
+      "empty": "Noch keine Anfangsbestände. Füge einen für jedes Konto hinzu, auf dem schon Geld war, bevor du ocash genutzt hast.",
+      "error": "Die Anfangsbestände konnten nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
+      "remove": "Entfernen",
+      "removed": "Anfangsbestand von „{name}“ entfernt",
+      "title": "Anfangsbestände"
     }
   },
   "shell": {

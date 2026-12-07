@@ -220,7 +220,13 @@ const stopAfter = router.afterEach((to, from, failure) => {
   if (failure || from === START_LOCATION) return
   void Promise.resolve().then(() => {
     if (main.value) main.value.scrollTop = pop ? (scrolls.get(to.fullPath) ?? 0) : 0
-    requestFocus(pop ? { kind: 'restore', key: to.fullPath } : { kind: 'heading' })
+    requestFocus(
+      pop
+        ? { kind: 'restore', key: to.fullPath }
+        : to.hash
+          ? { kind: 'anchor', id: decodeURIComponent(to.hash.slice(1)) }
+          : { kind: 'heading' },
+    )
   })
 })
 onBeforeUnmount(() => {

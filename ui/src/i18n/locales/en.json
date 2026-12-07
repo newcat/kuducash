@@ -492,6 +492,24 @@
       "none": "None",
       "this_month": "This month",
       "this_year": "This year"
+    },
+    "starting_balances": {
+      "account": "Account",
+      "actions": "Actions",
+      "add": "Add",
+      "add_title": "Add a starting balance",
+      "added": "Added a starting balance to '{name}'",
+      "amount": "{amount} {direction}",
+      "amount_header": "Amount",
+      "changed": "Changed the starting balance of '{name}'",
+      "date": "Date",
+      "edit": "Edit",
+      "edit_title": "Starting balance of {name}",
+      "empty": "No starting balances yet. Add one for any account that had money in it before you started using ocash.",
+      "error": "The starting balances couldn't be loaded. Check the connection and try again.",
+      "remove": "Remove",
+      "removed": "Removed the starting balance of '{name}'",
+      "title": "Starting balances"
     }
   },
   "shell": {

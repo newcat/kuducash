@@ -42,7 +42,11 @@ export function restoreFocus(routeKey: string): boolean {
   return document.activeElement === el
 }
 
-type FocusRequest = { kind: 'heading' } | { kind: 'restore'; key: string }
+type FocusRequest =
+  | { kind: 'heading' }
+  | { kind: 'restore'; key: string }
+  /** A URL fragment: the element with that id, e.g. a settings section's heading. */
+  | { kind: 'anchor'; id: string }
 let pending: FocusRequest | null = null
 
 /** Asks for focus once the view's heading exists: the heading, or the remembered element. */
@@ -57,5 +61,10 @@ export function applyFocusRequest(): void {
   const request = pending
   pending = null
   if (request.kind === 'restore' && restoreFocus(request.key)) return
+  if (request.kind === 'anchor') {
+    const el = document.getElementById(request.id)
+    el?.focus()
+    if (el && document.activeElement === el) return
+  }
   focusViewHeading()
 }

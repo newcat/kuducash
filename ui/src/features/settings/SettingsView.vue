@@ -14,6 +14,7 @@ import { resolveFormats } from '@/i18n/locale'
 import { localToday } from '@/api/queries'
 import { usePlatform } from '@/platform/platform'
 import ProtectionSection from '@/features/protection/ProtectionSection.vue'
+import StartingBalancesSection from './StartingBalancesSection.vue'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { usePrefsStore, type Prefs } from '@/stores/prefs'
 import { FORMAT_LOCALES, localeName } from './locales'
@@ -100,6 +101,7 @@ const example = computed(() => {
       :aria-label="t('settings.section.book')"
     >
       <ProtectionSection />
+      <StartingBalancesSection />
     </section>
     <section v-else class="settings__body" :aria-label="t('settings.section.preferences')">
       <p class="settings__intro">{{ t('settings.preferences.intro') }}</p>
