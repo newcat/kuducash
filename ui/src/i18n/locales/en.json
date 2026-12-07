@@ -1000,5 +1000,29 @@
       "title": "Delete '{name}'",
       "transactions_to": "Move its {count} transaction to: | Move its {count} transactions to:"
     }
+  },
+  "register": {
+    "direction": {
+      "decrease": "Decrease",
+      "increase": "Increase",
+      "received": "Received",
+      "refund": "Refund",
+      "returned": "Returned",
+      "spent": "Spent"
+    },
+    "category": {
+      "several_accounts": "Several accounts ({count})",
+      "several_categories": "Several categories ({count})",
+      "split_transaction": {
+        "expert": "– split transaction –"
+      },
+      "starting_balance": "Starting balance",
+      "within": "Within these accounts"
+    },
+    "status": {
+      "cleared": "Cleared",
+      "not_reconciled": "Not cleared",
+      "reconciled": "Reconciled"
+    }
   }
 }

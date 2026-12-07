@@ -1000,5 +1000,29 @@
       "title": "„{name}“ löschen",
       "transactions_to": "Seine {count} Buchung verschieben nach: | Seine {count} Buchungen verschieben nach:"
     }
+  },
+  "register": {
+    "direction": {
+      "decrease": "Abnahme",
+      "increase": "Zunahme",
+      "received": "Erhalten",
+      "refund": "Erstattung",
+      "returned": "Zurückgezahlt",
+      "spent": "Ausgegeben"
+    },
+    "category": {
+      "several_accounts": "Mehrere Konten ({count})",
+      "several_categories": "Mehrere Kategorien ({count})",
+      "split_transaction": {
+        "expert": "– Splitbuchung –"
+      },
+      "starting_balance": "Anfangsbestand",
+      "within": "Innerhalb dieser Konten"
+    },
+    "status": {
+      "cleared": "Bestätigt",
+      "not_reconciled": "Nicht bestätigt",
+      "reconciled": "Abgeglichen"
+    }
   }
 }
