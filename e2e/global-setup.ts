@@ -8,7 +8,8 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const here = fileURLToPath(new URL('.', import.meta.url))
 
 /**
- * Builds the encrypted e2e book "Household" (crates/ocash-devtools, make-e2e-book), then starts
+ * Builds the encrypted e2e book "Household" twice, as Household.ocash and Accounts.ocash
+ * (crates/ocash-devtools, make-e2e-book), then starts
  * the gallery preview and ocash-server. The returned function is Playwright's teardown.
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
@@ -20,22 +21,25 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       if (name !== 'Household.ocash') rmSync(join(books, name), { recursive: true, force: true })
     }
   }
-  execFileSync(
-    'cargo',
-    [
-      'run',
-      '-q',
-      '-p',
-      'ocash-devtools',
-      '--bin',
-      'make-e2e-book',
-      '--',
-      'e2e/.books/Household.ocash',
-      '--passphrase',
-      'e2e-passphrase-1',
-    ],
-    { cwd: root, stdio: 'inherit' },
-  )
+  // Household for most tests; Accounts, the same book under another file name, for the
+  // accounts journey, whose changes would otherwise show in other tests.
+  for (const file of ['Household.ocash', 'Accounts.ocash'])
+    execFileSync(
+      'cargo',
+      [
+        'run',
+        '-q',
+        '-p',
+        'ocash-devtools',
+        '--bin',
+        'make-e2e-book',
+        '--',
+        `e2e/.books/${file}`,
+        '--passphrase',
+        'e2e-passphrase-1',
+      ],
+      { cwd: root, stdio: 'inherit' },
+    )
   return await startServers(
     [
       {
