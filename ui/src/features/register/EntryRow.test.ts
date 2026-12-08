@@ -303,6 +303,24 @@ describe('entry row', () => {
     expect(useDraftsStore().count).toBe(0)
   })
 
+  it('after Enter saves, the next entry starts with an empty amount (final review)', async () => {
+    const { handlers, saved } = book()
+    await open('/accounts/card', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Shop')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('20.00{Enter}')
+    await settle()
+    expect(saved).toHaveLength(1)
+    expect(val(amount())).toBe('')
+    await userEvent.keyboard('Next{Enter}')
+    await settle()
+    expect(saved).toHaveLength(1)
+    expect(entryRow().textContent).toContain('Enter an amount.')
+  })
+
   it('the date defaults to the last date entered in this register this session, else today', async () => {
     const { handlers, saved } = book()
     const { router } = await open('/overview', handlers)

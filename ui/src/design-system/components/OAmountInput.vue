@@ -35,11 +35,26 @@ const text = ref(formatted(props.modelValue))
 const focused = ref(false)
 const error = ref<string | null>(null)
 
-// The model can change from outside (undo, another window); show it unless the user types.
+/**
+ * Emits still coming back as the model: the parent may rewrite what it gets (a sign it keeps
+ * apart), so the echo of the field's own value isn't recognised by its value.
+ */
+let echoes = 0
+function send(v: DecimalText | null) {
+  echoes += 1
+  emit('update:modelValue', v)
+  void nextTick(() => {
+    echoes -= 1
+  })
+}
+
+// The model can change from outside (undo, another window, the form starting over after a
+// save): show it, unless it is the echo of what the user is typing. Kept text would come
+// back on blur and undo that change (final review).
 watch(
   () => [props.modelValue, ctx.value.formats] as const,
   ([v]) => {
-    if (!focused.value) text.value = formatted(v)
+    if (!focused.value || echoes === 0) text.value = formatted(v)
   },
 )
 
@@ -88,7 +103,7 @@ function onInput() {
   }
   error.value = null
   emit('update:valid', true)
-  emit('update:modelValue', p === null ? null : p.value)
+  send(p === null ? null : p.value)
 }
 
 function onBlur() {
@@ -96,7 +111,7 @@ function onBlur() {
   const p = parsed.value
   if (p === null) {
     error.value = null
-    emit('update:modelValue', null)
+    send(null)
     return
   }
   if (!p.ok) {
@@ -108,7 +123,7 @@ function onBlur() {
   error.value = null
   emit('update:valid', true)
   text.value = formatted(p.value)
-  emit('update:modelValue', p.value)
+  send(p.value)
   // A model the parent rewrites (a sign it keeps apart, FEAT-REGISTER 5.3) is what shows.
   const typed = p.value
   void nextTick(() => {
