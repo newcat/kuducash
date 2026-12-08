@@ -24,6 +24,30 @@ impl Write for Capture {
 
 const PASSPHRASE: &str = "glacier tulip mortar violin";
 
+/// The logs without their timestamps: a time such as `22:30:47.113` would otherwise
+/// "contain" the amount 47.11, failing the scan at random (NFR-PERFORMANCE 4.1 item 5).
+fn without_timestamps(logs: &str) -> String {
+    const KEY: &str = "\"timestamp\":\"";
+    let mut out = String::with_capacity(logs.len());
+    let mut rest = logs;
+    while let Some(i) = rest.find(KEY) {
+        let value = i + KEY.len();
+        out.push_str(&rest[..value]);
+        rest = &rest[value..];
+        rest = rest.find('"').map_or("", |end| &rest[end..]);
+    }
+    out.push_str(rest);
+    out
+}
+
+#[test]
+fn the_scan_ignores_timestamps() {
+    let line = r#"{"timestamp":"2026-12-08T22:30:47.113456Z","level":"INFO","op":"lock"}"#;
+    let scanned = without_timestamps(line);
+    assert!(!scanned.contains("47.11"), "{scanned}");
+    assert!(scanned.contains("\"op\":\"lock\""), "{scanned}");
+}
+
 fn passphrase(file: &str, p: &str) -> serde_json::Value {
     json!({"file_name": file, "key": {"kind": "passphrase", "passphrase": p}})
 }
@@ -96,7 +120,7 @@ async fn nfr_security_ac18_server_logs_contain_no_secrets_or_user_data() {
     assert_eq!(est.status, 200, "{}", est.text());
     assert_eq!(app.call(&cookie, "lock", json!({})).await.status, 200);
 
-    let logs = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
+    let logs = without_timestamps(&String::from_utf8(capture.0.lock().unwrap().clone()).unwrap());
     assert!(
         logs.contains("\"op\":\"unlock\""),
         "the capture works: {logs}"
