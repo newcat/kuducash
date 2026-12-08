@@ -160,5 +160,8 @@ export const RESERVED_WEB: readonly string[] = [
 /** Exceptions to RESERVED_WEB that ocash binds anyway (spec notes to 7.4). */
 export const RESERVED_EXCEPTIONS: readonly string[] = ['Mod+K', 'F6']
 
-/** Taken by later features' global commands (New transaction, Search; plan decision 14). */
-export const RESERVED_FOR_LATER: readonly string[] = ['N', '/']
+/**
+ * Taken by later features' global commands (Search; plan decision 14). `N` was kept here
+ * until FEAT-REGISTER's `transaction.new` took it (M7b).
+ */
+export const RESERVED_FOR_LATER: readonly string[] = ['/']

@@ -142,7 +142,10 @@
       "mark_cleared": "Mark as cleared",
       "mark_not_cleared": "Mark as not cleared",
       "unvoid": "Unvoid transaction",
-      "void": "Void transaction…"
+      "void": "Void transaction…",
+      "new": "Add transaction",
+      "save": "Save transaction",
+      "discard_changes": "Discard changes"
     }
   },
   "drafts": {
@@ -1144,7 +1147,32 @@
       "warning": {
         "zero_amount": "This transaction has no amount."
       },
-      "hidden": "Hidden"
+      "hidden": "Hidden",
+      "label": "New transaction",
+      "add": "Add transaction",
+      "save": "Save",
+      "field": {
+        "amount": "Amount",
+        "direction": "Direction",
+        "memo": "Note"
+      },
+      "add_note": "Add note",
+      "debit": {
+        "expert": "Debit"
+      },
+      "credit": {
+        "expert": "Credit"
+      },
+      "converted": {
+        "currency": "Amount in {code}",
+        "security": "Shares of {code}"
+      },
+      "suggested": "Suggested from the rate on {date}: {rate}",
+      "rate": "1 {from} = {rate} {to}",
+      "hidden_by_filter": "Saved. It's hidden by the current filter.",
+      "show": "Show",
+      "no_register": "Open an account to add a transaction.",
+      "paused": "Editing is paused until the connection is back."
     }
   }
 }

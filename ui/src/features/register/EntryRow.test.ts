@@ -1,0 +1,478 @@
+import { cleanup, screen, within } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
+import Decimal from 'decimal.js'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { OcashError } from '@/api/errors'
+import type {
+  AccountDto,
+  CommodityDto,
+  ConversionDto,
+  EntryFormDto,
+  RegisterEntryDto,
+  SaveEntryRequest,
+  SuggestConversionRequest,
+} from '@/api/generated/types'
+import type { MockHandlers } from '@/api/mock'
+import { localToday } from '@/api/queries'
+import { useCommandRegistry } from '@/commands/registry'
+import { resetToasts } from '@/design-system/components/toast'
+import { PREFS_KEY } from '@/stores/prefs'
+import { useRegisterFilters } from '@/stores/register-filters'
+import { useRegisterSession } from '@/stores/register-session'
+import { ACCOUNTS, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
+
+const EUR = 'c-eur'
+const USD = 'c-usd'
+const COMMODITIES: CommodityDto[] = [
+  { id: EUR, namespace: 'CURRENCY', symbol: 'EUR', name: 'Euro', scale: 2, is_currency: true },
+  { id: USD, namespace: 'CURRENCY', symbol: 'USD', name: 'US Dollar', scale: 2, is_currency: true },
+]
+const savings = ACCOUNTS.find((a) => a.id === 'savings') as AccountDto
+const BOOK: AccountDto[] = [
+  ...ACCOUNTS,
+  { ...savings, id: 'savings-us', name: 'Savings US', commodity: USD },
+]
+
+/** A saved form as the register shows it afterwards. */
+function rowOf(id: string, form: EntryFormDto): RegisterEntryDto {
+  const total = form.total.value
+  return {
+    transaction: {
+      id,
+      currency: EUR,
+      post_date: form.post_date,
+      entered_at: '2026-03-01T10:00:00Z',
+      number: form.number,
+      description: form.description,
+      notes: null,
+      splits: [],
+      void: null,
+    },
+    amounts: [{ amount: total, commodity: EUR }],
+    balance: total,
+    status: 'not_reconciled',
+    voided_amounts: [],
+    security: null,
+  }
+}
+
+function book(over: MockHandlers = {}) {
+  const saved: SaveEntryRequest[] = []
+  const rows: RegisterEntryDto[] = []
+  const handlers = openBookHandlers({
+    list_accounts: (r) => ({ total: BOOK.length, offset: r.offset, rows: BOOK }),
+    list_commodities: () => ({ total: COMMODITIES.length, offset: 0, rows: COMMODITIES }),
+    register_page: (r) => ({
+      total: rows.length,
+      matched: rows.length,
+      offset: r.offset,
+      rows: rows.slice(r.offset, r.offset + r.limit),
+    }),
+    register_position_of: (r) => {
+      const i = rows.findIndex((e) => e.transaction.id === r.transaction)
+      return i < 0 ? null : i
+    },
+    save_entry: (r) => {
+      saved.push(r)
+      const id = `t${String(saved.length)}`
+      rows.unshift(rowOf(id, r.form))
+      return {
+        seq: saved.length,
+        value: { transaction: rowOf(id, r.form).transaction, reconciled_split_changed: false },
+      }
+    },
+    suggest_conversion: () => null,
+    ...over,
+  })
+  return { handlers, saved, rows }
+}
+
+async function open(path: string, h: MockHandlers) {
+  const mounted = await mountShell({ path, handlers: h })
+  await settle()
+  return mounted
+}
+
+const entryRow = () => screen.getByRole('group', { name: 'New transaction' })
+const field = (name: string) => within(entryRow()).getByLabelText(name)
+const description = () => within(entryRow()).getByRole('textbox', { name: 'Description' })
+const category = () => within(entryRow()).getByRole('combobox', { name: 'Category' })
+const amount = () => field('Amount')
+const debounce = () => new Promise((r) => setTimeout(r, 260))
+
+let restore: () => void
+beforeEach(() => {
+  localStorage.clear()
+  resetToasts()
+  restore = stubLayout()
+})
+afterEach(() => {
+  restore()
+  cleanup()
+})
+
+describe('entry row', () => {
+  it('FEAT-REGISTER-AC1: the empty state offers Add transaction, which focuses the entry row', async () => {
+    const { handlers } = book()
+    await open('/accounts/checking', handlers)
+    expect(screen.getByText('No transactions yet.')).toBeTruthy()
+    const buttons = screen.getAllByRole('button', { name: 'Add transaction' })
+    expect(buttons.length).toBeGreaterThanOrEqual(2)
+    await userEvent.click(buttons.at(-1) as HTMLElement)
+    expect(document.activeElement).toBe(description())
+  })
+
+  it('FEAT-REGISTER-AC2: N, "REWE Markt", Tab, "Groceries", Tab, "42,50", Enter in de-DE saves the form and refocuses Description with the date kept', async () => {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ formats: 'de-DE' }))
+    const { handlers, saved } = book()
+    const { client } = await open('/accounts/checking', handlers)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.keyboard('n')
+    await settle()
+    expect(document.activeElement).toBe(description())
+    await userEvent.keyboard('REWE Markt')
+    await userEvent.tab()
+    expect(document.activeElement).toBe(category())
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    expect(document.activeElement).toBe(amount())
+    await userEvent.keyboard('42,50{Enter}')
+    await settle()
+    expect(saved).toHaveLength(1)
+    expect(saved[0]?.form).toEqual<EntryFormDto>({
+      transaction: null,
+      account: 'checking',
+      sign: 'plain',
+      post_date: localToday(),
+      number: null,
+      description: 'REWE Markt',
+      total: { value: '-42.50', amount: null },
+      memo: '',
+      lines: [
+        { split: null, account: 'groceries', memo: '', portion: { value: '-42.50', amount: null } },
+      ],
+    })
+    expect(document.activeElement).toBe(description())
+    expect((description() as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole('grid').textContent).toContain('42,50')
+    expect(screen.queryByRole('status')?.textContent ?? '').not.toContain('Saved')
+    expect(client.calls.filter((c) => c.name === 'save_entry')).toHaveLength(1)
+  })
+
+  it('FEAT-REGISTER-AC3: "+2400" with Salary switches the direction to Money in and saves +2400.00', async () => {
+    const { handlers, saved } = book()
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Salary November')
+    await userEvent.tab()
+    await userEvent.keyboard('Salary')
+    await userEvent.tab()
+    await userEvent.keyboard('+2400')
+    await userEvent.tab()
+    const moneyIn = within(entryRow()).getByRole('radio', { name: 'Money in' })
+    expect(moneyIn.getAttribute('aria-checked')).toBe('true')
+    expect((amount() as HTMLInputElement).value).toBe('+2,400.00')
+    await userEvent.click(amount())
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    expect(saved[0]?.form.total).toEqual({ value: '2400.00', amount: null })
+    expect(saved[0]?.form.lines[0]?.account).toBe('salary')
+  })
+
+  it('FEAT-REGISTER-AC4: a credit card entry defaults to Charge; 20 saves total -20.00', async () => {
+    const { handlers, saved } = book()
+    await open('/accounts/card', handlers)
+    expect(
+      within(entryRow()).getByRole('radio', { name: 'Charge' }).getAttribute('aria-checked'),
+    ).toBe('true')
+    await userEvent.click(description())
+    await userEvent.keyboard('Shop')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('20.00{Enter}')
+    await settle()
+    expect(saved[0]?.form.total).toEqual({ value: '-20.00', amount: null })
+  })
+
+  it('the date defaults to the last date entered in this register this session, else today', async () => {
+    const { handlers, saved } = book()
+    const { router } = await open('/overview', handlers)
+    useRegisterSession().rememberDate('checking', '2026-01-15')
+    await router.push('/accounts/checking')
+    await settle()
+    await userEvent.click(description())
+    await userEvent.keyboard('Old receipt')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('5{Enter}')
+    await settle()
+    expect(saved[0]?.form.post_date).toBe('2026-01-15')
+    await router.push('/accounts/savings')
+    await settle()
+    await userEvent.click(description())
+    await userEvent.keyboard('New')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('5{Enter}')
+    await settle()
+    expect(saved[1]?.form.post_date).toBe(localToday())
+  })
+
+  it('FEAT-REGISTER-AC10: choosing Savings US shows "Amount in USD" pre-filled with 1.000,00 and the rate label; Enter saves amount 1000.00', async () => {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ formats: 'de-DE' }))
+    const asked: SuggestConversionRequest[] = []
+    const { handlers, saved } = book({
+      suggest_conversion: (r): ConversionDto => {
+        asked.push(r)
+        return { rate: '0.92', rate_date: '2026-11-20', value: '920.00', amount: '1000.00' }
+      },
+    })
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Transfer')
+    await userEvent.tab()
+    await userEvent.keyboard('Savings US')
+    await userEvent.tab()
+    await userEvent.keyboard('920')
+    await debounce()
+    await settle()
+    const usd = field('Amount in USD') as HTMLInputElement
+    expect(usd.value).toBe('1.000,00')
+    expect(entryRow().textContent).toContain('1 USD = 0,92 EUR')
+    expect(entryRow().textContent).toContain('20. Nov. 2026')
+    expect(asked.at(-1)).toMatchObject({
+      commodity: USD,
+      currency: EUR,
+      value: '920.00',
+      amount: null,
+    })
+    await userEvent.click(amount())
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    expect(saved[0]?.form.lines[0]?.portion).toEqual({ value: '-920.00', amount: '-1000.00' })
+  })
+
+  it('FEAT-REGISTER-AC10: without a price the USD field is empty and Enter shows "Enter the amount in USD."', async () => {
+    const { handlers, saved } = book()
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Transfer')
+    await userEvent.tab()
+    await userEvent.keyboard('Savings US')
+    await userEvent.tab()
+    await userEvent.keyboard('920')
+    await debounce()
+    await settle()
+    expect((field('Amount in USD') as HTMLInputElement).value).toBe('')
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    expect(saved).toHaveLength(0)
+    expect(entryRow().textContent).toContain('Enter the amount in USD.')
+  })
+
+  it('the converted field follows the amount until typed into', async () => {
+    const { handlers } = book({
+      suggest_conversion: (r): ConversionDto => {
+        const value = r.value ?? '0'
+        const amount = new Decimal(value).div('0.92').toFixed(2)
+        return { rate: '0.92', rate_date: '2026-11-20', value, amount }
+      },
+    })
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Transfer')
+    await userEvent.tab()
+    await userEvent.keyboard('Savings US')
+    await userEvent.tab()
+    await userEvent.keyboard('920')
+    await debounce()
+    await settle()
+    const usd = () => field('Amount in USD') as HTMLInputElement
+    expect(usd().value).toBe('1,000.00')
+    await userEvent.tripleClick(amount())
+    await userEvent.keyboard('460')
+    await debounce()
+    await settle()
+    expect(usd().value).toBe('500.00')
+    await userEvent.tripleClick(usd())
+    await userEvent.keyboard('550')
+    await userEvent.tab()
+    await userEvent.tripleClick(amount())
+    await userEvent.keyboard('920')
+    await debounce()
+    await settle()
+    expect(usd().value).toBe('550.00')
+    // 920 / 550 = 1.672727…, six significant digits.
+    expect(entryRow().textContent).toContain('1 USD = 1.67273 EUR')
+  })
+
+  it('validation: Enter without an amount shows "Enter an amount."; without a category "Choose a category or account."', async () => {
+    const { handlers, saved } = book()
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Nothing{Enter}')
+    await settle()
+    expect(saved).toHaveLength(0)
+    expect(entryRow().textContent).toContain('Enter an amount.')
+    expect(entryRow().textContent).toContain('Choose a category or account.')
+  })
+
+  it('a zero amount saves with the hint "This transaction has no amount."', async () => {
+    const { handlers, saved } = book()
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Zero')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('0')
+    expect(entryRow().textContent).toContain('This transaction has no amount.')
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    expect(saved[0]?.form.total.value).toBe('0.00')
+  })
+
+  it("Enter on an open category list picks the option and doesn't save", async () => {
+    const { handlers, saved } = book()
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Shop')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries{Enter}')
+    await settle()
+    expect(saved).toHaveLength(0)
+    expect((category() as HTMLInputElement).value).toBe('Food › Groceries')
+    await userEvent.click(amount())
+    await userEvent.keyboard('3{Enter}')
+    await settle()
+    expect(saved).toHaveLength(1)
+  })
+
+  it('FEAT-REGISTER-AC21: a placeholder register shows a required Account field; Enter without it shows the error', async () => {
+    const { handlers, saved } = book()
+    await open('/accounts/food', handlers)
+    const account = within(entryRow()).getByRole('combobox', { name: 'Account' })
+    await userEvent.click(description())
+    await userEvent.keyboard('Lunch')
+    await userEvent.tab()
+    await userEvent.keyboard('Cash')
+    await userEvent.tab()
+    await userEvent.keyboard('8{Enter}')
+    await settle()
+    expect(saved).toHaveLength(0)
+    expect(entryRow().textContent).toContain('Choose which account this is for.')
+    await userEvent.click(account)
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.click(amount())
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    expect(saved[0]?.form.account).toBe('groceries')
+  })
+
+  it('FEAT-REGISTER-AC23: saving last year\'s transaction under "This month" shows the hidden toast; Show clears the filter and selects it', async () => {
+    const { handlers } = book({ register_position_of: (r) => (r.query.filter === null ? 0 : null) })
+    const { router } = await open('/overview', handlers)
+    useRegisterSession().rememberDate('checking', '2025-03-01')
+    useRegisterFilters().set('checking', {
+      period: 'this_month',
+      custom: { from: null, to: null },
+      text: '',
+      status: null,
+    })
+    await router.push('/accounts/checking')
+    await settle()
+    await userEvent.click(description())
+    await userEvent.keyboard('Old')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('5{Enter}')
+    await settle()
+    expect(screen.getByText("Saved. It's hidden by the current filter.")).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
+    await settle()
+    expect(useRegisterFilters().get('checking').period).toBe('all')
+    expect(router.currentRoute.value.path).toBe('/accounts/checking/transactions/t1')
+  })
+
+  it('a core error keeps the row in edit state with the message inline', async () => {
+    const { handlers } = book({
+      save_entry: () => {
+        throw new OcashError('entry.unassigned')
+      },
+    })
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Shop')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('5{Enter}')
+    await settle()
+    expect(entryRow().textContent).toContain("The lines don't add up to the total.")
+    expect((description() as HTMLInputElement).value).toBe('Shop')
+  })
+
+  it('oldest first puts the entry row below the table', async () => {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ registerOrder: 'oldest_first' }))
+    const { handlers, rows } = book()
+    rows.push(
+      rowOf('t0', {
+        transaction: null,
+        account: 'checking',
+        sign: 'plain',
+        post_date: '2026-03-01',
+        number: null,
+        description: 'Existing',
+        total: { value: '-1.00', amount: null },
+        memo: '',
+        lines: [],
+      }),
+    )
+    await open('/accounts/checking', handlers)
+    const position = screen.getByRole('grid').compareDocumentPosition(entryRow())
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('N from Overview opens the last register and focuses its entry row; with none it is unavailable', async () => {
+    const { handlers } = book()
+    const { router } = await open('/overview', handlers)
+    const cmd = useCommandRegistry().byId('transaction.new')
+    expect(cmd?.available()).toBe(false)
+    expect(cmd?.unavailableReason?.()).toBe('register.entry.no_register')
+    useRegisterSession().shown('savings')
+    expect(cmd?.available()).toBe(true)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.keyboard('n')
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/accounts/savings')
+    expect(document.activeElement).toBe(description())
+  })
+
+  it('the Number field appears in expert mode or when the register has numbers', async () => {
+    const { handlers } = book()
+    await open('/accounts/checking', handlers)
+    expect(within(entryRow()).queryByLabelText('Number')).toBeNull()
+    cleanup()
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ expert: true }))
+    await open('/accounts/checking', book().handlers)
+    expect(within(entryRow()).getByLabelText('Number')).toBeTruthy()
+    cleanup()
+    localStorage.clear()
+    const numbered = book({
+      register_summary: () => ({
+        balance: [{ amount: '0.00', commodity: EUR }],
+        cleared: [{ amount: '0.00', commodity: EUR }],
+        including_upcoming: null,
+        has_numbers: true,
+        mixed: false,
+      }),
+    })
+    await open('/accounts/checking', numbered.handlers)
+    expect(within(entryRow()).getByLabelText('Number')).toBeTruthy()
+  })
+})

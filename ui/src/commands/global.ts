@@ -11,6 +11,8 @@ import { broadcast } from '@/shell/tabs'
 import { openBookAt } from '@/features/book/open'
 import { useDraftsStore } from '@/stores/drafts'
 import { useRecentBooks } from '@/stores/recent'
+import { useConnectionStore } from '@/stores/connection'
+import { useRegisterSession } from '@/stores/register-session'
 
 export interface GlobalDeps {
   router: Router
@@ -30,7 +32,31 @@ export function globalCommands(d: GlobalDeps): Command[] {
   const always = () => true
   const go = (path: string) => () => void d.router.push(path)
   const desktop = d.platform.mode === 'desktop'
+  const session = useRegisterSession()
+  const connection = useConnectionStore()
   return [
+    defineCommand({
+      // In a register it focuses the entry row; elsewhere it opens the last register shown
+      // (FEAT-REGISTER 5.1; M7b plan decision 12).
+      id: 'transaction.new',
+      label: 'command.transaction.new',
+      shortcut: 'N',
+      context: 'open',
+      group: 'global',
+      available: () => open() && session.lastRegister !== null && !connection.readOnly,
+      unavailableReason: () => {
+        if (!open()) return null
+        if (session.lastRegister === null) return 'register.entry.no_register'
+        return connection.readOnly ? 'register.entry.paused' : null
+      },
+      run: () => {
+        const last = session.lastRegister
+        if (last === null) return
+        session.requestNew()
+        if (d.router.currentRoute.value.params.accountId !== last)
+          void d.router.push(`/accounts/${last}`)
+      },
+    }),
     defineCommand({
       id: 'palette.open',
       label: 'command.palette.open',

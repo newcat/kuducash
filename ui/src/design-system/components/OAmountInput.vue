@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref, useId, watch } from 'vue'
+import { computed, nextTick, inject, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DecimalText } from '@/api/generated/types'
 import { useFormat } from '@/i18n/context'
@@ -16,6 +16,8 @@ const props = defineProps<{
   modelValue: DecimalText | null
   commodity: CommodityView
   label?: string
+  /** `exceptZero` shows "+" on positive values once the field is left (FEAT-REGISTER 5.3). */
+  signDisplay?: 'negative' | 'exceptZero'
 }>()
 const emit = defineEmits<OAmountInputEmits>()
 const { t } = useI18n()
@@ -25,7 +27,9 @@ const ownId = useId()
 const errorId = `amount-${ownId}-error`
 
 const formatted = (v: DecimalText | null) =>
-  v === null ? '' : formatDecimal(v, ctx.value.formats, props.commodity.scale)
+  v === null
+    ? ''
+    : formatDecimal(v, ctx.value.formats, props.commodity.scale, props.signDisplay ?? 'negative')
 
 const text = ref(formatted(props.modelValue))
 const focused = ref(false)
@@ -105,6 +109,12 @@ function onBlur() {
   emit('update:valid', true)
   text.value = formatted(p.value)
   emit('update:modelValue', p.value)
+  // A model the parent rewrites (a sign it keeps apart, FEAT-REGISTER 5.3) is what shows.
+  const typed = p.value
+  void nextTick(() => {
+    if (!focused.value && props.modelValue !== null && props.modelValue !== typed)
+      text.value = formatted(props.modelValue)
+  })
 }
 
 const describedBy = computed(

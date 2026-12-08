@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/vue'
+import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto, RegisterEntryDto, RowStatusDto, SplitDto } from '@/api/generated/types'
@@ -55,6 +55,10 @@ function ops(): RegisterOps {
     setCleared: vi.fn(),
     goToOther: vi.fn(),
     status: (e) => e.status,
+    editing: () => false,
+    saveEntry: vi.fn(),
+    discardEntry: vi.fn(),
+    readOnly: () => false,
   }
 }
 
@@ -179,5 +183,24 @@ describe('register commands in the palette', () => {
     expect(item('transaction.goToOther')?.textContent).toContain('J')
     expect(item('register.filter')?.textContent).toContain('F')
     expect(item('transaction.unvoid')).toBeNull()
+    expect(item('transaction.new')?.textContent).toContain('N')
+    expect(item('transaction.save')).toBeNull()
+  })
+
+  it('FEAT-REGISTER-AC27: Save transaction and Discard changes are in the palette while editing', async () => {
+    await mountShell({ path: '/accounts/checking', handlers: openBookHandlers() })
+    await settle()
+    const desc = within(screen.getByRole('group', { name: 'New transaction' })).getByRole(
+      'textbox',
+      { name: 'Description' },
+    )
+    await userEvent.click(desc)
+    await userEvent.keyboard('Shop')
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await settle()
+    const dialog = screen.getByRole('dialog', { name: 'Command palette' })
+    const item = (id: string) => dialog.querySelector(`[data-palette-id="command:${id}"]`)
+    expect(item('transaction.save')?.textContent).toContain('Enter')
+    expect(item('transaction.discardChanges')?.textContent).toContain('Esc')
   })
 })

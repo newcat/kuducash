@@ -22,6 +22,12 @@ export interface RegisterOps {
   goToOther: (entry: RegisterEntryDto, others: string[]) => void
   /** The row's status as shown, including a change that is on its way to the core. */
   status: (entry: RegisterEntryDto) => RowStatusDto
+  /** An entry or edit row has changes, and focus is in it or in the palette. */
+  editing: () => boolean
+  saveEntry: () => void
+  discardEntry: () => void
+  /** The connection is read-only (M7b plan decision 13). */
+  readOnly: () => boolean
 }
 
 export interface RegisterContext {
@@ -56,7 +62,30 @@ export function registerCommands(ctx: RegisterContext): Command[] {
     return null
   }
 
+  const paused = (): MessageKey | null => (ops.readOnly() ? 'register.entry.paused' : null)
+
   return [
+    defineCommand({
+      id: 'transaction.save',
+      label: 'command.transaction.save',
+      shortcut: 'Enter',
+      context: view,
+      available: () => ops.editing() && !ops.readOnly(),
+      unavailableReason: () => (ops.editing() ? paused() : null),
+      run: () => {
+        ops.saveEntry()
+      },
+    }),
+    defineCommand({
+      id: 'transaction.discardChanges',
+      label: 'command.transaction.discard_changes',
+      shortcut: 'Escape',
+      context: view,
+      available: () => ops.editing(),
+      run: () => {
+        ops.discardEntry()
+      },
+    }),
     defineCommand({
       id: 'transaction.delete',
       label: 'command.transaction.delete',

@@ -104,6 +104,17 @@ function noteOpen(e: KeyboardEvent) {
   if (open.value && (e.key === 'Enter' || e.key === 'Escape')) markListKey(e)
 }
 
+// Tab while the list is open takes the highlighted option, like a click (FEAT-REGISTER-AC2).
+const highlightedOption = ref<string | null>(null)
+function onOptionHighlight(p: { value: unknown } | undefined) {
+  highlightedOption.value = typeof p?.value === 'string' ? p.value : null
+}
+function onTab(e: KeyboardEvent) {
+  if (e.key !== 'Tab' || !open.value || highlightedOption.value === null) return
+  selected.value = highlightedOption.value
+  open.value = false
+}
+
 // freeText
 const text = computed<string>({
   get: () => model.value ?? '',
@@ -175,6 +186,7 @@ function onFreeKeydown(e: KeyboardEvent) {
     ignore-filter
     open-on-click
     reset-search-term-on-blur
+    @highlight="onOptionHighlight"
   >
     <ComboboxAnchor class="o-combobox" @keydown.capture="noteOpen">
       <ComboboxInput
@@ -183,6 +195,7 @@ function onFreeKeydown(e: KeyboardEvent) {
         :aria-label="label"
         :placeholder="placeholder"
         :display-value="labelOf"
+        @keydown="onTab"
       />
       <ComboboxTrigger class="o-combobox__trigger" tabindex="-1">
         <OIcon :icon="ChevronDown" />

@@ -43,6 +43,10 @@ import { usePlatform } from '@/platform/platform'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { usePrefsStore } from '@/stores/prefs'
 import { useRegisterFilters } from '@/stores/register-filters'
+import { useConnectionStore } from '@/stores/connection'
+import { useRegisterSession } from '@/stores/register-session'
+import { useShellStore } from '@/stores/shell'
+import EntryRow from './EntryRow.vue'
 import FilterBar from './FilterBar.vue'
 import GoToDateDialog from './GoToDateDialog.vue'
 import { parseFiscalStart, periodRange } from './period'
@@ -144,6 +148,42 @@ const query = computed<RegisterQueryDto>(() => ({
 }))
 const reg = useRegister(query)
 const summary = useRegisterSummary(scope, sign)
+
+// --- The entry row (FEAT-REGISTER 5; M7b plan decisions 9, 12) ---
+const session = useRegisterSession()
+const shellStore = useShellStore()
+const connection = useConnectionStore()
+watch(
+  id,
+  (a) => {
+    session.shown(a)
+  },
+  { immediate: true },
+)
+const commodityById = computed(() => new Map((commodities.data.value ?? []).map((c) => [c.id, c])))
+const commodityOf = (account: string) => {
+  const a = byId.value.get(account)
+  return a === undefined ? undefined : commodityById.value.get(a.commodity)
+}
+/** A new entry's transaction currency: the account's, or the book's for a security (§5.6). */
+const entryCurrency = computed(() => {
+  const own = commodityById.value.get(props.account.commodity)
+  if (own?.is_currency) return own
+  const dc = overview.data.value?.settings.default_currency
+  return dc === undefined ? undefined : commodityById.value.get(dc)
+})
+const language = computed(() => prefs.language)
+const showNumber = computed(() => expert.value || (summary.data.value?.has_numbers ?? false))
+const entryRow = ref<{
+  focus: () => Promise<void>
+  save: () => Promise<void>
+  discard: () => void
+  dirty: () => boolean
+  hasFocus: () => boolean
+} | null>(null)
+function addTransaction() {
+  void entryRow.value?.focus()
+}
 
 const isCategory = computed(
   () => props.account.class === 'income' || props.account.class === 'expense',
@@ -591,6 +631,11 @@ const ops: RegisterOps = {
     else otherMenu.value = { open: true, entry: e, others }
   },
   status: statusOf,
+  editing: () =>
+    (entryRow.value?.dirty() ?? false) && (entryRow.value?.hasFocus() || shellStore.paletteOpen),
+  saveEntry: () => void entryRow.value?.save(),
+  discardEntry: () => entryRow.value?.discard(),
+  readOnly: () => connection.readOnly,
 }
 const context = {
   account: () => props.account,
@@ -687,6 +732,9 @@ const showing = computed(() =>
 <template>
   <div class="register">
     <ViewHeader :title="account.name" v-bind="parentPath ? { parentPath } : {}">
+      <template #primary>
+        <OButton variant="primary" @click="addTransaction">{{ t('register.entry.add') }}</OButton>
+      </template>
       <template #menu>
         <OMenu :items="menuItems" :label="t('register.menu.more')">
           <template #trigger>
@@ -703,6 +751,20 @@ const showing = computed(() =>
         t('command.register.clear_filters')
       }}</OButton>
     </p>
+    <EntryRow
+      v-if="!oldestFirst"
+      ref="entryRow"
+      :register="account"
+      :accounts="accounts.data.value ?? []"
+      :scope="scopeIds"
+      :query="query"
+      :sign="sign"
+      :show-number="showNumber"
+      :expert="expert"
+      :language="language"
+      :commodity-of="commodityOf"
+      :currency="entryCurrency"
+    />
     <OInlineMessage v-if="rowError" tone="danger">{{ rowError }}</OInlineMessage>
     <OInlineMessage v-if="reg.isError.value" tone="danger">
       {{ t('register.error') }}
@@ -717,6 +779,7 @@ const showing = computed(() =>
       text=""
     >
       <template #actions>
+        <OButton variant="primary" @click="addTransaction">{{ t('register.entry.add') }}</OButton>
         <OButton @click="editAccount">{{ t('command.account.edit') }}</OButton>
       </template>
     </OEmptyState>
@@ -754,6 +817,20 @@ const showing = computed(() =>
         />
       </OContextMenu>
     </div>
+    <EntryRow
+      v-if="oldestFirst"
+      ref="entryRow"
+      :register="account"
+      :accounts="accounts.data.value ?? []"
+      :scope="scopeIds"
+      :query="query"
+      :sign="sign"
+      :show-number="showNumber"
+      :expert="expert"
+      :language="language"
+      :commodity-of="commodityOf"
+      :currency="entryCurrency"
+    />
     <VoidDialog v-if="voiding" @confirm="confirmVoid" @close="voiding = null" />
     <GoToDateDialog
       v-if="goToDateOpen"

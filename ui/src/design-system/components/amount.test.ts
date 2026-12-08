@@ -51,6 +51,16 @@ describe('OAmountInput', () => {
       global: testGlobal({ format }),
     })
 
+  it('OAmountInput with signDisplay exceptZero shows the sign of its model once left', async () => {
+    const w = mount(OAmountInput, {
+      props: { modelValue: '-42.50', commodity: eur, label: 'Amount', signDisplay: 'exceptZero' },
+      global: testGlobal(),
+    })
+    expect((w.get('input').element as HTMLInputElement).value).toMatch(/^[-−]42\.50$/)
+    await w.setProps({ modelValue: '2400' })
+    expect((w.get('input').element as HTMLInputElement).value).toBe('+2,400.00')
+  })
+
   it('UX-DESIGN-SYSTEM-AC8: OAmountInput emits a string, never a number', async () => {
     const w = input()
     await w.get('input').setValue('1234.5')

@@ -142,7 +142,10 @@
       "mark_cleared": "Als bestätigt markieren",
       "mark_not_cleared": "Als nicht bestätigt markieren",
       "unvoid": "Stornierung aufheben",
-      "void": "Buchung stornieren…"
+      "void": "Buchung stornieren…",
+      "new": "Buchung hinzufügen",
+      "save": "Buchung speichern",
+      "discard_changes": "Änderungen verwerfen"
     }
   },
   "drafts": {
@@ -1144,7 +1147,32 @@
       "warning": {
         "zero_amount": "Diese Buchung hat keinen Betrag."
       },
-      "hidden": "Ausgeblendet"
+      "hidden": "Ausgeblendet",
+      "label": "Neue Buchung",
+      "add": "Buchung hinzufügen",
+      "save": "Speichern",
+      "field": {
+        "amount": "Betrag",
+        "direction": "Richtung",
+        "memo": "Notiz"
+      },
+      "add_note": "Notiz hinzufügen",
+      "debit": {
+        "expert": "Soll"
+      },
+      "credit": {
+        "expert": "Haben"
+      },
+      "converted": {
+        "currency": "Betrag in {code}",
+        "security": "Anteile von {code}"
+      },
+      "suggested": "Vorschlag aus dem Kurs vom {date}: {rate}",
+      "rate": "1 {from} = {rate} {to}",
+      "hidden_by_filter": "Gespeichert. Der aktuelle Filter blendet sie aus.",
+      "show": "Anzeigen",
+      "no_register": "Öffne ein Konto, um eine Buchung hinzuzufügen.",
+      "paused": "Bearbeiten ist pausiert, bis die Verbindung wieder da ist."
     }
   }
 }

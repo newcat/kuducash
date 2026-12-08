@@ -6,9 +6,15 @@ import { defineStore } from 'pinia'
  * `N` starts an entry from other views.
  */
 export const useRegisterSession = defineStore('registerSession', {
-  state: () => ({
+  state: (): {
+    lastDate: Record<string, string>
+    lastRegister: string | null
+    pendingNew: boolean
+  } => ({
     lastDate: {},
-    lastRegister: null as string | null,
+    lastRegister: null,
+    /** `N` asked for an entry; the register's entry row takes it and focuses itself. */
+    pendingNew: false,
   }),
   actions: {
     rememberDate(account: string, date: string): void {
@@ -16,6 +22,15 @@ export const useRegisterSession = defineStore('registerSession', {
     },
     shown(account: string): void {
       this.lastRegister = account
+    },
+    requestNew(): void {
+      this.pendingNew = true
+    },
+    /** Takes a pending request; true when there was one. */
+    takeNew(): boolean {
+      const pending = this.pendingNew
+      this.pendingNew = false
+      return pending
     },
   },
 })

@@ -53,6 +53,23 @@ describe('selection', () => {
     expect(r.emitted('update:modelValue')[0]).toEqual(['salary'])
   })
 
+  it('OCombobox: Tab picks the highlighted option of an open list', async () => {
+    const r = render(OCombobox, {
+      props: {
+        modelValue: null,
+        label: 'Category',
+        options: [
+          { value: 'food', label: 'Food' },
+          { value: 'salary', label: 'Salary' },
+        ],
+      },
+      global: testGlobal(),
+    })
+    await userEvent.type(screen.getByRole('combobox', { name: 'Category' }), 'sal')
+    await userEvent.tab()
+    expect(r.emitted('update:modelValue')[0]).toEqual(['salary'])
+  })
+
   it('OCombobox opened with a value lists every option, not only the chosen one', async () => {
     render(OCombobox, {
       props: {
