@@ -77,8 +77,8 @@ when the reconciled starting point has changed since last time.
    the current reconciled balance, a `warning` `OInlineMessage` in the dialog says:
    "Since your last reconciliation, reconciled transactions changed: the reconciled
    balance was €2,840.10 and is now €2,790.10." It offers **Show changes**, which opens
-   the history of this account's reconciled transactions changed since that date
-   (DOM-HISTORY querying). The user can continue anyway.
+   the history of this account's reconciled transactions changed since the last
+   reconciliation finished (FEAT-HISTORY section 6). The user can continue anyway.
 3. **Continue** saves `pending_statement` and opens the reconcile view.
 
 ### 4. The reconcile view

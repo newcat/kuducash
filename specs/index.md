@@ -50,7 +50,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | FEAT-EXPORT | Export to CSV and open formats | planned |
 | FEAT-OVERVIEW | Overview: start view after setup, empty state, key figures | planned |
 | FEAT-PRICES | Price editor: view, add and correct prices | planned |
-| FEAT-HISTORY | History views: book-wide list and per-entity changes | planned |
+| FEAT-HISTORY | History views: book-wide list and per-entity changes | accepted |
 
 ## Features (Next, after MVP)
 

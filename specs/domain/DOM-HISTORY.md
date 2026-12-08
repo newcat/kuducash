@@ -94,8 +94,11 @@ survives restarts.
 ### Querying
 
 14. The history can be queried:
-    - for the whole book, newest first, paginated, filterable by date range, origin and
-      command;
+    - for the whole book, newest first, paginated, filterable by date range, origin,
+      command, entity type and account (entries that changed the account, or a
+      transaction with a split in it before or after the change). A page can leave out
+      the before/after states and carry each entry's number of changes and whether it is
+      currently undone; an entry's changes can then be loaded in pages (FEAT-HISTORY 8);
     - for a single entity (`history_for(entity_type, id)`), returning every entry that
       touched it, with before/after states, so the UI can show a field-level diff.
 
