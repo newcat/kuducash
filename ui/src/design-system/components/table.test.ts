@@ -1,65 +1,15 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testGlobal } from '@/test/global'
-import type { OColumn } from './table'
 import OTable from './OTable.vue'
+import type { OColumn } from './table'
 import source from './OTable.vue?raw'
+import { columns, frames, makeRows, ROW, stubTableLayout, VIEWPORT, type Row } from './testing'
 
-interface Row {
-  id: string
-  name: string
-  amount: string
-}
-
-const rows: Row[] = Array.from({ length: 100_000 }, (_, i) => ({
-  id: `r${String(i)}`,
-  name: `Row ${String(i)}`,
-  amount: `${String(i)}.00`,
-}))
-const columns: OColumn<Row>[] = [
-  { id: 'name', header: 'Name', cell: (r) => r.name },
-  { id: 'amount', header: 'Amount', cell: (r) => r.amount, numeric: true },
-]
-
-/** Lets a few animation frames run: each is the next macrotask in tests (src/test/setup.ts). */
-async function frames() {
-  for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0))
-}
-
-const VIEWPORT = 400
-const ROW = 36
+const rows = makeRows(10_000)
 
 beforeEach(() => {
-  // jsdom has no layout: give the scroller a viewport and every row its height.
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    const h = this.classList.contains('o-table__scroller') ? VIEWPORT : ROW
-    return {
-      x: 0,
-      y: 0,
-      top: 0,
-      left: 0,
-      bottom: h,
-      right: 800,
-      width: 800,
-      height: h,
-      toJSON: () => ({}),
-    }
-  })
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    return this.classList.contains('o-table__scroller') ? VIEWPORT : ROW
-  })
-  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) {
-    return this.classList.contains('o-table__scroller') ? rows.length * ROW : ROW
-  })
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    return this.classList.contains('o-table__scroller') ? VIEWPORT : ROW
-  })
+  stubTableLayout(rows.length)
 })
 afterEach(() => {
   vi.restoreAllMocks()
@@ -67,7 +17,7 @@ afterEach(() => {
 })
 
 describe('OTable', () => {
-  it('UX-DESIGN-SYSTEM-AC18: 100,000 rows render a bounded number of row elements; keys move the active cell', async () => {
+  it('10,000 rows render a bounded number of row elements; keys move the active cell', async () => {
     const w = mount(OTable<Row>, {
       props: { rows, columns, rowKey: (r: Row) => r.id, label: 'Transactions', rowHeight: ROW },
       attachTo: document.body,
@@ -78,7 +28,7 @@ describe('OTable', () => {
     expect(rendered).toBeGreaterThan(1)
     expect(rendered).toBeLessThanOrEqual(Math.ceil(VIEWPORT / ROW) + 2 * 8 + 1)
     const grid = w.get('[role="grid"]')
-    expect(grid.attributes('aria-rowcount')).toBe('100001')
+    expect(grid.attributes('aria-rowcount')).toBe('10001')
     const active = () => grid.attributes('aria-activedescendant') ?? ''
     expect(active()).toMatch(/-r0-c0$/)
     await grid.trigger('keydown', { key: 'End' })
@@ -90,7 +40,7 @@ describe('OTable', () => {
     await grid.trigger('keydown', { key: 'PageDown' })
     expect(active()).toMatch(new RegExp(`-r${String(1 + Math.floor(VIEWPORT / ROW))}-c0$`))
     await grid.trigger('keydown', { key: 'End', ctrlKey: true })
-    expect(active()).toMatch(/-r99999-c1$/)
+    expect(active()).toMatch(/-r9999-c1$/)
     // The virtualizer scrolls on the next animation frames (a macrotask each in tests).
     await frames()
     await flushPromises()
@@ -176,19 +126,6 @@ describe('OTable', () => {
     const [start, end] = w.emitted('range')?.at(-1) as [number, number]
     expect(start).toBeLessThanOrEqual(5000)
     expect(end).toBeGreaterThanOrEqual(5000)
-  })
-
-  it('UX-DESIGN-SYSTEM-AC18: 100,000 placeholder rows still render a bounded number', async () => {
-    const empty: (Row | null)[] = Array.from({ length: 100_000 }, () => null)
-    const w = mount(OTable<Row>, {
-      props: { rows: empty, columns, rowKey: (r: Row) => r.id, label: 'T', rowHeight: ROW },
-      attachTo: document.body,
-      global: testGlobal(),
-    })
-    await flushPromises()
-    const rendered = w.findAll('.o-table__body [role="row"]').length
-    expect(rendered).toBeGreaterThan(1)
-    expect(rendered).toBeLessThanOrEqual(Math.ceil(VIEWPORT / ROW) + 2 * 8)
   })
 
   it('scrollToIndex moves the active row without emitting select', async () => {

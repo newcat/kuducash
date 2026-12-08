@@ -133,9 +133,10 @@ the machine is:
    else is a wait for the observable state.
 3. **A time limit on a test or a wait only guards against a hang.** It is far above the
    test's normal duration, and set once for the suite, not per test.
-4. **Checks that count rather than time are not performance checks** and stay in
-   `just check`: for example, how many rows a 100,000-row list renders, or which pages it
-   fetches (UX-DESIGN-SYSTEM-AC18, FEAT-REGISTER-AC26).
+4. **Scale checks run in `just perf` too.** The checks at 100,000 rows (how many rows a
+   list renders and which pages it fetches: UX-DESIGN-SYSTEM-AC18, FEAT-REGISTER-AC26)
+   count rather than time, but they're heavy, so they run beside the hot-path tests and
+   not in `just check`.
 5. **A test that fails intermittently is fixed or removed** before other work continues. It
    is never rerun until it passes.
 

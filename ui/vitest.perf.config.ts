@@ -12,5 +12,8 @@ export default defineConfig({
     silent: false,
     reporters: ['verbose'],
     include: ['src/**/*.perf.ts'],
+    // The scale checks mount components (jsdom, per file) with the suite's test setup.
+    setupFiles: ['src/test/setup.ts'],
+    testTimeout: 60_000,
   },
 })
