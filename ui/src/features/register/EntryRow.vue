@@ -14,11 +14,13 @@ import OButton from '@/design-system/components/OButton.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import { handledByOpenList } from '@/design-system/components/menu'
 import type { UiLanguage } from '@/i18n/locale'
+import { useAccountDialogs } from '@/features/accounts/dialogs'
 import { useRegisterSession } from '@/stores/register-session'
 import EntryFields from './EntryFields.vue'
 import ExpertSplitEditor from './ExpertSplitEditor.vue'
 import SplitEditor from './SplitEditor.vue'
 import type { EntryFormState } from './entry-form'
+import type { CreateCategory } from './entry-options'
 import { useEntry, type Entry } from './use-entry'
 
 /**
@@ -118,6 +120,23 @@ async function split() {
 function removeLine() {
   const key = lastLine.value
   if (key !== null) splitEditor.value?.remove(key)
+}
+
+/**
+ * Create category (§5.7): inline, or through the account dialog, which returns here. The
+ * new category goes into the field that asked, and focus goes back to it.
+ */
+async function onCreateCategory(action: CreateCategory, name: string, line: string | null) {
+  const id =
+    action === 'inline'
+      ? await entry.createCategory(name, entry.directionOf(line))
+      : await useAccountDialogs().openAddForEntry({ category: true, name })
+  if (id !== null) entry.setCategory(line, id)
+  // After the dialog has closed and handed focus back to wherever it came from.
+  await new Promise((r) => setTimeout(r, 0))
+  if (line === null)
+    root.value?.querySelector<HTMLInputElement>('[data-field="category"] input')?.focus()
+  else await splitEditor.value?.focusLine(line, 'category')
 }
 
 async function onPick(description: string) {
@@ -229,6 +248,7 @@ defineExpose({
       :splitting="entry.splitting.value"
       @pick="onPick"
       @split="split"
+      @create-category="(a, n) => onCreateCategory(a, n, null)"
       @edit="(apply) => (entry.form.value = apply(entry.form.value))"
     />
     <SplitEditor
@@ -245,6 +265,7 @@ defineExpose({
       :needs-converted="entry.needsConverted"
       :unassigned="entry.unassigned.value"
       @edit="(apply) => (entry.form.value = apply(entry.form.value))"
+      @create-category="onCreateCategory"
     />
     <ExpertSplitEditor
       v-else-if="entry.splitting.value === 'expert' && entry.expertState.value"

@@ -63,6 +63,7 @@ async function open(over: MockHandlers = {}, path = '/overview') {
 }
 
 const dialog = () => screen.getByRole('dialog')
+const val = (el: Element) => (el as HTMLInputElement).value
 const field = (name: string | RegExp) => within(dialog()).getByLabelText(name)
 
 async function choose(
@@ -174,6 +175,35 @@ describe('Add / Edit account dialog', () => {
     })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(router.currentRoute.value.fullPath).toBe('/accounts/new-1')
+  })
+
+  it("FEAT-ACCOUNTS 2.4: opened for the entry, creating returns the id and doesn't navigate", async () => {
+    const { router } = await open(
+      {
+        create_account: () =>
+          committed(created({ id: 'new-cat', name: 'Coffee', class: 'expense', kind: 'category' })),
+      },
+      '/accounts/checking',
+    )
+    await settle()
+    const result = useAccountDialogs().openAddForEntry({ category: true, name: 'Coffee' })
+    await settle()
+    expect(val(field('Name'))).toBe('Coffee')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Add category' }))
+    await settle()
+    expect(await result).toBe('new-cat')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(router.currentRoute.value.fullPath).toBe('/accounts/checking')
+  })
+
+  it('FEAT-ACCOUNTS 2.4: opened for the entry, cancelling returns null', async () => {
+    await open({}, '/accounts/checking')
+    await settle()
+    const result = useAccountDialogs().openAddForEntry({ category: true, name: 'Coffee' })
+    await settle()
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+    await settle()
+    expect(await result).toBeNull()
   })
 
   it('FEAT-ACCOUNTS 4.1: a typed -200 picks Money out and keeps 200, stored as -200.00', async () => {

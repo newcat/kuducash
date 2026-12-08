@@ -44,8 +44,11 @@ onBeforeUnmount(unregister)
     mode="create"
     :parent-id="dialogs.open.parent"
     :category="dialogs.open.category"
+    :name="dialogs.open.name ?? ''"
+    :return-to="dialogs.open.returnTo ?? null"
     :default-currency="defaultCurrency"
     :actions="actions"
+    @created="(id) => dialogs.settleForEntry(id)"
     @close="dialogs.close()"
   />
   <AccountDialog

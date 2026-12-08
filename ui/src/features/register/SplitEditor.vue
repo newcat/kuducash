@@ -27,7 +27,7 @@ import {
   type FieldError,
   type LineState,
 } from './entry-form'
-import { categoryOptions } from './entry-options'
+import { categoryActions, categoryOptions, type CreateCategory } from './entry-options'
 
 /**
  * The plain split editor (FEAT-REGISTER 7.2, 7.4–7.6): the lines of the other side below
@@ -46,7 +46,11 @@ const props = defineProps<{
   /** The core refused to save because the lines don't add up (entry.unassigned). */
   unassigned: boolean
 }>()
-const emit = defineEmits<{ edit: [apply: (form: EntryFormState) => EntryFormState] }>()
+const emit = defineEmits<{
+  edit: [apply: (form: EntryFormState) => EntryFormState]
+  /** A Create category action was chosen in a line's category field (§5.7). */
+  createCategory: [action: CreateCategory, name: string, line: string]
+}>()
 const { t } = useI18n()
 const ctx = useFormat()
 
@@ -168,7 +172,9 @@ defineExpose({
           :model-value="l.account"
           :label="t(expert ? 'register.column.transfer.expert' : 'register.column.category')"
           :options="categories"
+          :create="(q: string) => categoryActions(q, categories, (k, p) => t(k, p ?? {}))"
           @update:model-value="(a) => updateLine(l.key, { account: a, convertedTouched: false })"
+          @create="(id, q) => emit('createCategory', id as CreateCategory, q, l.key)"
         />
       </OField>
       <OField :label="t('register.entry.field.memo')">

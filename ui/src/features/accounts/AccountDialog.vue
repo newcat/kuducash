@@ -52,10 +52,14 @@ const props = defineProps<{
   /** Create: start inside this account, or as a category. */
   parentId?: string | null
   category?: boolean
+  /** Create: the name typed where the dialog was opened from. */
+  name?: string
+  /** Create from an entry: return there with the new account (FEAT-ACCOUNTS 2.4). */
+  returnTo?: 'entry' | null
   defaultCurrency: string
   actions: AccountActions
 }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; created: [id: string] }>()
 
 const i18n = useI18n()
 const { t } = i18n
@@ -82,6 +86,7 @@ const form = ref<AccountForm>(
     defaultCurrency: props.defaultCurrency,
   }),
 )
+if (props.mode === 'create' && props.name) form.value = { ...form.value, name: props.name }
 const open = computed({
   get: () => true,
   set: (v: boolean) => {
@@ -347,7 +352,10 @@ async function submit(): Promise<void> {
             description: t('setup.accounts.starting_balance'),
           })
         : null
-      await props.actions.create(toDraft(form.value), starting)
+      const done = await props.actions.create(toDraft(form.value), starting, {
+        open: props.returnTo !== 'entry',
+      })
+      emit('created', done.id)
     }
     emit('close')
   } catch (e) {

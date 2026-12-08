@@ -61,8 +61,35 @@ function rowOf(id: string, form: EntryFormDto): RegisterEntryDto {
 function book(over: MockHandlers = {}) {
   const saved: SaveEntryRequest[] = []
   const rows: RegisterEntryDto[] = []
+  const accounts = [...BOOK]
+  /** What undo would take back, newest last: each command is one history entry. */
+  const history: string[] = []
+  const undone: string[] = []
   const handlers = openBookHandlers({
-    list_accounts: (r) => ({ total: BOOK.length, offset: r.offset, rows: BOOK }),
+    list_accounts: (r) => ({ total: accounts.length, offset: r.offset, rows: accounts }),
+    create_account: (r) => {
+      const a: AccountDto = {
+        ...savings,
+        id: `new-${r.draft.name.toLowerCase()}`,
+        name: r.draft.name,
+        class: r.draft.class,
+        kind: r.draft.kind ?? 'category',
+        parent: r.draft.parent,
+        commodity: r.draft.commodity.kind === 'existing' ? r.draft.commodity.id : EUR,
+      }
+      accounts.push(a)
+      history.push(`account:${a.id}`)
+      return { seq: history.length, value: a }
+    },
+    undo: () => {
+      const last = history.pop()
+      if (last !== undefined) undone.push(last)
+      return { seq: history.length, value: { key: 'history.summary.x', params: {} } }
+    },
+    peek_undo: () =>
+      history.length === 0
+        ? null
+        : { seq: history.length, command: 'x', summary: { key: 'history.summary.x', params: {} } },
     list_commodities: () => ({ total: COMMODITIES.length, offset: 0, rows: COMMODITIES }),
     register_page: (r) => ({
       total: rows.length,
@@ -77,6 +104,7 @@ function book(over: MockHandlers = {}) {
     save_entry: (r) => {
       saved.push(r)
       const id = `t${String(saved.length)}`
+      history.push(`transaction:${id}`)
       rows.unshift(rowOf(id, r.form))
       return {
         seq: saved.length,
@@ -86,7 +114,7 @@ function book(over: MockHandlers = {}) {
     suggest_conversion: () => null,
     ...over,
   })
-  return { handlers, saved, rows }
+  return { handlers, saved, rows, accounts, undone }
 }
 
 async function open(path: string, h: MockHandlers) {
@@ -797,6 +825,125 @@ describe('entry row', () => {
       expect((saves().at(-1)?.request as SaveEntryRequest).form.lines).toEqual([
         { split: null, account: 'groceries', memo: '', portion: { value: '-50.00', amount: null } },
       ])
+    })
+  })
+
+  describe('create a category', () => {
+    it('FEAT-REGISTER-AC20: "Coffee" with Money out offers Create category \'Coffee\'; choosing it creates a top-level Expense category in EUR and selects it', async () => {
+      const { handlers } = book()
+      const { client } = await open('/accounts/checking', handlers)
+      await userEvent.click(description())
+      await userEvent.keyboard('Café')
+      await userEvent.tab()
+      await userEvent.keyboard('Coffee')
+      const options = await screen.findAllByRole('option')
+      expect(options.map((o) => o.textContent.trim())).toEqual([
+        "Create category 'Coffee'",
+        'Create category…',
+      ])
+      await userEvent.click(options[0] as HTMLElement)
+      await settle()
+      const calls = client.calls.filter((c) => c.name === 'create_account')
+      expect(calls).toHaveLength(1)
+      expect(calls[0]?.request).toEqual({
+        draft: {
+          name: 'Coffee',
+          class: 'expense',
+          kind: 'category',
+          commodity: { kind: 'existing', id: EUR },
+          parent: null,
+          placeholder: false,
+          hidden: false,
+          code: null,
+          description: null,
+          notes: null,
+        },
+        starting_balance: null,
+      })
+      await waitFor(() => {
+        expect(val(category())).toBe('Coffee')
+      })
+      expect(document.activeElement).toBe(category())
+    })
+
+    it('FEAT-REGISTER-AC20: after saving, the first Undo removes the transaction and the second the category', async () => {
+      const { handlers, saved, undone } = book()
+      await open('/accounts/checking', handlers)
+      await userEvent.click(description())
+      await userEvent.keyboard('Café')
+      await userEvent.tab()
+      await userEvent.keyboard('Coffee')
+      await userEvent.click((await screen.findAllByRole('option'))[0] as HTMLElement)
+      await settle()
+      await userEvent.click(amount())
+      await userEvent.keyboard('3.50{Enter}')
+      await waitFor(() => {
+        expect(saved).toHaveLength(1)
+      })
+      expect(saved[0]?.form.lines[0]?.account).toBe('new-coffee')
+      const undo = () => useCommandRegistry().byId('history.undo')?.run()
+      await undo()
+      await settle()
+      await undo()
+      await settle()
+      expect(undone).toEqual(['transaction:t1', 'account:new-coffee'])
+    })
+
+    it('FEAT-REGISTER-AC9: only the create action calls create_account', async () => {
+      const { handlers } = quickfillBook()
+      const { client } = await open('/accounts/checking', handlers)
+      const created = () => client.calls.filter((c) => c.name === 'create_account')
+      // A plain entry with a category typed that matches nothing, left with Tab.
+      await userEvent.click(description())
+      await userEvent.keyboard('Café')
+      await userEvent.tab()
+      await userEvent.keyboard('Coffee')
+      await userEvent.tab()
+      await userEvent.keyboard('3{Enter}')
+      await settle()
+      // The category stayed empty, so nothing saved. QuickFill, then a split with a line
+      // typed the same way.
+      await userEvent.tripleClick(description())
+      await userEvent.keyboard('rew')
+      await userEvent.click(await screen.findByRole('option', { name: 'REWE Markt' }))
+      await settle()
+      await userEvent.click(within(entryRow()).getByRole('button', { name: 'Split' }))
+      await settle()
+      const line2 = within(entryRow()).getByRole('group', { name: 'Line 2' })
+      await userEvent.click(within(line2).getByRole('combobox', { name: 'Category' }))
+      await userEvent.keyboard('Tea')
+      await userEvent.tab()
+      await userEvent.click(description())
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      expect(created()).toHaveLength(0)
+      // The explicit action, and only it, creates.
+      await userEvent.click(category())
+      await userEvent.keyboard('Tea')
+      await userEvent.click(await screen.findByRole('option', { name: "Create category 'Tea'" }))
+      await settle()
+      expect(created()).toHaveLength(1)
+      // A whole entry, QuickFill and split flow: more than the default 5 s on a busy machine.
+    }, 15_000)
+
+    it('Create category… opens the account dialog in category mode with the name, and returns to the entry with it selected', async () => {
+      const { handlers } = book()
+      await open('/accounts/checking', handlers)
+      await userEvent.click(description())
+      await userEvent.keyboard('Café')
+      await userEvent.tab()
+      await userEvent.keyboard('Coffee')
+      await userEvent.click(await screen.findByRole('option', { name: 'Create category…' }))
+      await settle()
+      const dialog = screen.getByRole('dialog', { name: 'Add category' })
+      expect(val(within(dialog).getByLabelText('Name'))).toBe('Coffee')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add category' }))
+      await settle()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await waitFor(() => {
+        expect(val(category())).toBe('Coffee')
+      })
+      expect(document.activeElement).toBe(category())
     })
   })
 })

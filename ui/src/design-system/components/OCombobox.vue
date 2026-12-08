@@ -129,18 +129,16 @@ function onOptionHighlight(p: { value: unknown } | undefined) {
 function optionToTake(): string | null {
   if (open.value && highlightedOption.value !== null) return highlightedOption.value
   // Typed text that isn't the chosen option's label is a choice still to make, whether or
-  // not the list has caught up with the typing yet.
+  // not the list has caught up with the typing yet. Only an option: an action (Create
+  // category…) runs only when chosen on purpose (FEAT-REGISTER-AC9).
   if (query.value === '') return null
-  return (
-    filtered.value.find((o) => !o.disabled)?.value ??
-    actions.value.map((a) => ACTION + a.id)[0] ??
-    null
-  )
+  return filtered.value.find((o) => !o.disabled)?.value ?? null
 }
 function onTab(e: KeyboardEvent) {
   if (e.key !== 'Tab') return
   const take = optionToTake()
-  if (take === null) return
+  // Tab moves on; it never runs an action, even a highlighted one (FEAT-REGISTER-AC9).
+  if (take === null || take.startsWith(ACTION)) return
   selected.value = take
   open.value = false
 }

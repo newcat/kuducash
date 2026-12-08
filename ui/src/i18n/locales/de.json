@@ -1192,7 +1192,9 @@
         "blocked": "Schließe diese Buchung erst ab oder verwirf sie.",
         "go_to": "Zum Entwurf",
         "discard": "Entwurf verwerfen"
-      }
+      },
+      "create_category": "Kategorie „{name}“ anlegen",
+      "create_category_dialog": "Kategorie anlegen…"
     },
     "split": {
       "line": "Zeile {n}",

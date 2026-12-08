@@ -168,6 +168,22 @@ describe('selection', () => {
     expect(r.emitted('update:modelValue')).toBeUndefined()
   })
 
+  it('FEAT-REGISTER-AC9: Tab past text that matches nothing runs no create action', async () => {
+    const r = render(OCombobox, {
+      props: {
+        modelValue: null,
+        label: 'Category',
+        options: [{ value: 'food', label: 'Food' }],
+        create: (q: string) => (q === '' ? [] : [{ id: 'quick', label: `Create category '${q}'` }]),
+      },
+      global: testGlobal(),
+    })
+    await userEvent.type(screen.getByRole('combobox', { name: 'Category' }), 'Coffee')
+    await userEvent.tab()
+    expect(r.emitted('create')).toBeUndefined()
+    expect(r.emitted('update:modelValue')).toBeUndefined()
+  })
+
   it('OCombobox freeText: typing updates the model; picking a suggestion sets it and emits pick', async () => {
     const r: ReturnType<typeof render> = render(OCombobox, {
       props: {

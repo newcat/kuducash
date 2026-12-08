@@ -54,11 +54,18 @@ export function useAccountActions() {
   )
 
   return {
-    /** Creates the account (and its starting balance) and opens its view (plan decision 12). */
-    async create(draft: AccountDraftDto, starting: StartingBalanceDto | null): Promise<AccountDto> {
+    /**
+     * Creates the account (and its starting balance) and opens its view (plan decision 12),
+     * unless it was created for an entry, which it returns to (FEAT-ACCOUNTS 2.4).
+     */
+    async create(
+      draft: AccountDraftDto,
+      starting: StartingBalanceDto | null,
+      opts: { open?: boolean } = {},
+    ): Promise<AccountDto> {
       const done = await createM.mutateAsync({ draft, starting })
       await refresh()
-      await router.push(`/accounts/${done.value.id}`)
+      if (opts.open ?? true) await router.push(`/accounts/${done.value.id}`)
       return done.value
     },
     /** Edits apply without leaving the current view (§2.4). */

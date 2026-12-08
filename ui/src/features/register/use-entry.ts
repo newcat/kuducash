@@ -27,10 +27,13 @@ import {
   touchesReconciled,
   toDto,
   validate,
+  touch,
+  withSpare,
+  type Direction,
   type EntryFormState,
   type FieldError,
 } from './entry-form'
-import { defaultDirection } from './entry-options'
+import { createCategoryClass, defaultDirection } from './entry-options'
 
 export type SaveResult = 'saved' | 'invalid' | 'failed'
 
@@ -215,6 +218,60 @@ export function useEntry(opts: {
     },
   })
 
+  const createM = useOcashMutation({
+    mutationFn: (v: { name: string; direction: Direction }) =>
+      client.call('create_account', {
+        draft: {
+          name: v.name,
+          class: createCategoryClass(opts.register.value, v.direction),
+          kind: 'category',
+          commodity: {
+            kind: 'existing',
+            id: opts.currency.value?.id ?? opts.register.value.commodity,
+          },
+          parent: null,
+          placeholder: false,
+          hidden: false,
+          code: null,
+          description: null,
+          notes: null,
+        },
+        starting_balance: null,
+      }),
+  })
+
+  /**
+   * "Create category '{name}'" (§5.7, M7b plan decision 14): a top-level category in the
+   * transaction currency, its own command and history entry. Returns its id, or null.
+   */
+  async function createCategory(name: string, direction: Direction): Promise<string | null> {
+    try {
+      const done = await createM.mutateAsync({ name, direction })
+      await queryClient.invalidateQueries()
+      return done.value.id
+    } catch (e) {
+      coreError.value = e as OcashError
+      return null
+    }
+  }
+
+  /** Puts a category into the row's field (line null) or a split line's. */
+  function setCategory(line: string | null, account: string) {
+    const f = form.value
+    const at = line === null ? 0 : f.lines.findIndex((l) => l.key === line)
+    const lines = f.lines.map((l, i) => (i === at ? { ...l, account, convertedTouched: false } : l))
+    form.value =
+      line === null
+        ? touch({ ...f, lines }, 'category')
+        : withSpare(touch({ ...f, lines }, 'split'))
+  }
+
+  /** The direction a new category's class follows: the row's, or the line's (§5.7). */
+  function directionOf(line: string | null): Direction {
+    const l = line === null ? undefined : form.value.lines.find((x) => x.key === line)
+    return l?.portion.direction ?? form.value.total.direction
+  }
+
   /** Saves through the expert editor's drafts; the core checks the balance. */
   async function saveExpert(state: ExpertState): Promise<TransactionEditDto | null> {
     try {
@@ -279,6 +336,9 @@ export function useEntry(opts: {
     openSplit,
     start,
     load,
+    createCategory,
+    setCategory,
+    directionOf,
     quickfill,
     save,
     discard,

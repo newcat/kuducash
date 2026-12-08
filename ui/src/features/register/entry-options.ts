@@ -96,3 +96,26 @@ export function createCategoryClass(
   if (account) return direction === 'minus' ? 'expense' : 'income'
   return register.class === 'expense' && direction === 'plus' ? 'expense' : 'income'
 }
+
+/** The two ways a category field creates a category (FEAT-REGISTER 5.7). */
+export type CreateCategory = 'inline' | 'dialog'
+
+/**
+ * The category field's actions: "Create category '{name}'" when the text matches no option,
+ * and "Create category…" always, last (FEAT-REGISTER 5.7, M7b plan decision 14).
+ */
+export function categoryActions(
+  query: string,
+  options: readonly { label: string }[],
+  t: (key: MessageKey, params?: Record<string, string>) => string,
+): { id: CreateCategory; label: string }[] {
+  const name = query.trim()
+  const q = name.toLocaleLowerCase()
+  const matches = options.some((o) => o.label.toLocaleLowerCase().includes(q))
+  return [
+    ...(name === '' || matches
+      ? []
+      : [{ id: 'inline' as const, label: t('register.entry.create_category', { name }) }]),
+    { id: 'dialog' as const, label: t('register.entry.create_category_dialog') },
+  ]
+}

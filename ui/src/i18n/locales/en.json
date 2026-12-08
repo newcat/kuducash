@@ -1192,7 +1192,9 @@
         "blocked": "Finish or discard this transaction first.",
         "go_to": "Go to draft",
         "discard": "Discard draft"
-      }
+      },
+      "create_category": "Create category '{name}'",
+      "create_category_dialog": "Create category…"
     },
     "split": {
       "line": "Line {n}",

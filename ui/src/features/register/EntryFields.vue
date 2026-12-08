@@ -21,7 +21,12 @@ import {
   type LineState,
   type Touched,
 } from './entry-form'
-import { categoryOptions, scopeAccountOptions } from './entry-options'
+import {
+  categoryActions,
+  categoryOptions,
+  scopeAccountOptions,
+  type CreateCategory,
+} from './entry-options'
 
 /** The fields of an entry, in the Tab order of FEAT-REGISTER 5.2. */
 const props = defineProps<{
@@ -50,6 +55,8 @@ const emit = defineEmits<{
   pick: [description: string]
   /** The Split button: open the split editor (§5.2.6). */
   split: []
+  /** A Create category action was chosen in the category field (§5.7). */
+  createCategory: [action: CreateCategory, name: string]
 }>()
 const { t } = useI18n()
 
@@ -213,6 +220,7 @@ defineExpose({
     </OField>
     <OField
       v-if="splitting === null"
+      data-field="category"
       :label="t(expert ? 'register.column.transfer.expert' : 'register.column.category')"
       v-bind="errorOf('category')"
     >
@@ -220,7 +228,9 @@ defineExpose({
         :model-value="line?.account ?? null"
         :label="t(expert ? 'register.column.transfer.expert' : 'register.column.category')"
         :options="categories"
+        :create="(q: string) => categoryActions(q, categories, (k, p) => t(k, p ?? {}))"
         @update:model-value="(a) => updateLine({ account: a, convertedTouched: false }, 'category')"
+        @create="(id, q) => emit('createCategory', id as CreateCategory, q)"
       />
     </OField>
     <EntryAmountField
