@@ -21,6 +21,11 @@ const columns: OColumn<Row>[] = [
   { id: 'amount', header: 'Amount', cell: (r) => r.amount, numeric: true },
 ]
 
+/** Lets a few animation frames run: each is the next macrotask in tests (src/test/setup.ts). */
+async function frames() {
+  for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0))
+}
+
 const VIEWPORT = 400
 const ROW = 36
 
@@ -86,8 +91,8 @@ describe('OTable', () => {
     expect(active()).toMatch(new RegExp(`-r${String(1 + Math.floor(VIEWPORT / ROW))}-c0$`))
     await grid.trigger('keydown', { key: 'End', ctrlKey: true })
     expect(active()).toMatch(/-r99999-c1$/)
-    // The virtualizer scrolls on the next animation frames.
-    await new Promise((r) => setTimeout(r, 100))
+    // The virtualizer scrolls on the next animation frames (a macrotask each in tests).
+    await frames()
     await flushPromises()
     expect(document.getElementById(active())).not.toBeNull()
     await grid.trigger('keydown', { key: 'Home', ctrlKey: true })
@@ -166,7 +171,7 @@ describe('OTable', () => {
     const scroller = w.get('.o-table__scroller').element as HTMLElement
     scroller.scrollTop = 5000 * ROW
     scroller.dispatchEvent(new Event('scroll'))
-    await new Promise((r) => setTimeout(r, 50))
+    await frames()
     await flushPromises()
     const [start, end] = w.emitted('range')?.at(-1) as [number, number]
     expect(start).toBeLessThanOrEqual(5000)

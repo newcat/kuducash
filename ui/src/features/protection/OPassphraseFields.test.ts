@@ -9,6 +9,7 @@ import type { StrengthDto } from '@/api/generated/types'
 import { testGlobal } from '@/test/global'
 import { settle } from '@/test/shell'
 import OPassphraseFields from './OPassphraseFields.vue'
+import { flushDebounced } from '@/test/debounce'
 
 const WEAK: StrengthDto = {
   score: 1,
@@ -53,7 +54,7 @@ const repeat = () => screen.getByLabelText('Repeat passphrase')
 async function typeBoth(text: string) {
   await userEvent.type(passphrase(), text)
   await userEvent.type(repeat(), text)
-  await new Promise((r) => setTimeout(r, 200))
+  flushDebounced()
   await settle()
 }
 
@@ -66,8 +67,8 @@ describe('OPassphraseFields', () => {
 
   it('ready() waits for the pending estimate, so a submit right after typing is not lost', async () => {
     const { fields, valid } = setup()
-    await userEvent.type(passphrase(), 'glacier tulip mortar violin')
     await userEvent.type(repeat(), 'glacier tulip mortar violin')
+    await userEvent.type(passphrase(), 'glacier tulip mortar violin')
     // Still inside the debounce: not valid yet, but ready() fetches the estimate now.
     expect(valid.value).toBe(false)
     expect(await fields.value?.ready()).toBe(true)
@@ -84,7 +85,7 @@ describe('OPassphraseFields', () => {
     expect(valid.value).toBe(true)
     // Changing the passphrase asks again.
     await userEvent.type(passphrase(), 'x')
-    await new Promise((r) => setTimeout(r, 200))
+    flushDebounced()
     await settle()
     expect(valid.value).toBe(false)
   })
@@ -101,7 +102,7 @@ describe('OPassphraseFields', () => {
     expect(valid.value).toBe(false)
     await userEvent.click(repeat())
     await userEvent.type(repeat(), ' mortar violin')
-    await new Promise((r) => setTimeout(r, 200))
+    flushDebounced()
     await settle()
     expect(screen.queryByText(/don't match/)).toBeNull()
     expect(valid.value).toBe(true)

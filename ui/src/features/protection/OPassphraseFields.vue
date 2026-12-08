@@ -8,6 +8,7 @@ import OCheckbox from '@/design-system/components/OCheckbox.vue'
 import OFieldError from '@/design-system/components/OFieldError.vue'
 import OIconButton from '@/design-system/components/OIconButton.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import { debounce } from '@/lib/debounce'
 
 /**
  * A new passphrase, typed twice, with the core's strength estimate (NFR-SECURITY 1,
@@ -44,10 +45,12 @@ const secondTouched = ref(false)
 const submitted = ref(false)
 
 let version = 0
-let timer: ReturnType<typeof setTimeout> | null = null
 /** The estimate on its way, so a submit can wait for it (see `ready`). */
 let inflight: Promise<void> = Promise.resolve()
 const DEBOUNCE_MS = 150
+const ask = debounce((mine: number) => {
+  inflight = request(mine)
+}, DEBOUNCE_MS)
 
 function request(mine: number): Promise<void> {
   return client
@@ -70,8 +73,7 @@ function request(mine: number): Promise<void> {
 
 function estimate(): void {
   const mine = ++version
-  if (timer) clearTimeout(timer)
-  timer = null
+  ask.cancel()
   const text = first.value?.value ?? ''
   strength.value = null
   estimating.value = text !== ''
@@ -79,10 +81,7 @@ function estimate(): void {
     inflight = Promise.resolve()
     return
   }
-  timer = setTimeout(() => {
-    timer = null
-    inflight = request(mine)
-  }, DEBOUNCE_MS)
+  ask(mine)
 }
 
 function compare(): void {
@@ -142,11 +141,7 @@ defineExpose({
    * instead of being ignored.
    */
   async ready(): Promise<boolean> {
-    if (timer) {
-      clearTimeout(timer)
-      timer = null
-      inflight = request(version)
-    }
+    ask.flush()
     await inflight
     return isValid.value
   },
@@ -175,7 +170,7 @@ defineExpose({
 })
 
 onBeforeUnmount(() => {
-  if (timer) clearTimeout(timer)
+  ask.cancel()
 })
 </script>
 

@@ -12,6 +12,7 @@ import OField from '@/design-system/components/OField.vue'
 import OTextInput from '@/design-system/components/OTextInput.vue'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import type { UiLanguage } from '@/i18n/locale'
+import { debounce } from '@/lib/debounce'
 import ConvertedField from './ConvertedField.vue'
 import EntryAmountField from './EntryAmountField.vue'
 import {
@@ -123,20 +124,17 @@ const client = useClient()
 const SUGGEST_DEBOUNCE_MS = 100
 const SUGGESTIONS = 8
 const asked = ref('')
-let timer: ReturnType<typeof setTimeout> | null = null
+const ask = debounce((d: string) => {
+  asked.value = d.trim()
+}, SUGGEST_DEBOUNCE_MS)
 watch(
   () => props.form.description,
   (d) => {
-    if (!props.quickFill) return
-    if (timer !== null) clearTimeout(timer)
-    timer = setTimeout(() => {
-      timer = null
-      asked.value = d.trim()
-    }, SUGGEST_DEBOUNCE_MS)
+    if (props.quickFill) ask(d)
   },
 )
 onBeforeUnmount(() => {
-  if (timer !== null) clearTimeout(timer)
+  ask.cancel()
 })
 const suggestAccount = computed(() => props.form.account ?? props.register.id)
 const suggestions = useQuery({

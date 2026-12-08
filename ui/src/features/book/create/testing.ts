@@ -70,8 +70,6 @@ export async function mountSetup(mode: 'desktop' | 'web', over: MockHandlers = {
   return m
 }
 
-export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
 export async function toProtection(): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: /^(Continue|Weiter)$/ }))
   await settle()
@@ -84,7 +82,6 @@ export async function fillPassphrase(): Promise<HTMLInputElement[]> {
   )
   await userEvent.type(first, PASSPHRASE)
   await userEvent.type(second, PASSPHRASE)
-  await wait(200)
   await settle()
   return [first, second]
 }

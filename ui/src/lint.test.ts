@@ -23,7 +23,7 @@ describe('lint rules', () => {
       ]),
     )
     expect(results.every((r) => r.errorCount >= 1)).toBe(true)
-  }, 60_000)
+  })
 
   it('ADR 0005: every forbidden line of the fixture fails with the rule its comment names', async () => {
     const eslint = new ESLint({ cwd: uiRoot, ignore: false })
@@ -35,5 +35,5 @@ describe('lint rules', () => {
     })
     const found = new Set(result?.messages.map((m) => `${String(m.line)} ${m.ruleId ?? ''}`))
     expect(expected.filter((e) => !found.has(e))).toEqual([])
-  }, 60_000)
+  })
 })

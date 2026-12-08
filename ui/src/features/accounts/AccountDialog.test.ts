@@ -294,11 +294,8 @@ describe('Add / Edit account dialog', () => {
   it('duplicate name hint from account_name_free after the debounce, one call per pause', async () => {
     const { client } = await open({ account_name_free: (r) => r.name.toLowerCase() !== 'savings' })
     await runCommand('account.new')
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
-    await user.type(field('Name'), 'Savings')
-    await vi.advanceTimersByTimeAsync(200)
-    vi.useRealTimers()
+    // Typing in one go is one pause (src/test/debounce.ts); settle ends it.
+    await userEvent.type(field('Name'), 'Savings')
     await settle()
     const checks = client.calls.filter((c) => c.name === 'account_name_free')
     expect(checks).toHaveLength(1)

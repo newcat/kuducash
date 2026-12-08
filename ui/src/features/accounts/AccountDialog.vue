@@ -28,6 +28,7 @@ import { currencyOptions } from '@/features/book/create/currencies'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { buildTree, flattenVisible } from '@/shell/tree'
 import { usePrefsStore } from '@/stores/prefs'
+import { debounce } from '@/lib/debounce'
 import {
   allowsSecurity,
   chooseClassKind,
@@ -281,30 +282,29 @@ const directionOptions = computed(() => {
 
 // Duplicate check while typing (§2.1): the core compares names (plan decision 6).
 const taken = ref<string | null>(null)
-let timer: ReturnType<typeof setTimeout> | undefined
+const checkName = debounce((name: string, parent: string | null) => {
+  void client
+    .call(
+      'account_name_free',
+      { parent, name, except: props.accountId ?? null },
+      { background: true },
+    )
+    .then((free) => {
+      if (!free && form.value.name.trim() === name && form.value.parent === parent)
+        taken.value = name
+    })
+    .catch(() => undefined)
+}, 150)
 watch(
   () => [form.value.name.trim(), form.value.parent] as const,
   ([name, parent]) => {
-    clearTimeout(timer)
+    checkName.cancel()
     taken.value = null
-    if (name === '') return
-    timer = setTimeout(() => {
-      void client
-        .call(
-          'account_name_free',
-          { parent, name, except: props.accountId ?? null },
-          { background: true },
-        )
-        .then((free) => {
-          if (!free && form.value.name.trim() === name && form.value.parent === parent)
-            taken.value = name
-        })
-        .catch(() => undefined)
-    }, 150)
+    if (name !== '') checkName(name, parent)
   },
 )
 onBeforeUnmount(() => {
-  clearTimeout(timer)
+  checkName.cancel()
 })
 
 const nameError = ref<string | null>(null)

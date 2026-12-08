@@ -46,6 +46,7 @@ adapter differs.
 │       ├── commands/          # command registry, keyboard model, palette, undo/redo
 │       ├── stores/            # Pinia stores: shell, preferences, drafts, connection
 │       ├── features/          # one folder per feature spec area (register, reconcile, ...)
+│       ├── lib/               # small framework-free helpers (debounce)
 │       └── i18n/
 ├── e2e/                       # Playwright end-to-end tests (run against the web build)
 ├── tests/fixtures/            # shared synthetic sample books and import files

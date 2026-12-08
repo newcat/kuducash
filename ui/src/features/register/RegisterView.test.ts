@@ -220,7 +220,6 @@ describe('RegisterView', () => {
     expect(speech(cell(second, 'Amount (EUR)'))).toMatch(/^Refund, 10 euros/)
     expect(headers()).not.toContain('Status')
     await userEvent.hover(spent.querySelector('[data-amount]') as Element)
-    await new Promise((r) => setTimeout(r, 650))
     expect((await screen.findByRole('tooltip')).textContent).toContain('Spent')
   })
 
@@ -496,7 +495,6 @@ describe('RegisterView', () => {
       await settle()
       await userEvent.click(screen.getByRole('option', { name: 'This month' }))
       await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'rewe')
-      await new Promise((r) => setTimeout(r, 250))
       await settle()
       const today = localToday()
       const filter = lastQuery(client).filter
@@ -517,7 +515,6 @@ describe('RegisterView', () => {
       setPrefs({ formats: 'de-DE' })
       const { client } = await open('/accounts/checking', filtered())
       await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), '42,50')
-      await new Promise((r) => setTimeout(r, 250))
       await settle()
       expect(lastQuery(client).filter).toMatchObject({ text: '42,50', amount: '42.50' })
     })

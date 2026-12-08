@@ -12,5 +12,8 @@ export default defineConfig({
     setupFiles: ['src/test/setup.ts'],
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     exclude: ['**/*.perf.ts', 'node_modules/**'],
+    // Only a guard against a hang, far above any test's normal time: no test passes or fails
+    // by how fast the machine is (NFR-PERFORMANCE 4.1).
+    testTimeout: 60_000,
   },
 })

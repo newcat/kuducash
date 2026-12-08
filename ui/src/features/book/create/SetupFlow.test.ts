@@ -10,7 +10,6 @@ import {
   mountSetup as setup,
   PASSPHRASE,
   toProtection,
-  wait,
 } from './testing'
 
 describe('the setup flow, steps 1 and 2', () => {
@@ -36,7 +35,6 @@ describe('the setup flow, steps 1 and 2', () => {
     expect(screen.getByRole<HTMLInputElement>('combobox', { name: 'Hauptwährung' }).value).toBe(
       'EUR — Euro',
     )
-    await wait(200)
     await settle()
     expect(screen.getByText('/home/anna/Dokumente')).toBeTruthy()
     expect(screen.getByText('Gespeichert als Meine Finanzen.ocash')).toBeTruthy()

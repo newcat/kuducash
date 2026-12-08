@@ -58,7 +58,6 @@ export async function mountProtection(
 export async function fillNewPassphrase(text = NEW_PASSPHRASE): Promise<void> {
   await userEvent.type(screen.getByLabelText('Passphrase'), text)
   await userEvent.type(screen.getByLabelText('Repeat passphrase'), text)
-  await new Promise((resolve) => setTimeout(resolve, 200))
   await settle()
 }
 

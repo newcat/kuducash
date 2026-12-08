@@ -19,6 +19,7 @@ import {
 } from './entry-form'
 import ExpertSplitEditor from './ExpertSplitEditor.vue'
 import SplitEditor from './SplitEditor.vue'
+import { flushDebounced } from '@/test/debounce'
 
 const EUR: CommodityDto = {
   id: 'c-eur',
@@ -178,7 +179,7 @@ describe('SplitEditor', () => {
 
   it('a USD line shows the converted field with the suggestion', async () => {
     mountPlain(receipt([['savings-us', '70.00']]))
-    await new Promise((r) => setTimeout(r, 260))
+    flushDebounced()
     await flushPromises()
     const usd = within(line(1)).getByLabelText('Amount in USD')
     expect(val(usd)).toBe('76.09')

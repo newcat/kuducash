@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { cleanup, render, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { createPinia, setActivePinia } from 'pinia'
@@ -5,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useRegisterFilters } from '@/stores/register-filters'
 import { testGlobal } from '@/test/global'
 import FilterBar from './FilterBar.vue'
+import { flushDebounced } from '@/test/debounce'
 
 function mountBar(category = false) {
   const pinia = createPinia()
@@ -28,7 +30,7 @@ describe('FilterBar', () => {
     mountBar()
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'rewe')
     expect(useRegisterFilters().get('a').text).toBe('')
-    await new Promise((r) => setTimeout(r, 250))
+    flushDebounced()
     expect(useRegisterFilters().get('a').text).toBe('rewe')
   })
 
@@ -45,7 +47,7 @@ describe('FilterBar', () => {
     mountBar()
     expect(screen.queryByText('From')).toBeNull()
     useRegisterFilters().set('a', { ...useRegisterFilters().get('a'), period: 'custom' })
-    await new Promise((r) => setTimeout(r, 0))
+    await nextTick()
     expect(screen.getByText('From')).toBeTruthy()
     expect(screen.getByText('To')).toBeTruthy()
   })

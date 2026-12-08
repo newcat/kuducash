@@ -16,6 +16,7 @@ import { createFakePlatform } from '@/platform/fake'
 import { platformKey, type Platform } from '@/platform/platform'
 import { createOcashRouter, installShellGuards } from '@/shell/router'
 import { useShellStore, WEB_BOOK_KEY } from '@/stores/shell'
+import { flushDebounced } from './debounce'
 
 export const BOOK = { book_id: 'book-1', name: 'Household', encrypted: true, format_version: 1 }
 const EUR = 'c-eur'
@@ -182,6 +183,7 @@ export async function mountShell(
 /** Lets lazy routes, queries and microtasks finish. */
 export async function settle(): Promise<void> {
   for (let i = 0; i < 6; i++) {
+    flushDebounced()
     await vi.dynamicImportSettled()
     await flushPromises()
     await new Promise((r) => setTimeout(r, 0))

@@ -6,6 +6,7 @@ import ODateInput from '@/design-system/components/ODateInput.vue'
 import OField from '@/design-system/components/OField.vue'
 import OSelect from '@/design-system/components/OSelect.vue'
 import OTextInput from '@/design-system/components/OTextInput.vue'
+import { debounce } from '@/lib/debounce'
 import { useRegisterFilters, type PeriodChoice } from '@/stores/register-filters'
 
 /** The register's filter bar (FEAT-REGISTER 9.1); the filters live in the session store. */
@@ -17,20 +18,18 @@ const state = computed(() => filters.get(props.accountId))
 /** Typing reaches the query after a 200 ms pause (M7a plan, Task 8). */
 const DEBOUNCE_MS = 200
 const text = ref(state.value.text)
-let timer: ReturnType<typeof setTimeout> | null = null
+const send = debounce((value: string) => {
+  if (value !== state.value.text) filters.set(props.accountId, { ...state.value, text: value })
+}, DEBOUNCE_MS)
 /** Set while the text is replaced from the store, so it isn't written back. */
 let syncing = false
 watch(text, (value) => {
-  if (timer !== null) clearTimeout(timer)
-  timer = null
+  send.cancel()
   if (syncing) {
     syncing = false
     return
   }
-  timer = setTimeout(() => {
-    timer = null
-    if (value !== state.value.text) filters.set(props.accountId, { ...state.value, text: value })
-  }, DEBOUNCE_MS)
+  send(value)
 })
 // Clear filters (or another account's state) replaces the text from outside.
 watch(
@@ -38,14 +37,13 @@ watch(
   (stored) => {
     if (stored === text.value) return
     // An outside change (Clear filters) wins over typing that hasn't been sent yet.
-    if (timer !== null) clearTimeout(timer)
-    timer = null
+    send.cancel()
     syncing = true
     text.value = stored
   },
 )
 onBeforeUnmount(() => {
-  if (timer !== null) clearTimeout(timer)
+  send.cancel()
 })
 
 const PERIODS: readonly PeriodChoice[] = [

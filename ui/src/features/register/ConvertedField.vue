@@ -10,6 +10,7 @@ import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
 import { formatDecimal } from '@/i18n/format/number'
+import { debounce } from '@/lib/debounce'
 
 /**
  * The amount in the other commodity (FEAT-REGISTER 5.8; M7b plan decision 5). Until typed
@@ -52,8 +53,10 @@ const label = computed(() =>
 
 const suggestion = ref<{ rate: DecimalText; date: DateText } | null>(null)
 const DEBOUNCE_MS = 200
-let timer: ReturnType<typeof setTimeout> | null = null
 let asked = 0
+const ask = debounce(() => {
+  void suggest()
+}, DEBOUNCE_MS)
 
 async function suggest() {
   const source = props.source
@@ -82,16 +85,12 @@ watch(
   () => [props.source, props.date, props.commodity.id, props.other.id, props.touched] as const,
   () => {
     if (props.touched) return
-    if (timer !== null) clearTimeout(timer)
-    timer = setTimeout(() => {
-      timer = null
-      void suggest()
-    }, DEBOUNCE_MS)
+    ask()
   },
   { immediate: true },
 )
 onBeforeUnmount(() => {
-  if (timer !== null) clearTimeout(timer)
+  ask.cancel()
 })
 
 function rateText(rate: Decimal): string {

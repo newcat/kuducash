@@ -1,4 +1,5 @@
 import { configure } from '@testing-library/vue'
+import { vi } from 'vitest'
 // jsdom lacks a few layout and pointer APIs that Reka UI calls.
 if (typeof window !== 'undefined') {
   const proto = Element.prototype as unknown as Record<string, unknown>
@@ -66,3 +67,39 @@ if (typeof window !== 'undefined') {
 // parallel workers, a busy machine can take longer for a menu or dialog to mount; 5 s keeps
 // those waits about behaviour, not about how loaded the machine is (M7b).
 configure({ asyncUtilTimeout: 5000 })
+
+// Debounced calls wait for the test, not for a delay (src/test/debounce.ts, NFR-PERFORMANCE
+// 4.1). A pause is any point between two test actions: each user-event call, `findBy…`,
+// `waitFor` and `settle` first ends the pauses of the calls before it, so typing "rewe" in one
+// call is still one pause.
+vi.mock('@/lib/debounce', async () => ({ debounce: (await import('./debounce')).testDebounce }))
+{
+  const { flushDebounced } = await import('./debounce')
+  configure({
+    asyncWrapper: (cb: () => Promise<unknown>) => {
+      flushDebounced()
+      return cb()
+    },
+  })
+}
+
+// Nothing in a test may hinge on how fast the machine is (NFR-PERFORMANCE 4.1):
+// - jsdom's animation frames are ~16 ms timers, so whether one has run by the end of `settle`
+//   depends on load. Here a frame is the next macrotask, ordered like every other one.
+// - Vue drops a bubbling event stamped (Date.now) no later than its listener was attached.
+//   A test fires events within the same millisecond as the render that attached the listener,
+//   and some machines (WSL2 among them) step the wall clock back by up to a second, so events
+//   were lost at random. Tests read a wall clock that moves forward on every read (by a
+//   microsecond when the real one stands still or steps back).
+{
+  globalThis.requestAnimationFrame = (cb: FrameRequestCallback): number =>
+    setTimeout(() => {
+      cb(performance.now())
+    }, 0) as unknown as number
+  globalThis.cancelAnimationFrame = (id: number): void => {
+    clearTimeout(id)
+  }
+  const realNow = Date.now.bind(Date)
+  let last = 0
+  Date.now = () => (last = Math.max(last + 0.001, realNow()))
+}

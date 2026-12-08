@@ -121,6 +121,24 @@ so trends are visible.
 Everything else, such as rendering speed, scrolling smoothness and report timing, is
 verified by using the app, not by automated tests.
 
+#### 4.1 No timing in the normal test suite
+
+`just check` contains no performance checks, and no test in it passes or fails by how fast
+the machine is:
+
+1. **Timings and budgets are measured only by the hot-path tests above**, in `just perf`.
+2. **No test waits a fixed time** for something to happen, such as a sleep to outlast a
+   debounce, a poll or an animation. Delays are under the test's control: debounces go
+   through one shared helper that tests flush, longer delays use fake timers, and anything
+   else is a wait for the observable state.
+3. **A time limit on a test or a wait only guards against a hang.** It is far above the
+   test's normal duration, and set once for the suite, not per test.
+4. **Checks that count rather than time are not performance checks** and stay in
+   `just check`: for example, how many rows a 100,000-row list renders, or which pages it
+   fetches (UX-DESIGN-SYSTEM-AC18, FEAT-REGISTER-AC26).
+5. **A test that fails intermittently is fixed or removed** before other work continues. It
+   is never rerun until it passes.
+
 ### 5. Changes to accepted specs
 
 These provisional numbers were replaced when this spec was accepted:
@@ -150,6 +168,9 @@ stays as it is. It checks virtualisation, not timing.
   generate the reference book.
 - **NFR-PERFORMANCE-AC5**: Given the accepted specs listed in section 5, then their
   provisional numbers are replaced as listed.
+- **NFR-PERFORMANCE-AC6**: Given the test code of `just check` (test files and their shared
+  helpers), then none of it waits a fixed time (a timer with a non-zero delay) or gives a
+  test its own time limit (section 4.1).
 
 ## UX notes
 
@@ -182,3 +203,6 @@ None.
 4. **Amendments.** Replace the provisional numbers in the accepted specs as listed in
    section 5? (Proposal: yes.)
    _Proposal accepted_
+5. **Timing in the normal suite.** May tests in `just check` measure time or wait a fixed
+   time? (Added 2026-12-08 at the maintainer's request, after flaky tests in M7b.)
+   _Decided: no (section 4.1, AC6)._
