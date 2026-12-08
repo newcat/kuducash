@@ -9,6 +9,7 @@ import type {
   CommodityDto,
   RegisterQueryDto,
   SignModeDto,
+  TransactionDto,
   TransactionEditDto,
 } from '@/api/generated/types'
 import { localToday, useOcashMutation } from '@/api/queries'
@@ -47,6 +48,8 @@ export function useEntry(opts: {
   sign: Ref<SignModeDto>
   /** The commodity of an account, once commodities and accounts are loaded. */
   commodityOf: (account: string) => CommodityDto | undefined
+  /** A commodity by its id. */
+  commodity: (id: string) => CommodityDto | undefined
   /** The transaction currency of a new entry (§5.6). */
   currency: Ref<CommodityDto | undefined>
 }) {
@@ -72,6 +75,8 @@ export function useEntry(opts: {
   const coreError = ref<OcashError | null>(null)
   /** An edited transaction has a Reconciled split in this account (entry_form, §10.5). */
   const reconciled = ref(false)
+  /** An edit's transaction as stored: Edit splits keeps its ids, states, actions and notes. */
+  const stored = shallowRef<TransactionDto | null>(null)
   /** What the last save committed: the edit row reads reconciled_split_changed from it. */
   const lastCommit = shallowRef<TransactionEditDto | null>(null)
   /** The plain split editor was opened (it stays open while it has one line, §7.2). */
@@ -90,21 +95,23 @@ export function useEntry(opts: {
     },
   )
 
-  const security = computed(() => {
-    const own = opts.commodityOf(opts.register.value.id)
-    return own !== undefined && !own.is_currency
-  })
+  /** The form's transaction currency: an edit's or a copy's own, else a new entry's. */
+  const currency = computed(() =>
+    form.value.currency === null ? opts.currency.value : opts.commodity(form.value.currency),
+  )
   const needsConverted = (account: string) => {
     const c = opts.commodityOf(account)
-    const currency = opts.currency.value
-    return c !== undefined && currency !== undefined && c.id !== currency.id
+    const cur = currency.value
+    return c !== undefined && cur !== undefined && c.id !== cur.id
   }
+  /** The total is in another commodity than the transaction currency (shares, or USD). */
+  const ownConverted = computed(() => needsConverted(form.value.account ?? opts.register.value.id))
   const check = () =>
     validate(form.value, {
       needsAccount: opts.register.value.placeholder,
-      security: security.value,
+      ownConverted: ownConverted.value,
       convertedCommodity: (a) => (needsConverted(a) ? (opts.commodityOf(a)?.symbol ?? '') : null),
-      currencyCode: opts.currency.value?.symbol ?? '',
+      currencyCode: currency.value?.symbol ?? '',
     })
   const validation = computed(check)
   const errors = computed<Record<string, FieldError>>(() =>
@@ -116,7 +123,7 @@ export function useEntry(opts: {
   const mutation = useOcashMutation({
     mutationFn: (f: EntryFormState) =>
       client.call('save_entry', {
-        form: toDto(f, { sign: opts.sign.value, security: security.value, needsConverted }),
+        form: toDto(f, { sign: opts.sign.value, ownConverted: ownConverted.value, needsConverted }),
       }),
   })
 
@@ -128,6 +135,7 @@ export function useEntry(opts: {
     coreError.value = null
     reconciled.value = false
     lastCommit.value = null
+    stored.value = null
     splitOpen.value = false
     expertState.value = null
   }
@@ -143,9 +151,11 @@ export function useEntry(opts: {
       attempted?: boolean
       reconciled?: boolean
       error?: OcashError | null
+      stored?: TransactionDto | null
     } = {},
   ) {
     start(init)
+    stored.value = opts.stored ?? null
     if (opts.form) form.value = opts.form
     attempted.value = opts.attempted ?? false
     reconciled.value = opts.reconciled ?? false
@@ -154,9 +164,9 @@ export function useEntry(opts: {
 
   /** Opens the split editor: the expert one in expert mode (§7.1, M7b plan decision 10). */
   function openSplit() {
-    const currency = opts.currency.value
-    if (opts.sign.value === 'expert' && currency !== undefined) {
-      expertState.value = toExpert(form.value, currency.id, security.value)
+    const cur = currency.value
+    if (opts.sign.value === 'expert' && cur !== undefined) {
+      expertState.value = toExpert(form.value, cur.id, ownConverted.value, stored.value)
     } else {
       form.value = openSplitForm(form.value)
       splitOpen.value = true
@@ -201,15 +211,19 @@ export function useEntry(opts: {
     // The user may have moved on to another description meanwhile.
     if (dto === null || form.value.description !== description) return false
     form.value = applyQuickfill(form.value, dto, {
-      security: security.value,
       defaultDirection: defaultDirection(opts.register.value),
     })
     return true
   }
 
   const expertMutation = useOcashMutation({
-    mutationFn: async (v: { id: string | null; state: ExpertState; header: EntryFormState }) => {
-      const draft = expertDraft(v.state, v.header, needsConverted)
+    mutationFn: async (v: {
+      id: string | null
+      state: ExpertState
+      header: EntryFormState
+      notes: string | null
+    }) => {
+      const draft = expertDraft(v.state, v.header, needsConverted, v.notes)
       if (v.id === null) {
         const r = await client.call('create_transaction', { draft })
         return { transaction: r.value, reconciled_split_changed: false }
@@ -227,7 +241,7 @@ export function useEntry(opts: {
           kind: 'category',
           commodity: {
             kind: 'existing',
-            id: opts.currency.value?.id ?? opts.register.value.commodity,
+            id: currency.value?.id ?? opts.register.value.commodity,
           },
           parent: null,
           placeholder: false,
@@ -279,6 +293,7 @@ export function useEntry(opts: {
         id: form.value.transaction,
         state,
         header: form.value,
+        notes: stored.value?.notes ?? null,
       })
     } catch (e) {
       coreError.value = e as OcashError
@@ -286,7 +301,19 @@ export function useEntry(opts: {
     }
   }
 
-  async function save(): Promise<SaveResult> {
+  /**
+   * The save on its way: a second Enter (key repeat, a slow server) waits for it instead of
+   * sending the same form again, which would store the transaction twice (final review).
+   */
+  let inFlight: Promise<SaveResult> | null = null
+  function save(): Promise<SaveResult> {
+    inFlight ??= send().finally(() => {
+      inFlight = null
+    })
+    return inFlight
+  }
+
+  async function send(): Promise<SaveResult> {
     attempted.value = true
     coreError.value = null
     const saving = form.value
@@ -320,7 +347,8 @@ export function useEntry(opts: {
     warning,
     coreError,
     dirty,
-    security,
+    currency,
+    ownConverted,
     needsConverted,
     saving: computed(() => mutation.isPending.value || expertMutation.isPending.value),
     splitting,
@@ -332,6 +360,7 @@ export function useEntry(opts: {
       () => reconciled.value && touchesReconciled(initial.value, form.value),
     ),
     lastCommit,
+    stored,
     attempted,
     openSplit,
     start,

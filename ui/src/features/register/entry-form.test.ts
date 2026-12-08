@@ -28,7 +28,7 @@ function simple(over: Partial<EntryFormState> = {}): EntryFormState {
   return { ...f, ...over }
 }
 
-const plainOpts = { sign: 'plain' as const, security: false, needsConverted: () => false }
+const plainOpts = { sign: 'plain' as const, ownConverted: false, needsConverted: () => false }
 
 describe('entry form', () => {
   it('FEAT-REGISTER-AC2: 42,50 with the default Money out becomes total -42.50 and a Groceries line -42.50', () => {
@@ -39,6 +39,7 @@ describe('entry form', () => {
     expect(dto).toEqual<EntryFormDto>({
       transaction: null,
       account: 'checking',
+      currency: null,
       sign: 'plain',
       post_date: '2026-03-01',
       number: null,
@@ -105,7 +106,7 @@ describe('entry form', () => {
     s.total = { magnitude: '5.0000', direction: 'plus' }
     s.totalConverted = '1000.00'
     s.lines = [{ ...s.lines[0]!, account: 'cash' }]
-    const sdto = toDto(s, { ...plainOpts, security: true })
+    const sdto = toDto(s, { ...plainOpts, ownConverted: true })
     expect(sdto.total).toEqual({ value: '1000.00', amount: '5.0000' })
     expect(sdto.lines[0]?.portion).toEqual({ value: '1000.00', amount: null })
   })
@@ -134,7 +135,7 @@ describe('entry form', () => {
       },
     ]
     const opts = { ...plainOpts, needsConverted: (a: string) => a === 'usd' }
-    const back = fromDto(toDto(f, opts), { security: false, defaultDirection: 'minus' })
+    const back = fromDto(toDto(f, opts), { defaultDirection: 'minus' })
     expect(toDto(back, opts)).toEqual(toDto(f, opts))
     expect(back.touched).toEqual([])
   })
@@ -151,7 +152,7 @@ describe('entry form', () => {
         { split: null, account: 'groceries', memo: '', portion: { value: '-42.50', amount: null } },
       ],
     }
-    const g = applyQuickfill(f, qf, { security: false, defaultDirection: 'minus' })
+    const g = applyQuickfill(f, qf, { defaultDirection: 'minus' })
     expect(g.date).toBe('2026-03-01')
     expect(g.number).toBe('')
     expect(g.total).toEqual({ magnitude: '42.50', direction: 'minus' })
@@ -170,7 +171,7 @@ describe('entry form', () => {
         { split: null, account: 'groceries', memo: '', portion: { value: '-42.50', amount: null } },
       ],
     }
-    const g = applyQuickfill(f, qf, { security: false, defaultDirection: 'minus' })
+    const g = applyQuickfill(f, qf, { defaultDirection: 'minus' })
     expect(g.total.magnitude).toBe('10.00')
     expect(g.lines[0]?.account).toBe('groceries')
   })
@@ -183,9 +184,7 @@ describe('entry form', () => {
       ...toDto({ ...f, total: { magnitude: '0', direction: 'minus' } }, plainOpts),
       total: { value: '-42.50', amount: null },
     }
-    expect(
-      applyQuickfill(f, qf, { security: false, defaultDirection: 'minus' }).total.magnitude,
-    ).toBe(null)
+    expect(applyQuickfill(f, qf, { defaultDirection: 'minus' }).total.magnitude).toBe(null)
   })
 
   it('FEAT-REGISTER-AC7: applyQuickfill with three splits gives two lines -70.00 and -30.00', () => {
@@ -198,7 +197,7 @@ describe('entry form', () => {
         { split: null, account: 'household', memo: '', portion: { value: '-30.00', amount: null } },
       ],
     }
-    const g = applyQuickfill(f, qf, { security: false, defaultDirection: 'minus' })
+    const g = applyQuickfill(f, qf, { defaultDirection: 'minus' })
     expect(g.lines.map((l) => [l.account, l.portion.magnitude, l.portion.direction])).toEqual([
       ['groceries', '70.00', 'minus'],
       ['household', '30.00', 'minus'],
@@ -248,7 +247,7 @@ describe('entry form', () => {
   })
 
   it('validate: missing amount, missing category, missing converted amount, zero warning', () => {
-    const opts = { needsAccount: false, security: false, convertedCommodity: () => null }
+    const opts = { needsAccount: false, ownConverted: false, convertedCommodity: () => null }
     const empty = validate(simple(), opts)
     expect(empty.errors.amount?.key).toBe('register.entry.error.amount_missing')
     expect(empty.errors.category?.key).toBe('register.entry.error.category_missing')
@@ -289,7 +288,7 @@ describe('entry form', () => {
 })
 
 describe('split editing (FEAT-REGISTER 7)', () => {
-  const opts = { sign: 'plain' as const, security: false, needsConverted: () => false }
+  const opts = { sign: 'plain' as const, ownConverted: false, needsConverted: () => false }
   function receipt(): EntryFormState {
     const f = newForm({ account: 'checking', date: '2026-03-01', defaultDirection: 'minus' })
     f.total = { magnitude: '100.00', direction: 'minus' }

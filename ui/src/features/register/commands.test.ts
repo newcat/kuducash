@@ -261,6 +261,7 @@ describe('register commands in the palette', () => {
         form: {
           transaction: 't1',
           account: 'checking',
+          currency: null,
           sign: 'plain',
           post_date: '2026-03-01',
           number: null,

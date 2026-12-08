@@ -3,11 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { OcashError } from '@/api/errors'
 import type {
+  AccountDto,
   CommodityDto,
   EntryFormDto,
   EntryFormRequest,
   RegisterEntryDto,
   SaveEntryRequest,
+  SplitDto,
+  TransactionDraftDto,
 } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { localToday } from '@/api/queries'
@@ -98,6 +101,7 @@ function formOf(t: Txn): EntryFormDto {
   return {
     transaction: t.id,
     account: 'checking',
+    currency: EUR,
     sign: 'plain',
     post_date: t.date,
     number: t.id === 't1' ? '17' : null,
@@ -403,6 +407,49 @@ describe('edit rows', () => {
     ])
   })
 
+  it('FEAT-REGISTER-AC24: Edit splits on an edit keeps split ids, reconcile states, actions, notes and the currency (final review)', async () => {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ expert: true }))
+    type Update = { id: string; draft: TransactionDraftDto }
+    const updates: Update[] = []
+    const salary = entryOf(TXNS[1] as Txn)
+    const [a, b] = salary.transaction.splits as [SplitDto, SplitDto]
+    salary.transaction = {
+      ...salary.transaction,
+      notes: 'Bonus included',
+      splits: [
+        { ...a, action: 'Deposit', reconcile: { kind: 'reconciled', on: '2026-03-31' } },
+        { ...b, reconcile: { kind: 'cleared' } },
+      ],
+    }
+    const rows = [entryOf(TXNS[0] as Txn), salary]
+    const { handlers } = book({
+      register_page: (r) => ({ total: 2, matched: 2, offset: r.offset, rows }),
+      update_transaction: (r) => {
+        updates.push(r)
+        return {
+          seq: 1,
+          value: { transaction: salary.transaction, reconciled_split_changed: false },
+        }
+      },
+    })
+    await open('/accounts/checking', handlers)
+    await editByEnter('Salary')
+    await userEvent.click(within(editRow()).getByRole('button', { name: 'Edit splits' }))
+    await settle()
+    await userEvent.click(editDescription())
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => {
+      expect(updates).toHaveLength(1)
+    })
+    const draft = updates[0]?.draft as TransactionDraftDto
+    expect(draft.currency).toBe(EUR)
+    expect(draft.notes).toBe('Bonus included')
+    expect(draft.splits.map((x) => [x.id, x.account, x.action, x.reconcile])).toEqual([
+      ['t2-a', 'checking', 'Deposit', { kind: 'reconciled', on: '2026-03-31' }],
+      ['t2-b', 'salary', null, { kind: 'cleared' }],
+    ])
+  })
+
   it('closing the book with a draft asks through the existing dialog', async () => {
     const { handlers } = book()
     await open('/accounts/checking', handlers)
@@ -415,6 +462,119 @@ describe('edit rows', () => {
     expect(
       screen.getByRole('alertdialog', { name: 'Discard your unfinished transaction in Checking?' }),
     ).toBeTruthy()
+  })
+
+  describe('a transaction in another currency than the register (final review)', () => {
+    const USD = 'c-usd'
+    const usdBook = () => {
+      const transfer: RegisterEntryDto = {
+        ...entryOf(TXNS[0] as Txn),
+        transaction: {
+          ...entryOf(TXNS[0] as Txn).transaction,
+          id: 't9',
+          description: 'Transfer',
+          splits: [
+            {
+              id: 't9-a',
+              account: 'savings-us',
+              memo: '',
+              action: '',
+              value: '100.00',
+              amount: '110.00',
+              reconcile: { kind: 'not_reconciled' },
+            },
+            {
+              id: 't9-b',
+              account: 'checking',
+              memo: '',
+              action: '',
+              value: '-100.00',
+              amount: '-100.00',
+              reconcile: { kind: 'not_reconciled' },
+            },
+          ],
+        },
+        amounts: [{ amount: '110.00', commodity: USD }],
+        balance: '110.00',
+      }
+      const stored: EntryFormDto = {
+        transaction: 't9',
+        account: 'savings-us',
+        currency: EUR,
+        sign: 'plain',
+        post_date: '2026-03-02',
+        number: null,
+        description: 'Transfer',
+        total: { value: '100.00', amount: '110.00' },
+        memo: '',
+        lines: [
+          {
+            split: 't9-b',
+            account: 'checking',
+            memo: '',
+            portion: { value: '100.00', amount: null },
+          },
+        ],
+      }
+      const accounts = [
+        ...ACCOUNTS,
+        { ...(ACCOUNTS[1] as AccountDto), id: 'savings-us', name: 'Savings US', commodity: USD },
+      ]
+      return book({
+        list_accounts: (r) => ({ total: accounts.length, offset: r.offset, rows: accounts }),
+        list_commodities: () => ({
+          total: 2,
+          offset: 0,
+          rows: [
+            ...COMMODITIES,
+            {
+              id: USD,
+              namespace: 'CURRENCY',
+              symbol: 'USD',
+              name: 'US Dollar',
+              scale: 2,
+              is_currency: true,
+            },
+          ],
+        }),
+        register_page: (r) => ({
+          total: 2,
+          matched: 2,
+          offset: r.offset,
+          rows: [transfer, entryOf(TXNS[0] as Txn)],
+        }),
+        register_position_of: () => 0,
+        entry_form: () => ({ form: stored, reconciled: false }),
+        suggest_conversion: () => ({ amount: '95.00' }) as never,
+      })
+    }
+
+    it('opening it changes nothing: leaving the row saves nothing', async () => {
+      const { handlers, saved } = usdBook()
+      await open('/accounts/savings-us', handlers)
+      await editByEnter('Transfer')
+      expect(val(editField('Amount'))).toBe('+110.00')
+      await clickRow('REWE Markt')
+      expect(saved).toHaveLength(0)
+      expect(useDraftsStore().count).toBe(0)
+    })
+
+    it('an edited description saves the stored amounts and currency unchanged', async () => {
+      const { handlers, saved } = usdBook()
+      await open('/accounts/savings-us', handlers)
+      await editByEnter('Transfer')
+      await userEvent.tripleClick(editDescription())
+      await userEvent.keyboard('Transfer to US')
+      await clickRow('REWE Markt')
+      await waitFor(() => {
+        expect(saved).toHaveLength(1)
+      })
+      expect(saved[0]?.form).toMatchObject({
+        currency: EUR,
+        total: { value: '100.00', amount: '110.00' },
+        lines: [{ split: 't9-b', account: 'checking', portion: { value: '100.00', amount: null } }],
+      })
+    })
   })
 
   describe('disconnected', () => {

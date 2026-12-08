@@ -20,7 +20,7 @@ import { useRegisterSession } from '@/stores/register-session'
 import EntryFields from './EntryFields.vue'
 import ExpertSplitEditor from './ExpertSplitEditor.vue'
 import SplitEditor from './SplitEditor.vue'
-import type { EntryFormState } from './entry-form'
+import type { EntryFormState, EntrySnapshot } from './entry-form'
 import type { CreateCategory } from './entry-options'
 import { useEntry, type Entry } from './use-entry'
 
@@ -73,6 +73,7 @@ const entry =
     query: toRef(props, 'query'),
     sign: toRef(props, 'sign'),
     commodityOf: (a) => props.commodityOf(a),
+    commodity: (id) => props.currencies.find((c) => c.id === id),
     currency: toRef(props, 'currency'),
   })
 const editing = computed(() => props.mode === 'edit')
@@ -205,6 +206,14 @@ defineExpose({
   save,
   discard,
   dirty: () => entry.dirty.value,
+  /** What the row holds, to keep as a draft when the register is left (UX-APP-SHELL 4.6). */
+  snapshot: (): EntrySnapshot => ({ form: entry.form.value, expert: entry.expertState.value }),
+  /** Shows a kept draft again, without moving focus. */
+  restore: (s: EntrySnapshot) => {
+    entry.start()
+    entry.form.value = s.form
+    entry.expertState.value = s.expert
+  },
   split,
   removeLine,
   canSplit: () => entry.splitting.value === null,
@@ -246,8 +255,8 @@ defineExpose({
         :errors="entry.errors.value"
         :warning="entry.warning.value"
         :commodity-of="commodityOf"
-        :currency="currency"
-        :security="entry.security.value"
+        :currency="entry.currency.value"
+        :own-converted="entry.ownConverted.value"
         :needs-converted="entry.needsConverted"
         :quick-fill="quickFill"
         :splitting="entry.splitting.value"
@@ -267,7 +276,7 @@ defineExpose({
         :language="language"
         :errors="entry.errors.value"
         :commodity-of="commodityOf"
-        :currency="currency"
+        :currency="entry.currency.value"
         :needs-converted="entry.needsConverted"
         :unassigned="entry.unassigned.value"
         @edit="(apply) => (entry.form.value = apply(entry.form.value))"

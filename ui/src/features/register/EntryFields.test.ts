@@ -50,7 +50,7 @@ describe('EntryFields', () => {
           warning: null,
           commodityOf: () => EUR,
           currency: EUR,
-          security: false,
+          ownConverted: false,
           needsConverted: () => false,
           quickFill: false,
           splitting: null,

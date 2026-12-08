@@ -578,6 +578,15 @@ Raised while implementing M7b (2026-12-08). The implementation follows each prop
     across several categories". (Proposal: the verb is allowed where §5.2.6 and the
     Commands table use it; the noun stays forbidden in plain mode. Record the exception in
     UX-PRINCIPLES' term list.)
+17. **What the final review of M7b added.** Two refinements:
+    - **Ranking (§6.1).** A previous description equal to what was typed (ignoring case and
+      accents) comes first, before descriptions used in this account. `Tab` takes the
+      first suggestion, and would otherwise turn "Rent" into a more frequent "Rent garage"
+      and QuickFill from it. (Proposal: add it to §6.1.)
+    - **Currency of a copy (§5.6, §10.8).** Duplicate and QuickFill keep the transaction
+      currency of the transaction they copy. Its values are in that currency, and a
+      register in another currency would otherwise store them as its own. (Proposal: add
+      it to §5.6.)
 
 ## Resolved questions
 

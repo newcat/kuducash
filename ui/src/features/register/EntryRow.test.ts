@@ -16,6 +16,7 @@ import type { MockHandlers } from '@/api/mock'
 import { localToday } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
 import { resetToasts } from '@/design-system/components/toast'
+import { useDraftsStore } from '@/stores/drafts'
 import { PREFS_KEY } from '@/stores/prefs'
 import { useRegisterFilters } from '@/stores/register-filters'
 import { useRegisterSession } from '@/stores/register-session'
@@ -141,6 +142,7 @@ function source(over: Partial<EntryFormDto> = {}): EntryFormDto {
   return {
     transaction: null,
     account: 'checking',
+    currency: null,
     sign: 'plain',
     post_date: '2020-01-01',
     number: null,
@@ -204,6 +206,7 @@ describe('entry row', () => {
     expect(saved[0]?.form).toEqual<EntryFormDto>({
       transaction: null,
       account: 'checking',
+      currency: null,
       sign: 'plain',
       post_date: localToday(),
       number: null,
@@ -255,6 +258,49 @@ describe('entry row', () => {
     await userEvent.keyboard('20.00{Enter}')
     await settle()
     expect(saved[0]?.form.total).toEqual({ value: '-20.00', amount: null })
+  })
+
+  it('a second Enter while the first save is still on its way saves nothing more (final review)', async () => {
+    let release: () => void = () => undefined
+    const answered = new Promise<void>((r) => {
+      release = r
+    })
+    const base = book()
+    const handlers: MockHandlers = {
+      ...base.handlers,
+      save_entry: async (r) => {
+        await answered
+        return (base.handlers.save_entry as NonNullable<MockHandlers['save_entry']>)(r)
+      },
+    }
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Shop')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('20.00{Enter}')
+    await userEvent.keyboard('{Enter}')
+    release()
+    await settle()
+    expect(base.saved).toHaveLength(1)
+  })
+
+  it('UX-APP-SHELL 4.6: a new entry left unfinished survives navigating to another account and back (final review)', async () => {
+    const { handlers, saved } = book()
+    const { router } = await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Half typed')
+    await userEvent.tab()
+    await router.push('/accounts/savings')
+    await settle()
+    expect(useDraftsStore().accountsWithDrafts.has('checking')).toBe(true)
+    await router.push('/accounts/checking')
+    await settle()
+    expect(val(description())).toBe('Half typed')
+    expect(saved).toHaveLength(0)
+    // Shown again, the entry row holds it; leaving again keeps it again.
+    expect(useDraftsStore().count).toBe(0)
   })
 
   it('the date defaults to the last date entered in this register this session, else today', async () => {
@@ -489,6 +535,7 @@ describe('entry row', () => {
       rowOf('t0', {
         transaction: null,
         account: 'checking',
+        currency: null,
         sign: 'plain',
         post_date: '2026-03-01',
         number: null,

@@ -63,6 +63,7 @@ fn form(account: AccountId, total: Decimal, lines: Vec<EntryLine>) -> EntryForm 
     EntryForm {
         transaction: None,
         account,
+        currency: None,
         sign: SignMode::Plain,
         post_date: d(2026, 3, 1),
         number: None,
@@ -523,6 +524,83 @@ fn entry_form_fills_amounts_in_other_commodities() {
             amount: Some(dec!(-1000.00))
         }
     );
+}
+
+/// Review Focus 1 (final review): the form says which currency its values are in, so a
+/// register in another commodity can show and send the amounts it doesn't hold itself.
+#[test]
+fn entry_form_carries_the_transaction_currency() {
+    let f = Fixture::new();
+    let t = f
+        .session
+        .create_transaction(
+            Origin::Desktop,
+            draft_txn(
+                &f,
+                &[
+                    (f.checking, dec!(-100.00), dec!(-100.00)),
+                    (f.savings_us, dec!(100.00), dec!(110.00)),
+                ],
+            ),
+        )
+        .unwrap()
+        .value;
+    let fm = f
+        .session
+        .entry_form(t.id, f.savings_us, SignMode::Plain)
+        .unwrap()
+        .form;
+    assert_eq!(fm.currency, Some(f.eur));
+    assert_eq!(
+        fm.total,
+        EntryAmount {
+            value: dec!(100.00),
+            amount: Some(dec!(110.00))
+        }
+    );
+    // Saved unchanged, nothing moves: USD 110 stays USD 110.
+    let saved = save(&f, fm);
+    assert_eq!(
+        splits(&saved),
+        vec![
+            (f.savings_us, dec!(100.00), dec!(110.00)),
+            (f.checking, dec!(-100.00), dec!(-100.00)),
+        ]
+    );
+}
+
+/// A copy (Duplicate, QuickFill) keeps the currency of the transaction it came from.
+#[test]
+fn a_new_entry_in_a_given_currency_is_stored_in_it() {
+    let f = Fixture::new();
+    let mut fm = form(
+        f.savings_us,
+        dec!(100.00),
+        vec![line(f.checking, dec!(100.00))],
+    );
+    fm.currency = Some(f.eur);
+    fm.total.amount = Some(dec!(110.00));
+    let t = save(&f, fm);
+    assert_eq!(t.currency, f.eur);
+    assert_eq!(
+        splits(&t),
+        vec![
+            (f.savings_us, dec!(100.00), dec!(110.00)),
+            (f.checking, dec!(-100.00), dec!(-100.00)),
+        ]
+    );
+}
+
+#[test]
+fn a_new_entry_currency_must_be_a_currency() {
+    let f = Fixture::new();
+    let mut fm = form(
+        f.checking,
+        dec!(-10.00),
+        vec![line(f.savings_us, dec!(-10.00))],
+    );
+    fm.currency = Some(f.acme);
+    assert!(f.session.save_entry(Origin::Desktop, fm).is_err());
 }
 
 #[test]
@@ -1020,4 +1098,27 @@ fn quickfill_of_an_unknown_description_is_none() {
             .unwrap(),
         None
     );
+}
+
+/// Final review: Tab takes the first suggestion, so what the user typed in full comes
+/// first, ahead of a longer description used more often.
+#[test]
+fn an_exactly_typed_description_is_suggested_first() {
+    let f = Fixture::new();
+    for day in 1..=3 {
+        txn(
+            &f,
+            d(2026, 3, day),
+            "Rent garage",
+            &[(f.checking, dec!(-1)), (f.groceries, dec!(1))],
+        );
+    }
+    txn(
+        &f,
+        d(2026, 2, 1),
+        "Rent",
+        &[(f.checking, dec!(-1)), (f.groceries, dec!(1))],
+    );
+    assert_eq!(suggest(&f, f.checking, "rent"), vec!["Rent", "Rent garage"]);
+    assert_eq!(suggest(&f, f.checking, "ren"), vec!["Rent garage", "Rent"]);
 }

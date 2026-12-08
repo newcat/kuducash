@@ -3,7 +3,7 @@
 
 use ocash_app::queries::conversion::Conversion;
 use ocash_app::queries::entry::{EntryAmount, EntryForm, EntryFormView, EntryLine};
-use ocash_domain::ids::{AccountId, SplitId, TransactionId};
+use ocash_domain::ids::{AccountId, CommodityId, SplitId, TransactionId};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -66,6 +66,9 @@ impl From<&EntryLine> for EntryLineDto {
 pub struct EntryFormDto {
     pub transaction: Option<IdText>,
     pub account: IdText,
+    /// The transaction currency the values are in: the stored one in a form from
+    /// `entry_form` or `quickfill`; null in a new entry takes the register's.
+    pub currency: Option<IdText>,
     pub sign: SignModeDto,
     pub post_date: DateText,
     pub number: Option<String>,
@@ -86,6 +89,11 @@ impl TryFrom<&EntryFormDto> for EntryForm {
                 .map(|t| id(t, "form.transaction", TransactionId::from_uuid))
                 .transpose()?,
             account: id(&f.account, "form.account", AccountId::from_uuid)?,
+            currency: f
+                .currency
+                .as_ref()
+                .map(|c| id(c, "form.currency", CommodityId::from_uuid))
+                .transpose()?,
             sign: f.sign.into(),
             post_date: f.post_date.parse("form.post_date")?,
             number: f.number.clone(),
@@ -117,6 +125,7 @@ impl From<&EntryForm> for EntryFormDto {
         EntryFormDto {
             transaction: f.transaction.map(|t| t.as_uuid().into()),
             account: f.account.as_uuid().into(),
+            currency: f.currency.map(|c| c.as_uuid().into()),
             sign: f.sign.into(),
             post_date: f.post_date.into(),
             number: f.number.clone(),

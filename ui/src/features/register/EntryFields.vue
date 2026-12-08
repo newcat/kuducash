@@ -41,8 +41,10 @@ const props = defineProps<{
   errors: Readonly<Record<string, FieldError>>
   warning: string | null
   commodityOf: (account: string) => CommodityDto | undefined
+  /** The form's transaction currency. */
   currency: CommodityDto | undefined
-  security: boolean
+  /** The account's commodity differs from the transaction currency (shares, or USD). */
+  ownConverted: boolean
   needsConverted: (account: string) => boolean
   /** Description suggestions and QuickFill are on (Prefs.quickFill, FEAT-REGISTER 6.4). */
   quickFill: boolean
@@ -117,7 +119,7 @@ const lineCommodity = computed(() => {
   const a = line.value?.account ?? null
   return a !== null && props.needsConverted(a) ? props.commodityOf(a) : undefined
 })
-const registerCommodity = computed(() => props.commodityOf(props.register.id))
+const ownCommodity = computed(() => props.commodityOf(props.form.account ?? props.register.id))
 
 // --- Description suggestions (FEAT-REGISTER 6.1; NFR-PERFORMANCE 3.4: debounced) ---
 const client = useClient()
@@ -251,9 +253,9 @@ defineExpose({
       @touched="update({}, 'amount')"
     />
     <ConvertedField
-      v-if="splitting !== 'expert' && security && currency && registerCommodity"
+      v-if="splitting !== 'expert' && ownConverted && currency && ownCommodity"
       :commodity="currency"
-      :other="registerCommodity"
+      :other="ownCommodity"
       :date="form.date"
       :source="form.total.magnitude"
       :model-value="form.totalConverted"

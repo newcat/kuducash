@@ -14,6 +14,7 @@ import type {
   RegisterScopeDto,
   RowStatusDto,
   SignModeDto,
+  TransactionDto,
   TransactionEditDto,
 } from '@/api/generated/types'
 import { useClient } from '@/api'
@@ -52,7 +53,7 @@ import { useConnectionStore } from '@/stores/connection'
 import { useRegisterSession } from '@/stores/register-session'
 import { useShellStore } from '@/stores/shell'
 import EntryRow from './EntryRow.vue'
-import { fromDto, type EntryFormState } from './entry-form'
+import { fromDto, type EntryFormState, type EntrySnapshot } from './entry-form'
 import { defaultDirection } from './entry-options'
 import { useEntry } from './use-entry'
 import FilterBar from './FilterBar.vue'
@@ -188,6 +189,8 @@ const entryRow = ref<{
   save: () => Promise<void>
   discard: () => void
   dirty: () => boolean
+  snapshot: () => EntrySnapshot
+  restore: (s: EntrySnapshot) => void
   hasFocus: () => boolean
   split: () => Promise<void>
   removeLine: () => void
@@ -215,6 +218,8 @@ interface EditDraft {
   form: EntryFormState
   reconciled: boolean
   error: OcashError | null
+  /** The transaction as stored (Edit splits keeps its ids, states and notes). */
+  stored: TransactionDto | null
 }
 const isEditDraft = (d: unknown): d is EditDraft =>
   typeof d === 'object' && d !== null && (d as { kind?: unknown }).kind === 'edit'
@@ -229,6 +234,7 @@ const editEntry = useEntry({
   query,
   sign,
   commodityOf,
+  commodity: (c) => commodityById.value.get(c),
   currency: entryCurrency,
 })
 const editing = ref<string | null>(null)
@@ -242,6 +248,38 @@ const editRow = ref<{
 const isDraft = computed(
   () => draft.value !== undefined && draft.value.transactionId === editing.value,
 )
+/**
+ * A new entry left unfinished is a draft of its own, beside an edit's (UX-APP-SHELL 4.6
+ * item 6): kept when the register is left, shown in the entry row again on return.
+ */
+const entryDraftRoute = computed(() => `${draftRoute.value}?entry=new`)
+interface EntryDraft extends EntrySnapshot {
+  kind: 'new'
+}
+const isEntryDraft = (d: unknown): d is EntryDraft =>
+  typeof d === 'object' && d !== null && (d as { kind?: unknown }).kind === 'new'
+function keepEntryDraft() {
+  const row = entryRow.value
+  if (row === null || !row.dirty()) return
+  const data: EntryDraft = { kind: 'new', ...row.snapshot() }
+  drafts.put({
+    route: entryDraftRoute.value,
+    accountId: id.value,
+    accountName: props.account.name,
+    data,
+  })
+}
+/** The entry row holds the draft again once it is shown; it is kept anew on leaving. */
+watch(
+  [entryRow, id],
+  ([row]) => {
+    const d = drafts.get(entryDraftRoute.value)?.data
+    if (row === null || !isEntryDraft(d)) return
+    row.restore(d)
+    drafts.discard(entryDraftRoute.value)
+  },
+  { immediate: true },
+)
 /** Enter in the grid reaches both the shortcut and the grid's activate: start once. */
 let starting = false
 
@@ -254,6 +292,7 @@ function snapshot(): EditDraft | null {
     form: editEntry.form.value,
     reconciled: editEntry.reconciled.value,
     error: editEntry.coreError.value,
+    stored: editEntry.stored.value,
   }
 }
 function keepDraft() {
@@ -320,7 +359,6 @@ async function formOf(e: RegisterEntryDto): Promise<EntryFormState | null> {
     })
     editEntry.reconciled.value = view.reconciled
     return fromDto(view.form, {
-      security: editEntry.security.value,
       defaultDirection: defaultDirection(props.account),
     })
   } catch (err) {
@@ -341,7 +379,7 @@ async function startEdit(e: RegisterEntryDto) {
     }
     const form = await formOf(e)
     if (form === null) return
-    editEntry.load(form, { reconciled: editEntry.reconciled.value })
+    editEntry.load(form, { reconciled: editEntry.reconciled.value, stored: e.transaction })
     editing.value = txn
   } finally {
     starting = false
@@ -355,6 +393,7 @@ async function restoreEdit(d: EditDraft, opts: { attempted: boolean; focus: bool
     reconciled: d.reconciled,
     attempted: opts.attempted,
     error: d.error,
+    stored: d.stored,
   })
   editing.value = d.transactionId
   // The row has to be on screen to be edited: selecting it scrolls there.
@@ -412,10 +451,13 @@ function onActivate(r: DisplayRow) {
 }
 // Leaving the register never waits on the user: it saves, or keeps the draft (decision 11).
 onBeforeRouteLeave(async () => {
+  keepEntryDraft()
   await leaveEdit()
 })
 onBeforeRouteUpdate(async (to, from) => {
-  if (to.params.accountId !== from.params.accountId) await leaveEdit()
+  if (to.params.accountId === from.params.accountId) return
+  keepEntryDraft()
+  await leaveEdit()
 })
 // Coming back to the register shows its draft again, in edit state with its errors (§10.3).
 watch(

@@ -45,6 +45,10 @@ pub struct EntryForm {
     pub transaction: Option<TransactionId>,
     /// The account whose register this is; its split is the total.
     pub account: AccountId,
+    /// The transaction currency the values are in. An edit always keeps the stored one; a
+    /// new entry without one takes the register's (FEAT-REGISTER 5.6), a copy (Duplicate,
+    /// QuickFill) the one of the transaction it came from.
+    pub currency: Option<CommodityId>,
     pub sign: SignMode,
     pub post_date: Date,
     pub number: Option<String>,
@@ -152,9 +156,10 @@ pub(crate) fn form_to_draft(
         .into_iter()
         .next()
         .ok_or_else(account_not_found)?;
-    let currency = match old {
-        Some(t) => t.currency,
-        None => new_currency(r, &account)?,
+    let currency = match (old, form.currency) {
+        (Some(t), _) => t.currency,
+        (None, Some(c)) => c,
+        (None, None) => new_currency(r, &account)?,
     };
     if !remaining(form)?.is_zero() {
         return Err(AppError::Unassigned);
@@ -262,6 +267,7 @@ pub(crate) fn transaction_to_form(
         form: EntryForm {
             transaction: Some(txn.id),
             account,
+            currency: Some(txn.currency),
             sign,
             post_date: txn.post_date,
             number: txn.number.clone(),

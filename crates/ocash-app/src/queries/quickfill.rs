@@ -49,7 +49,8 @@ fn account_of(
 
 impl<S: BookStore> BookSession<S> {
     /// Previous descriptions matching `query` by word prefix, ignoring case and accents:
-    /// those used in `account` first, then by uses, then the most recent.
+    /// one equal to `query` first, then those used in `account`, then by uses, then the
+    /// most recent.
     pub fn description_suggestions(
         &self,
         account: AccountId,
@@ -71,13 +72,24 @@ impl<S: BookStore> BookSession<S> {
                     words_match(&words, &key).then_some((s, key))
                 })
                 .collect();
+            // What was typed in full comes first: Tab takes the first suggestion, and must
+            // not turn "Rent" into a more frequent "Rent garage" (final review).
+            let exact = |key: &str| key.split_whitespace().eq(words.iter().copied());
             hits.sort_by(|(a, ka), (b, kb)| {
-                (Reverse(a.in_account), Reverse(a.uses), Reverse(&a.last), ka).cmp(&(
-                    Reverse(b.in_account),
-                    Reverse(b.uses),
-                    Reverse(&b.last),
-                    kb,
-                ))
+                (
+                    Reverse(exact(ka)),
+                    Reverse(a.in_account),
+                    Reverse(a.uses),
+                    Reverse(&a.last),
+                    ka,
+                )
+                    .cmp(&(
+                        Reverse(exact(kb)),
+                        Reverse(b.in_account),
+                        Reverse(b.uses),
+                        Reverse(&b.last),
+                        kb,
+                    ))
             });
             Ok(hits
                 .into_iter()

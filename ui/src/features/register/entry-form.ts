@@ -11,7 +11,9 @@ import type {
   EntryFormDto,
   ReconcileDto,
   SignModeDto,
+  SplitDto,
   TransactionDraftDto,
+  TransactionDto,
 } from '@/api/generated/types'
 import type { AmountParse } from '@/i18n/parse/amount'
 import type { MessageKey } from '@/i18n/msg'
@@ -41,13 +43,21 @@ export type Touched = 'date' | 'number' | 'category' | 'amount' | 'memo' | 'spli
 
 export interface EntryFormState {
   transaction: string | null
+  /**
+   * The transaction currency the values are in: the stored one for an edit or a copy;
+   * null for a new entry, which takes the register's (FEAT-REGISTER 5.6).
+   */
+  currency: string | null
   /** The account the entry is for; empty in a placeholder register until chosen. */
   account: string | null
   date: string
   number: string
   description: string
   total: AmountState
-  /** A security register's value in the transaction currency ("Amount in EUR"). */
+  /**
+   * The total's value in the transaction currency ("Amount in EUR"), when the account's
+   * commodity differs from it (a security, or a transfer in another currency).
+   */
   totalConverted: DecimalText | null
   totalConvertedTouched: boolean
   memo: string
@@ -80,6 +90,7 @@ export function newForm(opts: {
 }): EntryFormState {
   return {
     transaction: null,
+    currency: null,
     account: opts.account,
     date: opts.date,
     number: '',
@@ -139,18 +150,21 @@ export function directionFromInput(
 
 export interface DtoOptions {
   sign: SignModeDto
-  /** The register's account holds a security: the total's magnitude is shares. */
-  security: boolean
+  /**
+   * The account's commodity differs from the transaction currency: the total's magnitude
+   * is in that commodity (shares, or USD in a EUR transaction), its value `totalConverted`.
+   */
+  ownConverted: boolean
   /** Whether a line account's commodity differs from the transaction currency. */
   needsConverted: (account: string) => boolean
 }
 
 export function toDto(s: EntryFormState, opts: DtoOptions): EntryFormDto {
   const lines = filledLines(s)
-  const totalValue = opts.security
+  const totalValue = opts.ownConverted
     ? signed(s.totalConverted, s.total.direction)
     : signed(s.total.magnitude, s.total.direction)
-  const total: EntryAmountDto = opts.security
+  const total: EntryAmountDto = opts.ownConverted
     ? { value: totalValue, amount: signed(s.total.magnitude, s.total.direction) }
     : { value: totalValue, amount: null }
   // One line without its own amount is the simple row: it takes the whole total.
@@ -158,6 +172,7 @@ export function toDto(s: EntryFormState, opts: DtoOptions): EntryFormDto {
   return {
     transaction: s.transaction,
     account: s.account ?? '',
+    currency: s.currency,
     sign: opts.sign,
     post_date: s.date,
     number: s.number.trim() === '' ? null : s.number.trim(),
@@ -178,23 +193,23 @@ export function toDto(s: EntryFormState, opts: DtoOptions): EntryFormDto {
   }
 }
 
-export function fromDto(
-  dto: EntryFormDto,
-  opts: { security: boolean; defaultDirection: Direction },
-): EntryFormState {
-  const total = unsigned(opts.security ? (dto.total.amount ?? '0') : dto.total.value)
+export function fromDto(dto: EntryFormDto, opts: { defaultDirection: Direction }): EntryFormState {
+  // An amount of its own: the account's commodity differs from the transaction currency.
+  const own = dto.total.amount !== null
+  const total = unsigned(dto.total.amount ?? dto.total.value)
   const totalDirection =
     total.direction ?? unsigned(dto.total.value).direction ?? opts.defaultDirection
   const simple = dto.lines.length === 1
   return {
     transaction: dto.transaction,
+    currency: dto.currency,
     account: dto.account,
     date: dto.post_date,
     number: dto.number ?? '',
     description: dto.description,
     total: { magnitude: total.magnitude, direction: totalDirection },
-    totalConverted: opts.security ? unsigned(dto.total.value).magnitude : null,
-    totalConvertedTouched: opts.security,
+    totalConverted: own ? unsigned(dto.total.value).magnitude : null,
+    totalConvertedTouched: own,
     memo: dto.memo,
     lines: dto.lines.map((l) => {
       const p = unsigned(l.portion.value)
@@ -223,12 +238,14 @@ export function fromDto(
 export function applyQuickfill(
   s: EntryFormState,
   dto: EntryFormDto,
-  opts: { security: boolean; defaultDirection: Direction },
+  opts: { defaultDirection: Direction },
 ): EntryFormState {
   const from = fromDto(dto, opts)
   const has = (f: Touched) => s.touched.includes(f)
   return {
     ...s,
+    // The copied values are in the copied transaction's currency.
+    currency: has('amount') ? s.currency : from.currency,
     total: has('amount') ? s.total : from.total,
     totalConverted: has('amount') ? s.totalConverted : from.totalConverted,
     totalConvertedTouched: has('amount') ? s.totalConvertedTouched : from.totalConvertedTouched,
@@ -278,10 +295,10 @@ export function validate(
   s: EntryFormState,
   opts: {
     needsAccount: boolean
-    security: boolean
+    ownConverted: boolean
     /** The commodity code a line account needs a converted amount in, or null. */
     convertedCommodity: (account: string) => string | null
-    /** The transaction currency's code, for a security register's value. */
+    /** The transaction currency's code, for the total's value in it. */
     currencyCode?: string
   },
 ): Validation {
@@ -289,7 +306,7 @@ export function validate(
   if (opts.needsAccount && s.account === null)
     errors.account = { key: 'register.entry.error.account_missing' }
   if (s.total.magnitude === null) errors.amount = { key: 'register.entry.error.amount_missing' }
-  if (opts.security && s.totalConverted === null)
+  if (opts.ownConverted && s.totalConverted === null)
     errors.totalConverted = {
       key: 'register.entry.error.converted_missing',
       params: { code: opts.currencyCode ?? '' },
@@ -449,22 +466,44 @@ export function emptyExpertLine(side: Side = 'debit'): ExpertLine {
 
 const sideOf = (d: Direction, flip: boolean): Side => ((d === 'plus') !== flip ? 'debit' : 'credit')
 
+/** What an expert line keeps of the stored split it edits: its id, action and state. */
+function keptOf(split: SplitDto | undefined): Pick<ExpertLine, 'split' | 'action' | 'reconcile'> {
+  return split === undefined
+    ? { split: null, action: '', reconcile: NOT_RECONCILED }
+    : { split: split.id, action: split.action ?? '', reconcile: split.reconcile }
+}
+
 /**
- * A new entry's form as expert lines: this account's split first, then the others on the
- * opposite side. The form is in expert signs, where `plus` is a debit.
+ * The form as expert lines: this account's split first, then the others on the opposite
+ * side. The form is in expert signs, where `plus` is a debit. For an edit, `stored` is the
+ * transaction as stored: every line keeps its split's id, action and reconcile state, as
+ * `save_entry` would (final review).
  */
-export function toExpert(s: EntryFormState, currency: string, security = false): ExpertState {
+export function toExpert(
+  s: EntryFormState,
+  currency: string,
+  ownConverted = false,
+  stored: TransactionDto | null = null,
+): ExpertState {
+  const splits = stored?.splits ?? []
+  const byId = (id: string | null) => splits.find((x) => x.id === id)
+  // This account's split, unless a line edits it (as the core picks it, form_to_draft).
+  const ownSplit = splits.find(
+    (x) => x.account === s.account && s.lines.every((l) => l.split !== x.id),
+  )
   const own: ExpertLine = {
     ...emptyExpertLine(sideOf(s.total.direction, false)),
+    ...keptOf(ownSplit),
     account: s.account,
     memo: s.memo,
-    value: security ? s.totalConverted : s.total.magnitude,
-    amount: security ? s.total.magnitude : null,
+    value: ownConverted ? s.totalConverted : s.total.magnitude,
+    amount: ownConverted ? s.total.magnitude : null,
   }
   const lines = filledLines(s).map((l): ExpertLine => {
     const portion = l.portion.magnitude === null ? s.total : l.portion
     return {
       ...emptyExpertLine(sideOf(portion.direction, true)),
+      ...keptOf(byId(l.split)),
       split: l.split,
       account: l.account,
       memo: l.memo,
@@ -515,4 +554,10 @@ export function expertDraft(
         }
       }),
   }
+}
+
+/** A new entry left unfinished, kept as the register's draft (UX-APP-SHELL 4.6). */
+export interface EntrySnapshot {
+  form: EntryFormState
+  expert: ExpertState | null
 }
