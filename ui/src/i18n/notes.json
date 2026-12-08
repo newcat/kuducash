@@ -97,6 +97,7 @@
   "register.direction.returned": "FEAT-REGISTER 4.1: − in an income category's register.",
   "register.direction.spent": "FEAT-REGISTER 4.1: + in a spending category's register.",
   "register.empty": "Empty register (FEAT-REGISTER 12.1).",
+  "register.entry.error.converted_missing": "{code}: the code of the other account's currency or security, e.g. USD.",
   "register.error": "Shown above the register when a page fails to load.",
   "register.explain.reconciled": "Why Mark as cleared is unavailable on a reconciled transaction (FEAT-REGISTER 10.9).",
   "register.filter.from": "Start date of a custom period.",

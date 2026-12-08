@@ -1133,6 +1133,18 @@
     },
     "other": {
       "label": "Gegenkonten"
+    },
+    "entry": {
+      "error": {
+        "amount_missing": "Gib einen Betrag ein.",
+        "category_missing": "Wähle eine Kategorie oder ein Konto.",
+        "converted_missing": "Gib den Betrag in {code} ein.",
+        "account_missing": "Wähle, für welches Konto das ist."
+      },
+      "warning": {
+        "zero_amount": "Diese Buchung hat keinen Betrag."
+      },
+      "hidden": "Ausgeblendet"
     }
   }
 }

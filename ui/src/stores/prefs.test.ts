@@ -27,6 +27,12 @@ describe('preferences core', () => {
     })
   })
 
+  it('quickFill defaults to on and falls back when invalid (FEAT-REGISTER 6.3)', () => {
+    expect(loadPrefs(null).quickFill).toBe(true)
+    expect(loadPrefs('{"quickFill":false}').quickFill).toBe(false)
+    expect(loadPrefs('{"quickFill":"no"}').quickFill).toBe(true)
+  })
+
   it('registerOrder and includeSubaccounts fall back when invalid', () => {
     expect(loadPrefs(null)).toMatchObject({ registerOrder: 'newest_first', includeSubaccounts: {} })
     expect(

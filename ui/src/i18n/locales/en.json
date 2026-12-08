@@ -1133,6 +1133,18 @@
     },
     "other": {
       "label": "Other accounts"
+    },
+    "entry": {
+      "error": {
+        "amount_missing": "Enter an amount.",
+        "category_missing": "Choose a category or account.",
+        "converted_missing": "Enter the amount in {code}.",
+        "account_missing": "Choose which account this is for."
+      },
+      "warning": {
+        "zero_amount": "This transaction has no amount."
+      },
+      "hidden": "Hidden"
     }
   }
 }
