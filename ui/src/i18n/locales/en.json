@@ -145,7 +145,12 @@
       "void": "Void transaction…",
       "new": "Add transaction",
       "save": "Save transaction",
-      "discard_changes": "Discard changes"
+      "discard_changes": "Discard changes",
+      "split": "Split across several categories",
+      "split_expert": {
+        "expert": "Edit splits"
+      },
+      "remove_split_line": "Remove line"
     }
   },
   "drafts": {
@@ -1177,6 +1182,50 @@
       "show": "Show",
       "no_register": "Open an account to add a transaction.",
       "paused": "Editing is paused until the connection is back."
+    },
+    "split": {
+      "line": "Line {n}",
+      "remove": "Remove line",
+      "left_label": "Left to assign",
+      "left": "{amount} left to assign",
+      "too_much": "{amount} too much assigned",
+      "assign_rest": "Assign the remaining {amount}, or change the total.",
+      "too_much_error": "{amount} too much assigned. Change a line or the total.",
+      "put_rest": "Put the rest in…",
+      "open": "Split",
+      "open_description": "Split across several categories",
+      "open_expert": {
+        "expert": "Edit splits"
+      },
+      "memo": {
+        "expert": "Memo"
+      },
+      "action": {
+        "expert": "Action"
+      },
+      "amount": {
+        "expert": "Amount ({code})"
+      },
+      "currency": {
+        "expert": "Transaction currency"
+      },
+      "balanced": {
+        "expert": "Balanced"
+      },
+      "imbalance": {
+        "expert": "Imbalance: {amount}"
+      },
+      "r_state": {
+        "n": {
+          "expert": "n"
+        },
+        "c": {
+          "expert": "c"
+        },
+        "y": {
+          "expert": "y"
+        }
+      }
     }
   }
 }

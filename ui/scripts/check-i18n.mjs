@@ -92,7 +92,14 @@ for (const lang of LANGS) {
   // is forbidden, the verb "haben" isn't (NFR-I18N 7.6 lets translators refine the list).
   // `allowed` lists phrases that contain a forbidden word without being the accounting term,
   // such as the plain type "Credit card" of FEAT-ACCOUNTS 1.1; they're removed before matching.
-  const { forbidden, allowed = [], caseSensitive = false } = readJson(`src/i18n/terms/${lang}.json`)
+  // `allowedKeys` lists keys whose message is spec copy using the word in another sense:
+  // the verb "Split" of FEAT-REGISTER 5.2.6, where the noun "split" is still forbidden.
+  const {
+    forbidden,
+    allowed = [],
+    allowedKeys = [],
+    caseSensitive = false,
+  } = readJson(`src/i18n/terms/${lang}.json`)
   const allowedRes = allowed.map(
     (phrase) =>
       new RegExp(
@@ -108,7 +115,7 @@ for (const lang of LANGS) {
     ),
   }))
   for (const [key, message] of catalogs[lang]) {
-    if (key.split('.').at(-1) === 'expert') continue
+    if (key.split('.').at(-1) === 'expert' || allowedKeys.includes(key)) continue
     const rest = allowedRes.reduce((text, re) => text.replace(re, ' '), message)
     const hit = res.find(({ re }) => re.test(rest))
     if (hit) fail('forbidden term', `${lang} ${key} ("${hit.term}")`)

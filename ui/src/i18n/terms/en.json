@@ -10,12 +10,35 @@
     "commodity"
   ],
   "allowed": ["credit card"],
+  "allowedKeys": [
+    "register.split.open",
+    "register.split.open_description",
+    "command.transaction.split"
+  ],
   "labels": {
-    "Account class equity": { "plain": "Other", "expert": "Equity" },
-    "Commodity": { "plain": "Currency / Security", "expert": "Commodity" },
-    "Placeholder account": { "plain": "Group", "expert": "Placeholder" },
-    "Split": { "plain": "Line", "expert": "Split" },
-    "Opening balances": { "plain": "Starting balances", "expert": "Opening balances" },
-    "Debit / Credit": { "plain": "Money in / Money out", "expert": "Debit / Credit" }
+    "Account class equity": {
+      "plain": "Other",
+      "expert": "Equity"
+    },
+    "Commodity": {
+      "plain": "Currency / Security",
+      "expert": "Commodity"
+    },
+    "Placeholder account": {
+      "plain": "Group",
+      "expert": "Placeholder"
+    },
+    "Split": {
+      "plain": "Line",
+      "expert": "Split"
+    },
+    "Opening balances": {
+      "plain": "Starting balances",
+      "expert": "Opening balances"
+    },
+    "Debit / Credit": {
+      "plain": "Money in / Money out",
+      "expert": "Debit / Credit"
+    }
   }
 }

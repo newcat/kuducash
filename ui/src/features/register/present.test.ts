@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountDto, RegisterEntryDto, SplitDto } from '@/api/generated/types'
 import en from '@/i18n/locales/en.json'
-import { expectNoForbiddenTerm } from '@/test/terms'
+import { ALLOWED_KEYS, expectNoForbiddenTerm } from '@/test/terms'
 import { createOcashI18n } from '@/i18n'
 import {
   amountTone,
@@ -264,7 +264,7 @@ describe('register presentation', () => {
     const plain: string[] = []
     const collect = (o: unknown, key: string) => {
       if (typeof o === 'string') {
-        if (!key.endsWith('.expert')) plain.push(o)
+        if (!key.endsWith('.expert') && !ALLOWED_KEYS.includes(key)) plain.push(o)
       } else if (o && typeof o === 'object') {
         for (const [k, v] of Object.entries(o)) collect(v, `${key}.${k}`)
       }

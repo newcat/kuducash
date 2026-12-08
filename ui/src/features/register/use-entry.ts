@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/vue-query'
-import { computed, ref, shallowRef, type Ref } from 'vue'
+import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useClient } from '@/api'
@@ -17,6 +17,11 @@ import { useRegisterFilters } from '@/stores/register-filters'
 import { useRegisterSession } from '@/stores/register-session'
 import {
   applyQuickfill,
+  expertDraft,
+  isSplit,
+  openSplit as openSplitForm,
+  toExpert,
+  type ExpertState,
   isDirty,
   newForm,
   toDto,
@@ -61,6 +66,21 @@ export function useEntry(opts: {
   /** Errors show once the user tried to save, and then follow the fields (§5.9). */
   const attempted = ref(false)
   const coreError = ref<OcashError | null>(null)
+  /** The plain split editor was opened (it stays open while it has one line, §7.2). */
+  const splitOpen = ref(false)
+  /** The expert split editor's state, while it is open (§7.3). */
+  const expertState = ref<ExpertState | null>(null)
+  const splitting = computed<'plain' | 'expert' | null>(() => {
+    if (expertState.value !== null) return 'expert'
+    return splitOpen.value || isSplit(form.value) ? 'plain' : null
+  })
+  // Removing lines down to one collapses the editor to the simple row (§7.5).
+  watch(
+    () => form.value.lines.length,
+    (n) => {
+      if (n === 1) splitOpen.value = false
+    },
+  )
 
   const security = computed(() => {
     const own = opts.commodityOf(opts.register.value.id)
@@ -83,7 +103,7 @@ export function useEntry(opts: {
     attempted.value ? validation.value.errors : {},
   )
   const warning = computed(() => validation.value.warning)
-  const dirty = computed(() => isDirty(initial.value, form.value))
+  const dirty = computed(() => expertState.value !== null || isDirty(initial.value, form.value))
 
   const mutation = useOcashMutation({
     mutationFn: (f: EntryFormState) =>
@@ -98,6 +118,19 @@ export function useEntry(opts: {
     form.value = next
     attempted.value = false
     coreError.value = null
+    splitOpen.value = false
+    expertState.value = null
+  }
+
+  /** Opens the split editor: the expert one in expert mode (§7.1, M7b plan decision 10). */
+  function openSplit() {
+    const currency = opts.currency.value
+    if (opts.sign.value === 'expert' && currency !== undefined) {
+      expertState.value = toExpert(form.value, currency.id, security.value)
+    } else {
+      form.value = openSplitForm(form.value)
+      splitOpen.value = true
+    }
   }
 
   /** Clears the form back to a fresh entry (Esc in the entry row). */
@@ -144,17 +177,48 @@ export function useEntry(opts: {
     return true
   }
 
+  const expertMutation = useOcashMutation({
+    mutationFn: async (v: { id: string | null; state: ExpertState; header: EntryFormState }) => {
+      const draft = expertDraft(v.state, v.header, needsConverted)
+      if (v.id === null) {
+        const r = await client.call('create_transaction', { draft })
+        return { transaction: r.value, reconciled_split_changed: false }
+      }
+      return (await client.call('update_transaction', { id: v.id, draft })).value
+    },
+  })
+
+  /** Saves through the expert editor's drafts; the core checks the balance. */
+  async function saveExpert(state: ExpertState): Promise<TransactionEditDto | null> {
+    try {
+      return await expertMutation.mutateAsync({
+        id: form.value.transaction,
+        state,
+        header: form.value,
+      })
+    } catch (e) {
+      coreError.value = e as OcashError
+      return null
+    }
+  }
+
   async function save(): Promise<SaveResult> {
     attempted.value = true
     coreError.value = null
-    if (Object.keys(check().errors).length > 0) return 'invalid'
     const saving = form.value
-    let committed
-    try {
-      committed = await mutation.mutateAsync(saving)
-    } catch (e) {
-      coreError.value = e as OcashError
-      return 'failed'
+    let committed: { value: TransactionEditDto }
+    if (expertState.value !== null) {
+      const r = await saveExpert(expertState.value)
+      if (r === null) return 'failed'
+      committed = { value: r }
+    } else {
+      if (Object.keys(check().errors).length > 0) return 'invalid'
+      try {
+        committed = await mutation.mutateAsync(saving)
+      } catch (e) {
+        coreError.value = e as OcashError
+        return 'failed'
+      }
     }
     session.rememberDate(opts.register.value.id, saving.date)
     // A new entry starts over with the date kept (§5.5); no toast (UX-PRINCIPLES P3).
@@ -173,7 +237,11 @@ export function useEntry(opts: {
     dirty,
     security,
     needsConverted,
-    saving: computed(() => mutation.isPending.value),
+    saving: computed(() => mutation.isPending.value || expertMutation.isPending.value),
+    splitting,
+    expertState,
+    unassigned: computed(() => coreError.value?.code === 'entry.unassigned'),
+    openSplit,
     start,
     quickfill,
     save,

@@ -180,7 +180,15 @@ const entryRow = ref<{
   discard: () => void
   dirty: () => boolean
   hasFocus: () => boolean
+  split: () => Promise<void>
+  removeLine: () => void
+  canSplit: () => boolean
+  splitLine: () => string | null
 } | null>(null)
+function onButton(): boolean {
+  const el = document.activeElement
+  return el instanceof HTMLButtonElement && el.getAttribute('role') !== 'radio'
+}
 function addTransaction() {
   void entryRow.value?.focus()
 }
@@ -631,11 +639,21 @@ const ops: RegisterOps = {
     else otherMenu.value = { open: true, entry: e, others }
   },
   status: statusOf,
+  // A focused button keeps Enter for its own click (Split, Remove line); radios don't.
   editing: () =>
-    (entryRow.value?.dirty() ?? false) && (entryRow.value?.hasFocus() || shellStore.paletteOpen),
+    (entryRow.value?.dirty() ?? false) &&
+    (shellStore.paletteOpen || ((entryRow.value?.hasFocus() ?? false) && !onButton())),
   saveEntry: () => void entryRow.value?.save(),
   discardEntry: () => entryRow.value?.discard(),
   readOnly: () => connection.readOnly,
+  expert: () => expert.value,
+  canSplit: () =>
+    (entryRow.value?.canSplit() ?? false) && (entryRow.value?.hasFocus() || shellStore.paletteOpen),
+  split: () => void entryRow.value?.split(),
+  canRemoveSplitLine: () =>
+    (entryRow.value?.splitLine() ?? null) !== null &&
+    (entryRow.value?.hasFocus() || shellStore.paletteOpen),
+  removeSplitLine: () => entryRow.value?.removeLine(),
 }
 const context = {
   account: () => props.account,
@@ -764,6 +782,7 @@ const showing = computed(() =>
       :language="language"
       :commodity-of="commodityOf"
       :currency="entryCurrency"
+      :currencies="commodities.data.value ?? []"
       :quick-fill="prefs.prefs.quickFill"
     />
     <OInlineMessage v-if="rowError" tone="danger">{{ rowError }}</OInlineMessage>
@@ -831,6 +850,7 @@ const showing = computed(() =>
       :language="language"
       :commodity-of="commodityOf"
       :currency="entryCurrency"
+      :currencies="commodities.data.value ?? []"
       :quick-fill="prefs.prefs.quickFill"
     />
     <VoidDialog v-if="voiding" @confirm="confirmVoid" @close="voiding = null" />

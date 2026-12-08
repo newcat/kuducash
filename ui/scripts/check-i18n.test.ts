@@ -16,6 +16,8 @@ interface Tree {
   terms?: { en: string[]; de: string[] }
   /** English phrases that contain a forbidden word but aren't the term, e.g. "credit card". */
   allowed?: string[]
+  /** Keys whose message may use a forbidden word (the verb "Split", FEAT-REGISTER 5.2.6). */
+  allowedKeys?: string[]
   deCaseSensitive?: boolean
 }
 
@@ -31,7 +33,12 @@ function makeRoot(tree: Tree): string {
   const terms = tree.terms ?? { en: ['split'], de: ['Buchungszeile'] }
   write(
     'src/i18n/terms/en.json',
-    JSON.stringify({ forbidden: terms.en, allowed: tree.allowed ?? [], labels: {} }),
+    JSON.stringify({
+      forbidden: terms.en,
+      allowed: tree.allowed ?? [],
+      allowedKeys: tree.allowedKeys ?? [],
+      labels: {},
+    }),
   )
   write(
     'src/i18n/terms/de.json',
@@ -141,6 +148,17 @@ describe('catalog check', () => {
     )
     expect(alone.status).toBe(1)
     expect(alone.out).toContain('forbidden term: en a ("credit")')
+  })
+
+  it('a key listed in allowedKeys may use the word; other keys still fail', () => {
+    const allowedKeys = ['a']
+    const ok = run(makeRoot({ en: { a: 'Split' }, de: { a: 'x' }, allowedKeys }))
+    expect(ok.status).toBe(0)
+    const other = run(
+      makeRoot({ en: { a: 'Split', b: 'Split' }, de: { a: 'x', b: 'x' }, allowedKeys }),
+    )
+    expect(other.status).toBe(1)
+    expect(other.out).toContain('forbidden term: en b ("split")')
   })
 
   it('forbidden terms match whole words only', () => {

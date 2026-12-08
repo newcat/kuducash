@@ -28,6 +28,13 @@ export interface RegisterOps {
   discardEntry: () => void
   /** The connection is read-only (M7b plan decision 13). */
   readOnly: () => boolean
+  expert: () => boolean
+  /** The entry row is active with its simple row (no split editor open yet). */
+  canSplit: () => boolean
+  split: () => void
+  /** A split line had focus last. */
+  canRemoveSplitLine: () => boolean
+  removeSplitLine: () => void
 }
 
 export interface RegisterContext {
@@ -84,6 +91,29 @@ export function registerCommands(ctx: RegisterContext): Command[] {
       available: () => ops.editing(),
       run: () => {
         ops.discardEntry()
+      },
+    }),
+    defineCommand({
+      id: 'transaction.split',
+      get label(): MessageKey {
+        return ops.expert()
+          ? 'command.transaction.split_expert.expert'
+          : 'command.transaction.split'
+      },
+      context: view,
+      available: () => ops.canSplit() && !ops.readOnly(),
+      unavailableReason: () => (ops.canSplit() ? paused() : null),
+      run: () => {
+        ops.split()
+      },
+    }),
+    defineCommand({
+      id: 'transaction.removeSplitLine',
+      label: 'command.transaction.remove_split_line',
+      context: view,
+      available: () => ops.canRemoveSplitLine(),
+      run: () => {
+        ops.removeSplitLine()
       },
     }),
     defineCommand({

@@ -59,6 +59,11 @@ function ops(): RegisterOps {
     saveEntry: vi.fn(),
     discardEntry: vi.fn(),
     readOnly: () => false,
+    expert: () => false,
+    canSplit: () => false,
+    split: vi.fn(),
+    canRemoveSplitLine: () => false,
+    removeSplitLine: vi.fn(),
   }
 }
 

@@ -5,7 +5,14 @@
  * assign" preview, which the core's answer replaces (CLAUDE.md §5.4).
  */
 import Decimal from 'decimal.js'
-import type { DecimalText, EntryAmountDto, EntryFormDto, SignModeDto } from '@/api/generated/types'
+import type {
+  DecimalText,
+  EntryAmountDto,
+  EntryFormDto,
+  ReconcileDto,
+  SignModeDto,
+  TransactionDraftDto,
+} from '@/api/generated/types'
 import type { AmountParse } from '@/i18n/parse/amount'
 import type { MessageKey } from '@/i18n/msg'
 
@@ -342,4 +349,170 @@ export function isDirty(initial: EntryFormState, current: EntryFormState): boole
     lines: filledLines(s).map((l) => ({ ...l, key: '' })),
   })
   return JSON.stringify(strip(initial)) !== JSON.stringify(strip(current))
+}
+
+// --- The plain split editor (FEAT-REGISTER 7.2, 7.4, 7.5) ---
+
+/**
+ * Keeps exactly one empty line at the end, where the next line is typed. An empty line
+ * already there stays (with its key, so focus in it survives).
+ */
+export function withSpare(s: EntryFormState): EntryFormState {
+  let end = s.lines.length
+  while (end > 0 && isEmptyLine(s.lines[end - 1] as LineState)) end--
+  const spare = s.lines[end] ?? emptyLine(s.total.direction)
+  return { ...s, lines: [...s.lines.slice(0, end), spare] }
+}
+
+/** Opens the editor from the simple row: its line takes the whole total (§7.2). */
+export function openSplit(s: EntryFormState): EntryFormState {
+  const lines = filledLines(s).map((l) =>
+    l.portion.magnitude === null ? { ...l, portion: { ...s.total } } : l,
+  )
+  return withSpare({ ...s, lines })
+}
+
+/**
+ * Removes a line. Down to one line, the editor collapses back to the simple row, whose
+ * line follows the total again (§7.5).
+ */
+export function removeLine(s: EntryFormState, key: string): EntryFormState {
+  const left = filledLines(s).filter((l) => l.key !== key)
+  if (left.length <= 1) {
+    const only = left[0]
+    return {
+      ...s,
+      lines: [
+        only === undefined
+          ? emptyLine(s.total.direction)
+          : { ...only, portion: { magnitude: null, direction: s.total.direction } },
+      ],
+    }
+  }
+  return withSpare({ ...s, lines: left })
+}
+
+/** "Put the rest in…": the empty line takes what is left to assign (§7.4). */
+export function putRest(s: EntryFormState): { form: EntryFormState; key: string } {
+  const rest = leftToAssign(s)
+  const spare = withSpare(s)
+  const last = spare.lines[spare.lines.length - 1] as LineState
+  const filled: LineState = {
+    ...last,
+    portion: { magnitude: rest.amount, direction: rest.direction },
+  }
+  return {
+    form: withSpare({ ...spare, lines: [...spare.lines.slice(0, -1), filled] }),
+    key: filled.key,
+  }
+}
+
+// --- The expert split editor (FEAT-REGISTER 7.3; M7b plan decision 10) ---
+
+export type Side = 'debit' | 'credit'
+
+/** One split as the expert editor shows it: unsigned, on its debit or credit side. */
+export interface ExpertLine {
+  key: string
+  split: string | null
+  account: string | null
+  memo: string
+  action: string
+  reconcile: ReconcileDto
+  side: Side
+  /** In the transaction currency. */
+  value: DecimalText | null
+  /** In the account's commodity, when it differs from the transaction currency. */
+  amount: DecimalText | null
+}
+
+export interface ExpertState {
+  currency: string
+  lines: ExpertLine[]
+}
+
+const NOT_RECONCILED: ReconcileDto = { kind: 'not_reconciled' }
+
+export function emptyExpertLine(side: Side = 'debit'): ExpertLine {
+  return {
+    key: lineKey(),
+    split: null,
+    account: null,
+    memo: '',
+    action: '',
+    reconcile: NOT_RECONCILED,
+    side,
+    value: null,
+    amount: null,
+  }
+}
+
+const sideOf = (d: Direction, flip: boolean): Side => ((d === 'plus') !== flip ? 'debit' : 'credit')
+
+/**
+ * A new entry's form as expert lines: this account's split first, then the others on the
+ * opposite side. The form is in expert signs, where `plus` is a debit.
+ */
+export function toExpert(s: EntryFormState, currency: string, security = false): ExpertState {
+  const own: ExpertLine = {
+    ...emptyExpertLine(sideOf(s.total.direction, false)),
+    account: s.account,
+    memo: s.memo,
+    value: security ? s.totalConverted : s.total.magnitude,
+    amount: security ? s.total.magnitude : null,
+  }
+  const lines = filledLines(s).map((l): ExpertLine => {
+    const portion = l.portion.magnitude === null ? s.total : l.portion
+    return {
+      ...emptyExpertLine(sideOf(portion.direction, true)),
+      split: l.split,
+      account: l.account,
+      memo: l.memo,
+      value: portion.magnitude,
+      amount: l.converted,
+    }
+  })
+  return { currency, lines: [own, ...lines] }
+}
+
+const signedSide = (m: DecimalText, side: Side) =>
+  side === 'credit' && !new Decimal(m).isZero() ? `-${m}` : m
+const isEmptyExpert = (l: ExpertLine) => l.account === null && l.value === null
+
+/** Σ values, a preview of the imbalance the core decides on (§7.3). */
+export function imbalance(e: ExpertState): DecimalText {
+  return e.lines
+    .filter((l) => l.value !== null)
+    .reduce((acc, l) => acc.plus(signedSide(l.value as DecimalText, l.side)), new Decimal(0))
+    .toString()
+}
+
+export function expertDraft(
+  e: ExpertState,
+  header: Pick<EntryFormState, 'date' | 'number' | 'description'>,
+  needsAmount: (account: string) => boolean,
+  notes: string | null = null,
+): TransactionDraftDto {
+  return {
+    currency: e.currency,
+    post_date: header.date,
+    number: header.number.trim() === '' ? null : header.number.trim(),
+    description: header.description.trim(),
+    notes,
+    splits: e.lines
+      .filter((l) => !isEmptyExpert(l))
+      .map((l) => {
+        const value = signedSide(l.value ?? '0', l.side)
+        const own = l.account !== null && needsAmount(l.account) && l.amount !== null
+        return {
+          id: l.split,
+          account: l.account ?? '',
+          value,
+          amount: own ? signedSide(l.amount as DecimalText, l.side) : value,
+          memo: l.memo,
+          action: l.action.trim() === '' ? null : l.action.trim(),
+          reconcile: l.reconcile,
+        }
+      }),
+  }
 }

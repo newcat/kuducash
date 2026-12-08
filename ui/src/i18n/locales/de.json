@@ -145,7 +145,12 @@
       "void": "Buchung stornieren…",
       "new": "Buchung hinzufügen",
       "save": "Buchung speichern",
-      "discard_changes": "Änderungen verwerfen"
+      "discard_changes": "Änderungen verwerfen",
+      "split": "Auf mehrere Kategorien aufteilen",
+      "split_expert": {
+        "expert": "Buchungsteile bearbeiten"
+      },
+      "remove_split_line": "Zeile entfernen"
     }
   },
   "drafts": {
@@ -1177,6 +1182,50 @@
       "show": "Anzeigen",
       "no_register": "Öffne ein Konto, um eine Buchung hinzuzufügen.",
       "paused": "Bearbeiten ist pausiert, bis die Verbindung wieder da ist."
+    },
+    "split": {
+      "line": "Zeile {n}",
+      "remove": "Zeile entfernen",
+      "left_label": "Noch zuzuordnen",
+      "left": "{amount} noch zuzuordnen",
+      "too_much": "{amount} zu viel zugeordnet",
+      "assign_rest": "Ordne die restlichen {amount} zu oder ändere den Gesamtbetrag.",
+      "too_much_error": "{amount} zu viel zugeordnet. Ändere eine Zeile oder den Gesamtbetrag.",
+      "put_rest": "Rest zuordnen zu…",
+      "open": "Aufteilen",
+      "open_description": "Auf mehrere Kategorien aufteilen",
+      "open_expert": {
+        "expert": "Buchungsteile bearbeiten"
+      },
+      "memo": {
+        "expert": "Memo"
+      },
+      "action": {
+        "expert": "Aktion"
+      },
+      "amount": {
+        "expert": "Betrag ({code})"
+      },
+      "currency": {
+        "expert": "Buchungswährung"
+      },
+      "balanced": {
+        "expert": "Ausgeglichen"
+      },
+      "imbalance": {
+        "expert": "Differenz: {amount}"
+      },
+      "r_state": {
+        "n": {
+          "expert": "n"
+        },
+        "c": {
+          "expert": "c"
+        },
+        "y": {
+          "expert": "y"
+        }
+      }
     }
   }
 }

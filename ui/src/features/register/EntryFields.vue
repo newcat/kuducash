@@ -40,11 +40,15 @@ const props = defineProps<{
   needsConverted: (account: string) => boolean
   /** Description suggestions and QuickFill are on (Prefs.quickFill, FEAT-REGISTER 6.4). */
   quickFill: boolean
+  /** Which split editor is open below these fields, if any (§7). */
+  splitting: 'plain' | 'expert' | null
 }>()
 const emit = defineEmits<{
   'update:form': [form: EntryFormState]
   /** A suggested description was chosen: QuickFill from it (§6.2). */
   pick: [description: string]
+  /** The Split button: open the split editor (§5.2.6). */
+  split: []
 }>()
 const { t } = useI18n()
 
@@ -211,6 +215,7 @@ defineExpose({
       />
     </OField>
     <OField
+      v-if="splitting === null"
       :label="t(expert ? 'register.column.transfer.expert' : 'register.column.category')"
       v-bind="errorOf('category')"
     >
@@ -222,6 +227,7 @@ defineExpose({
       />
     </OField>
     <EntryAmountField
+      v-if="splitting !== 'expert'"
       data-field="amount"
       :model-value="form.total"
       :commodity="own"
@@ -234,7 +240,7 @@ defineExpose({
       @touched="update({}, 'amount')"
     />
     <ConvertedField
-      v-if="security && currency && registerCommodity"
+      v-if="splitting !== 'expert' && security && currency && registerCommodity"
       :commodity="currency"
       :other="registerCommodity"
       :date="form.date"
@@ -246,7 +252,7 @@ defineExpose({
       @update:touched="(v) => update({ totalConvertedTouched: v })"
     />
     <ConvertedField
-      v-else-if="line && lineCommodity && currency"
+      v-else-if="splitting === null && line && lineCommodity && currency"
       :key="lineCommodity.id"
       :commodity="lineCommodity"
       :other="currency"
@@ -258,7 +264,15 @@ defineExpose({
       @update:model-value="(v) => updateLine({ converted: v })"
       @update:touched="(v) => updateLine({ convertedTouched: v })"
     />
-    <OField v-if="showNote" :label="t('register.entry.field.memo')" data-field="memo">
+    <OButton
+      v-if="splitting === null"
+      variant="secondary"
+      :title="expert ? undefined : t('register.split.open_description')"
+      @click="emit('split')"
+      >{{ t(expert ? 'register.split.open_expert.expert' : 'register.split.open') }}</OButton
+    >
+    <template v-if="splitting === 'expert'" />
+    <OField v-else-if="showNote" :label="t('register.entry.field.memo')" data-field="memo">
       <OTextInput
         :model-value="form.memo"
         @update:model-value="(v) => update({ memo: v }, 'memo')"

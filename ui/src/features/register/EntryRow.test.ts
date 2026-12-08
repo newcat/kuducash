@@ -31,6 +31,8 @@ const savings = ACCOUNTS.find((a) => a.id === 'savings') as AccountDto
 const BOOK: AccountDto[] = [
   ...ACCOUNTS,
   { ...savings, id: 'savings-us', name: 'Savings US', commodity: USD },
+  { ...savings, id: 'household', name: 'Household', class: 'expense', kind: 'category' },
+  { ...savings, id: 'misc', name: 'Household Misc', class: 'expense', kind: 'category' },
 ]
 
 /** A saved form as the register shows it afterwards. */
@@ -92,6 +94,9 @@ async function open(path: string, h: MockHandlers) {
   await settle()
   return mounted
 }
+
+/** The value of a field found by its label or role. */
+const val = (el: Element) => (el as HTMLInputElement).value
 
 const entryRow = () => screen.getByRole('group', { name: 'New transaction' })
 const field = (name: string) => within(entryRow()).getByLabelText(name)
@@ -634,6 +639,164 @@ describe('entry row', () => {
       await debounce()
       await settle()
       expect(client.calls.some((c) => c.name === 'description_suggestions')).toBe(false)
+    })
+  })
+
+  describe('split editor', () => {
+    /** save_entry as the core answers it: lines that don't add up are refused. */
+    function balancedBook() {
+      return book({
+        save_entry: (r) => {
+          const rest = r.form.lines.reduce(
+            (acc, l) => acc.minus(l.portion.value),
+            new Decimal(r.form.total.value),
+          )
+          if (!rest.isZero()) throw new OcashError('entry.unassigned')
+          return {
+            seq: 1,
+            value: {
+              transaction: rowOf('t1', r.form).transaction,
+              reconciled_split_changed: false,
+            },
+          }
+        },
+      })
+    }
+    const line = (n: number) => within(entryRow()).getByRole('group', { name: `Line ${String(n)}` })
+    const lineCategory = (n: number) => within(line(n)).getByRole('combobox', { name: 'Category' })
+    const lineAmount = (n: number) => within(line(n)).getByLabelText('Amount')
+
+    it('FEAT-REGISTER-AC8: Enter with 12,00 left shows the error and Put the rest in…; Household Misc adds 12,00; Enter saves four splits', async () => {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ formats: 'de-DE' }))
+      const { handlers } = balancedBook()
+      const { client } = await open('/accounts/checking', handlers)
+      await userEvent.click(description())
+      await userEvent.keyboard('IKEA')
+      await userEvent.tab()
+      await userEvent.keyboard('Groceries')
+      await userEvent.tab()
+      await userEvent.keyboard('100')
+      await userEvent.click(within(entryRow()).getByRole('button', { name: 'Split' }))
+      await settle()
+      await userEvent.tripleClick(lineAmount(1))
+      await userEvent.keyboard('70')
+      await userEvent.click(lineCategory(2))
+      await userEvent.keyboard('Household')
+      await userEvent.tab()
+      await userEvent.click(lineAmount(2))
+      await userEvent.keyboard('18')
+      expect(entryRow().textContent.replace(/[\u00a0\u202f]/g, ' ')).toContain(
+        '12,00 € left to assign',
+      )
+      await userEvent.click(description())
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      expect(entryRow().textContent.replace(/[\u00a0\u202f]/g, ' ')).toContain(
+        'Assign the remaining 12,00 €, or change the total.',
+      )
+      await userEvent.click(within(entryRow()).getByRole('button', { name: 'Put the rest in…' }))
+      await settle()
+      expect(document.activeElement).toBe(lineCategory(3))
+      await userEvent.keyboard('Household Misc{Enter}')
+      await settle()
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      const saves = client.calls.filter((c) => c.name === 'save_entry')
+      expect(saves).toHaveLength(2)
+      const last = saves[1]?.request as SaveEntryRequest
+      expect(last.form.total.value).toBe('-100.00')
+      expect(last.form.lines.map((l) => [l.account, l.portion.value])).toEqual([
+        ['groceries', '-70.00'],
+        ['household', '-18.00'],
+        // The rest as the preview computed it; the core takes any scale up to the currency's.
+        ['misc', '-12'],
+      ])
+    })
+
+    it('FEAT-REGISTER-AC24: in expert mode, Edit splits lists Checking and saves through create_transaction with Debit positive and Credit negative', async () => {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ expert: true }))
+      const created: unknown[] = []
+      const { handlers, saved } = book({
+        create_transaction: (r) => {
+          created.push(r)
+          return {
+            seq: 1,
+            value: rowOf('t1', { ...source(), description: r.draft.description }).transaction,
+          }
+        },
+      })
+      await open('/accounts/checking', handlers)
+      await userEvent.click(description())
+      await userEvent.keyboard('Lunch')
+      await userEvent.tab()
+      await userEvent.keyboard('Groceries')
+      await userEvent.tab()
+      await userEvent.keyboard('12.50')
+      await userEvent.click(within(entryRow()).getByRole('radio', { name: 'Credit' }))
+      await userEvent.click(within(entryRow()).getByRole('button', { name: 'Edit splits' }))
+      await settle()
+      expect(val(within(line(1)).getByRole('combobox', { name: 'Account' }))).toBe('Checking')
+      expect(within(line(1)).getByLabelText('Action')).toBeTruthy()
+      await userEvent.click(within(line(1)).getByLabelText('Action'))
+      await userEvent.keyboard('ATM{Enter}')
+      await settle()
+      expect(saved).toHaveLength(0)
+      expect(created[0]).toMatchObject({
+        draft: {
+          currency: EUR,
+          description: 'Lunch',
+          splits: [
+            { account: 'checking', value: '-12.50', amount: '-12.50', action: 'ATM' },
+            { account: 'groceries', value: '12.50', amount: '12.50', action: null },
+          ],
+        },
+      })
+    })
+
+    it('FEAT-REGISTER-AC27: the split editor is usable by keyboard only: open, fill two lines, remove one, save', async () => {
+      const { handlers } = balancedBook()
+      const { client } = await open('/accounts/checking', handlers)
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      await userEvent.keyboard('n')
+      await settle()
+      await userEvent.keyboard('Shop')
+      await userEvent.tab()
+      await userEvent.keyboard('Groceries')
+      await userEvent.tab()
+      await userEvent.keyboard('50')
+      // Amount, the direction control, then Split.
+      await userEvent.tab()
+      await userEvent.tab()
+      expect(document.activeElement).toBe(within(entryRow()).getByRole('button', { name: 'Split' }))
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      expect(document.activeElement).toBe(lineCategory(1))
+      await userEvent.tab()
+      await userEvent.tab()
+      expect(document.activeElement).toBe(lineAmount(1))
+      await userEvent.keyboard('{Control>}a{/Control}30{Enter}')
+      await settle()
+      expect(document.activeElement).toBe(lineCategory(2))
+      await userEvent.keyboard('Cash')
+      await userEvent.tab()
+      await userEvent.tab()
+      await userEvent.keyboard('20')
+      await userEvent.tab()
+      await userEvent.tab()
+      expect(document.activeElement).toBe(
+        within(line(2)).getByRole('button', { name: 'Remove line' }),
+      )
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      // Down to one line: the simple row is back, its category keeps Groceries.
+      expect(within(entryRow()).queryByRole('group', { name: 'Line 1' })).toBeNull()
+      await userEvent.click(description())
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      const saves = client.calls.filter((c) => c.name === 'save_entry')
+      expect((saves.at(-1)?.request as SaveEntryRequest).form.lines).toEqual([
+        { split: null, account: 'groceries', memo: '', portion: { value: '-50.00', amount: null } },
+      ])
     })
   })
 })

@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest'
 import type { EntryFormDto } from '@/api/generated/types'
 import {
   applyQuickfill,
+  emptyLine,
+  expertDraft,
+  imbalance,
+  isSplit,
+  openSplit,
+  putRest,
+  removeLine,
+  toExpert,
+  withSpare,
   directionFromInput,
   fromDto,
   isDirty,
@@ -276,5 +285,120 @@ describe('entry form', () => {
     )
     expect(isDirty(a, { ...a })).toBe(false)
     expect(isDirty(a, { ...a, memo: 'x' })).toBe(true)
+  })
+})
+
+describe('split editing (FEAT-REGISTER 7)', () => {
+  const opts = { sign: 'plain' as const, security: false, needsConverted: () => false }
+  function receipt(): EntryFormState {
+    const f = newForm({ account: 'checking', date: '2026-03-01', defaultDirection: 'minus' })
+    f.total = { magnitude: '100.00', direction: 'minus' }
+    f.lines = [{ ...f.lines[0]!, account: 'groceries' }]
+    return f
+  }
+
+  it('openSplit gives the single line the whole total and adds an empty line', () => {
+    const s = openSplit(receipt())
+    expect(s.lines.map((l) => [l.account, l.portion.magnitude, l.portion.direction])).toEqual([
+      ['groceries', '100.00', 'minus'],
+      [null, null, 'minus'],
+    ])
+    expect(toDto(s, opts).lines).toHaveLength(1)
+  })
+
+  it('withSpare keeps exactly one empty line at the end', () => {
+    let s = openSplit(receipt())
+    s = { ...s, lines: [...s.lines.slice(0, 1), { ...s.lines[1]!, account: 'household' }] }
+    s = withSpare(s)
+    expect(s.lines).toHaveLength(3)
+    expect(s.lines[2]?.account).toBeNull()
+    expect(withSpare(s).lines).toHaveLength(3)
+  })
+
+  it('removeLine down to one line collapses back to the simple row (§7.5)', () => {
+    let s = openSplit(receipt())
+    s = withSpare({
+      ...s,
+      lines: [
+        s.lines[0]!,
+        {
+          ...s.lines[1]!,
+          account: 'household',
+          portion: { magnitude: '30.00', direction: 'minus' },
+        },
+      ],
+    })
+    s = removeLine(s, s.lines[0]!.key)
+    expect(s.lines).toHaveLength(1)
+    expect(s.lines[0]?.account).toBe('household')
+    expect(s.lines[0]?.portion.magnitude).toBeNull()
+    expect(isSplit(s)).toBe(false)
+  })
+
+  it('putRest fills the empty line with what is left to assign and returns its key', () => {
+    let s = openSplit(receipt())
+    s = withSpare({
+      ...s,
+      lines: [
+        { ...s.lines[0]!, portion: { magnitude: '70.00', direction: 'minus' } },
+        {
+          ...s.lines[1]!,
+          account: 'household',
+          portion: { magnitude: '18.00', direction: 'minus' },
+        },
+      ],
+    })
+    const { form, key } = putRest(s)
+    const line = form.lines.find((l) => l.key === key)
+    expect(line?.portion).toEqual({ magnitude: '12', direction: 'minus' })
+    expect(line?.account).toBeNull()
+    expect(leftToAssign(form).kind).toBe('none')
+  })
+})
+
+describe('expert split editor model (FEAT-REGISTER 7.3)', () => {
+  it('lists this account first, then the other splits on the opposite side, and builds a draft', () => {
+    const f = newForm({ account: 'checking', date: '2026-03-01', defaultDirection: 'minus' })
+    f.description = 'IKEA'
+    f.total = { magnitude: '100.00', direction: 'minus' }
+    f.lines = [
+      { ...f.lines[0]!, account: 'groceries', portion: { magnitude: '70.00', direction: 'minus' } },
+      {
+        ...emptyLine('minus'),
+        account: 'household',
+        portion: { magnitude: '30.00', direction: 'minus' },
+      },
+    ]
+    const e = toExpert(f, 'c-eur')
+    expect(e.lines.map((l) => [l.account, l.side, l.value])).toEqual([
+      ['checking', 'credit', '100.00'],
+      ['groceries', 'debit', '70.00'],
+      ['household', 'debit', '30.00'],
+    ])
+    expect(imbalance(e)).toBe('0')
+    const draft = expertDraft(e, f, () => false)
+    expect(draft.splits.map((s) => [s.account, s.value, s.amount])).toEqual([
+      ['checking', '-100.00', '-100.00'],
+      ['groceries', '70.00', '70.00'],
+      ['household', '30.00', '30.00'],
+    ])
+    expect(draft).toMatchObject({ currency: 'c-eur', post_date: '2026-03-01', description: 'IKEA' })
+  })
+
+  it('a split in another commodity carries its own amount; the imbalance is a preview', () => {
+    const f = newForm({ account: 'checking', date: '2026-03-01', defaultDirection: 'minus' })
+    f.total = { magnitude: '920.00', direction: 'minus' }
+    f.lines = [{ ...f.lines[0]!, account: 'usd', converted: '1000.00' }]
+    const e = toExpert(f, 'c-eur')
+    expect(e.lines[1]).toMatchObject({
+      account: 'usd',
+      side: 'debit',
+      value: '920.00',
+      amount: '1000.00',
+    })
+    const draft = expertDraft(e, f, (a) => a === 'usd')
+    expect(draft.splits[1]).toMatchObject({ value: '920.00', amount: '1000.00' })
+    const off = { ...e, lines: [e.lines[0]!, { ...e.lines[1]!, value: '900.00' }] }
+    expect(imbalance(off)).toBe('-20')
   })
 })
