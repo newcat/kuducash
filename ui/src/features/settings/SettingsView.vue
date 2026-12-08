@@ -44,6 +44,7 @@ const formats = pref('formats')
 const dateFormat = pref('dateFormat')
 const firstDay = pref('firstDay')
 const singleKey = pref('singleKeyShortcuts')
+const quickFill = pref('quickFill')
 const categoryTotals = pref('categoryTotals')
 const LOCK_MINUTES = [0, 5, 15, 30, 60] as const
 const lockAfter = computed<string>({
@@ -183,6 +184,11 @@ const example = computed(() => {
         v-model="singleKey"
         :label="t('settings.single_key.label')"
         :description="t('settings.single_key.description')"
+      />
+      <OSwitch
+        v-model="quickFill"
+        :label="t('settings.quick_fill.label')"
+        :description="t('settings.quick_fill.description')"
       />
       <OField
         v-if="platform.mode === 'desktop'"

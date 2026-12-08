@@ -95,10 +95,38 @@ async function open(path: string, h: MockHandlers) {
 
 const entryRow = () => screen.getByRole('group', { name: 'New transaction' })
 const field = (name: string) => within(entryRow()).getByLabelText(name)
-const description = () => within(entryRow()).getByRole('textbox', { name: 'Description' })
+const description = () =>
+  within(entryRow()).queryByRole('combobox', { name: 'Description' }) ??
+  within(entryRow()).getByRole('textbox', { name: 'Description' })
 const category = () => within(entryRow()).getByRole('combobox', { name: 'Category' })
 const amount = () => field('Amount')
 const debounce = () => new Promise((r) => setTimeout(r, 260))
+
+/** A QuickFill source as the core returns it. */
+function source(over: Partial<EntryFormDto> = {}): EntryFormDto {
+  return {
+    transaction: null,
+    account: 'checking',
+    sign: 'plain',
+    post_date: '2020-01-01',
+    number: null,
+    description: 'REWE Markt',
+    total: { value: '-42.50', amount: null },
+    memo: 'weekly',
+    lines: [
+      { split: null, account: 'groceries', memo: '', portion: { value: '-42.50', amount: null } },
+    ],
+    ...over,
+  }
+}
+
+function quickfillBook(form: EntryFormDto = source()) {
+  return book({
+    description_suggestions: (r) =>
+      'REWE Markt'.toLowerCase().startsWith(r.query.toLowerCase()) ? ['REWE Markt'] : [],
+    quickfill: () => form,
+  })
+}
 
 let restore: () => void
 beforeEach(() => {
@@ -474,5 +502,138 @@ describe('entry row', () => {
     })
     await open('/accounts/checking', numbered.handlers)
     expect(within(entryRow()).getByLabelText('Number')).toBeTruthy()
+  })
+
+  describe('QuickFill', () => {
+    it('FEAT-REGISTER-AC6: "rew" suggests "REWE Markt"; accepting it fills Groceries, 42,50, Money out and "weekly", keeps the date, and selects the amount', async () => {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ formats: 'de-DE' }))
+      const { handlers, saved } = quickfillBook()
+      await open('/accounts/checking', handlers)
+      await userEvent.click(description())
+      await userEvent.keyboard('rew')
+      await debounce()
+      await settle()
+      await userEvent.click(screen.getByRole('option', { name: 'REWE Markt' }))
+      await settle()
+      expect((category() as HTMLInputElement).value).toBe('Food › Groceries')
+      const amt = amount() as HTMLInputElement
+      expect(document.activeElement).toBe(amt)
+      expect(amt.value).toBe('−42,50')
+      expect(amt.selectionStart).toBe(0)
+      expect(amt.selectionEnd).toBe(amt.value.length)
+      expect(
+        within(entryRow()).getByRole('radio', { name: 'Money out' }).getAttribute('aria-checked'),
+      ).toBe('true')
+      expect((field('Note') as HTMLInputElement).value).toBe('weekly')
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      expect(saved[0]?.form).toMatchObject({
+        post_date: localToday(),
+        description: 'REWE Markt',
+        total: { value: '-42.50' },
+        memo: 'weekly',
+        lines: [{ account: 'groceries', portion: { value: '-42.50' } }],
+      })
+    })
+
+    it("FEAT-REGISTER-AC6: an amount typed first isn't overwritten", async () => {
+      const { handlers, saved } = quickfillBook()
+      await open('/accounts/checking', handlers)
+      await userEvent.click(amount())
+      await userEvent.keyboard('10')
+      await userEvent.click(description())
+      await userEvent.keyboard('rew')
+      await debounce()
+      await settle()
+      await userEvent.click(screen.getByRole('option', { name: 'REWE Markt' }))
+      await settle()
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      expect(saved[0]?.form.total.value).toBe('-10.00')
+      expect(saved[0]?.form.lines[0]?.account).toBe('groceries')
+    })
+
+    it("a touched-then-cleared amount isn't overwritten", async () => {
+      const { handlers } = quickfillBook()
+      await open('/accounts/checking', handlers)
+      await userEvent.click(amount())
+      await userEvent.keyboard('10{Backspace}{Backspace}')
+      await userEvent.click(description())
+      await userEvent.keyboard('rew')
+      await debounce()
+      await settle()
+      await userEvent.click(screen.getByRole('option', { name: 'REWE Markt' }))
+      await settle()
+      expect((amount() as HTMLInputElement).value).toBe('')
+      expect((category() as HTMLInputElement).value).toBe('Food › Groceries')
+    })
+
+    it('FEAT-REGISTER-AC7: a three-split source fills lines 70.00 and 30.00', async () => {
+      const { handlers, saved } = quickfillBook(
+        source({
+          description: 'IKEA',
+          total: { value: '-100.00', amount: null },
+          memo: '',
+          lines: [
+            {
+              split: null,
+              account: 'groceries',
+              memo: '',
+              portion: { value: '-70.00', amount: null },
+            },
+            { split: null, account: 'cash', memo: '', portion: { value: '-30.00', amount: null } },
+          ],
+        }),
+      )
+      await open('/accounts/checking', handlers)
+      await userEvent.click(description())
+      await userEvent.keyboard('rew')
+      await debounce()
+      await settle()
+      await userEvent.click(screen.getByRole('option', { name: 'REWE Markt' }))
+      await settle()
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      expect(saved[0]?.form.lines.map((l) => [l.account, l.portion.value])).toEqual([
+        ['groceries', '-70.00'],
+        ['cash', '-30.00'],
+      ])
+    })
+
+    it('Tab on a highlighted suggestion accepts it', async () => {
+      const { client } = await open('/accounts/checking', quickfillBook().handlers)
+      await userEvent.click(description())
+      await userEvent.keyboard('rew')
+      await debounce()
+      await settle()
+      await userEvent.keyboard('{ArrowDown}{Tab}')
+      await settle()
+      expect((description() as HTMLInputElement).value).toBe('REWE Markt')
+      expect(client.calls.some((c) => c.name === 'quickfill')).toBe(true)
+    })
+
+    it('suggestions are debounced: typing "rewe" quickly sends one request', async () => {
+      const { handlers } = quickfillBook()
+      const { client } = await open('/accounts/checking', handlers)
+      await userEvent.click(description())
+      await userEvent.keyboard('rewe')
+      await debounce()
+      await settle()
+      const asked = client.calls.filter((c) => c.name === 'description_suggestions')
+      expect(asked).toHaveLength(1)
+      expect(asked[0]?.request).toMatchObject({ account: 'checking', query: 'rewe', limit: 8 })
+    })
+
+    it('with "Suggest from previous transactions" off, no suggestions are requested', async () => {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ quickFill: false }))
+      const { handlers } = quickfillBook()
+      const { client } = await open('/accounts/checking', handlers)
+      expect(within(entryRow()).getByRole('textbox', { name: 'Description' })).toBeTruthy()
+      await userEvent.click(description())
+      await userEvent.keyboard('rewe')
+      await debounce()
+      await settle()
+      expect(client.calls.some((c) => c.name === 'description_suggestions')).toBe(false)
+    })
   })
 })

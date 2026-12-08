@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useClient } from '@/api'
 import type { AccountDto, CommodityDto } from '@/api/generated/types'
+import { queryKeys } from '@/api/queries'
 import OButton from '@/design-system/components/OButton.vue'
 import OCombobox from '@/design-system/components/OCombobox.vue'
 import ODateInput from '@/design-system/components/ODateInput.vue'
@@ -35,8 +38,14 @@ const props = defineProps<{
   currency: CommodityDto | undefined
   security: boolean
   needsConverted: (account: string) => boolean
+  /** Description suggestions and QuickFill are on (Prefs.quickFill, FEAT-REGISTER 6.4). */
+  quickFill: boolean
 }>()
-const emit = defineEmits<{ 'update:form': [form: EntryFormState] }>()
+const emit = defineEmits<{
+  'update:form': [form: EntryFormState]
+  /** A suggested description was chosen: QuickFill from it (§6.2). */
+  pick: [description: string]
+}>()
 const { t } = useI18n()
 
 const byId = computed(() => new Map(props.accounts.map((a) => [a.id, a])))
@@ -99,6 +108,43 @@ const lineCommodity = computed(() => {
 })
 const registerCommodity = computed(() => props.commodityOf(props.register.id))
 
+// --- Description suggestions (FEAT-REGISTER 6.1; NFR-PERFORMANCE 3.4: debounced) ---
+const client = useClient()
+const SUGGEST_DEBOUNCE_MS = 100
+const SUGGESTIONS = 8
+const asked = ref('')
+let timer: ReturnType<typeof setTimeout> | null = null
+watch(
+  () => props.form.description,
+  (d) => {
+    if (!props.quickFill) return
+    if (timer !== null) clearTimeout(timer)
+    timer = setTimeout(() => {
+      timer = null
+      asked.value = d.trim()
+    }, SUGGEST_DEBOUNCE_MS)
+  },
+)
+onBeforeUnmount(() => {
+  if (timer !== null) clearTimeout(timer)
+})
+const suggestAccount = computed(() => props.form.account ?? props.register.id)
+const suggestions = useQuery({
+  queryKey: computed(() => queryKeys.descriptionSuggestions(suggestAccount.value, asked.value)),
+  queryFn: () =>
+    client.call('description_suggestions', {
+      account: suggestAccount.value,
+      query: asked.value,
+      limit: SUGGESTIONS,
+    }),
+  enabled: computed(() => props.quickFill && asked.value !== ''),
+})
+const descriptionOptions = computed(() =>
+  props.form.description.trim() === ''
+    ? []
+    : (suggestions.data.value ?? []).map((d) => ({ value: d, label: d })),
+)
+
 const noteOpen = ref(false)
 const showNote = computed(() => props.expert || props.form.memo !== '' || noteOpen.value)
 const root = ref<HTMLElement | null>(null)
@@ -111,6 +157,12 @@ async function openNote() {
 defineExpose({
   focusDescription: () => {
     root.value?.querySelector<HTMLInputElement>('[data-field="description"] input')?.focus()
+  },
+  /** Focuses the amount with its text selected, to type over it (§6.3). */
+  focusAmount: () => {
+    const input = root.value?.querySelector<HTMLInputElement>('[data-field="amount"] input')
+    input?.focus()
+    input?.select()
   },
 })
 </script>
@@ -143,7 +195,17 @@ defineExpose({
       />
     </OField>
     <OField :label="t('register.column.description')" data-field="description">
+      <OCombobox
+        v-if="quickFill"
+        :model-value="form.description"
+        :label="t('register.column.description')"
+        :options="descriptionOptions"
+        free-text
+        @update:model-value="(v) => update({ description: v ?? '' })"
+        @pick="(v) => emit('pick', v)"
+      />
       <OTextInput
+        v-else
         :model-value="form.description"
         @update:model-value="(v) => update({ description: v })"
       />
@@ -160,6 +222,7 @@ defineExpose({
       />
     </OField>
     <EntryAmountField
+      data-field="amount"
       :model-value="form.total"
       :commodity="own"
       :register="register"

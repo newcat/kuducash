@@ -34,6 +34,8 @@ export const queryKeys = {
   registerSummary: (scope: RegisterScopeDto, sign: SignModeDto, today: string) =>
     ['register_summary', scope, sign, today] as const,
   peekRedo: ['peek_redo'] as const,
+  descriptionSuggestions: (account: string, query: string) =>
+    ['description_suggestions', account, query] as const,
 }
 
 /** Session and contract errors don't heal by retrying; network errors may. */

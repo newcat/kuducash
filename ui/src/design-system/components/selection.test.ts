@@ -200,6 +200,24 @@ describe('selection', () => {
     expect(seen).toContain('Enter')
   })
 
+  it("OCombobox freeText: Enter without suggestions isn't marked as the list's", async () => {
+    const seen: string[] = []
+    const Parent = {
+      components: { OCombobox },
+      setup: () => ({
+        seen,
+        onKey: (e: KeyboardEvent) => {
+          if (!handledByOpenList(e)) seen.push(e.key)
+        },
+        v: '',
+      }),
+      template: `<div @keydown="onKey"><OCombobox v-model="v" label="Description" free-text :options="[]" /></div>`,
+    }
+    render(Parent, { global: testGlobal() })
+    await userEvent.type(screen.getByRole('combobox', { name: 'Description' }), 'abc{Enter}')
+    expect(seen).toContain('Enter')
+  })
+
   it('OTabs uses manual activation', async () => {
     const r = render(OTabs, {
       props: {

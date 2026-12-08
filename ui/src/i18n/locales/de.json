@@ -537,6 +537,10 @@
       "remove": "Entfernen",
       "removed": "Anfangsbestand von „{name}“ entfernt",
       "title": "Anfangsbestände"
+    },
+    "quick_fill": {
+      "label": "Aus früheren Buchungen vorschlagen",
+      "description": "Wählst du eine vorgeschlagene Beschreibung, werden Kategorie, Betrag und Notiz aus der letzten Buchung mit dieser Beschreibung übernommen."
     }
   },
   "shell": {

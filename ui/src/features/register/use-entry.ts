@@ -16,6 +16,7 @@ import { useToast } from '@/design-system/components/toast'
 import { useRegisterFilters } from '@/stores/register-filters'
 import { useRegisterSession } from '@/stores/register-session'
 import {
+  applyQuickfill,
   isDirty,
   newForm,
   toDto,
@@ -124,6 +125,25 @@ export function useEntry(opts: {
     })
   }
 
+  /**
+   * Fills the form from the latest transaction with this description (FEAT-REGISTER 6.2),
+   * keeping what the user already typed. Returns whether anything was filled.
+   */
+  async function quickfill(description: string): Promise<boolean> {
+    const account = form.value.account
+    if (account === null) return false
+    const dto = await client
+      .call('quickfill', { account, sign: opts.sign.value, description })
+      .catch(() => null)
+    // The user may have moved on to another description meanwhile.
+    if (dto === null || form.value.description !== description) return false
+    form.value = applyQuickfill(form.value, dto, {
+      security: security.value,
+      defaultDirection: defaultDirection(opts.register.value),
+    })
+    return true
+  }
+
   async function save(): Promise<SaveResult> {
     attempted.value = true
     coreError.value = null
@@ -155,6 +175,7 @@ export function useEntry(opts: {
     needsConverted,
     saving: computed(() => mutation.isPending.value),
     start,
+    quickfill,
     save,
     discard,
   }

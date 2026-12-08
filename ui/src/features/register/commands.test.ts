@@ -191,7 +191,7 @@ describe('register commands in the palette', () => {
     await mountShell({ path: '/accounts/checking', handlers: openBookHandlers() })
     await settle()
     const desc = within(screen.getByRole('group', { name: 'New transaction' })).getByRole(
-      'textbox',
+      'combobox',
       { name: 'Description' },
     )
     await userEvent.click(desc)

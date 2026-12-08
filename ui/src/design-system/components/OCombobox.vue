@@ -101,7 +101,9 @@ const selected = computed<string | null>({
 // the row around the field (M7b plan, Global Constraints). The state is read in the capture
 // phase, before the list handles the key and closes.
 function noteOpen(e: KeyboardEvent) {
-  if (open.value && (e.key === 'Enter' || e.key === 'Escape')) markListKey(e)
+  // A freeText list without suggestions is closed, however Reka's open state reads.
+  const shown = props.freeText ? freeOpen.value : open.value
+  if (shown && (e.key === 'Enter' || e.key === 'Escape')) markListKey(e)
 }
 
 // Tab while the list is open takes the highlighted option, like a click (FEAT-REGISTER-AC2).

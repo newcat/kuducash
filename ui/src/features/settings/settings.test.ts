@@ -94,6 +94,14 @@ describe('Settings → Preferences', () => {
     expect(document.activeElement).toBe(compact)
   })
 
+  it('FEAT-REGISTER 6.4: the QuickFill preference toggles Prefs.quickFill', async () => {
+    await open()
+    const toggle = screen.getByRole('switch', { name: 'Suggest from previous transactions' })
+    expect(usePrefsStore().prefs.quickFill).toBe(true)
+    await userEvent.click(toggle)
+    expect(usePrefsStore().prefs.quickFill).toBe(false)
+  })
+
   it('theme radio and commands switch the theme; the expert switch toggles plain mode', async () => {
     await open()
     await userEvent.click(screen.getByRole('radio', { name: 'Dark' }))

@@ -537,6 +537,10 @@
       "remove": "Remove",
       "removed": "Removed the starting balance of '{name}'",
       "title": "Starting balances"
+    },
+    "quick_fill": {
+      "label": "Suggest from previous transactions",
+      "description": "Choosing a suggested description fills in the category, amount and note from the last transaction with that description."
     }
   },
   "shell": {

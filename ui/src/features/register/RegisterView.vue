@@ -764,6 +764,7 @@ const showing = computed(() =>
       :language="language"
       :commodity-of="commodityOf"
       :currency="entryCurrency"
+      :quick-fill="prefs.prefs.quickFill"
     />
     <OInlineMessage v-if="rowError" tone="danger">{{ rowError }}</OInlineMessage>
     <OInlineMessage v-if="reg.isError.value" tone="danger">
@@ -830,6 +831,7 @@ const showing = computed(() =>
       :language="language"
       :commodity-of="commodityOf"
       :currency="entryCurrency"
+      :quick-fill="prefs.prefs.quickFill"
     />
     <VoidDialog v-if="voiding" @confirm="confirmVoid" @close="voiding = null" />
     <GoToDateDialog

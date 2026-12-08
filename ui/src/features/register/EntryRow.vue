@@ -23,6 +23,7 @@ const props = defineProps<{
   language: UiLanguage
   commodityOf: (account: string) => CommodityDto | undefined
   currency: CommodityDto | undefined
+  quickFill: boolean
 }>()
 const i18n = useI18n()
 const { t } = i18n
@@ -35,7 +36,7 @@ const entry = useEntry({
   commodityOf: (a) => props.commodityOf(a),
   currency: toRef(props, 'currency'),
 })
-const fields = ref<{ focusDescription: () => void } | null>(null)
+const fields = ref<{ focusDescription: () => void; focusAmount: () => void } | null>(null)
 const root = ref<HTMLElement | null>(null)
 
 async function focus() {
@@ -46,6 +47,12 @@ async function focus() {
 async function save() {
   const r = await entry.save()
   if (r === 'saved') await focus()
+}
+async function onPick(description: string) {
+  if (await entry.quickfill(description)) {
+    await nextTick()
+    fields.value?.focusAmount()
+  }
 }
 function discard() {
   entry.discard()
@@ -121,6 +128,8 @@ defineExpose({
       :currency="currency"
       :security="entry.security.value"
       :needs-converted="entry.needsConverted"
+      :quick-fill="quickFill"
+      @pick="onPick"
       @update:form="(f) => (entry.form.value = f)"
     />
     <OButton variant="secondary" :pending="entry.saving.value" @click="save">{{
