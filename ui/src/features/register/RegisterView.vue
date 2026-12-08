@@ -276,9 +276,18 @@ async function focusEdit() {
   await editRow.value?.focus()
 }
 function finishSaved(commit: TransactionEditDto | null) {
+  const back = editRow.value?.hasFocus() ?? false
   drafts.discard(draftRoute.value)
   closeEdit()
   if (commit?.reconciled_split_changed) showUndoToast(t('register.toast.reconciled_changed'))
+  if (back) focusGrid()
+}
+const tableBox = ref<HTMLElement | null>(null)
+/** A closed edit row takes its focus with it: keyboard users carry on in the grid (AC27). */
+function focusGrid() {
+  void nextTick(() => {
+    tableBox.value?.querySelector<HTMLElement>('[role="grid"]')?.focus()
+  })
 }
 /** Leaving the edit row (§10.3): a valid change saves; an invalid one or a failed save stays. */
 async function leaveEdit(): Promise<'closed' | 'saved' | 'draft'> {
@@ -357,8 +366,10 @@ async function restoreEdit(d: EditDraft, opts: { attempted: boolean; focus: bool
 function cancelEdit() {
   const kept = snapshot()
   const changed = editEntry.dirty.value
+  const back = editRow.value?.hasFocus() ?? false
   drafts.discard(draftRoute.value)
   closeEdit()
+  if (back) focusGrid()
   if (kept === null || !changed) return
   toast.show({
     text: t('register.toast.discarded'),
@@ -1058,7 +1069,7 @@ const showing = computed(() =>
         <OButton @click="clearFilters">{{ t('command.register.clear_filters') }}</OButton>
       </template>
     </OEmptyState>
-    <div v-else-if="reg.matched.value > 0" class="register__table">
+    <div v-else-if="reg.matched.value > 0" ref="tableBox" class="register__table">
       <OMenu v-model:open="otherMenu.open" :items="otherItems" :label="t('register.other.label')">
         <template #trigger
           ><button

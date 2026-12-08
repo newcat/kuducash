@@ -47,6 +47,8 @@ const props = defineProps<{
   quickFill: boolean
   /** Which split editor is open below these fields, if any (§7). */
   splitting: 'plain' | 'expert' | null
+  /** Why the fields are disabled, shown under the first one (§12.3). */
+  pausedHint?: string | null
 }>()
 const emit = defineEmits<{
   /** An edit, applied by the parent to the form it holds now. */
@@ -202,7 +204,11 @@ defineExpose({
         @update:model-value="(a) => update({ account: a })"
       />
     </OField>
-    <OField :label="t('register.column.description')" data-field="description">
+    <OField
+      :label="t('register.column.description')"
+      data-field="description"
+      v-bind="pausedHint ? { hint: pausedHint } : {}"
+    >
       <OCombobox
         v-if="quickFill"
         :model-value="form.description"

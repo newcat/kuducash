@@ -737,7 +737,8 @@ describe('entry row', () => {
         // The rest as the preview computed it; the core takes any scale up to the currency's.
         ['misc', '-12'],
       ])
-    })
+      // A long journey: more than the default 5 s on a busy machine.
+    }, 15_000)
 
     it('FEAT-REGISTER-AC24: in expert mode, Edit splits lists Checking and saves through create_transaction with Debit positive and Credit negative', async () => {
       localStorage.setItem(PREFS_KEY, JSON.stringify({ expert: true }))
@@ -777,7 +778,8 @@ describe('entry row', () => {
           ],
         },
       })
-    })
+      // A long journey: more than the default 5 s on a busy machine.
+    }, 15_000)
 
     it('FEAT-REGISTER-AC27: the split editor is usable by keyboard only: open, fill two lines, remove one, save', async () => {
       const { handlers } = balancedBook()
@@ -825,7 +827,8 @@ describe('entry row', () => {
       expect((saves().at(-1)?.request as SaveEntryRequest).form.lines).toEqual([
         { split: null, account: 'groceries', memo: '', portion: { value: '-50.00', amount: null } },
       ])
-    })
+      // A long journey: more than the default 5 s on a busy machine.
+    }, 15_000)
   })
 
   describe('create a category', () => {

@@ -15,6 +15,7 @@ import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import { handledByOpenList } from '@/design-system/components/menu'
 import type { UiLanguage } from '@/i18n/locale'
 import { useAccountDialogs } from '@/features/accounts/dialogs'
+import { useConnectionStore } from '@/stores/connection'
 import { useRegisterSession } from '@/stores/register-session'
 import EntryFields from './EntryFields.vue'
 import ExpertSplitEditor from './ExpertSplitEditor.vue'
@@ -75,6 +76,9 @@ const entry =
     currency: toRef(props, 'currency'),
   })
 const editing = computed(() => props.mode === 'edit')
+const connection = useConnectionStore()
+/** Disconnected: a new entry can't start; an open edit stays as it is (§12.3, decision 13). */
+const paused = computed(() => connection.readOnly && !editing.value)
 const fields = ref<{ focusDescription: () => void; focusAmount: () => void } | null>(null)
 const root = ref<HTMLElement | null>(null)
 
@@ -221,85 +225,94 @@ defineExpose({
     @keydown="onKeydown"
     @focusin="onFocusin"
   >
-    <OBadge v-if="draft" tone="warning">{{ t('drafts.badge') }}</OBadge>
-    <OInlineMessage v-if="draft && blocked" tone="warning">
-      {{ t('register.entry.draft.blocked') }}
-      <template #action>
-        <OButton @click="emit('goToDraft')">{{ t('register.entry.draft.go_to') }}</OButton>
-        <OButton @click="emit('discardDraft')">{{ t('register.entry.draft.discard') }}</OButton>
-      </template>
-    </OInlineMessage>
-    <EntryFields
-      ref="fields"
-      :form="entry.form.value"
-      :register="register"
-      :accounts="accounts"
-      :scope="scope"
-      :show-number="showNumber"
-      :expert="expert"
-      :language="language"
-      :errors="entry.errors.value"
-      :warning="entry.warning.value"
-      :commodity-of="commodityOf"
-      :currency="currency"
-      :security="entry.security.value"
-      :needs-converted="entry.needsConverted"
-      :quick-fill="quickFill"
-      :splitting="entry.splitting.value"
-      @pick="onPick"
-      @split="split"
-      @create-category="(a, n) => onCreateCategory(a, n, null)"
-      @edit="(apply) => (entry.form.value = apply(entry.form.value))"
-    />
-    <SplitEditor
-      v-if="entry.splitting.value === 'plain'"
-      ref="splitEditor"
-      :form="entry.form.value"
-      :register="register"
-      :accounts="accounts"
-      :expert="expert"
-      :language="language"
-      :errors="entry.errors.value"
-      :commodity-of="commodityOf"
-      :currency="currency"
-      :needs-converted="entry.needsConverted"
-      :unassigned="entry.unassigned.value"
-      @edit="(apply) => (entry.form.value = apply(entry.form.value))"
-      @create-category="onCreateCategory"
-    />
-    <ExpertSplitEditor
-      v-else-if="entry.splitting.value === 'expert' && entry.expertState.value"
-      :state="entry.expertState.value"
-      :accounts="accounts"
-      :language="language"
-      :commodity-of="commodityOf"
-      :currencies="currencies"
-      @edit="
-        (apply) => {
-          if (entry.expertState.value) entry.expertState.value = apply(entry.expertState.value)
-        }
-      "
-    />
-    <OInlineMessage v-if="entry.reconciledWarning.value" tone="warning">{{
-      t('register.entry.reconciled_warning')
-    }}</OInlineMessage>
-    <OButton variant="secondary" :pending="entry.saving.value" @click="save">{{
-      t('register.entry.save')
-    }}</OButton>
-    <OInlineMessage v-if="coreMessage" tone="danger">{{ coreMessage }}</OInlineMessage>
+    <fieldset class="entry-row__body" :disabled="paused">
+      <OBadge v-if="draft" tone="warning">{{ t('drafts.badge') }}</OBadge>
+      <OInlineMessage v-if="draft && blocked" tone="warning">
+        {{ t('register.entry.draft.blocked') }}
+        <template #action>
+          <OButton @click="emit('goToDraft')">{{ t('register.entry.draft.go_to') }}</OButton>
+          <OButton @click="emit('discardDraft')">{{ t('register.entry.draft.discard') }}</OButton>
+        </template>
+      </OInlineMessage>
+      <EntryFields
+        ref="fields"
+        :form="entry.form.value"
+        :register="register"
+        :accounts="accounts"
+        :scope="scope"
+        :show-number="showNumber"
+        :expert="expert"
+        :language="language"
+        :errors="entry.errors.value"
+        :warning="entry.warning.value"
+        :commodity-of="commodityOf"
+        :currency="currency"
+        :security="entry.security.value"
+        :needs-converted="entry.needsConverted"
+        :quick-fill="quickFill"
+        :splitting="entry.splitting.value"
+        :paused-hint="paused ? t('register.entry.paused') : null"
+        @pick="onPick"
+        @split="split"
+        @create-category="(a, n) => onCreateCategory(a, n, null)"
+        @edit="(apply) => (entry.form.value = apply(entry.form.value))"
+      />
+      <SplitEditor
+        v-if="entry.splitting.value === 'plain'"
+        ref="splitEditor"
+        :form="entry.form.value"
+        :register="register"
+        :accounts="accounts"
+        :expert="expert"
+        :language="language"
+        :errors="entry.errors.value"
+        :commodity-of="commodityOf"
+        :currency="currency"
+        :needs-converted="entry.needsConverted"
+        :unassigned="entry.unassigned.value"
+        @edit="(apply) => (entry.form.value = apply(entry.form.value))"
+        @create-category="onCreateCategory"
+      />
+      <ExpertSplitEditor
+        v-else-if="entry.splitting.value === 'expert' && entry.expertState.value"
+        :state="entry.expertState.value"
+        :accounts="accounts"
+        :language="language"
+        :commodity-of="commodityOf"
+        :currencies="currencies"
+        @edit="
+          (apply) => {
+            if (entry.expertState.value) entry.expertState.value = apply(entry.expertState.value)
+          }
+        "
+      />
+      <OInlineMessage v-if="entry.reconciledWarning.value" tone="warning">{{
+        t('register.entry.reconciled_warning')
+      }}</OInlineMessage>
+      <OButton variant="secondary" :pending="entry.saving.value" @click="save">{{
+        t('register.entry.save')
+      }}</OButton>
+      <OInlineMessage v-if="coreMessage" tone="danger">{{ coreMessage }}</OInlineMessage>
+    </fieldset>
   </section>
 </template>
 
 <style scoped>
 .entry-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--o-space-3);
   padding: var(--o-space-3);
   margin-block: var(--o-space-3);
   border: 1px solid var(--o-color-border-subtle);
   border-radius: var(--o-radius-md);
   background: var(--o-color-surface-raised);
+}
+.entry-row__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--o-space-3);
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
 }
 </style>

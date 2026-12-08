@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto, RegisterEntryDto, RowStatusDto, SplitDto } from '@/api/generated/types'
 import type { Command } from '@/commands/registry'
+import type { MockHandlers } from '@/api/mock'
+import type { SaveEntryRequest } from '@/api/generated/types'
+import { useRegisterFilters } from '@/stores/register-filters'
 import { ACCOUNTS, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 import { registerCommands, type RegisterOps } from './commands'
 
@@ -235,5 +238,140 @@ describe('register commands in the palette', () => {
     expect(
       dialog.querySelector('[data-palette-id="command:transaction.removeSplitLine"]'),
     ).not.toBeNull()
+  })
+
+  /** A register with one row t1 (REWE Markt, 12.50 out) that can be edited and saved. */
+  function editable(o: { voided?: boolean } = {}) {
+    const saved: SaveEntryRequest[] = []
+    const row = entry(o)
+    const handlers: MockHandlers = openBookHandlers({
+      list_accounts: (r) => ({
+        total: ACCOUNTS.length + 1,
+        offset: r.offset,
+        rows: [...ACCOUNTS, { ...byId('savings'), id: 'sub', name: 'Sub', parent: 'checking' }],
+      }),
+      register_page: (r) => ({
+        total: 1,
+        matched: 1,
+        offset: r.offset,
+        rows: r.offset === 0 ? [row] : [],
+      }),
+      register_position_of: () => 0,
+      entry_form: () => ({
+        form: {
+          transaction: 't1',
+          account: 'checking',
+          sign: 'plain',
+          post_date: '2026-03-01',
+          number: null,
+          description: 'REWE Markt',
+          total: { value: '-12.50', amount: null },
+          memo: '',
+          lines: [
+            {
+              split: 's-groceries',
+              account: 'groceries',
+              memo: '',
+              portion: { value: '-12.50', amount: null },
+            },
+          ],
+        },
+        reconciled: false,
+      }),
+      save_entry: (r) => {
+        saved.push(r)
+        return {
+          seq: saved.length,
+          value: { transaction: row.transaction, reconciled_split_changed: false },
+        }
+      },
+    })
+    return { handlers, saved }
+  }
+  async function palette() {
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await settle()
+    const dialog = screen.getByRole('dialog', { name: 'Command palette' })
+    const item = (id: string) => dialog.querySelector(`[data-palette-id="command:${id}"]`)
+    return { dialog, item }
+  }
+
+  it('FEAT-REGISTER-AC27: every command of the Commands table is in the palette with its shortcut', async () => {
+    // The editing commands (Save, Discard changes, Split, Remove line) have their own tests
+    // above; Show history waits for FEAT-REGISTER's open question 1.
+    const { handlers } = editable()
+    await mountShell({ path: '/accounts/checking/transactions/t1', handlers })
+    await settle()
+    let p = await palette()
+    const shortcuts: Record<string, string | null> = {
+      'transaction.new': 'N',
+      'transaction.edit': 'Enter',
+      'transaction.duplicate': null,
+      'transaction.delete': 'Delete',
+      'transaction.void': null,
+      'transaction.toggleCleared': 'C',
+      'transaction.goToOther': 'J',
+      'register.filter': 'F',
+      'register.includeSubaccounts': null,
+      'register.goToDate': null,
+      'register.reverseOrder': null,
+    }
+    for (const [id, key] of Object.entries(shortcuts)) {
+      expect(p.item(id), id).not.toBeNull()
+      if (key !== null) expect(p.item(id)?.textContent, id).toContain(key)
+    }
+    await userEvent.keyboard('{Escape}')
+    useRegisterFilters().set('checking', { ...useRegisterFilters().get('checking'), text: 'REWE' })
+    await settle()
+    p = await palette()
+    expect(p.item('register.clearFilters')).not.toBeNull()
+    cleanup()
+    await mountShell({
+      path: '/accounts/checking/transactions/t1',
+      handlers: editable({ voided: true }).handlers,
+    })
+    await settle()
+    p = await palette()
+    expect(p.item('transaction.unvoid')).not.toBeNull()
+  })
+
+  it('FEAT-REGISTER-AC27: a whole entry, edit, discard and save can be done with the keyboard only', async () => {
+    const { handlers, saved } = editable()
+    await mountShell({ path: '/accounts/checking', handlers })
+    await settle()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    // A new entry: N, the fields, Enter.
+    await userEvent.keyboard('n')
+    await settle()
+    await userEvent.keyboard('Shop')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('5{Enter}')
+    await settle()
+    expect(saved.map((r) => r.form.description)).toEqual(['Shop'])
+    // On to the grid with Tab, and Enter edits its row.
+    const grid = screen.getByRole('grid')
+    for (let i = 0; i < 20 && !grid.contains(document.activeElement); i++) await userEvent.tab()
+    expect(grid.contains(document.activeElement)).toBe(true)
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    const edit = () => screen.getByRole('group', { name: 'Edit transaction' })
+    expect(edit().contains(document.activeElement)).toBe(true)
+    // Esc discards and gives focus back to the grid …
+    await userEvent.keyboard('{Control>}a{/Control}REWE City{Escape}')
+    await settle()
+    expect(screen.queryByRole('group', { name: 'Edit transaction' })).toBeNull()
+    expect(grid.contains(document.activeElement)).toBe(true)
+    // … where Enter edits again, and Enter saves.
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    await userEvent.keyboard('{Control>}a{/Control}REWE City{Enter}')
+    await settle()
+    expect(saved.map((r) => [r.form.transaction, r.form.description])).toEqual([
+      [null, 'Shop'],
+      ['t1', 'REWE City'],
+    ])
+    expect(grid.contains(document.activeElement)).toBe(true)
   })
 })

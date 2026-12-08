@@ -13,6 +13,8 @@ import type { MockHandlers } from '@/api/mock'
 import { localToday } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
 import { resetToasts } from '@/design-system/components/toast'
+import { discardRequest } from '@/shell/session'
+import { useConnectionStore } from '@/stores/connection'
 import { useDraftsStore } from '@/stores/drafts'
 import { PREFS_KEY } from '@/stores/prefs'
 import { ACCOUNTS, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
@@ -182,6 +184,9 @@ beforeEach(() => {
   restore = stubLayout()
 })
 afterEach(() => {
+  // An unanswered question would carry over to the next test.
+  discardRequest.value?.answer(false)
+  useConnectionStore().up()
   restore()
   cleanup()
 })
@@ -410,5 +415,57 @@ describe('edit rows', () => {
     expect(
       screen.getByRole('alertdialog', { name: 'Discard your unfinished transaction in Checking?' }),
     ).toBeTruthy()
+  })
+
+  describe('disconnected', () => {
+    const PAUSED = 'Editing is paused until the connection is back.'
+    /** The store probes the server every 2 s; it stays unreachable until the test says so. */
+    const unreachable = {
+      session_status: () => {
+        throw new OcashError('client.network')
+      },
+    }
+
+    it("FEAT-REGISTER-AC29: when the connection drops, the entry row is disabled with the hint and rows can't be edited", async () => {
+      const { handlers, asked } = book(unreachable)
+      await open('/accounts/checking', handlers)
+      useConnectionStore().down()
+      await settle()
+      const entry = screen.getByRole('group', { name: 'New transaction' })
+      const desc = within(entry).getByRole('combobox', { name: 'Description' })
+      expect(desc.matches(':disabled')).toBe(true)
+      expect(within(entry).getByLabelText('Amount').matches(':disabled')).toBe(true)
+      expect(entry.textContent).toContain(PAUSED)
+      await editByEnter('REWE Markt')
+      expect(queryEditRow()).toBeNull()
+      expect(asked).toHaveLength(0)
+      // The shortcut says why, beside the entry row's own hint.
+      await waitFor(() => {
+        expect(screen.getAllByText(PAUSED).length).toBeGreaterThan(1)
+      })
+      useConnectionStore().up()
+      await settle()
+      expect(desc.matches(':disabled')).toBe(false)
+    })
+
+    it('FEAT-REGISTER-AC29: an open edit stays; leaving it keeps a draft; the draft is still there when the connection returns', async () => {
+      const { handlers, saved } = book(unreachable)
+      await open('/accounts/checking', handlers)
+      await editByEnter('REWE Markt')
+      await userEvent.tripleClick(editDescription())
+      await userEvent.keyboard('REWE City')
+      useConnectionStore().down()
+      await settle()
+      expect(val(editDescription())).toBe('REWE City')
+      await clickRow('Salary')
+      expect(saved).toHaveLength(0)
+      expect(within(editRow()).getByText('Draft')).toBeTruthy()
+      useConnectionStore().up()
+      await settle()
+      expect(within(editRow()).getByText('Draft')).toBeTruthy()
+      expect(val(editDescription())).toBe('REWE City')
+      expect(saved).toHaveLength(0)
+      expect(useDraftsStore().count).toBe(1)
+    })
   })
 })
