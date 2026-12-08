@@ -1,3 +1,4 @@
+import { configure } from '@testing-library/vue'
 // jsdom lacks a few layout and pointer APIs that Reka UI calls.
 if (typeof window !== 'undefined') {
   const proto = Element.prototype as unknown as Record<string, unknown>
@@ -60,3 +61,8 @@ if (typeof window !== 'undefined') {
     })
   }
 }
+
+// `findBy…` and `waitFor` give up after 1 s by default. With many whole-shell tests running in
+// parallel workers, a busy machine can take longer for a menu or dialog to mount; 5 s keeps
+// those waits about behaviour, not about how loaded the machine is (M7b).
+configure({ asyncUtilTimeout: 5000 })

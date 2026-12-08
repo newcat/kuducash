@@ -86,8 +86,8 @@ function mountPlain(initial: EntryFormState, extra: Record<string, unknown> = {}
         needsConverted,
         unassigned: false,
         ...extra,
-        'onUpdate:form': (f: EntryFormState) => {
-          form.value = f
+        onEdit: (apply: (f: EntryFormState) => EntryFormState) => {
+          form.value = apply(form.value)
         },
       }),
   })
@@ -196,8 +196,8 @@ function mountExpert(initial: ExpertState) {
         language: 'en',
         commodityOf,
         currencies: [EUR, USD],
-        'onUpdate:state': (s: ExpertState) => {
-          state.value = s
+        onEdit: (apply: (s: ExpertState) => ExpertState) => {
+          state.value = apply(state.value)
         },
       }),
   })

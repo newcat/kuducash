@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/vue'
+import { cleanup, screen, waitFor, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import Decimal from 'decimal.js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -270,10 +270,9 @@ describe('entry row', () => {
     await userEvent.keyboard('Savings US')
     await userEvent.tab()
     await userEvent.keyboard('920')
-    await debounce()
-    await settle()
-    const usd = field('Amount in USD') as HTMLInputElement
-    expect(usd.value).toBe('1.000,00')
+    await waitFor(() => {
+      expect(val(field('Amount in USD'))).toBe('1.000,00')
+    })
     expect(entryRow().textContent).toContain('1 USD = 0,92 EUR')
     expect(entryRow().textContent).toContain('20. Nov. 2026')
     expect(asked.at(-1)).toMatchObject({
@@ -297,9 +296,11 @@ describe('entry row', () => {
     await userEvent.keyboard('Savings US')
     await userEvent.tab()
     await userEvent.keyboard('920')
+    // The field appears once the account is chosen; no price means it stays empty.
+    const usd = await waitFor(() => field('Amount in USD'))
     await debounce()
     await settle()
-    expect((field('Amount in USD') as HTMLInputElement).value).toBe('')
+    expect(val(usd)).toBe('')
     await userEvent.keyboard('{Enter}')
     await settle()
     expect(saved).toHaveLength(0)
@@ -321,15 +322,15 @@ describe('entry row', () => {
     await userEvent.keyboard('Savings US')
     await userEvent.tab()
     await userEvent.keyboard('920')
-    await debounce()
-    await settle()
     const usd = () => field('Amount in USD') as HTMLInputElement
-    expect(usd().value).toBe('1,000.00')
+    await waitFor(() => {
+      expect(usd().value).toBe('1,000.00')
+    })
     await userEvent.tripleClick(amount())
     await userEvent.keyboard('460')
-    await debounce()
-    await settle()
-    expect(usd().value).toBe('500.00')
+    await waitFor(() => {
+      expect(usd().value).toBe('500.00')
+    })
     await userEvent.tripleClick(usd())
     await userEvent.keyboard('550')
     await userEvent.tab()
@@ -377,7 +378,9 @@ describe('entry row', () => {
     await userEvent.keyboard('Groceries{Enter}')
     await settle()
     expect(saved).toHaveLength(0)
-    expect((category() as HTMLInputElement).value).toBe('Food › Groceries')
+    await waitFor(() => {
+      expect(val(category())).toBe('Food › Groceries')
+    })
     await userEvent.click(amount())
     await userEvent.keyboard('3{Enter}')
     await settle()
@@ -516,9 +519,7 @@ describe('entry row', () => {
       await open('/accounts/checking', handlers)
       await userEvent.click(description())
       await userEvent.keyboard('rew')
-      await debounce()
-      await settle()
-      await userEvent.click(screen.getByRole('option', { name: 'REWE Markt' }))
+      await userEvent.click(await screen.findByRole('option', { name: 'REWE Markt' }))
       await settle()
       expect((category() as HTMLInputElement).value).toBe('Food › Groceries')
       const amt = amount() as HTMLInputElement
@@ -548,9 +549,7 @@ describe('entry row', () => {
       await userEvent.keyboard('10')
       await userEvent.click(description())
       await userEvent.keyboard('rew')
-      await debounce()
-      await settle()
-      await userEvent.click(screen.getByRole('option', { name: 'REWE Markt' }))
+      await userEvent.click(await screen.findByRole('option', { name: 'REWE Markt' }))
       await settle()
       await userEvent.keyboard('{Enter}')
       await settle()
@@ -565,9 +564,7 @@ describe('entry row', () => {
       await userEvent.keyboard('10{Backspace}{Backspace}')
       await userEvent.click(description())
       await userEvent.keyboard('rew')
-      await debounce()
-      await settle()
-      await userEvent.click(screen.getByRole('option', { name: 'REWE Markt' }))
+      await userEvent.click(await screen.findByRole('option', { name: 'REWE Markt' }))
       await settle()
       expect((amount() as HTMLInputElement).value).toBe('')
       expect((category() as HTMLInputElement).value).toBe('Food › Groceries')
@@ -593,9 +590,7 @@ describe('entry row', () => {
       await open('/accounts/checking', handlers)
       await userEvent.click(description())
       await userEvent.keyboard('rew')
-      await debounce()
-      await settle()
-      await userEvent.click(screen.getByRole('option', { name: 'REWE Markt' }))
+      await userEvent.click(await screen.findByRole('option', { name: 'REWE Markt' }))
       await settle()
       await userEvent.keyboard('{Enter}')
       await settle()
@@ -609,8 +604,7 @@ describe('entry row', () => {
       const { client } = await open('/accounts/checking', quickfillBook().handlers)
       await userEvent.click(description())
       await userEvent.keyboard('rew')
-      await debounce()
-      await settle()
+      await screen.findByRole('option', { name: 'REWE Markt' })
       await userEvent.keyboard('{ArrowDown}{Tab}')
       await settle()
       expect((description() as HTMLInputElement).value).toBe('REWE Markt')
@@ -622,11 +616,13 @@ describe('entry row', () => {
       const { client } = await open('/accounts/checking', handlers)
       await userEvent.click(description())
       await userEvent.keyboard('rewe')
+      const asked = () => client.calls.filter((c) => c.name === 'description_suggestions')
+      await waitFor(() => {
+        expect(asked().length).toBeGreaterThan(0)
+      })
       await debounce()
-      await settle()
-      const asked = client.calls.filter((c) => c.name === 'description_suggestions')
-      expect(asked).toHaveLength(1)
-      expect(asked[0]?.request).toMatchObject({ account: 'checking', query: 'rewe', limit: 8 })
+      expect(asked()).toHaveLength(1)
+      expect(asked()[0]?.request).toMatchObject({ account: 'checking', query: 'rewe', limit: 8 })
     })
 
     it('with "Suggest from previous transactions" off, no suggestions are requested', async () => {
@@ -685,9 +681,11 @@ describe('entry row', () => {
       await userEvent.tab()
       await userEvent.click(lineAmount(2))
       await userEvent.keyboard('18')
-      expect(entryRow().textContent.replace(/[\u00a0\u202f]/g, ' ')).toContain(
-        '12,00 € left to assign',
-      )
+      await waitFor(() => {
+        expect(entryRow().textContent.replace(/[\u00a0\u202f]/g, ' ')).toContain(
+          '12,00 € left to assign',
+        )
+      })
       await userEvent.click(description())
       await userEvent.keyboard('{Enter}')
       await settle()
@@ -792,9 +790,11 @@ describe('entry row', () => {
       expect(within(entryRow()).queryByRole('group', { name: 'Line 1' })).toBeNull()
       await userEvent.click(description())
       await userEvent.keyboard('{Enter}')
-      await settle()
-      const saves = client.calls.filter((c) => c.name === 'save_entry')
-      expect((saves.at(-1)?.request as SaveEntryRequest).form.lines).toEqual([
+      const saves = () => client.calls.filter((c) => c.name === 'save_entry')
+      await waitFor(() => {
+        expect(saves()).not.toHaveLength(0)
+      })
+      expect((saves().at(-1)?.request as SaveEntryRequest).form.lines).toEqual([
         { split: null, account: 'groceries', memo: '', portion: { value: '-50.00', amount: null } },
       ])
     })

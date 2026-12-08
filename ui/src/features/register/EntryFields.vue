@@ -44,7 +44,8 @@ const props = defineProps<{
   splitting: 'plain' | 'expert' | null
 }>()
 const emit = defineEmits<{
-  'update:form': [form: EntryFormState]
+  /** An edit, applied by the parent to the form it holds now. */
+  edit: [apply: (form: EntryFormState) => EntryFormState]
   /** A suggested description was chosen: QuickFill from it (§6.2). */
   pick: [description: string]
   /** The Split button: open the split editor (§5.2.6). */
@@ -64,28 +65,24 @@ const errorOf = (key: string): { error?: string } => {
 }
 
 /**
- * The form with the changes emitted since the parent last passed it down: one keystroke can
- * emit twice (typed-into, then the value), and the second must not undo the first.
+ * Edits go up as functions of the form, applied to the form the parent holds at that moment:
+ * props lag until the parent re-renders, and an edit built from them could undo a change
+ * made meanwhile (two emits of one keystroke, or Split opened while a field still emits).
  */
-let latest: EntryFormState | null = null
-watch(
-  () => props.form,
-  () => {
-    latest = null
-  },
-)
 function update(patch: Partial<EntryFormState>, touched?: Touched) {
-  const merged = { ...(latest ?? props.form), ...patch }
-  const next = touched === undefined ? merged : touch(merged, touched)
-  latest = next
-  emit('update:form', next)
+  emit('edit', (f) => {
+    const merged = { ...f, ...patch }
+    return touched === undefined ? merged : touch(merged, touched)
+  })
 }
 const line = computed<LineState | undefined>(() => props.form.lines[0])
 function updateLine(patch: Partial<LineState>, touched?: Touched) {
-  const lines = (latest ?? props.form).lines
-  const first = lines[0]
-  if (first === undefined) return
-  update({ lines: [{ ...first, ...patch }, ...lines.slice(1)] }, touched)
+  emit('edit', (f) => {
+    const first = f.lines[0]
+    if (first === undefined) return f
+    const next = { ...f, lines: [{ ...first, ...patch }, ...f.lines.slice(1)] }
+    return touched === undefined ? next : touch(next, touched)
+  })
 }
 
 const accountOptions = computed(() => scopeAccountOptions(props.accounts, props.scope, byId.value))

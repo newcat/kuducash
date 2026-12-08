@@ -566,8 +566,7 @@ describe('RegisterView', () => {
       await userEvent.click(
         screen.getAllByRole('button', { name: 'Clear filters' }).at(-1) as HTMLElement,
       )
-      await settle()
-      expect(screen.getByRole('grid')).toBeTruthy()
+      expect(await screen.findByRole('grid')).toBeTruthy()
     })
 
     it('Go to date selects the row the core returns and scrolls to it', async () => {

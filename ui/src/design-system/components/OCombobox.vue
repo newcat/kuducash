@@ -127,7 +127,9 @@ function onOptionHighlight(p: { value: unknown } | undefined) {
  * machine may not have done by the next key.
  */
 function optionToTake(): string | null {
-  if (highlightedOption.value !== null) return highlightedOption.value
+  if (open.value && highlightedOption.value !== null) return highlightedOption.value
+  // Typed text that isn't the chosen option's label is a choice still to make, whether or
+  // not the list has caught up with the typing yet.
   if (query.value === '') return null
   return (
     filtered.value.find((o) => !o.disabled)?.value ??
@@ -136,7 +138,7 @@ function optionToTake(): string | null {
   )
 }
 function onTab(e: KeyboardEvent) {
-  if (e.key !== 'Tab' || !open.value) return
+  if (e.key !== 'Tab') return
   const take = optionToTake()
   if (take === null) return
   selected.value = take

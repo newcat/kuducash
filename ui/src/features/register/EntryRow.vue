@@ -170,7 +170,7 @@ defineExpose({
       :splitting="entry.splitting.value"
       @pick="onPick"
       @split="split"
-      @update:form="(f) => (entry.form.value = f)"
+      @edit="(apply) => (entry.form.value = apply(entry.form.value))"
     />
     <SplitEditor
       v-if="entry.splitting.value === 'plain'"
@@ -185,7 +185,7 @@ defineExpose({
       :currency="currency"
       :needs-converted="entry.needsConverted"
       :unassigned="entry.unassigned.value"
-      @update:form="(f) => (entry.form.value = f)"
+      @edit="(apply) => (entry.form.value = apply(entry.form.value))"
     />
     <ExpertSplitEditor
       v-else-if="entry.splitting.value === 'expert' && entry.expertState.value"
@@ -194,7 +194,11 @@ defineExpose({
       :language="language"
       :commodity-of="commodityOf"
       :currencies="currencies"
-      @update:state="(s) => (entry.expertState.value = s)"
+      @edit="
+        (apply) => {
+          if (entry.expertState.value) entry.expertState.value = apply(entry.expertState.value)
+        }
+      "
     />
     <OButton variant="secondary" :pending="entry.saving.value" @click="save">{{
       t('register.entry.save')

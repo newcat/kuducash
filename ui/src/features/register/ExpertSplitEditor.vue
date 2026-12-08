@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
 import Decimal from 'decimal.js'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountDto, CommodityDto, DecimalText, ReconcileDto } from '@/api/generated/types'
 import OAmountInput from '@/design-system/components/OAmountInput.vue'
@@ -37,45 +37,39 @@ const props = defineProps<{
   commodityOf: (account: string) => CommodityDto | undefined
   currencies: readonly CommodityDto[]
 }>()
-const emit = defineEmits<{ 'update:state': [state: ExpertState] }>()
+const emit = defineEmits<{ edit: [apply: (state: ExpertState) => ExpertState] }>()
 const { t } = useI18n()
 const ctx = useFormat()
 
-let latest: ExpertState | null = null
-watch(
-  () => props.state,
-  () => {
-    latest = null
-  },
-)
-const current = () => latest ?? props.state
-function set(next: ExpertState) {
-  // An empty line always waits at the end, as in the plain editor (§7.2).
+/** An empty line always waits at the end, as in the plain editor (§7.2). */
+function withSpareLine(next: ExpertState): ExpertState {
   const lines = [...next.lines]
   const empty = (l: ExpertLine) => l.account === null && l.value === null
   while (lines.length > 1 && empty(lines.at(-1) as ExpertLine) && empty(lines.at(-2) as ExpertLine))
     lines.pop()
   if (lines.length === 0 || !empty(lines.at(-1) as ExpertLine)) lines.push(emptyExpertLine())
-  latest = { ...next, lines }
-  emit('update:state', latest)
+  return { ...next, lines }
+}
+/** As in EntryFields: edits are functions of the state the parent holds at that moment. */
+function edit(apply: (s: ExpertState) => ExpertState) {
+  emit('edit', (s) => withSpareLine(apply(s)))
 }
 // The first render already has its spare line.
-if (props.state.lines.length === 0 || props.state.lines.at(-1)?.account !== null) set(props.state)
+if (props.state.lines.length === 0 || props.state.lines.at(-1)?.account !== null) edit((s) => s)
 
 function updateLine(key: string, patch: Partial<ExpertLine>) {
-  const s = current()
-  set({ ...s, lines: s.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) })
+  edit((s) => ({ ...s, lines: s.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) }))
 }
 function setSide(key: string, side: Side, v: DecimalText | null) {
-  const line = current().lines.find((l) => l.key === key)
-  if (line === undefined) return
-  // Typing into the other side moves the split there; clearing its own side empties it.
-  if (v === null && line.side !== side) return
-  updateLine(key, { side, value: v })
+  edit((s) => {
+    const line = s.lines.find((l) => l.key === key)
+    // Typing into the other side moves the split there; clearing its own side empties it.
+    if (line === undefined || (v === null && line.side !== side)) return s
+    return { ...s, lines: s.lines.map((l) => (l.key === key ? { ...l, side, value: v } : l)) }
+  })
 }
 function remove(key: string) {
-  const s = current()
-  set({ ...s, lines: s.lines.filter((l) => l.key !== key) })
+  edit((s) => ({ ...s, lines: s.lines.filter((l) => l.key !== key) }))
 }
 
 const options = computed<ComboOption<string>[]>(() => {
@@ -127,7 +121,7 @@ const balanced = computed(() => new Decimal(off.value).isZero())
         :model-value="state.currency"
         :label="t('register.split.currency.expert')"
         :options="currencyOptions"
-        @update:model-value="(c) => set({ ...current(), currency: c })"
+        @update:model-value="(c) => edit((s) => ({ ...s, currency: c }))"
       />
     </OField>
     <div

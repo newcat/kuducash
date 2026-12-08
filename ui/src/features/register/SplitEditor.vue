@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TriangleAlert, X } from '@lucide/vue'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountDto, CommodityDto } from '@/api/generated/types'
 import OButton from '@/design-system/components/OButton.vue'
@@ -46,26 +46,16 @@ const props = defineProps<{
   /** The core refused to save because the lines don't add up (entry.unassigned). */
   unassigned: boolean
 }>()
-const emit = defineEmits<{ 'update:form': [form: EntryFormState] }>()
+const emit = defineEmits<{ edit: [apply: (form: EntryFormState) => EntryFormState] }>()
 const { t } = useI18n()
 const ctx = useFormat()
 
-/** As in EntryFields: emits of one tick build on each other (typed-into, then the value). */
-let latest: EntryFormState | null = null
-watch(
-  () => props.form,
-  () => {
-    latest = null
-  },
-)
-const current = () => latest ?? props.form
-function set(next: EntryFormState) {
-  latest = next
-  emit('update:form', next)
+/** As in EntryFields: edits are functions of the form the parent holds at that moment. */
+function edit(apply: (f: EntryFormState) => EntryFormState) {
+  emit('edit', apply)
 }
 function updateLine(key: string, patch: Partial<LineState>) {
-  const f = current()
-  set(
+  edit((f) =>
     withSpare(
       touch({ ...f, lines: f.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) }, 'split'),
     ),
@@ -127,18 +117,26 @@ async function focusLine(key: string, part: 'category' | 'amount') {
 function onAmountKeydown(e: KeyboardEvent, i: number) {
   if (e.key !== 'Enter' || i !== filled.value - 1) return
   e.preventDefault()
-  const spare = withSpare(current())
-  if (spare !== props.form) set(spare)
-  void focusLine((spare.lines[spare.lines.length - 1] as LineState).key, 'category')
+  let key = ''
+  edit((f) => {
+    const spare = withSpare(f)
+    key = (spare.lines[spare.lines.length - 1] as LineState).key
+    return spare
+  })
+  void focusLine(key, 'category')
 }
 
 function remove(key: string) {
-  set(removeLine(current(), key))
+  edit((f) => removeLine(f, key))
 }
 
 function onPutRest() {
-  const { form, key } = putRest(current())
-  set(form)
+  let key = ''
+  edit((f) => {
+    const r = putRest(f)
+    key = r.key
+    return r.form
+  })
   void focusLine(key, 'category')
 }
 
