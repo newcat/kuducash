@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/vue'
+import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -16,6 +16,12 @@ afterEach(() => {
   cleanup()
   document.body.replaceChildren()
 })
+
+/** Types without yielding, so nothing scheduled for a later tick has run yet. */
+function typeNow(el: HTMLElement, text: string) {
+  ;(el as HTMLInputElement).value = text
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+}
 
 describe('selection', () => {
   it('OCombobox virtualises above 200 options', async () => {
@@ -68,6 +74,35 @@ describe('selection', () => {
     await userEvent.type(screen.getByRole('combobox', { name: 'Category' }), 'sal')
     await userEvent.tab()
     expect(r.emitted('update:modelValue')[0]).toEqual(['salary'])
+  })
+
+  it('OCombobox: Tab and Enter take the first match even before anything is highlighted', async () => {
+    const r = render(OCombobox, {
+      props: {
+        modelValue: null,
+        label: 'Category',
+        options: [
+          { value: 'food', label: 'Food' },
+          { value: 'salary', label: 'Salary' },
+        ],
+      },
+      global: testGlobal(),
+    })
+    const box = screen.getByRole('combobox', { name: 'Category' })
+    // Synchronously: Reka's highlight of the first match waits for a later tick.
+    await fireEvent.focus(box)
+    typeNow(box, 'sal')
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    expect(r.emitted('update:modelValue')[0]).toEqual(['salary'])
+    r.unmount()
+    const e = render(OCombobox, {
+      props: { modelValue: null, label: 'Other', options: [{ value: 'food', label: 'Food' }] },
+      global: testGlobal(),
+    })
+    const other = screen.getByRole('combobox', { name: 'Other' })
+    typeNow(other, 'fo')
+    other.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    expect(e.emitted('update:modelValue')[0]).toEqual(['food'])
   })
 
   it('OCombobox opened with a value lists every option, not only the chosen one', async () => {

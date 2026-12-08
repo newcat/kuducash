@@ -103,7 +103,17 @@ const selected = computed<string | null>({
 function noteOpen(e: KeyboardEvent) {
   // A freeText list without suggestions is closed, however Reka's open state reads.
   const shown = props.freeText ? freeOpen.value : open.value
-  if (shown && (e.key === 'Enter' || e.key === 'Escape')) markListKey(e)
+  if (!shown || (e.key !== 'Enter' && e.key !== 'Escape')) return
+  markListKey(e)
+  // Enter before Reka highlighted anything still takes the first match (see optionToTake).
+  if (e.key === 'Enter' && !props.freeText && highlightedOption.value === null) {
+    const take = optionToTake()
+    if (take !== null) {
+      e.preventDefault()
+      selected.value = take
+      open.value = false
+    }
+  }
 }
 
 // Tab while the list is open takes the highlighted option, like a click (FEAT-REGISTER-AC2).
@@ -111,9 +121,25 @@ const highlightedOption = ref<string | null>(null)
 function onOptionHighlight(p: { value: unknown } | undefined) {
   highlightedOption.value = typeof p?.value === 'string' ? p.value : null
 }
+/**
+ * The option Tab or Enter takes: the highlighted one, or the first match of a typed query.
+ * Reka highlights the first match only once the popup's items are mounted, which a slow
+ * machine may not have done by the next key.
+ */
+function optionToTake(): string | null {
+  if (highlightedOption.value !== null) return highlightedOption.value
+  if (query.value === '') return null
+  return (
+    filtered.value.find((o) => !o.disabled)?.value ??
+    actions.value.map((a) => ACTION + a.id)[0] ??
+    null
+  )
+}
 function onTab(e: KeyboardEvent) {
-  if (e.key !== 'Tab' || !open.value || highlightedOption.value === null) return
-  selected.value = highlightedOption.value
+  if (e.key !== 'Tab' || !open.value) return
+  const take = optionToTake()
+  if (take === null) return
+  selected.value = take
   open.value = false
 }
 
