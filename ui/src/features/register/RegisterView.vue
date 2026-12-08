@@ -1156,6 +1156,9 @@ const showing = computed(() =>
   flex-direction: column;
   block-size: 100%;
   min-block-size: 0;
+  /* A short window (200 % zoom) scrolls the whole register rather than squeeze the table
+     to nothing under the entry row (UX-PRINCIPLES-AC10). */
+  overflow-y: auto;
 }
 .register__showing {
   display: flex;
@@ -1168,7 +1171,8 @@ const showing = computed(() =>
 .register__table {
   position: relative;
   flex: 1;
-  min-block-size: 0;
+  /* The header and a few rows always show. */
+  min-block-size: calc(var(--o-row-height) * 6);
 }
 .register__other-anchor {
   position: absolute;

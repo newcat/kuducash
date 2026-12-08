@@ -560,7 +560,24 @@ Period: All ▾   Filter…  ⌕                       Status: All ▾
 
 ## Open questions
 
-None.
+Raised while implementing M7b (2026-12-08). The implementation follows each proposal.
+
+14. **A Save button on the entry row.** Resolved question 4 says there's no Save button
+    anywhere in ocash, but a mouse user can't finish a new entry without one: only `Enter`
+    saves it, and leaving the entry row keeps it unsaved. (Proposal: keep a visible
+    **Save** button at the end of the entry row and the edit row, beside `Enter`. "No Save
+    button" in the motivation then means no Save for the book, as DOM-BOOK rule 16 says.)
+15. **Copy the spec doesn't give.** (Proposal: the entry row's accessible name is "New
+    transaction", and "Edit transaction" when it edits a row; each split line is a group
+    named "Line {n}"; the expert split editor shows "Balanced" when nothing is left; the
+    preference "Suggest from previous transactions" (§6.4) has the description "Choosing a
+    suggested description fills in the category, amount and note from the last
+    transaction with that description.")
+16. **The verb "Split" in plain mode.** The plain-mode term list (UX-PRINCIPLES-AC5)
+    forbids "split", while §5.2.6 names the button "Split" with the description "Split
+    across several categories". (Proposal: the verb is allowed where §5.2.6 and the
+    Commands table use it; the noun stays forbidden in plain mode. Record the exception in
+    UX-PRINCIPLES' term list.)
 
 ## Resolved questions
 

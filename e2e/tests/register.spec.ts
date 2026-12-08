@@ -57,3 +57,69 @@ test('FEAT-REGISTER journey: summary, upcoming, filter, C, J and Back, delete an
   await toast.getByRole('button', { name: 'Undo' }).click()
   await expect(rows.filter({ hasText: 'REWE Markt' })).toHaveCount(1)
 })
+
+// Focus across the virtualised table, the toast's Undo and the sidebar's Draft badge need a
+// browser; the rules behind each step are covered lower (FEAT-REGISTER AC1–AC30).
+test('FEAT-REGISTER journey: enter with QuickFill, edit, Esc and Undo, a draft and Discard draft', async ({
+  page,
+}) => {
+  test.slow()
+  await unlock(page, BOOK)
+  await page.goto(`/accounts/${IDS.checking}`)
+  const grid = page.getByRole('grid')
+  const rows = grid.getByRole('row')
+  await expect(page.getByRole('heading', { level: 1, name: 'Checking' })).toBeVisible()
+  await expect(rows.filter({ hasText: 'REWE Markt' })).toHaveCount(1)
+
+  // AC1, AC5: N, a QuickFill suggestion, a new amount, Enter.
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  await page.keyboard.press('n')
+  const entry = page.getByRole('group', { name: 'New transaction' })
+  await expect(entry.getByRole('combobox', { name: 'Description' })).toBeFocused()
+  await page.keyboard.type('REWE')
+  await expect(page.getByRole('option', { name: 'REWE Markt' })).toBeVisible()
+  await page.keyboard.press('Tab')
+  // QuickFill fills the amount and selects it; typing replaces it (a real keystroke, AC6).
+  await expect(entry.getByLabel('Amount')).toHaveValue('−42.50')
+  await expect(entry.getByLabel('Amount')).toBeFocused()
+  await entry.getByLabel('Amount').fill('20.00')
+  await page.keyboard.press('Enter')
+  await expect(rows.filter({ hasText: 'REWE Markt' })).toHaveCount(2)
+
+  // AC16: Enter edits the selected row; Esc discards, and Undo brings the changes back.
+  const row = rows.filter({ hasText: '20.00' }).first()
+  await row.getByRole('gridcell').nth(1).click()
+  await grid.focus()
+  await page.keyboard.press('Enter')
+  const edit = page.getByRole('group', { name: 'Edit transaction' })
+  await expect(edit).toBeVisible()
+  await edit.getByLabel('Amount').fill('21.00')
+  await page.keyboard.press('Escape')
+  await expect(edit).toBeHidden()
+  await expect(grid).toBeFocused()
+  const toast = page.locator('.o-toast').filter({ hasText: 'Changes discarded' })
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(edit.getByLabel('Amount')).toHaveValue(/21/)
+  await edit.getByLabel('Amount').press('Enter')
+  await expect(edit).toBeHidden()
+  await expect(rows.filter({ hasText: '21.00' })).toHaveCount(1)
+
+  // AC17: an unbalanced split left by clicking another row stays as a draft.
+  await rows.filter({ hasText: '21.00' }).getByRole('gridcell').nth(1).click()
+  await grid.focus()
+  await page.keyboard.press('Enter')
+  await edit.getByRole('button', { name: 'Split' }).click()
+  await edit.getByRole('group', { name: 'Line 1' }).getByLabel('Amount').fill('5.00')
+  await rows.filter({ hasText: 'Card payment' }).getByRole('gridcell').nth(1).click()
+  await expect(edit.getByText('Draft', { exact: true })).toBeVisible()
+  const sidebarChecking = page.getByRole('treeitem', { name: /Checking/ })
+  await expect(sidebarChecking.getByText('Draft', { exact: true })).toBeVisible()
+
+  // A new entry while the draft exists offers Go to draft and Discard draft.
+  await grid.focus()
+  await page.keyboard.press('n')
+  await edit.getByRole('button', { name: 'Discard draft' }).click()
+  await expect(edit).toBeHidden()
+  await expect(sidebarChecking.getByText('Draft', { exact: true })).toBeHidden()
+  await expect(rows.filter({ hasText: '21.00' })).toHaveCount(1)
+})
