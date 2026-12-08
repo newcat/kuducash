@@ -1,6 +1,12 @@
 <script setup lang="ts" generic="T extends string">
 import { ChevronDown } from '@lucide/vue'
 import {
+  AutocompleteAnchor,
+  AutocompleteContent,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompletePortal,
+  AutocompleteRoot,
   ComboboxAnchor,
   ComboboxContent,
   ComboboxEmpty,
@@ -15,7 +21,7 @@ import {
 } from 'reka-ui'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ComboOption } from './menu'
+import { markListKey, type ComboAction, type ComboOption } from './menu'
 import OIcon from './OIcon.vue'
 
 const props = defineProps<{
@@ -25,23 +31,45 @@ const props = defineProps<{
   filter?: (q: string, o: ComboOption<T>) => boolean
   /** A disabled field keeps showing its value; its OField hint says why (UX-PRINCIPLES P8). */
   disabled?: boolean
+  /** Actions listed after the matching options, for the current search text. */
+  create?: (query: string) => readonly ComboAction[]
+  /**
+   * The model is the typed text itself and the options are suggestions for it
+   * (FEAT-REGISTER 5.2.3); the caller filters them.
+   */
+  freeText?: boolean
 }>()
 const model = defineModel<T | null>({ required: true })
+const emit = defineEmits<{
+  create: [id: string, query: string]
+  /** freeText: a suggestion was chosen (click, Enter or Tab), not typed. */
+  pick: [value: T]
+}>()
 const { t } = useI18n()
 
 /** Lists above this size render only visible options (§11). */
 const VIRTUAL_ABOVE = 200
+/** The value of an action item; never a real option's value. */
+const ACTION = '\u0000action:'
 const search = ref('')
-const filtered = computed(() => {
+const open = ref(false)
+const chosenLabel = computed(
+  () => props.options.find((o) => o.value === model.value)?.label.toLocaleLowerCase() ?? null,
+)
+/** The search text, unless it only shows the chosen option's label. */
+const query = computed(() => {
   const q = search.value.trim().toLocaleLowerCase()
-  // The input shows the chosen option's label; that text alone isn't a search.
-  const chosen = props.options.find((o) => o.value === model.value)?.label.toLocaleLowerCase()
-  if (q === '' || q === chosen) return props.options
+  return q === chosenLabel.value ? '' : q
+})
+const filtered = computed(() => {
+  const q = query.value
+  if (q === '') return props.options.filter((o) => !o.untilTyped)
   const match =
     props.filter ?? ((s: string, o: ComboOption<T>) => o.label.toLocaleLowerCase().includes(s))
   return props.options.filter((o) => match(q, o))
 })
-const virtual = computed(() => props.options.length > VIRTUAL_ABOVE)
+const actions = computed(() => props.create?.(search.value.trim()) ?? [])
+const virtual = computed(() => props.options.length > VIRTUAL_ABOVE && actions.value.length === 0)
 const groups = computed(() => {
   const out: { name: string | undefined; options: ComboOption<T>[] }[] = []
   for (const o of filtered.value) {
@@ -52,17 +80,103 @@ const groups = computed(() => {
   return out
 })
 const labelOf = (v: unknown) => props.options.find((o) => o.value === v)?.label ?? ''
+
+// vue-tsc needs this cast; ESLint's view of the generic calls it unnecessary.
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+const asT = (v: string): T => v as T
+
+/** The chosen value: an action runs and leaves the model as it was. */
+const selected = computed<string | null>({
+  get: () => model.value,
+  set: (v) => {
+    if (v !== null && v.startsWith(ACTION)) {
+      emit('create', v.slice(ACTION.length), search.value.trim())
+      return
+    }
+    model.value = v === null ? null : asT(v)
+  },
+})
+
+// An open list owns Enter and Esc: they choose or close, and must not also save or discard
+// the row around the field (M7b plan, Global Constraints). The state is read in the capture
+// phase, before the list handles the key and closes.
+function noteOpen(e: KeyboardEvent) {
+  if (open.value && (e.key === 'Enter' || e.key === 'Escape')) markListKey(e)
+}
+
+// freeText
+const text = computed<string>({
+  get: () => model.value ?? '',
+  set: (v) => {
+    model.value = asT(v)
+  },
+})
+const highlighted = ref<string | null>(null)
+const freeOpen = computed({
+  get: () => open.value && props.options.length > 0,
+  set: (v: boolean) => {
+    open.value = v
+  },
+})
+function onHighlight(p: { value: string } | undefined) {
+  highlighted.value = p?.value ?? null
+}
+function pick(value: T) {
+  model.value = value
+  emit('pick', value)
+}
+function onFreeKeydown(e: KeyboardEvent) {
+  if (e.key === 'Tab' && freeOpen.value && highlighted.value !== null) {
+    pick(asT(highlighted.value))
+    open.value = false
+  }
+}
 </script>
 
 <template>
+  <AutocompleteRoot
+    v-if="freeText"
+    v-model="text"
+    v-model:open="freeOpen"
+    :disabled="disabled ?? false"
+    ignore-filter
+    @highlight="onHighlight"
+  >
+    <AutocompleteAnchor class="o-combobox" @keydown.capture="noteOpen">
+      <AutocompleteInput
+        class="o-combobox__input"
+        :aria-label="label"
+        :placeholder="placeholder"
+        @keydown="onFreeKeydown"
+      />
+    </AutocompleteAnchor>
+    <AutocompletePortal>
+      <AutocompleteContent class="o-combobox__content" position="popper" :side-offset="4">
+        <div data-viewport class="o-combobox__viewport">
+          <AutocompleteItem
+            v-for="o in options"
+            :key="o.value"
+            :value="o.value"
+            class="o-combobox__item"
+            @select="pick(o.value)"
+          >
+            <span>{{ o.label }}</span>
+            <span v-if="o.hint" class="o-combobox__hint">{{ o.hint }}</span>
+          </AutocompleteItem>
+        </div>
+      </AutocompleteContent>
+    </AutocompletePortal>
+  </AutocompleteRoot>
   <ComboboxRoot
-    v-model="model"
+    v-else
+    v-model="selected"
+    v-model:open="open"
     :disabled="disabled ?? false"
     ignore-filter
     open-on-click
     reset-search-term-on-blur
   >
-    <ComboboxAnchor class="o-combobox">
+    <ComboboxAnchor class="o-combobox" @keydown.capture="noteOpen">
       <ComboboxInput
         v-model="search"
         class="o-combobox__input"
@@ -111,6 +225,16 @@ const labelOf = (v: unknown) => props.options.find((o) => o.value === v)?.label 
               >
                 <span>{{ o.label }}</span>
                 <span v-if="o.hint" class="o-combobox__hint">{{ o.hint }}</span>
+              </ComboboxItem>
+            </ComboboxGroup>
+            <ComboboxGroup v-if="actions.length > 0">
+              <ComboboxItem
+                v-for="a in actions"
+                :key="a.id"
+                :value="ACTION + a.id"
+                class="o-combobox__item o-combobox__action"
+              >
+                {{ a.label }}
               </ComboboxItem>
             </ComboboxGroup>
           </template>
@@ -180,6 +304,9 @@ const labelOf = (v: unknown) => props.options.find((o) => o.value === v)?.label 
 }
 .o-combobox__item[data-highlighted] {
   background: var(--o-color-surface-hover);
+}
+.o-combobox__action {
+  color: var(--o-color-accent);
 }
 .o-combobox__item[data-disabled] {
   color: var(--o-color-text-subtle);

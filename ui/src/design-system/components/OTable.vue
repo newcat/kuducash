@@ -17,9 +17,12 @@ const props = withDefaults(
     divider?: (row: Row) => string | null
     /** Rows shown in `text-muted`. */
     muted?: (row: Row) => boolean
+    /** The key of the row shown as the `editor` slot, full width, in place of its cells. */
+    editing?: string | null
   }>(),
-  { selected: null, rowHeight: 36, divider: () => null, muted: () => false },
+  { selected: null, rowHeight: 36, divider: () => null, muted: () => false, editing: null },
 )
+defineSlots<{ editor?: (props: { row: Row }) => unknown }>()
 const emit = defineEmits<{
   activate: [row: Row]
   select: [key: string]
@@ -113,8 +116,13 @@ function scrollToIndex(index: number, align: 'start' | 'center' | 'auto' = 'auto
 
 defineExpose({ scrollToIndex })
 
+/** Keys and clicks inside an edit row belong to its fields, not to the grid. */
+function inEditor(e: Event): boolean {
+  return e.target instanceof Element && e.target.closest('.o-table__editor') !== null
+}
+
 function onKeydown(e: KeyboardEvent) {
-  if (props.rows.length === 0) return
+  if (props.rows.length === 0 || inEditor(e)) return
   if (e.key === 'Enter') {
     const row = props.rows[active.value.row]
     if (row !== undefined && row !== null) emit('activate', row)
@@ -190,10 +198,22 @@ function onClick(row: number, col: number) {
             gridTemplateColumns: template,
             transform: `translateY(${String(item.start)}px)`,
           }"
-          @dblclick="rows[item.index] != null && emit('activate', rows[item.index] as Row)"
+          @dblclick="
+            (e: MouseEvent) =>
+              !inEditor(e) && rows[item.index] != null && emit('activate', rows[item.index] as Row)
+          "
         >
           <div
-            v-if="rows[item.index] != null && divider(rows[item.index] as Row) !== null"
+            v-if="editing !== null && rows[item.index] != null && keyOf(item.index) === editing"
+            :id="cellId(item.index, 0)"
+            class="o-table__editor"
+            role="gridcell"
+            :aria-colspan="columns.length"
+          >
+            <slot name="editor" :row="rows[item.index] as Row" />
+          </div>
+          <div
+            v-else-if="rows[item.index] != null && divider(rows[item.index] as Row) !== null"
             :id="cellId(item.index, 0)"
             class="o-table__divider"
             :class="{ 'o-cell--active': active.row === item.index }"
@@ -301,6 +321,12 @@ function onClick(row: number, col: number) {
   font-weight: var(--o-weight-semibold);
   color: var(--o-color-text-muted);
   background: var(--o-color-surface-sunken);
+}
+.o-table__editor {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+  padding: var(--o-space-2) var(--o-cell-padding-x);
+  background: var(--o-color-surface-raised);
 }
 .o-table__placeholder {
   display: block;

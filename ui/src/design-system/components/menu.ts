@@ -22,4 +22,27 @@ export interface ComboOption<T extends string> {
   depth?: number
   hint?: string
   disabled?: boolean
+  /** Listed only when the search text matches it (e.g. hidden accounts, FEAT-REGISTER 5.2). */
+  untilTyped?: boolean
+}
+
+/** An action listed after the options, such as "Create category 'Coffee'". */
+export interface ComboAction {
+  id: string
+  label: string
+}
+
+/**
+ * Keys an open list used (Enter to choose, Esc to close). They still bubble, because Reka
+ * closes its layers on the document, so a row around the field checks this before it
+ * saves or discards (M7b plan, Global Constraints).
+ */
+const listKeys = new WeakSet<Event>()
+
+export function markListKey(e: Event): void {
+  listKeys.add(e)
+}
+
+export function handledByOpenList(e: Event): boolean {
+  return listKeys.has(e)
 }

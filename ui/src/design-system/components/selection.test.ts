@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { testGlobal } from '@/test/global'
 import OCheckbox from './OCheckbox.vue'
+import { handledByOpenList } from './menu'
 import OCombobox from './OCombobox.vue'
 import ORadioGroup from './ORadioGroup.vue'
 import OSelect from './OSelect.vue'
@@ -74,6 +75,112 @@ describe('selection', () => {
       'Rent',
       'Salary',
     ])
+  })
+
+  it('OCombobox lists untilTyped options only when the query matches them', async () => {
+    render(OCombobox, {
+      props: {
+        modelValue: null,
+        label: 'Category',
+        options: [
+          { value: 'food', label: 'Food' },
+          { value: 'old', label: 'Old savings', untilTyped: true, hint: 'Hidden' },
+        ],
+      },
+      global: testGlobal(),
+    })
+    const box = screen.getByRole('combobox', { name: 'Category' })
+    await userEvent.click(box)
+    expect(screen.getAllByRole('option').map((o) => o.textContent.trim())).toEqual(['Food'])
+    await userEvent.type(box, 'old')
+    expect(screen.getAllByRole('option').map((o) => o.textContent.trim())).toEqual([
+      'Old savingsHidden',
+    ])
+  })
+
+  it('OCombobox offers create actions and emits create with the query', async () => {
+    const r = render(OCombobox, {
+      props: {
+        modelValue: null,
+        label: 'Category',
+        options: [{ value: 'food', label: 'Food' }],
+        create: (q: string) => (q === '' ? [] : [{ id: 'quick', label: `Create category '${q}'` }]),
+      },
+      global: testGlobal(),
+    })
+    await userEvent.type(screen.getByRole('combobox', { name: 'Category' }), 'Coffee')
+    const options = screen.getAllByRole('option')
+    expect(options.map((o) => o.textContent.trim())).toEqual(["Create category 'Coffee'"])
+    await userEvent.click(options[0] as HTMLElement)
+    expect(r.emitted('create')[0]).toEqual(['quick', 'Coffee'])
+    expect(r.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('OCombobox freeText: typing updates the model; picking a suggestion sets it and emits pick', async () => {
+    const r: ReturnType<typeof render> = render(OCombobox, {
+      props: {
+        modelValue: '',
+        'onUpdate:modelValue': (v: string | null) => {
+          void r.rerender({ modelValue: v })
+        },
+        label: 'Description',
+        freeText: true,
+        options: [{ value: 'REWE Markt', label: 'REWE Markt' }],
+      },
+      global: testGlobal(),
+    })
+    const box = screen.getByRole<HTMLInputElement>('combobox', { name: 'Description' })
+    await userEvent.type(box, 'rew')
+    expect(r.emitted('update:modelValue').at(-1)).toEqual(['rew'])
+    await userEvent.click(screen.getByRole('option', { name: 'REWE Markt' }))
+    expect(r.emitted('update:modelValue').at(-1)).toEqual(['REWE Markt'])
+    expect(r.emitted('pick')[0]).toEqual(['REWE Markt'])
+  })
+
+  it('OCombobox freeText: Tab on a highlighted suggestion picks it', async () => {
+    const r: ReturnType<typeof render> = render(OCombobox, {
+      props: {
+        modelValue: '',
+        'onUpdate:modelValue': (v: string | null) => {
+          void r.rerender({ modelValue: v })
+        },
+        label: 'Description',
+        freeText: true,
+        options: [{ value: 'REWE Markt', label: 'REWE Markt' }],
+      },
+      global: testGlobal(),
+    })
+    await userEvent.type(screen.getByRole('combobox', { name: 'Description' }), 'rew')
+    await userEvent.keyboard('{ArrowDown}{Tab}')
+    expect(r.emitted('pick')[0]).toEqual(['REWE Markt'])
+  })
+
+  it('OCombobox marks Enter and Esc of an open list for its parent', async () => {
+    const seen: string[] = []
+    const Parent = {
+      components: { OCombobox },
+      setup: () => ({
+        seen,
+        onKey: (e: KeyboardEvent) => {
+          if (!handledByOpenList(e)) seen.push(e.key)
+        },
+        v: null,
+      }),
+      template: `<div @keydown="onKey"><OCombobox v-model="v" label="Category"
+        :options="[{ value: 'food', label: 'Food' }]" /></div>`,
+    }
+    render(Parent, { global: testGlobal() })
+    const box = screen.getByRole('combobox', { name: 'Category' })
+    await userEvent.click(box)
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+    await userEvent.click(box)
+    await userEvent.keyboard('{Escape}')
+    expect(box.getAttribute('aria-expanded')).toBe('false')
+    expect(seen.filter((k) => k === 'Enter' || k === 'Escape')).toEqual([])
+    // Closed: both reach the parent.
+    box.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(seen).toContain('Enter')
   })
 
   it('OTabs uses manual activation', async () => {

@@ -194,6 +194,54 @@ describe('OTable', () => {
     expect(w.emitted('select')).toBeUndefined()
   })
 
+  it('renders the editor slot in place of the editing row, full width', async () => {
+    const w = mount(OTable<Row>, {
+      props: {
+        rows: rows.slice(0, 3),
+        columns,
+        rowKey: (r: Row) => r.id,
+        label: 'T',
+        editing: 'r1',
+      },
+      slots: { editor: '<input aria-label="Edit row" />' },
+      attachTo: document.body,
+      global: testGlobal(),
+    })
+    await flushPromises()
+    const editRow = w.get('[data-index="1"]')
+    const cells = editRow.findAll('[role="gridcell"]')
+    expect(cells).toHaveLength(1)
+    expect(cells[0]?.attributes('aria-colspan')).toBe('2')
+    expect(editRow.find('input[aria-label="Edit row"]').exists()).toBe(true)
+    expect(w.get('[data-index="0"]').findAll('[role="gridcell"]')).toHaveLength(2)
+    w.unmount()
+  })
+
+  it('keyboard inside the editor slot does not move the grid or activate rows', async () => {
+    const w = mount(OTable<Row>, {
+      props: {
+        rows: rows.slice(0, 3),
+        columns,
+        rowKey: (r: Row) => r.id,
+        label: 'T',
+        editing: 'r0',
+      },
+      slots: { editor: '<input aria-label="Edit row" />' },
+      attachTo: document.body,
+      global: testGlobal(),
+    })
+    await flushPromises()
+    const grid = w.get('[role="grid"]')
+    const before = grid.attributes('aria-activedescendant')
+    const input = w.get('input[aria-label="Edit row"]')
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    await input.trigger('keydown', { key: 'Enter' })
+    await input.trigger('dblclick')
+    expect(grid.attributes('aria-activedescendant')).toBe(before)
+    expect(w.emitted('activate')).toBeUndefined()
+    w.unmount()
+  })
+
   it('columns with a minimum width make the grid scroll sideways instead of cutting', async () => {
     const sized: OColumn<Row>[] = [
       { id: 'name', header: 'Name', cell: (r) => r.name, minWidth: 'var(--o-space-9)' },

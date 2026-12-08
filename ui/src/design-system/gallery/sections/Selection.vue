@@ -10,6 +10,9 @@ import OTabs from '../../components/OTabs.vue'
 const lang = ref<'system' | 'en' | 'de'>('system')
 const category = ref<string | null>('food')
 const big = ref<string | null>(null)
+const described = ref<string | null>('')
+const withCreate = ref<string | null>(null)
+const suggestions = ['REWE Markt', 'REWE City', 'Rent December']
 const bigOptions = Array.from({ length: 500 }, (_, i) => ({
   value: `a${String(i)}`,
   label: `Account ${String(i)}`,
@@ -58,6 +61,31 @@ const tab = ref<'general' | 'appearance'>('general')
           label="Account (500 options)"
           placeholder="Search accounts"
           :options="bigOptions"
+        />
+        <OCombobox
+          v-model="described"
+          label="Description (free text)"
+          free-text
+          :options="
+            suggestions
+              .filter(
+                (d) =>
+                  (described ?? '') !== '' &&
+                  d.toLowerCase().startsWith((described ?? '').toLowerCase()),
+              )
+              .map((d) => ({ value: d, label: d }))
+          "
+        />
+        <OCombobox
+          v-model="withCreate"
+          label="Category (with create)"
+          :options="[
+            { value: 'food', label: 'Food' },
+            { value: 'hidden', label: 'Old savings', hint: 'Hidden', untilTyped: true },
+          ]"
+          :create="
+            (q: string) => (q === '' ? [] : [{ id: 'new', label: `Create category '${q}'` }])
+          "
         />
       </div>
     </section>
