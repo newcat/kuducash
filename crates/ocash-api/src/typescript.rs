@@ -8,6 +8,7 @@ use crate::dto::account::*;
 use crate::dto::book::*;
 use crate::dto::catalog::*;
 use crate::dto::commodity::*;
+use crate::dto::entry::*;
 use crate::dto::history::*;
 use crate::dto::lifecycle::*;
 use crate::dto::price::*;
@@ -56,6 +57,7 @@ pub fn types_ts() -> String {
         CompactionDto,
         RegisterOrderDto, RegisterEntryDto, RegisterPageDto, RowStatusDto, RegisterScopeDto,
         RegisterFilterDto, RegisterQueryDto, SecurityColumnsDto, RegisterSummaryDto,
+        EntryAmountDto, EntryLineDto, EntryFormDto, EntryFormViewDto, ConversionDto,
         CategoryPeriodDto, SignModeDto, MoneyDto, ValuationStatusDto, PriceUseDto,
         ValuationDto, AggregateValuationDto, SidebarValueDto, SidebarRowDto,
         SidebarBalancesDto,

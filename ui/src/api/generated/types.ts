@@ -70,6 +70,8 @@ export type CompactHistoryRequest = { before: DateText, };
 
 export type CompactionDto = { backup: string, removed: number, };
 
+export type ConversionDto = { rate: DecimalText, rate_date: DateText, value: DecimalText, amount: DecimalText, };
+
 export type CopySecretRequest = { text: SecretText, };
 
 export type CreateAccountRequest = { draft: AccountDraftDto, starting_balance: StartingBalanceDto | null, };
@@ -92,6 +94,8 @@ export type DecimalText = string;
 
 export type DeleteAccountMovingRequest = { id: IdText, transactions_to: IdText | null, children_to: ParentChoiceDto | null, };
 
+export type DescriptionSuggestionsRequest = { account: IdText, query: string, limit: number, };
+
 export type DesktopOpenDto = { result: OpenResultDto, remembered_key_failed: boolean, };
 
 export type DeviceStatusDto = { remembered: boolean, keychain_available: boolean, };
@@ -103,6 +107,16 @@ export type EmptyResponse = Record<symbol, never>;
 export type EntityRefDto = { "kind": "account", id: IdText, } | { "kind": "commodity", id: IdText, } | { "kind": "transaction", id: IdText, } | { "kind": "price", id: IdText, } | { "kind": "book_settings" } | { "kind": "book_meta" };
 
 export type EntityStateDto = { "entity": "account", "state": AccountDto } | { "entity": "commodity", "state": CommodityDto } | { "entity": "transaction", "state": TransactionDto } | { "entity": "price", "state": PriceDto } | { "entity": "book_settings", "state": BookSettingsDto } | { "entity": "book_meta", "state": BookMetaDto };
+
+export type EntryAmountDto = { value: DecimalText, amount: DecimalText | null, };
+
+export type EntryFormDto = { transaction: IdText | null, account: IdText, sign: SignModeDto, post_date: DateText, number: string | null, description: string, total: EntryAmountDto, memo: string, lines: Array<EntryLineDto>, };
+
+export type EntryFormRequest = { transaction: IdText, account: IdText, sign: SignModeDto, };
+
+export type EntryFormViewDto = { form: EntryFormDto, reconciled: boolean, };
+
+export type EntryLineDto = { split: IdText | null, account: IdText, portion: EntryAmountDto, memo: string, };
 
 export type EstimatePassphraseRequest = { passphrase: SecretText, book_name: string, file_name: string, };
 
@@ -178,6 +192,8 @@ delete_backups: boolean, };
 
 export type ProtectionDto = { "kind": "none" } | { "kind": "passphrase", passphrase: SecretText, };
 
+export type QuickfillRequest = { account: IdText, sign: SignModeDto, description: string, };
+
 export type ReconcileDto = { "kind": "not_reconciled" } | { "kind": "cleared" } | { "kind": "reconciled", on: DateText, };
 
 export type RecoveryKeyDto = { recovery_key: RecoveryKeyText, };
@@ -225,6 +241,8 @@ export type RewritePhaseDto = "checking_space" | "writing" | "verifying" | "repl
 export type RewriteProgressDto = { phase: RewritePhaseDto | null, };
 
 export type RowStatusDto = "not_reconciled" | "cleared" | "reconciled";
+
+export type SaveEntryRequest = { form: EntryFormDto, };
 
 export type SaveRecoveryKeyRequest = { default_name: string, contents: SecretText, };
 
@@ -295,6 +313,8 @@ export type StrengthDto = { score: number,
  * True for a score of 2 or lower: the form asks for "use anyway".
  */
 weak: boolean, warning: string | null, suggestions: Array<string>, };
+
+export type SuggestConversionRequest = { commodity: IdText, currency: IdText, date: DateText, value: DecimalText | null, amount: DecimalText | null, };
 
 export type SummaryDto = { key: string, params: { [key in string]: string }, };
 
@@ -373,6 +393,11 @@ export interface Operations {
   register_page: { request: RegisterPageRequest; response: RegisterPageDto };
   register_summary: { request: RegisterSummaryRequest; response: RegisterSummaryDto };
   set_cleared: { request: SetClearedRequest; response: CommittedDto<Array<TransactionDto>> };
+  save_entry: { request: SaveEntryRequest; response: CommittedDto<TransactionEditDto> };
+  entry_form: { request: EntryFormRequest; response: EntryFormViewDto };
+  suggest_conversion: { request: SuggestConversionRequest; response: ConversionDto | null };
+  description_suggestions: { request: DescriptionSuggestionsRequest; response: Array<string> };
+  quickfill: { request: QuickfillRequest; response: EntryFormDto | null };
   history: { request: HistoryQueryDto; response: Array<HistoryEntryDto> };
   history_for: { request: HistoryForRequest; response: Array<HistoryEntryDto> };
   sidebar_balances: { request: SidebarBalancesRequest; response: SidebarBalancesDto };

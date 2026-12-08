@@ -239,3 +239,48 @@ pub struct EstimatePassphraseRequest {
     pub book_name: String,
     pub file_name: String,
 }
+
+/// Saves the register's form (FEAT-REGISTER 5.5).
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct SaveEntryRequest {
+    pub form: crate::dto::entry::EntryFormDto,
+}
+
+/// The form of a stored transaction in an account's register.
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct EntryFormRequest {
+    pub transaction: IdText,
+    pub account: IdText,
+    pub sign: crate::dto::sidebar::SignModeDto,
+}
+
+/// A suggested converted amount: give exactly one of `value` and `amount`.
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct SuggestConversionRequest {
+    pub commodity: IdText,
+    pub currency: IdText,
+    pub date: DateText,
+    pub value: Option<DecimalText>,
+    pub amount: Option<DecimalText>,
+}
+
+/// QuickFill's description suggestions (at most 8).
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct DescriptionSuggestionsRequest {
+    pub account: IdText,
+    pub query: String,
+    pub limit: u32,
+}
+
+/// The fields QuickFill copies for a chosen description.
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct QuickfillRequest {
+    pub account: IdText,
+    pub sign: crate::dto::sidebar::SignModeDto,
+    pub description: String,
+}

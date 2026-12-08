@@ -4,6 +4,8 @@
 use ocash_app::history::{EntityRef, HistoryQuery};
 use ocash_app::library::{BookHandle, Library};
 use ocash_app::ports::{BookFiles, BookStore};
+use ocash_app::queries::conversion::ConversionRequest;
+use ocash_app::queries::entry::EntryForm;
 use ocash_app::rewrite::{RewriteDone, RewriteKind};
 use ocash_app::session::{
     AccountDraft, BookSession, PriceDraft, SetUpAccountRow, TransactionDraft,
@@ -20,6 +22,7 @@ use crate::dto::account::{
 use crate::dto::book::BookSettingsDto;
 use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, PageRequest};
 use crate::dto::commodity::CommodityDto;
+use crate::dto::entry::{ConversionDto, EntryFormDto, EntryFormViewDto};
 use crate::dto::history::{
     CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
 };
@@ -445,6 +448,62 @@ pub(crate) fn set_cleared<S: BookStore>(
         s.set_cleared(o, account, &txns, r.cleared)?,
         |ts| ts.iter().map(TransactionDto::from).collect(),
     ))
+}
+
+pub(crate) fn save_entry<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: SaveEntryRequest,
+) -> Out<TransactionEditDto> {
+    let form = EntryForm::try_from(&r.form)?;
+    Ok(CommittedDto::map(s.save_entry(o, form)?, Into::into))
+}
+
+pub(crate) fn entry_form<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: EntryFormRequest,
+) -> Result<EntryFormViewDto, ApiError> {
+    let txn = id(&r.transaction, "transaction", TransactionId::from_uuid)?;
+    let account = id(&r.account, "account", AccountId::from_uuid)?;
+    Ok(s.entry_form(txn, account, r.sign.into())?.into())
+}
+
+pub(crate) fn suggest_conversion<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: SuggestConversionRequest,
+) -> Result<Option<ConversionDto>, ApiError> {
+    let req = ConversionRequest {
+        commodity: id(&r.commodity, "commodity", CommodityId::from_uuid)?,
+        currency: id(&r.currency, "currency", CommodityId::from_uuid)?,
+        date: r.date.parse("date")?,
+        value: r.value.as_ref().map(|v| v.parse("value")).transpose()?,
+        amount: r.amount.as_ref().map(|a| a.parse("amount")).transpose()?,
+    };
+    Ok(s.suggest_conversion(req)?.map(Into::into))
+}
+
+pub(crate) fn description_suggestions<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: DescriptionSuggestionsRequest,
+) -> Result<Vec<String>, ApiError> {
+    let account = id(&r.account, "account", AccountId::from_uuid)?;
+    // The page check already caps `limit` at 500; the core shows at most 8.
+    let limit = u8::try_from(r.limit).unwrap_or(u8::MAX);
+    Ok(s.description_suggestions(account, &r.query, limit)?)
+}
+
+pub(crate) fn quickfill<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: QuickfillRequest,
+) -> Result<Option<EntryFormDto>, ApiError> {
+    let account = id(&r.account, "account", AccountId::from_uuid)?;
+    Ok(s.quickfill(account, r.sign.into(), &r.description)?
+        .as_ref()
+        .map(Into::into))
 }
 
 pub(crate) fn history<S: BookStore>(

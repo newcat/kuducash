@@ -8,6 +8,7 @@ pub mod account;
 pub mod book;
 pub mod catalog;
 pub mod commodity;
+pub mod entry;
 pub mod history;
 pub mod lifecycle;
 pub mod price;

@@ -20,6 +20,7 @@ use crate::dto::account::{AccountDto, AccountUsageDto, StartingBalanceRowDto};
 use crate::dto::book::BookSettingsDto;
 use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, PageRequest};
 use crate::dto::commodity::CommodityDto;
+use crate::dto::entry::{ConversionDto, EntryFormDto, EntryFormViewDto};
 use crate::dto::history::{
     CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
 };
@@ -290,6 +291,11 @@ operations! {
         register_page [list]: RegisterPageRequest => RegisterPageDto;
         register_summary: RegisterSummaryRequest => RegisterSummaryDto;
         set_cleared: SetClearedRequest => CommittedDto<Vec<TransactionDto>>;
+        save_entry: SaveEntryRequest => CommittedDto<TransactionEditDto>;
+        entry_form: EntryFormRequest => EntryFormViewDto;
+        suggest_conversion: SuggestConversionRequest => Option<ConversionDto>;
+        description_suggestions [list]: DescriptionSuggestionsRequest => Vec<String>;
+        quickfill: QuickfillRequest => Option<EntryFormDto>;
         history [list]: HistoryQueryDto => Vec<HistoryEntryDto>;
         history_for [list]: HistoryForRequest => Vec<HistoryEntryDto>;
         sidebar_balances [list]: SidebarBalancesRequest => SidebarBalancesDto;

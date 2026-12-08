@@ -35,6 +35,15 @@ pub enum SignModeDto {
     Expert,
 }
 
+impl From<SignMode> for SignModeDto {
+    fn from(s: SignMode) -> Self {
+        match s {
+            SignMode::Plain => SignModeDto::Plain,
+            SignMode::Expert => SignModeDto::Expert,
+        }
+    }
+}
+
 impl From<SignModeDto> for SignMode {
     fn from(s: SignModeDto) -> Self {
         match s {

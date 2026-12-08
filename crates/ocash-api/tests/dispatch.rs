@@ -239,3 +239,109 @@ fn register_summary_takes_the_devices_today() {
     assert_eq!(after["including_upcoming"], json!(null));
     assert_eq!(after["has_numbers"], json!(false));
 }
+
+fn entry_form(account: &str, other: &str, total: &str, portion: &str) -> serde_json::Value {
+    json!({
+        "transaction": null, "account": account, "sign": "plain", "post_date": "2026-03-01",
+        "number": null, "description": "REWE Markt", "memo": "weekly",
+        "total": {"value": total, "amount": null},
+        "lines": [{"split": null, "account": other, "memo": "",
+                   "portion": {"value": portion, "amount": null}}],
+    })
+}
+
+#[test]
+fn save_entry_round_trips_and_reports_unassigned() {
+    let f = Fixture::new();
+    let checking = f.account("Checking", "asset");
+    let food = f.account("Food", "expense");
+    let err = f
+        .call(
+            Origin::Desktop,
+            "save_entry",
+            json!({"form": entry_form(&checking, &food, "-100.00", "-88.00")}),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, "entry.unassigned");
+    assert!(err.params.is_empty(), "no amounts in errors");
+    let saved = f.ok(
+        "save_entry",
+        json!({"form": entry_form(&checking, &food, "-42.50", "-42.50")}),
+    );
+    let t = &saved["value"]["transaction"];
+    assert_eq!(t["splits"][0]["value"], json!("-42.50"));
+    assert_eq!(t["splits"][1]["value"], json!("42.50"));
+    assert_eq!(saved["value"]["reconciled_split_changed"], json!(false));
+}
+
+#[test]
+fn entry_form_and_quickfill_return_display_signed_strings() {
+    let f = Fixture::new();
+    let checking = f.account("Checking", "asset");
+    let food = f.account("Food", "expense");
+    let saved = f.ok(
+        "save_entry",
+        json!({"form": entry_form(&checking, &food, "-42.50", "-42.50")}),
+    );
+    let id = saved["value"]["transaction"]["id"].clone();
+    let view = f.ok(
+        "entry_form",
+        json!({"transaction": id, "account": food, "sign": "plain"}),
+    );
+    assert_eq!(view["reconciled"], json!(false));
+    assert_eq!(view["form"]["total"]["value"], json!("42.50"));
+    assert_eq!(view["form"]["lines"][0]["portion"]["value"], json!("42.50"));
+    let qf = f.ok(
+        "quickfill",
+        json!({"account": checking, "sign": "plain", "description": "REWE Markt"}),
+    );
+    assert_eq!(qf["transaction"], json!(null));
+    assert_eq!(qf["memo"], json!("weekly"));
+    assert_eq!(qf["total"]["value"], json!("-42.50"));
+    let none = f.ok(
+        "quickfill",
+        json!({"account": checking, "sign": "plain", "description": "Nope"}),
+    );
+    assert_eq!(none, json!(null));
+    let list = f.ok(
+        "description_suggestions",
+        json!({"account": checking, "query": "rew", "limit": 8}),
+    );
+    assert_eq!(list, json!(["REWE Markt"]));
+}
+
+#[test]
+fn suggest_conversion_answers_and_checks_its_request() {
+    let f = Fixture::new();
+    let got = f.call(
+        Origin::Desktop,
+        "suggest_conversion",
+        json!({"commodity": f.eur, "currency": f.eur, "date": "2026-03-01",
+               "value": "1.00", "amount": null}),
+    );
+    // EUR in EUR is the identity rate.
+    assert_eq!(got.unwrap()["amount"], json!("1.00"));
+    let err = f
+        .call(
+            Origin::Desktop,
+            "suggest_conversion",
+            json!({"commodity": f.eur, "currency": f.eur, "date": "2026-03-01",
+                   "value": null, "amount": null}),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, "entry.conversion_request");
+}
+
+#[test]
+fn entry_requests_reject_unknown_fields() {
+    let f = Fixture::new();
+    let checking = f.account("Checking", "asset");
+    let err = f
+        .call(
+            Origin::Desktop,
+            "description_suggestions",
+            json!({"account": checking, "query": "a", "limit": 8, "extra": 1}),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, "api.bad_request");
+}

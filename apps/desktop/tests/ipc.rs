@@ -203,6 +203,10 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
             json!({"query": {"scope": {"account": checking, "include_subaccounts": false}, "order": "newest_first", "sign": "plain", "filter": null}, "offset": 0, "limit": 501}),
         ),
         (
+            "description_suggestions",
+            json!({"account": checking, "query": "a", "limit": 501}),
+        ),
+        (
             "history",
             json!({"before_seq": null, "limit": 501, "from": null, "to": null, "origin": null, "command": null}),
         ),
