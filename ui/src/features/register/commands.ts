@@ -35,6 +35,13 @@ export interface RegisterOps {
   /** A split line had focus last. */
   canRemoveSplitLine: () => boolean
   removeSplitLine: () => void
+  /**
+   * Enter may edit the selected row from here: not from a button or link, whose Enter is its
+   * own, and not from inside the entry or edit row.
+   */
+  canEditFromFocus: () => boolean
+  edit: (entry: RegisterEntryDto) => void
+  duplicate: (entry: RegisterEntryDto) => void
 }
 
 export interface RegisterContext {
@@ -91,6 +98,36 @@ export function registerCommands(ctx: RegisterContext): Command[] {
       available: () => ops.editing(),
       run: () => {
         ops.discardEntry()
+      },
+    }),
+    defineCommand({
+      id: 'transaction.edit',
+      label: 'command.transaction.edit',
+      shortcut: 'Enter',
+      context: view,
+      available: () => {
+        const e = selected()
+        return e !== null && !voided(e) && !ops.readOnly() && ops.canEditFromFocus()
+      },
+      unavailableReason: () => {
+        const e = selected()
+        if (e === null || !ops.canEditFromFocus()) return null
+        return voided(e) ? 'register.explain.voided' : paused()
+      },
+      run: () => {
+        const e = selected()
+        if (e) ops.edit(e)
+      },
+    }),
+    defineCommand({
+      id: 'transaction.duplicate',
+      label: 'command.transaction.duplicate',
+      context: view,
+      available: () => selected() !== null && !ops.readOnly(),
+      unavailableReason: () => (selected() !== null ? paused() : null),
+      run: () => {
+        const e = selected()
+        if (e) ops.duplicate(e)
       },
     }),
     defineCommand({

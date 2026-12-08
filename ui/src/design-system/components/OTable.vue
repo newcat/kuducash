@@ -98,11 +98,12 @@ function pageSize(): number {
 }
 
 async function moveTo(next: CellPosition) {
-  const rowChanged = next.row !== active.value.row
   active.value = next
   virtualizer.value.scrollToIndex(next.row, { align: 'auto' })
   const row = props.rows[next.row]
-  if (rowChanged && row !== undefined && row !== null) emit('select', props.rowKey(row))
+  // The active row starts at the first row before anything is selected: a click there selects.
+  if (row !== undefined && row !== null && props.rowKey(row) !== props.selected)
+    emit('select', props.rowKey(row))
   await nextTick()
 }
 

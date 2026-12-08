@@ -97,6 +97,17 @@ describe('OTable', () => {
     expect(w.emitted('activate')?.at(-1)).toEqual([rows[0]])
   })
 
+  it('a click on the first row selects it when nothing is selected yet', async () => {
+    const w = mount(OTable<Row>, {
+      props: { rows: rows.slice(0, 5), columns, rowKey: (r: Row) => r.id, label: 'Rows' },
+      global: testGlobal(),
+      attachTo: document.body,
+    })
+    await flushPromises()
+    await w.findAll('[role="gridcell"]')[0]?.trigger('click')
+    expect(w.emitted('select')?.at(-1)).toEqual(['r0'])
+  })
+
   it('UX-PRINCIPLES-AC4: numeric columns are right-aligned and tabular', async () => {
     const w = mount(OTable<Row>, {
       props: { rows: rows.slice(0, 3), columns, rowKey: (r: Row) => r.id, label: 'T' },

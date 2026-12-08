@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Check, Ellipsis, Lock } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
-import { computed, h, onBeforeUnmount, ref, watch, type VNode } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, ref, toRef, watch, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import type {
   AccountDto,
   MoneyDto,
@@ -14,11 +14,14 @@ import type {
   RegisterScopeDto,
   RowStatusDto,
   SignModeDto,
+  TransactionEditDto,
 } from '@/api/generated/types'
+import { useClient } from '@/api'
 import type { OcashError } from '@/api/errors'
 import { presentError } from '@/api/present'
 import { localToday, useAllAccounts, useAllCommodities, useBookOverview } from '@/api/queries'
 import { toMenuItem, useCommandRegistry } from '@/commands/registry'
+import { showUndoToast } from '@/commands/undo'
 import OBadge from '@/design-system/components/OBadge.vue'
 import OButton from '@/design-system/components/OButton.vue'
 import ODate from '@/design-system/components/ODate.vue'
@@ -32,6 +35,7 @@ import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OTable from '@/design-system/components/OTable.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
 import type { MenuItem } from '@/design-system/components/menu'
+import { useToast } from '@/design-system/components/toast'
 import type { OColumn } from '@/design-system/components/table'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
@@ -41,12 +45,16 @@ import { amountSpeech } from '@/i18n/format/speech'
 import { parseAmount } from '@/i18n/parse/amount'
 import { usePlatform } from '@/platform/platform'
 import ViewHeader from '@/shell/ViewHeader.vue'
+import { useDraftsStore } from '@/stores/drafts'
 import { usePrefsStore } from '@/stores/prefs'
 import { useRegisterFilters } from '@/stores/register-filters'
 import { useConnectionStore } from '@/stores/connection'
 import { useRegisterSession } from '@/stores/register-session'
 import { useShellStore } from '@/stores/shell'
 import EntryRow from './EntryRow.vue'
+import { fromDto, type EntryFormState } from './entry-form'
+import { defaultDirection } from './entry-options'
+import { useEntry } from './use-entry'
 import FilterBar from './FilterBar.vue'
 import GoToDateDialog from './GoToDateDialog.vue'
 import { parseFiscalStart, periodRange } from './period'
@@ -176,6 +184,7 @@ const language = computed(() => prefs.language)
 const showNumber = computed(() => expert.value || (summary.data.value?.has_numbers ?? false))
 const entryRow = ref<{
   focus: () => Promise<void>
+  fill: (form: EntryFormState) => Promise<void>
   save: () => Promise<void>
   discard: () => void
   dirty: () => boolean
@@ -192,6 +201,221 @@ function onButton(): boolean {
 function addTransaction() {
   void entryRow.value?.focus()
 }
+
+// --- Edit rows and the register's draft (FEAT-REGISTER 10.2–10.4, 10.8; plan decision 11) ---
+const client = useClient()
+const toast = useToast()
+const drafts = useDraftsStore()
+const draftRoute = computed(() => `/accounts/${id.value}`)
+/** The register's one unsaved transaction, kept in the drafts store (UX-APP-SHELL 4.6). */
+interface EditDraft {
+  kind: 'edit'
+  transactionId: string
+  initial: EntryFormState
+  form: EntryFormState
+  reconciled: boolean
+  error: OcashError | null
+}
+const isEditDraft = (d: unknown): d is EditDraft =>
+  typeof d === 'object' && d !== null && (d as { kind?: unknown }).kind === 'edit'
+/** Only the register's own kind of draft; the store holds drafts of other views too. */
+const draft = computed(() => {
+  const d = drafts.get(draftRoute.value)?.data
+  return isEditDraft(d) ? d : undefined
+})
+/** The edit row's state lives here, so the virtualiser may unmount the row without loss. */
+const editEntry = useEntry({
+  register: toRef(props, 'account'),
+  query,
+  sign,
+  commodityOf,
+  currency: entryCurrency,
+})
+const editing = ref<string | null>(null)
+/** Another edit or entry was started while the draft exists (§10.4). */
+const blocked = ref(false)
+const editRow = ref<{
+  focus: () => Promise<void>
+  save: () => Promise<void>
+  hasFocus: () => boolean
+} | null>(null)
+const isDraft = computed(
+  () => draft.value !== undefined && draft.value.transactionId === editing.value,
+)
+/** Enter in the grid reaches both the shortcut and the grid's activate: start once. */
+let starting = false
+
+function snapshot(): EditDraft | null {
+  if (editing.value === null) return null
+  return {
+    kind: 'edit',
+    transactionId: editing.value,
+    initial: editEntry.initial.value,
+    form: editEntry.form.value,
+    reconciled: editEntry.reconciled.value,
+    error: editEntry.coreError.value,
+  }
+}
+function keepDraft() {
+  const d = snapshot()
+  if (d === null) return
+  drafts.put({
+    route: draftRoute.value,
+    accountId: id.value,
+    accountName: props.account.name,
+    data: d,
+  })
+}
+function closeEdit() {
+  editing.value = null
+  blocked.value = false
+  editEntry.start()
+}
+async function focusEdit() {
+  await nextTick()
+  await editRow.value?.focus()
+}
+function finishSaved(commit: TransactionEditDto | null) {
+  drafts.discard(draftRoute.value)
+  closeEdit()
+  if (commit?.reconciled_split_changed) showUndoToast(t('register.toast.reconciled_changed'))
+}
+/** Leaving the edit row (§10.3): a valid change saves; an invalid one or a failed save stays. */
+async function leaveEdit(): Promise<'closed' | 'saved' | 'draft'> {
+  if (editing.value === null) return 'closed'
+  if (!editEntry.dirty.value) {
+    drafts.discard(draftRoute.value)
+    closeEdit()
+    return 'closed'
+  }
+  const r = connection.readOnly ? 'failed' : await editEntry.save()
+  if (r === 'saved') {
+    finishSaved(editEntry.lastCommit.value)
+    return 'saved'
+  }
+  keepDraft()
+  return 'draft'
+}
+/** While a draft exists, nothing new starts; the draft row says why (§10.4). */
+function blockedByDraft(): boolean {
+  if (draft.value === undefined) return false
+  blocked.value = true
+  return true
+}
+async function formOf(e: RegisterEntryDto): Promise<EntryFormState | null> {
+  try {
+    const view = await client.call('entry_form', {
+      transaction: e.transaction.id,
+      account: rowAccount(e, scopeIds.value) ?? id.value,
+      sign: sign.value,
+    })
+    editEntry.reconciled.value = view.reconciled
+    return fromDto(view.form, {
+      security: editEntry.security.value,
+      defaultDirection: defaultDirection(props.account),
+    })
+  } catch (err) {
+    report(err)
+    return null
+  }
+}
+async function startEdit(e: RegisterEntryDto) {
+  const txn = e.transaction.id
+  if (e.transaction.void !== null || connection.readOnly || editing.value === txn || starting)
+    return
+  if (blockedByDraft()) return
+  starting = true
+  try {
+    if ((await leaveEdit()) === 'draft') {
+      blocked.value = true
+      return
+    }
+    const form = await formOf(e)
+    if (form === null) return
+    editEntry.load(form, { reconciled: editEntry.reconciled.value })
+    editing.value = txn
+  } finally {
+    starting = false
+  }
+  await focusEdit()
+}
+/** Shows a kept edit again: Undo after Esc, or the draft when the register is shown. */
+async function restoreEdit(d: EditDraft, opts: { attempted: boolean; focus: boolean }) {
+  editEntry.load(d.initial, {
+    form: d.form,
+    reconciled: d.reconciled,
+    attempted: opts.attempted,
+    error: d.error,
+  })
+  editing.value = d.transactionId
+  // The row has to be on screen to be edited: selecting it scrolls there.
+  if (props.transactionId !== d.transactionId)
+    await router.replace(`/accounts/${id.value}/transactions/${d.transactionId}`)
+  if (opts.focus) await focusEdit()
+}
+/** Esc (§10.2): back to the stored values; Undo in the toast brings the edit back. */
+function cancelEdit() {
+  const kept = snapshot()
+  const changed = editEntry.dirty.value
+  drafts.discard(draftRoute.value)
+  closeEdit()
+  if (kept === null || !changed) return
+  toast.show({
+    text: t('register.toast.discarded'),
+    action: {
+      label: t('command.history.undo'),
+      run: async () => {
+        if (editing.value !== null && (await leaveEdit()) === 'draft') return
+        await restoreEdit(kept, { attempted: false, focus: true })
+      },
+    },
+  })
+}
+async function goToDraft() {
+  const d = draft.value
+  if (d === undefined) return
+  blocked.value = false
+  if (props.transactionId !== d.transactionId)
+    await router.replace(`/accounts/${id.value}/transactions/${d.transactionId}`)
+  await focusEdit()
+}
+function discardDraft() {
+  drafts.discard(draftRoute.value)
+  closeEdit()
+}
+/** Duplicate (§10.8): the entry row, filled, with today's date; nothing saves until Enter. */
+async function duplicate(e: RegisterEntryDto) {
+  if (blockedByDraft()) return
+  const form = await formOf(e)
+  if (form === null) return
+  await entryRow.value?.fill({
+    ...form,
+    transaction: null,
+    number: '',
+    date: localToday(),
+    lines: form.lines.map((l) => ({ ...l, split: null })),
+  })
+}
+function onActivate(r: DisplayRow) {
+  if (r.kind === 'entry') void startEdit(r.entry)
+}
+// Leaving the register never waits on the user: it saves, or keeps the draft (decision 11).
+onBeforeRouteLeave(async () => {
+  await leaveEdit()
+})
+onBeforeRouteUpdate(async (to, from) => {
+  if (to.params.accountId !== from.params.accountId) await leaveEdit()
+})
+// Coming back to the register shows its draft again, in edit state with its errors (§10.3).
+watch(
+  id,
+  () => {
+    const d = draft.value
+    if (d !== undefined) void restoreEdit(d, { attempted: true, focus: false })
+    else if (editing.value !== null) closeEdit()
+  },
+  { immediate: true },
+)
 
 const isCategory = computed(
   () => props.account.class === 'income' || props.account.class === 'expense',
@@ -481,6 +705,7 @@ const justSelected = ref<string | null>(null)
 
 function onSelect(key: string) {
   if (key === DIVIDER_KEY) return
+  if (editing.value !== null && key !== editing.value) void leaveEdit()
   selectedHere = key
   justSelected.value = key
   void router.replace(`/accounts/${id.value}/transactions/${key}`)
@@ -641,10 +866,14 @@ const ops: RegisterOps = {
   status: statusOf,
   // A focused button keeps Enter for its own click (Split, Remove line); radios don't.
   editing: () =>
-    (entryRow.value?.dirty() ?? false) &&
-    (shellStore.paletteOpen || ((entryRow.value?.hasFocus() ?? false) && !onButton())),
-  saveEntry: () => void entryRow.value?.save(),
-  discardEntry: () => entryRow.value?.discard(),
+    (editActive() && editEntry.dirty.value) ||
+    ((entryRow.value?.dirty() ?? false) &&
+      (shellStore.paletteOpen || ((entryRow.value?.hasFocus() ?? false) && !onButton()))),
+  saveEntry: () => void (editActive() ? editRow.value?.save() : entryRow.value?.save()),
+  discardEntry: () => {
+    if (editActive()) cancelEdit()
+    else entryRow.value?.discard()
+  },
   readOnly: () => connection.readOnly,
   expert: () => expert.value,
   canSplit: () =>
@@ -654,6 +883,19 @@ const ops: RegisterOps = {
     (entryRow.value?.splitLine() ?? null) !== null &&
     (entryRow.value?.hasFocus() || shellStore.paletteOpen),
   removeSplitLine: () => entryRow.value?.removeLine(),
+  canEditFromFocus: () => {
+    if (shellStore.paletteOpen) return true
+    const el = document.activeElement
+    if (el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement) return false
+    return el?.closest('[data-entry-editor]') == null
+  },
+  edit: (e) => void startEdit(e),
+  duplicate: (e) => void duplicate(e),
+}
+/** The edit row is open and has focus (or the palette acts on it), not on one of its buttons. */
+function editActive(): boolean {
+  if (editing.value === null) return false
+  return shellStore.paletteOpen || ((editRow.value?.hasFocus() ?? false) && !onButton())
 }
 const context = {
   account: () => props.account,
@@ -682,6 +924,8 @@ async function confirmVoid(reason: string) {
 }
 const rowMenuItems = computed<MenuItem[]>(() =>
   [
+    'transaction.edit',
+    'transaction.duplicate',
     'transaction.delete',
     'transaction.void',
     'transaction.unvoid',
@@ -784,6 +1028,8 @@ const showing = computed(() =>
       :currency="entryCurrency"
       :currencies="commodities.data.value ?? []"
       :quick-fill="prefs.prefs.quickFill"
+      :locked="draft !== undefined"
+      @locked="blocked = true"
     />
     <OInlineMessage v-if="rowError" tone="danger">{{ rowError }}</OInlineMessage>
     <OInlineMessage v-if="reg.isError.value" tone="danger">
@@ -832,9 +1078,37 @@ const showing = computed(() =>
           :selected="transactionId"
           :divider="(r: DisplayRow) => (r.kind === 'divider' ? t('register.upcoming') : null)"
           :muted="(r: DisplayRow) => r.kind === 'entry' && isUpcoming(r.entry)"
+          :editing="editing"
           @select="onSelect"
           @range="onRange"
-        />
+          @activate="onActivate"
+        >
+          <template #editor>
+            <EntryRow
+              ref="editRow"
+              mode="edit"
+              :entry="editEntry"
+              :draft="isDraft"
+              :blocked="blocked"
+              :register="account"
+              :accounts="accounts.data.value ?? []"
+              :scope="scopeIds"
+              :query="query"
+              :sign="sign"
+              :show-number="showNumber"
+              :expert="expert"
+              :language="language"
+              :commodity-of="commodityOf"
+              :currency="entryCurrency"
+              :currencies="commodities.data.value ?? []"
+              :quick-fill="prefs.prefs.quickFill"
+              @saved="finishSaved"
+              @cancel="cancelEdit"
+              @go-to-draft="goToDraft"
+              @discard-draft="discardDraft"
+            />
+          </template>
+        </OTable>
       </OContextMenu>
     </div>
     <EntryRow
@@ -852,6 +1126,8 @@ const showing = computed(() =>
       :currency="entryCurrency"
       :currencies="commodities.data.value ?? []"
       :quick-fill="prefs.prefs.quickFill"
+      :locked="draft !== undefined"
+      @locked="blocked = true"
     />
     <VoidDialog v-if="voiding" @confirm="confirmVoid" @close="voiding = null" />
     <GoToDateDialog

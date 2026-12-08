@@ -64,6 +64,9 @@ function ops(): RegisterOps {
     split: vi.fn(),
     canRemoveSplitLine: () => false,
     removeSplitLine: vi.fn(),
+    canEditFromFocus: () => true,
+    edit: vi.fn(),
+    duplicate: vi.fn(),
   }
 }
 
@@ -173,6 +176,8 @@ describe('register commands in the palette', () => {
     const dialog = screen.getByRole('dialog', { name: 'Command palette' })
     const item = (id: string) => dialog.querySelector(`[data-palette-id="command:${id}"]`)
     for (const id of [
+      'transaction.edit',
+      'transaction.duplicate',
       'transaction.delete',
       'transaction.void',
       'transaction.toggleCleared',
@@ -184,6 +189,7 @@ describe('register commands in the palette', () => {
       expect(item(id), id).not.toBeNull()
     }
     expect(item('transaction.delete')?.textContent).toContain('Delete')
+    expect(item('transaction.edit')?.textContent).toContain('Enter')
     expect(item('transaction.toggleCleared')?.textContent).toContain('C')
     expect(item('transaction.goToOther')?.textContent).toContain('J')
     expect(item('register.filter')?.textContent).toContain('F')
@@ -207,5 +213,27 @@ describe('register commands in the palette', () => {
     const item = (id: string) => dialog.querySelector(`[data-palette-id="command:${id}"]`)
     expect(item('transaction.save')?.textContent).toContain('Enter')
     expect(item('transaction.discardChanges')?.textContent).toContain('Esc')
+    expect(item('transaction.split')).not.toBeNull()
+  })
+
+  it('FEAT-REGISTER-AC27: Remove line is in the palette once a split line had focus', async () => {
+    await mountShell({ path: '/accounts/checking', handlers: openBookHandlers() })
+    await settle()
+    const entry = screen.getByRole('group', { name: 'New transaction' })
+    await userEvent.click(within(entry).getByRole('combobox', { name: 'Description' }))
+    await userEvent.keyboard('Shop')
+    await userEvent.click(within(entry).getByRole('button', { name: 'Split' }))
+    await settle()
+    await userEvent.click(
+      within(within(entry).getByRole('group', { name: 'Line 1' })).getByRole('combobox', {
+        name: 'Category',
+      }),
+    )
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await settle()
+    const dialog = screen.getByRole('dialog', { name: 'Command palette' })
+    expect(
+      dialog.querySelector('[data-palette-id="command:transaction.removeSplitLine"]'),
+    ).not.toBeNull()
   })
 })

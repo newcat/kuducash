@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { AccountDto, CommodityDto, RegisterQueryDto, SignModeDto } from '@/api/generated/types'
+import type {
+  AccountDto,
+  CommodityDto,
+  RegisterQueryDto,
+  SignModeDto,
+  TransactionEditDto,
+} from '@/api/generated/types'
 import { presentError } from '@/api/present'
+import OBadge from '@/design-system/components/OBadge.vue'
 import OButton from '@/design-system/components/OButton.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import { handledByOpenList } from '@/design-system/components/menu'
@@ -11,9 +18,14 @@ import { useRegisterSession } from '@/stores/register-session'
 import EntryFields from './EntryFields.vue'
 import ExpertSplitEditor from './ExpertSplitEditor.vue'
 import SplitEditor from './SplitEditor.vue'
-import { useEntry } from './use-entry'
+import type { EntryFormState } from './entry-form'
+import { useEntry, type Entry } from './use-entry'
 
-/** The entry row (FEAT-REGISTER 5; M7b plan decision 9): a form region outside the grid. */
+/**
+ * The entry row (FEAT-REGISTER 5; M7b plan decision 9): a form region outside the grid. The
+ * same row edits a transaction in place (§10.2), with its state held by the register so it
+ * outlives the virtualised row it is shown in.
+ */
 const props = defineProps<{
   register: AccountDto
   accounts: readonly AccountDto[]
@@ -27,29 +39,57 @@ const props = defineProps<{
   currency: CommodityDto | undefined
   currencies: readonly CommodityDto[]
   quickFill: boolean
+  /** The state to show, for an edit row; the entry row makes its own. */
+  entry?: Entry
+  mode?: 'new' | 'edit'
+  /** This edit row is the register's draft (§10.3). */
+  draft?: boolean
+  /** Another edit or entry was started while this draft exists (§10.4). */
+  blocked?: boolean
+  /** A draft elsewhere in this register stops a new entry (§10.4). */
+  locked?: boolean
+}>()
+const emit = defineEmits<{
+  /** An edit was saved. */
+  saved: [commit: TransactionEditDto | null]
+  /** Esc in an edit row: the register reverts and closes it. */
+  cancel: []
+  goToDraft: []
+  discardDraft: []
+  /** A new entry was started while a draft exists. */
+  locked: []
 }>()
 const i18n = useI18n()
 const { t } = i18n
 const session = useRegisterSession()
 
-const entry = useEntry({
-  register: toRef(props, 'register'),
-  query: toRef(props, 'query'),
-  sign: toRef(props, 'sign'),
-  commodityOf: (a) => props.commodityOf(a),
-  currency: toRef(props, 'currency'),
-})
+const entry =
+  props.entry ??
+  useEntry({
+    register: toRef(props, 'register'),
+    query: toRef(props, 'query'),
+    sign: toRef(props, 'sign'),
+    commodityOf: (a) => props.commodityOf(a),
+    currency: toRef(props, 'currency'),
+  })
+const editing = computed(() => props.mode === 'edit')
 const fields = ref<{ focusDescription: () => void; focusAmount: () => void } | null>(null)
 const root = ref<HTMLElement | null>(null)
 
 async function focus() {
+  if (props.locked) {
+    emit('locked')
+    return
+  }
   await nextTick()
   fields.value?.focusDescription()
 }
 
 async function save() {
   const r = await entry.save()
-  if (r === 'saved') await focus()
+  if (r !== 'saved') return
+  if (editing.value) emit('saved', entry.lastCommit.value)
+  else await focus()
 }
 const splitEditor = ref<{
   focusLine: (key: string, part: 'category' | 'amount') => Promise<void>
@@ -59,6 +99,8 @@ const splitEditor = ref<{
 /** The split line that last held focus, for the palette's Remove line. */
 const lastLine = ref<string | null>(null)
 function onFocusin(e: FocusEvent) {
+  if (props.locked && !(e.relatedTarget instanceof Node && root.value?.contains(e.relatedTarget)))
+    emit('locked')
   const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-line]') : null
   lastLine.value = el?.dataset.line ?? null
 }
@@ -84,8 +126,15 @@ async function onPick(description: string) {
     fields.value?.focusAmount()
   }
 }
+/** Fills the entry row with a prepared form, e.g. a duplicate (§10.8); it saves on Enter. */
+async function fill(f: EntryFormState) {
+  entry.start()
+  entry.form.value = f
+  await focus()
+}
 function discard() {
-  entry.discard()
+  if (editing.value) emit('cancel')
+  else entry.discard()
 }
 
 /** Enter saves and Esc discards from any field, unless an open list took the key (§5.5). */
@@ -117,6 +166,7 @@ const coreMessage = computed(() => {
 
 // `N` from elsewhere arrives here once the register is shown (M7b plan decision 12).
 onMounted(() => {
+  if (editing.value) return
   watch(
     () => session.pendingNew,
     (pending) => {
@@ -128,6 +178,7 @@ onMounted(() => {
 
 defineExpose({
   focus,
+  fill,
   save,
   discard,
   dirty: () => entry.dirty.value,
@@ -146,11 +197,19 @@ defineExpose({
     ref="root"
     class="entry-row"
     role="group"
-    :aria-label="t('register.entry.label')"
+    :aria-label="t(editing ? 'register.entry.edit_label' : 'register.entry.label')"
     data-entry-editor
     @keydown="onKeydown"
     @focusin="onFocusin"
   >
+    <OBadge v-if="draft" tone="warning">{{ t('drafts.badge') }}</OBadge>
+    <OInlineMessage v-if="draft && blocked" tone="warning">
+      {{ t('register.entry.draft.blocked') }}
+      <template #action>
+        <OButton @click="emit('goToDraft')">{{ t('register.entry.draft.go_to') }}</OButton>
+        <OButton @click="emit('discardDraft')">{{ t('register.entry.draft.discard') }}</OButton>
+      </template>
+    </OInlineMessage>
     <EntryFields
       ref="fields"
       :form="entry.form.value"
@@ -200,6 +259,9 @@ defineExpose({
         }
       "
     />
+    <OInlineMessage v-if="entry.reconciledWarning.value" tone="warning">{{
+      t('register.entry.reconciled_warning')
+    }}</OInlineMessage>
     <OButton variant="secondary" :pending="entry.saving.value" @click="save">{{
       t('register.entry.save')
     }}</OButton>

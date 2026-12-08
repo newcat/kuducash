@@ -150,7 +150,9 @@
       "split_expert": {
         "expert": "Edit splits"
       },
-      "remove_split_line": "Remove line"
+      "remove_split_line": "Remove line",
+      "edit": "Edit transaction",
+      "duplicate": "Duplicate transaction"
     }
   },
   "drafts": {
@@ -1130,7 +1132,9 @@
     },
     "toast": {
       "deleted": "Deleted transaction '{description}'",
-      "voided": "Voided transaction '{description}'"
+      "voided": "Voided transaction '{description}'",
+      "discarded": "Changes discarded",
+      "reconciled_changed": "Reconciled transaction changed"
     },
     "explain": {
       "reconciled": "Reconciled transactions are changed during reconciliation.",
@@ -1181,7 +1185,14 @@
       "hidden_by_filter": "Saved. It's hidden by the current filter.",
       "show": "Show",
       "no_register": "Open an account to add a transaction.",
-      "paused": "Editing is paused until the connection is back."
+      "paused": "Editing is paused until the connection is back.",
+      "edit_label": "Edit transaction",
+      "reconciled_warning": "This transaction is reconciled. Changing it means your balance will no longer match the bank statement you reconciled.",
+      "draft": {
+        "blocked": "Finish or discard this transaction first.",
+        "go_to": "Go to draft",
+        "discard": "Discard draft"
+      }
     },
     "split": {
       "line": "Line {n}",

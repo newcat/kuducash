@@ -150,7 +150,9 @@
       "split_expert": {
         "expert": "Buchungsteile bearbeiten"
       },
-      "remove_split_line": "Zeile entfernen"
+      "remove_split_line": "Zeile entfernen",
+      "edit": "Buchung bearbeiten",
+      "duplicate": "Buchung duplizieren"
     }
   },
   "drafts": {
@@ -1130,7 +1132,9 @@
     },
     "toast": {
       "deleted": "Buchung „{description}“ gelöscht",
-      "voided": "Buchung „{description}“ storniert"
+      "voided": "Buchung „{description}“ storniert",
+      "discarded": "Änderungen verworfen",
+      "reconciled_changed": "Abgeglichene Buchung geändert"
     },
     "explain": {
       "reconciled": "Abgeglichene Buchungen werden beim Abgleichen geändert.",
@@ -1181,7 +1185,14 @@
       "hidden_by_filter": "Gespeichert. Der aktuelle Filter blendet sie aus.",
       "show": "Anzeigen",
       "no_register": "Öffne ein Konto, um eine Buchung hinzuzufügen.",
-      "paused": "Bearbeiten ist pausiert, bis die Verbindung wieder da ist."
+      "paused": "Bearbeiten ist pausiert, bis die Verbindung wieder da ist.",
+      "edit_label": "Buchung bearbeiten",
+      "reconciled_warning": "Diese Buchung ist abgeglichen. Wenn du sie änderst, stimmt dein Saldo nicht mehr mit dem abgeglichenen Kontoauszug überein.",
+      "draft": {
+        "blocked": "Schließe diese Buchung erst ab oder verwirf sie.",
+        "go_to": "Zum Entwurf",
+        "discard": "Entwurf verwerfen"
+      }
     },
     "split": {
       "line": "Zeile {n}",

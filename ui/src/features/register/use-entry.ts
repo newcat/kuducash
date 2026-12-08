@@ -24,6 +24,7 @@ import {
   type ExpertState,
   isDirty,
   newForm,
+  touchesReconciled,
   toDto,
   validate,
   type EntryFormState,
@@ -66,6 +67,10 @@ export function useEntry(opts: {
   /** Errors show once the user tried to save, and then follow the fields (§5.9). */
   const attempted = ref(false)
   const coreError = ref<OcashError | null>(null)
+  /** An edited transaction has a Reconciled split in this account (entry_form, §10.5). */
+  const reconciled = ref(false)
+  /** What the last save committed: the edit row reads reconciled_split_changed from it. */
+  const lastCommit = shallowRef<TransactionEditDto | null>(null)
   /** The plain split editor was opened (it stays open while it has one line, §7.2). */
   const splitOpen = ref(false)
   /** The expert split editor's state, while it is open (§7.3). */
@@ -118,8 +123,30 @@ export function useEntry(opts: {
     form.value = next
     attempted.value = false
     coreError.value = null
+    reconciled.value = false
+    lastCommit.value = null
     splitOpen.value = false
     expertState.value = null
+  }
+
+  /**
+   * Starts from a stored state (an edit, a draft coming back, a duplicate): `initial` is what
+   * Esc returns to, `form` what the fields show.
+   */
+  function load(
+    init: EntryFormState,
+    opts: {
+      form?: EntryFormState
+      attempted?: boolean
+      reconciled?: boolean
+      error?: OcashError | null
+    } = {},
+  ) {
+    start(init)
+    if (opts.form) form.value = opts.form
+    attempted.value = opts.attempted ?? false
+    reconciled.value = opts.reconciled ?? false
+    coreError.value = opts.error ?? null
   }
 
   /** Opens the split editor: the expert one in expert mode (§7.1, M7b plan decision 10). */
@@ -220,6 +247,7 @@ export function useEntry(opts: {
         return 'failed'
       }
     }
+    lastCommit.value = committed.value
     session.rememberDate(opts.register.value.id, saving.date)
     // A new entry starts over with the date kept (§5.5); no toast (UX-PRINCIPLES P3).
     if (saving.transaction === null) start(fresh(saving.date))
@@ -241,8 +269,16 @@ export function useEntry(opts: {
     splitting,
     expertState,
     unassigned: computed(() => coreError.value?.code === 'entry.unassigned'),
+    reconciled,
+    /** The edit changes what was reconciled: date, amount, account or splits (§10.5). */
+    reconciledWarning: computed(
+      () => reconciled.value && touchesReconciled(initial.value, form.value),
+    ),
+    lastCommit,
+    attempted,
     openSplit,
     start,
+    load,
     quickfill,
     save,
     discard,
