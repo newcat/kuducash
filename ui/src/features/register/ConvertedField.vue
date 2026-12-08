@@ -117,13 +117,18 @@ const hint = computed(() => {
   })
 })
 
+/**
+ * Once the field has handled the key (bubbling, not capture): a browser runs microtasks
+ * between a real keystroke's listeners, and marking it touched first would re-render the
+ * field with the old text and lose the key.
+ */
 function onTyped(e: Event) {
   if (e.target instanceof HTMLInputElement && !props.touched) emit('update:touched', true)
 }
 </script>
 
 <template>
-  <div @input.capture="onTyped">
+  <div @input="onTyped">
     <OField :label="label" v-bind="error ? { error } : hint ? { hint } : {}">
       <OAmountInput
         :model-value="modelValue"

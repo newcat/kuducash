@@ -28,11 +28,20 @@ const { t } = useI18n()
 
 /** What the user typed last, which tells "+2400" from "2400". */
 let raw = ''
+const amountInput = (e: Event) =>
+  e.target instanceof HTMLInputElement && e.target.inputMode === 'decimal' ? e.target : null
+/** Before the field handles the key: only remember what was typed. */
 function onRawInput(e: Event) {
-  if (e.target instanceof HTMLInputElement && e.target.inputMode === 'decimal') {
-    raw = e.target.value
-    emit('touched')
-  }
+  const input = amountInput(e)
+  if (input) raw = input.value
+}
+/**
+ * After the field has handled the key. A browser runs microtasks between the listeners of a
+ * real keystroke, so a change to the form here, before the field read the key, would
+ * re-render it with the old text and lose the key.
+ */
+function onInputDone(e: Event) {
+  if (amountInput(e)) emit('touched')
 }
 
 const shown = computed<DecimalText | null>(() => {
@@ -75,7 +84,7 @@ const options = computed(() => {
 </script>
 
 <template>
-  <div class="entry-amount" @input.capture="onRawInput">
+  <div class="entry-amount" @input.capture="onRawInput" @input="onInputDone">
     <OField :label="label" v-bind="error ? { error } : hint ? { hint } : {}">
       <OAmountInput
         :model-value="shown"

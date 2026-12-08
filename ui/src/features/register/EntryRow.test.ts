@@ -640,6 +640,26 @@ describe('entry row', () => {
       expect(client.calls.some((c) => c.name === 'quickfill')).toBe(true)
     })
 
+    it('FEAT-REGISTER-AC6: an amount replaced in one go after Tab picked a suggestion is what saves', async () => {
+      const { handlers, saved } = quickfillBook()
+      await open('/accounts/checking', handlers)
+      await userEvent.click(description())
+      await userEvent.keyboard('REWE')
+      await screen.findByRole('option', { name: 'REWE Markt' })
+      await userEvent.keyboard('{Tab}')
+      await settle()
+      const amt = amount() as HTMLInputElement
+      expect(document.activeElement).toBe(amt)
+      // As a browser's autofill or a paste over the selection: one input event.
+      amt.value = '20,00'
+      amt.dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }),
+      )
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      expect(saved[0]?.form.total.value).toBe('-20.00')
+    })
+
     it('suggestions are debounced: typing "rewe" quickly sends one request', async () => {
       const { handlers } = quickfillBook()
       const { client } = await open('/accounts/checking', handlers)
