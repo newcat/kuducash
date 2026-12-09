@@ -320,6 +320,7 @@ pub enum TargetPurposeDto {
     Parent,
     Transactions,
     Children,
+    ReconcileAdjustment,
 }
 
 impl From<TargetPurposeDto> for TargetPurpose {
@@ -328,6 +329,7 @@ impl From<TargetPurposeDto> for TargetPurpose {
             TargetPurposeDto::Parent => TargetPurpose::Parent,
             TargetPurposeDto::Transactions => TargetPurpose::Transactions,
             TargetPurposeDto::Children => TargetPurpose::Children,
+            TargetPurposeDto::ReconcileAdjustment => TargetPurpose::ReconcileAdjustment,
         }
     }
 }

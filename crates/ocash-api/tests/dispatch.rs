@@ -262,14 +262,14 @@ fn save_entry_round_trips_and_reports_unassigned() {
         .call(
             Origin::Desktop,
             "save_entry",
-            json!({"form": entry_form(&checking, &food, "-100.00", "-88.00")}),
+            json!({"cleared": false, "form": entry_form(&checking, &food, "-100.00", "-88.00")}),
         )
         .unwrap_err();
     assert_eq!(err.code, "entry.unassigned");
     assert!(err.params.is_empty(), "no amounts in errors");
     let saved = f.ok(
         "save_entry",
-        json!({"form": entry_form(&checking, &food, "-42.50", "-42.50")}),
+        json!({"cleared": false, "form": entry_form(&checking, &food, "-42.50", "-42.50")}),
     );
     let t = &saved["value"]["transaction"];
     assert_eq!(t["splits"][0]["value"], json!("-42.50"));
@@ -284,7 +284,7 @@ fn entry_form_and_quickfill_return_display_signed_strings() {
     let food = f.account("Food", "expense");
     let saved = f.ok(
         "save_entry",
-        json!({"form": entry_form(&checking, &food, "-42.50", "-42.50")}),
+        json!({"cleared": false, "form": entry_form(&checking, &food, "-42.50", "-42.50")}),
     );
     let id = saved["value"]["transaction"]["id"].clone();
     let view = f.ok(

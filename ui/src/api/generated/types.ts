@@ -12,6 +12,8 @@ export type AccountNameFreeRequest = { parent: IdText | null, name: string, exce
 
 export type AccountPageDto = { total: number, offset: number, rows: Array<AccountDto>, };
 
+export type AccountRequest = { account: IdText, };
+
 export type AccountTargetsRequest = { id: IdText, purpose: TargetPurposeDto, };
 
 export type AccountUsageDto = { transactions: number, children: number, balances: Array<MoneyDto>, };
@@ -61,6 +63,8 @@ export type ChangeViewDto = { entity: EntityRefDto, before: EntityStateDto | nul
  * A transaction price saved from this transaction, changed in the same entry.
  */
 derived_from: IdText | null, before_shown: Array<ShownLineDto>, after_shown: Array<ShownLineDto>, };
+
+export type ChangedStartDto = { was: DecimalText, now: DecimalText, };
 
 export type ChooseBookFileRequest = { book_files: string, all_files: string, };
 
@@ -267,7 +271,33 @@ export type ProtectionDto = { "kind": "none" } | { "kind": "passphrase", passphr
 
 export type QuickfillRequest = { account: IdText, sign: SignModeDto, description: string, };
 
+export type ReconcileAdjustmentRequest = { account: IdText, category: IdText, description: string, include_later: boolean, };
+
 export type ReconcileDto = { "kind": "not_reconciled" } | { "kind": "cleared" } | { "kind": "reconciled", on: DateText, };
+
+export type ReconcilePageDto = { total: number, matched: number, offset: number, rows: Array<ReconcileRowDto>, };
+
+export type ReconcilePageRequest = { query: ReconcileQueryDto, offset: number, limit: number, };
+
+export type ReconcileQueryDto = { account: IdText, sign: SignModeDto, include_later: boolean, text: string | null, 
+/**
+ * The filter text read as an amount with the user's locale, when it is one.
+ */
+amount: DecimalText | null, };
+
+export type ReconcileRowDto = { entry: RegisterEntryDto, ticked: boolean, later: boolean, };
+
+export type ReconcileStartDto = { default_date: DateText, 
+/**
+ * The pending balance in the field's terms.
+ */
+field_balance: DecimalText | null, reconciled_balance: DecimalText, last: StatementDto | null, changed: ChangedStartDto | null, since: number | null, };
+
+export type ReconcileStartRequest = { account: IdText, sign: SignModeDto, today: DateText, };
+
+export type ReconcileSummaryDto = { statement: StatementDto, commodity: IdText, starting: DecimalText, ticked_in: DecimalText, ticked_out: DecimalText, ending: DecimalText, difference: DecimalText, balanced: boolean, };
+
+export type ReconcileSummaryRequest = { account: IdText, include_later: boolean, };
 
 export type ReconciliationPointDto = { since: number, statement_date: DateText, 
 /**
@@ -327,7 +357,12 @@ export type RewriteProgressDto = { phase: RewritePhaseDto | null, };
 
 export type RowStatusDto = "not_reconciled" | "cleared" | "reconciled";
 
-export type SaveEntryRequest = { form: EntryFormDto, };
+export type SaveEntryRequest = { form: EntryFormDto, 
+/**
+ * Marks a new transaction's split in the form's account as Cleared (FEAT-RECONCILE
+ * 5.1); ignored for an edit.
+ */
+cleared: boolean, };
 
 export type SaveRecoveryKeyRequest = { default_name: string, contents: SecretText, };
 
@@ -383,6 +418,8 @@ export type SplitDto = { id: IdText, account: IdText, value: DecimalText, amount
 
 export type SplitOriginalDto = { split: IdText, value: DecimalText, amount: DecimalText, };
 
+export type StartReconciliationRequest = { account: IdText, input: StatementInputDto, };
+
 export type StarterTemplateDto = { nodes: Array<TemplateNodeDto>, };
 
 export type StarterTemplateRequest = { template: TemplateKeyDto, };
@@ -395,6 +432,8 @@ export type StartingBalanceRowDto = { account: IdText, transaction: IdText, amou
 
 export type StatementDto = { date: DateText, ending_balance: DecimalText, };
 
+export type StatementInputDto = { date: DateText, balance: DecimalText, sign: SignModeDto, };
+
 export type StrengthDto = { score: number, 
 /**
  * True for a score of 2 or lower: the form asks for "use anyway".
@@ -405,7 +444,7 @@ export type SuggestConversionRequest = { commodity: IdText, currency: IdText, da
 
 export type SummaryDto = { key: string, params: { [key in string]: string }, };
 
-export type TargetPurposeDto = "parent" | "transactions" | "children";
+export type TargetPurposeDto = "parent" | "transactions" | "children" | "reconcile_adjustment";
 
 export type TemplateCategoryDto = { slug: string, name: string, };
 
@@ -493,6 +532,13 @@ export interface Operations {
   history_count_before: { request: HistoryCountBeforeRequest; response: number };
   history_floor: { request: EmptyRequest; response: HistoryFloorDto | null };
   last_reconciliation: { request: LastReconciliationRequest; response: ReconciliationPointDto | null };
+  reconcile_start: { request: ReconcileStartRequest; response: ReconcileStartDto };
+  start_reconciliation: { request: StartReconciliationRequest; response: CommittedDto<AccountDto> };
+  stop_reconciliation: { request: AccountRequest; response: CommittedDto<AccountDto> };
+  reconcile_page: { request: ReconcilePageRequest; response: ReconcilePageDto };
+  reconcile_summary: { request: ReconcileSummaryRequest; response: ReconcileSummaryDto };
+  add_reconcile_adjustment: { request: ReconcileAdjustmentRequest; response: CommittedDto<TransactionDto> };
+  finish_reconciliation: { request: ReconcileSummaryRequest; response: CommittedDto<AccountDto> };
   sidebar_balances: { request: SidebarBalancesRequest; response: SidebarBalancesDto };
   book_overview: { request: EmptyRequest; response: BookOverviewDto };
   list_accounts: { request: PageRequest; response: AccountPageDto };

@@ -41,6 +41,11 @@ use crate::dto::protection::{
     RewriteDoneDto, RewriteProgressDto, SaveRecoveryKeyRequest, SavedDto, ShowRecoveryKeyRequest,
     VerifyKeyRequest,
 };
+use crate::dto::reconcile::{
+    AccountRequest, ReconcileAdjustmentRequest, ReconcilePageDto, ReconcilePageRequest,
+    ReconcileStartDto, ReconcileStartRequest, ReconcileSummaryDto, ReconcileSummaryRequest,
+    StartReconciliationRequest,
+};
 use crate::dto::register::{RegisterPageDto, RegisterSummaryDto};
 use crate::dto::requests::*;
 use crate::dto::setup::{
@@ -307,6 +312,13 @@ operations! {
         history_count_before: HistoryCountBeforeRequest => u64;
         history_floor: EmptyRequest => Option<HistoryFloorDto>;
         last_reconciliation: LastReconciliationRequest => Option<ReconciliationPointDto>;
+        reconcile_start: ReconcileStartRequest => ReconcileStartDto;
+        start_reconciliation: StartReconciliationRequest => CommittedDto<AccountDto>;
+        stop_reconciliation: AccountRequest => CommittedDto<AccountDto>;
+        reconcile_page [list]: ReconcilePageRequest => ReconcilePageDto;
+        reconcile_summary: ReconcileSummaryRequest => ReconcileSummaryDto;
+        add_reconcile_adjustment: ReconcileAdjustmentRequest => CommittedDto<TransactionDto>;
+        finish_reconciliation: ReconcileSummaryRequest => CommittedDto<AccountDto>;
         sidebar_balances [list]: SidebarBalancesRequest => SidebarBalancesDto;
         book_overview: EmptyRequest => BookOverviewDto;
         list_accounts [list]: PageRequest => AccountPageDto;

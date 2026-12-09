@@ -238,6 +238,9 @@ pub struct EstimatePassphraseRequest {
 #[serde(deny_unknown_fields)]
 pub struct SaveEntryRequest {
     pub form: crate::dto::entry::EntryFormDto,
+    /// Marks a new transaction's split in the form's account as Cleared (FEAT-RECONCILE
+    /// 5.1); ignored for an edit.
+    pub cleared: bool,
 }
 
 /// The form of a stored transaction in an account's register.

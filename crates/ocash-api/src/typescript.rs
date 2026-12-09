@@ -13,6 +13,7 @@ use crate::dto::history::*;
 use crate::dto::lifecycle::*;
 use crate::dto::price::*;
 use crate::dto::protection::*;
+use crate::dto::reconcile::*;
 use crate::dto::register::*;
 use crate::dto::setup::*;
 use crate::dto::sidebar::*;
@@ -58,6 +59,8 @@ pub fn types_ts() -> String {
         ItemEntryDto, ItemHistoryDto, HistoryFloorDto, ReconciliationPointDto, HistoryEntryRequest,
         HistoryEntryChangesRequest, HistoryItemRequest, HistoryCountBeforeRequest,
         LastReconciliationRequest,
+        StatementInputDto, ChangedStartDto, ReconcileStartDto, ReconcileQueryDto, ReconcileRowDto,
+        ReconcilePageDto, ReconcileSummaryDto,
         PreviewDto, IntegrityProblemDto, RepairDto, IntegrityReportDto,
         CompactionDto,
         RegisterOrderDto, RegisterEntryDto, RegisterLineDto, RegisterPageDto, RowStatusDto, RegisterScopeDto,

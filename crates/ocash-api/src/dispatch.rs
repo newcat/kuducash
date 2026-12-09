@@ -6,6 +6,7 @@ use ocash_app::library::{BookHandle, Library};
 use ocash_app::ports::{BookFiles, BookStore};
 use ocash_app::queries::conversion::ConversionRequest;
 use ocash_app::queries::entry::EntryForm;
+use ocash_app::reconcile::{ReconcileQuery, StatementInput};
 use ocash_app::rewrite::{RewriteDone, RewriteKind};
 use ocash_app::session::{
     AccountDraft, BookSession, PriceDraft, SetUpAccountRow, TransactionDraft,
@@ -35,6 +36,11 @@ use crate::dto::protection::{
     BackupCountDto, ChangePassphraseRequest, ProtectBookRequest, RecoveryKeyDto,
     RemoveProtectionRequest, RewriteDoneDto, RewriteProgressDto, ShowRecoveryKeyRequest,
     VerifyKeyRequest,
+};
+use crate::dto::reconcile::{
+    AccountRequest, ReconcileAdjustmentRequest, ReconcilePageDto, ReconcilePageRequest,
+    ReconcileStartDto, ReconcileStartRequest, ReconcileSummaryDto, ReconcileSummaryRequest,
+    StartReconciliationRequest,
 };
 use crate::dto::register::{RegisterPageDto, RegisterSummaryDto};
 use crate::dto::requests::*;
@@ -463,7 +469,10 @@ pub(crate) fn save_entry<S: BookStore>(
     r: SaveEntryRequest,
 ) -> Out<TransactionEditDto> {
     let form = EntryForm::try_from(&r.form)?;
-    Ok(CommittedDto::map(s.save_entry(o, form, false)?, Into::into))
+    Ok(CommittedDto::map(
+        s.save_entry(o, form, r.cleared)?,
+        Into::into,
+    ))
 }
 
 pub(crate) fn entry_form<S: BookStore>(
@@ -585,6 +594,95 @@ pub(crate) fn last_reconciliation<S: BookStore>(
 ) -> Result<Option<ReconciliationPointDto>, ApiError> {
     let account = r.account.parse("account").map(AccountId::from_uuid)?;
     Ok(s.last_reconciliation(account)?.map(Into::into))
+}
+
+fn account_of(id: &IdText) -> Result<AccountId, ApiError> {
+    id.parse("account").map(AccountId::from_uuid)
+}
+
+pub(crate) fn reconcile_start<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: ReconcileStartRequest,
+) -> Result<ReconcileStartDto, ApiError> {
+    Ok(s.reconcile_start(
+        account_of(&r.account)?,
+        r.sign.into(),
+        r.today.parse("today")?,
+    )?
+    .into())
+}
+
+pub(crate) fn start_reconciliation<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: StartReconciliationRequest,
+) -> Out<AccountDto> {
+    let input = StatementInput::try_from(&r.input)?;
+    Ok(CommittedDto::map(
+        s.start_reconciliation(o, account_of(&r.account)?, input)?,
+        |a| (&a).into(),
+    ))
+}
+
+pub(crate) fn stop_reconciliation<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: AccountRequest,
+) -> Out<AccountDto> {
+    Ok(CommittedDto::map(
+        s.stop_reconciliation(o, account_of(&r.account)?)?,
+        |a| (&a).into(),
+    ))
+}
+
+pub(crate) fn reconcile_page<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: ReconcilePageRequest,
+) -> Result<ReconcilePageDto, ApiError> {
+    let query = ReconcileQuery::try_from(&r.query)?;
+    Ok(s.reconcile_page(&query, r.offset, r.limit)?.into())
+}
+
+pub(crate) fn reconcile_summary<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: ReconcileSummaryRequest,
+) -> Result<ReconcileSummaryDto, ApiError> {
+    Ok(
+        s.reconcile_summary(account_of(&r.account)?, r.include_later)?
+            .into(),
+    )
+}
+
+pub(crate) fn add_reconcile_adjustment<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: ReconcileAdjustmentRequest,
+) -> Out<TransactionDto> {
+    let category = r.category.parse("category").map(AccountId::from_uuid)?;
+    Ok(CommittedDto::map(
+        s.add_reconcile_adjustment(
+            o,
+            account_of(&r.account)?,
+            category,
+            r.description,
+            r.include_later,
+        )?,
+        |t| (&t).into(),
+    ))
+}
+
+pub(crate) fn finish_reconciliation<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: ReconcileSummaryRequest,
+) -> Out<AccountDto> {
+    Ok(CommittedDto::map(
+        s.finish_reconciliation(o, account_of(&r.account)?, r.include_later)?,
+        |a| (&a).into(),
+    ))
 }
 
 pub(crate) fn sidebar_balances<S: BookStore>(

@@ -215,6 +215,10 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
             json!({"entity": {"kind": "account", "id": checking}, "before_seq": null, "limit": 501, "sign": "plain"}),
         ),
         (
+            "reconcile_page",
+            json!({"query": {"account": checking, "sign": "plain", "include_later": false, "text": null, "amount": null}, "offset": 0, "limit": 501}),
+        ),
+        (
             "sidebar_balances",
             json!({"today": "2026-03-01", "period": "this_month", "sign_mode": "plain", "offset": 0, "limit": 501}),
         ),

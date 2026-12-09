@@ -123,6 +123,7 @@ export function useEntry(opts: {
   const mutation = useOcashMutation({
     mutationFn: (f: EntryFormState) =>
       client.call('save_entry', {
+        cleared: false,
         form: toDto(f, { sign: opts.sign.value, ownConverted: ownConverted.value, needsConverted }),
       }),
   })
