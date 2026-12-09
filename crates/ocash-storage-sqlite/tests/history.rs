@@ -21,6 +21,7 @@ fn entry(kind: HistoryKind, target: Option<Seq>) -> NewEntry {
         origin: Origin::Desktop,
         summary: Summary::new("history.test").with("n", "1"),
         target,
+        details: None,
     }
 }
 

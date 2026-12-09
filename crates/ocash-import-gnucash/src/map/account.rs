@@ -85,8 +85,7 @@ pub(crate) fn map(
             .parent
             .as_deref()
             .is_some_and(|p| !scope.by_guid.contains_key(p));
-        let Some((class, mut kind)) = class_and_kind(&gnc.kind, gnc.slots.opening_balance)
-        else {
+        let Some((class, mut kind)) = class_and_kind(&gnc.kind, gnc.slots.opening_balance) else {
             collect.problem(ProblemKind::MissingReference, item, None, None, guid);
             continue;
         };
@@ -104,7 +103,13 @@ pub(crate) fn map(
             }
         };
         if gnc.kind == "TRADING" {
-            collect.adjust(AdjustmentKind::TradingAccount, item.clone(), None, None, guid);
+            collect.adjust(
+                AdjustmentKind::TradingAccount,
+                item.clone(),
+                None,
+                None,
+                guid,
+            );
         }
         if !commodities.get(commodity).is_currency() {
             if matches!(class, AccountClass::Income | AccountClass::Expense) {
@@ -127,7 +132,13 @@ pub(crate) fn map(
         let mut name = cleaned;
         if name.is_empty() {
             name.clone_from(&env.texts.unnamed_account);
-            collect.adjust(AdjustmentKind::NameEmpty, item.clone(), None, Some(name.clone()), guid);
+            collect.adjust(
+                AdjustmentKind::NameEmpty,
+                item.clone(),
+                None,
+                Some(name.clone()),
+                guid,
+            );
         } else if changed {
             collect.adjust(
                 AdjustmentKind::NameCleaned,
@@ -249,7 +260,13 @@ pub(crate) fn map(
         taken.insert(normalized_key(&d.name));
         if d.kind == AccountKind::OpeningBalance && !opening.insert(d.commodity) {
             d.kind = AccountKind::Other;
-            collect.adjust(AdjustmentKind::SecondOpeningBalance, item.clone(), None, None, g);
+            collect.adjust(
+                AdjustmentKind::SecondOpeningBalance,
+                item.clone(),
+                None,
+                None,
+                g,
+            );
         }
 
         let commodity = commodities.get(d.commodity);
@@ -270,13 +287,28 @@ pub(crate) fn map(
         let gnc = d.gnc;
         if gnc.slots.placeholder {
             if splits.get(g).copied().unwrap_or(0) > 0 {
-                collect.adjust(AdjustmentKind::PlaceholderWithSplits, item.clone(), None, None, g);
+                collect.adjust(
+                    AdjustmentKind::PlaceholderWithSplits,
+                    item.clone(),
+                    None,
+                    None,
+                    g,
+                );
             } else {
                 account.placeholder = true;
             }
         }
         account.hidden = gnc.slots.hidden;
-        account.code = text_field(&gnc.code, 32, TextField::AccountCode, &item, g, env, collect, &mut d.notes);
+        account.code = text_field(
+            &gnc.code,
+            32,
+            TextField::AccountCode,
+            &item,
+            g,
+            env,
+            collect,
+            &mut d.notes,
+        );
         account.description = text_field(
             &gnc.description,
             500,

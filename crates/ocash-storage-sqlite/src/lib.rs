@@ -21,12 +21,14 @@ mod connection;
 mod files;
 mod history;
 mod history_json;
+mod import;
 mod integrity;
 mod key;
 mod migrate;
 mod quickfill;
 mod registry;
 mod repo;
+mod report_json;
 mod rewrite;
 mod store;
 

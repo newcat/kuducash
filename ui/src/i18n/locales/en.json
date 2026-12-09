@@ -428,6 +428,13 @@
       "not_balanced": "The difference isn't zero any more. Tick the missing transactions or add an adjustment, then finish.",
       "balanced": "There's no difference to book. You can finish now.",
       "difference_changed": "The difference changed since this dialog opened. Check the new amount, then book it."
+    },
+    "import": {
+      "cancelled": "The import was cancelled. Nothing was created.",
+      "mismatch": "ocash made a mistake importing this book, so it didn't keep the result. Your GnuCash file is unchanged. Please report this problem.",
+      "not_a_gnucash_book": "This isn't a GnuCash book. Choose a file saved by GnuCash.",
+      "too_large": "This file is too large to import. Choose a smaller GnuCash file.",
+      "unreadable": "This GnuCash file couldn't be read. It may be damaged."
     }
   },
   "history": {
@@ -584,6 +591,7 @@
       }
     },
     "hide_account": "Hid '{name}'",
+    "import_gnucash": "Imported from GnuCash: {accounts} accounts, {transactions} transactions, {prices} prices",
     "item": {
       "account_changes": "Show changes to its transactions",
       "deleted_account": "This account was deleted on {date}.",

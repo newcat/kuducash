@@ -5,6 +5,8 @@
 
 mod job;
 mod model;
+mod pending;
+pub(crate) mod write;
 
 pub use job::{ImportJob, ImportPhase};
 pub use model::{
@@ -12,6 +14,8 @@ pub use model::{
     ImportEnv, ImportReport, ImportTexts, ImportedBook, ItemRef, NotImportedKind, Problem,
     ProblemKind, TextField,
 };
+pub use pending::PendingImports;
+pub use write::{ImportDone, ImportMismatch, ImportWrite};
 
 /// The format of a foreign book file, detected from its content (FEAT-IMPORT-GNUCASH 3.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -21,6 +25,18 @@ pub enum ForeignFormat {
 }
 
 impl ForeignFormat {
+    /// The format with this `as_str` text.
+    #[must_use]
+    pub fn from_str_code(text: &str) -> Option<ForeignFormat> {
+        [
+            ForeignFormat::GnucashXml { compressed: true },
+            ForeignFormat::GnucashXml { compressed: false },
+            ForeignFormat::GnucashSqlite,
+        ]
+        .into_iter()
+        .find(|f| f.as_str() == text)
+    }
+
     /// The stable name used in the API and in the import report.
     #[must_use]
     pub fn as_str(self) -> &'static str {

@@ -5,15 +5,16 @@ use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
 use jiff::Timestamp;
+use ocash_app::import::{ImportJob, ImportWrite, PendingImports};
 use ocash_app::library::MigrateOutcome;
 use ocash_app::open::OpenOutcome;
-use ocash_app::ports::{BookFiles, FileKind};
+use ocash_app::ports::{BookFiles, FileKind, StoreRead};
 use ocash_app::rewrite::CancelFlag;
 use ocash_app::secret::NewEncryption;
 use ocash_app::secret::{BookKey, RawKey};
-use ocash_app::{AppError, Clock, Origin, SystemClock};
+use ocash_app::{AppError, Clock, Origin, RandomIds, SystemClock};
 use ocash_domain::book::BookName;
-use ocash_domain::ids::BookId;
+use ocash_domain::ids::{BookId, CommodityId};
 
 use crate::book::{Book, Encryption, NewBook, create_book, open_book};
 use crate::connection::PLAIN_HEADER;
@@ -80,6 +81,45 @@ impl BookFiles for SqliteBookFiles {
                 }
             }
             other => AppError::from(other),
+        })
+    }
+
+    fn create_imported(
+        &self,
+        path: &Path,
+        name: BookName,
+        settings_currency: CommodityId,
+        encryption: NewEncryption,
+        origin: Origin,
+        book: &ImportWrite<'_>,
+        job: &ImportJob,
+        pending: &PendingImports,
+        verify: &dyn Fn(&dyn StoreRead) -> Result<(), AppError>,
+    ) -> Result<Book, AppError> {
+        let encryption = match encryption {
+            NewEncryption::None => Encryption::None,
+            NewEncryption::Passphrase(p) => Encryption::Passphrase(p),
+        };
+        crate::import::create_imported(
+            path,
+            name,
+            settings_currency,
+            encryption,
+            &origin,
+            book,
+            job,
+            pending,
+            verify,
+            &SystemClock,
+            &RandomIds,
+        )
+        .map_err(|e| match e {
+            AppError::Store { code: "storage.io" } if !path.parent().is_some_and(Path::is_dir) => {
+                AppError::Store {
+                    code: "storage.folder_not_writable",
+                }
+            }
+            other => other,
         })
     }
 

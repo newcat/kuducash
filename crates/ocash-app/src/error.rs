@@ -153,6 +153,9 @@ pub enum AppError {
     /// A foreign book couldn't be imported (FEAT-IMPORT-GNUCASH 3.2, 2.6).
     #[error(transparent)]
     Import(#[from] crate::import::ImportError),
+    /// The written book didn't match the file, so it was removed (FEAT-IMPORT-GNUCASH 12.3).
+    #[error("the imported book doesn't match the file")]
+    ImportMismatch(Box<crate::import::ImportMismatch>),
     /// A request that names neither or both of two alternatives.
     #[error("the request is invalid")]
     InvalidRequest { code: &'static str },
@@ -210,6 +213,7 @@ impl AppError {
             AppError::ReconcileNotBalanced => "reconcile.not_balanced",
             AppError::ReconcileDifferenceChanged => "reconcile.difference_changed",
             AppError::Import(e) => e.code(),
+            AppError::ImportMismatch(_) => "import.mismatch",
             AppError::InvalidRequest { code } => code,
         }
     }

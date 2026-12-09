@@ -103,10 +103,11 @@ pub fn split_slots(slots: &[Slot]) -> SplitSlots {
 /// The book's flags: (split action as number, has book options, has saved reports).
 #[must_use]
 pub fn book_flags(slots: &[Slot]) -> (bool, bool, bool) {
-    let split_action = string(
-        slots,
-        "options/Accounts/Use Split Action Field for Number",
+    let split_action = string(slots, "options/Accounts/Use Split Action Field for Number")
+        .is_some_and(|v| v == "t" || v == "true");
+    (
+        split_action,
+        has(slots, "options"),
+        has(slots, "saved-reports"),
     )
-    .is_some_and(|v| v == "t" || v == "true");
-    (split_action, has(slots, "options"), has(slots, "saved-reports"))
 }

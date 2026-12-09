@@ -169,11 +169,25 @@ pub enum TextField {
 /// foreign program: accounts by their full name there.
 #[derive(Clone, PartialEq, Eq)]
 pub enum ItemRef {
-    Account { path: Vec<String> },
-    Transaction { date: Option<Date>, description: String },
-    Security { namespace: String, symbol: String },
-    Price { commodity: String, currency: String, date: Date },
-    Commodity { code: String },
+    Account {
+        path: Vec<String>,
+    },
+    Transaction {
+        date: Option<Date>,
+        description: String,
+    },
+    Security {
+        namespace: String,
+        symbol: String,
+    },
+    Price {
+        commodity: String,
+        currency: String,
+        date: Date,
+    },
+    Commodity {
+        code: String,
+    },
     Book,
 }
 
@@ -268,6 +282,45 @@ impl ProblemKind {
 }
 
 impl AdjustmentKind {
+    /// Every kind, in report order.
+    pub const ALL: [AdjustmentKind; 29] = [
+        AdjustmentKind::NamespaceChanged,
+        AdjustmentKind::SymbolChanged,
+        AdjustmentKind::SymbolDeduplicated,
+        AdjustmentKind::SecurityNameMissing,
+        AdjustmentKind::SecurityNameShortened,
+        AdjustmentKind::ScaleChanged,
+        AdjustmentKind::KindToOther,
+        AdjustmentKind::SecondOpeningBalance,
+        AdjustmentKind::TradingAccount,
+        AdjustmentKind::MovedToTop,
+        AdjustmentKind::NameCleaned,
+        AdjustmentKind::NameEmpty,
+        AdjustmentKind::NameDeduplicated,
+        AdjustmentKind::PlaceholderWithSplits,
+        AdjustmentKind::TextShortened(TextField::AccountName),
+        AdjustmentKind::TextShortened(TextField::AccountCode),
+        AdjustmentKind::TextShortened(TextField::AccountDescription),
+        AdjustmentKind::TextShortened(TextField::TransactionNumber),
+        AdjustmentKind::TextShortened(TextField::TransactionDescription),
+        AdjustmentKind::TextShortened(TextField::SplitMemo),
+        AdjustmentKind::TextShortened(TextField::SplitAction),
+        AdjustmentKind::EnteredAtMissing,
+        AdjustmentKind::ReconcileDateMissing,
+        AdjustmentKind::VoidReasonEmpty,
+        AdjustmentKind::VoidOriginalsMissing,
+        AdjustmentKind::EmptyTransactionSkipped,
+        AdjustmentKind::PricesMerged,
+        AdjustmentKind::PriceRounded,
+        AdjustmentKind::PriceSkipped,
+    ];
+
+    /// The kind with this `code`.
+    #[must_use]
+    pub fn from_code(code: &str) -> Option<AdjustmentKind> {
+        AdjustmentKind::ALL.into_iter().find(|k| k.code() == code)
+    }
+
     /// The stable name of the kind, used in the API and for grouping.
     #[must_use]
     pub fn code(self) -> &'static str {
@@ -325,6 +378,26 @@ pub enum NotImportedKind {
 }
 
 impl NotImportedKind {
+    /// Every kind, in report order.
+    pub const ALL: [NotImportedKind; 10] = [
+        NotImportedKind::Scheduled,
+        NotImportedKind::Budgets,
+        NotImportedKind::Business,
+        NotImportedKind::Lots,
+        NotImportedKind::Links,
+        NotImportedKind::Online,
+        NotImportedKind::AccountOptions,
+        NotImportedKind::QuoteSettings,
+        NotImportedKind::BookOptions,
+        NotImportedKind::ReportSettings,
+    ];
+
+    /// The kind with this `code`.
+    #[must_use]
+    pub fn from_code(code: &str) -> Option<NotImportedKind> {
+        NotImportedKind::ALL.into_iter().find(|k| k.code() == code)
+    }
+
     #[must_use]
     pub fn code(self) -> &'static str {
         match self {

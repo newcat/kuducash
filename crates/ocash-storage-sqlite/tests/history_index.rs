@@ -28,6 +28,7 @@ fn entry() -> NewEntry {
         origin: Origin::Desktop,
         summary: Summary::new("history.test"),
         target: None,
+        details: None,
     }
 }
 

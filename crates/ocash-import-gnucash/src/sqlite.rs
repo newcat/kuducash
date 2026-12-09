@@ -145,8 +145,7 @@ impl SqlReader<'_> {
             let guid: String = r.get(0).map_err(sql)?;
             let mut account_slots = slots::account_slots(&self.slots_of(&guid));
             account_slots.hidden |= r.get::<_, Option<i64>>(7).map_err(sql)?.unwrap_or(0) != 0;
-            account_slots.placeholder |=
-                r.get::<_, Option<i64>>(8).map_err(sql)?.unwrap_or(0) != 0;
+            account_slots.placeholder |= r.get::<_, Option<i64>>(8).map_err(sql)?.unwrap_or(0) != 0;
             book.accounts.push(GncAccount {
                 guid,
                 name: text(r, 1)?,
@@ -193,8 +192,8 @@ impl SqlReader<'_> {
             self.tick()?;
             let guid: String = r.get(0).map_err(sql)?;
             let txn_splits = splits.remove(&guid).unwrap_or_default();
-            let is_template = !txn_splits.is_empty()
-                && txn_splits.iter().all(|s| template.contains(&s.account));
+            let is_template =
+                !txn_splits.is_empty() && txn_splits.iter().all(|s| template.contains(&s.account));
             if is_template {
                 continue;
             }
@@ -407,12 +406,19 @@ impl SqlReader<'_> {
 }
 
 fn text(r: &Row<'_>, i: usize) -> Result<String, ImportError> {
-    Ok(r.get::<_, Option<String>>(i).map_err(sql)?.unwrap_or_default())
+    Ok(r.get::<_, Option<String>>(i)
+        .map_err(sql)?
+        .unwrap_or_default())
 }
 
 /// A timestamp column; `None` when empty or at the epoch, unreadable when malformed.
 fn timestamp(r: &Row<'_>, i: usize) -> Result<Option<jiff::Timestamp>, ImportError> {
-    match r.get::<_, Option<String>>(i).optional().map_err(sql)?.flatten() {
+    match r
+        .get::<_, Option<String>>(i)
+        .optional()
+        .map_err(sql)?
+        .flatten()
+    {
         None => Ok(None),
         Some(t) if t.trim().is_empty() => Ok(None),
         Some(t) => match parse_timestamp(&t) {

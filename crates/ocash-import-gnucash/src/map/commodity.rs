@@ -141,9 +141,7 @@ pub(crate) fn map(
     }
     if !unsupported.is_empty() {
         collect.problem(
-            ProblemKind::UnsupportedCurrencies {
-                codes: unsupported,
-            },
+            ProblemKind::UnsupportedCurrencies { codes: unsupported },
             ItemRef::Book,
             None,
             None,
@@ -246,8 +244,7 @@ pub(crate) fn map(
             .cloned()
             .unwrap_or_default();
         // Without an exact scale the transactions report the inexact amounts.
-        let scale = smallest_scale(held.iter().copied(), nominal.unwrap_or(0))
-            .unwrap_or(MAX_SCALE);
+        let scale = smallest_scale(held.iter().copied(), nominal.unwrap_or(0)).unwrap_or(MAX_SCALE);
         if nominal != Some(scale) {
             collect.adjust(
                 AdjustmentKind::ScaleChanged,

@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 use jiff::civil::Date;
 use ocash_app::history::{
-    BookMetaState, Change, ChangeCount, EntityRef, EntityState, HistoryEntry, HistoryFilter,
-    HistoryQuery, HistoryRow, NewEntry, Seq,
+    BookMetaState, Change, ChangeCount, EntityRef, EntityState, EntryDetails, HistoryEntry,
+    HistoryFilter, HistoryQuery, HistoryRow, NewEntry, Seq,
 };
 use ocash_app::integrity::IntegrityReport;
 use ocash_app::ports::{
@@ -255,6 +255,9 @@ macro_rules! store_read {
             }
             fn history_entry(&self, seq: Seq) -> Result<Option<HistoryEntry>, AppError> {
                 Ok(history::entry(self.r().conn(), seq)?)
+            }
+            fn entry_details(&self, seq: Seq) -> Result<Option<EntryDetails>, AppError> {
+                Ok(history::details(self.r().conn(), seq)?)
             }
             fn history_rows(&self, query: &HistoryQuery) -> Result<Vec<HistoryRow>, AppError> {
                 Ok(history::rows(self.r().conn(), query)?)

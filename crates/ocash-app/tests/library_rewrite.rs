@@ -10,14 +10,15 @@ use std::time::Duration;
 use jiff::Timestamp;
 use ocash_app::files::backup_file_name;
 use ocash_app::history::{HistoryFilter, HistoryQuery};
+use ocash_app::import::{ImportJob, ImportWrite, PendingImports};
 use ocash_app::library::{BookHandle, Library, MigrateOutcome};
 use ocash_app::open::OpenOutcome;
-use ocash_app::ports::{BookFiles, BookStore, FileKind};
+use ocash_app::ports::{BookFiles, BookStore, FileKind, StoreRead};
 use ocash_app::rewrite::{CancelFlag, RewriteKind, RewritePhase};
 use ocash_app::secret::{BookKey, NewEncryption, Passphrase, RawKey};
 use ocash_app::{AppError, BackupReason, Origin, RandomIds, SystemClock, summary};
 use ocash_domain::book::BookName;
-use ocash_domain::ids::BookId;
+use ocash_domain::ids::{BookId, CommodityId};
 use ocash_storage_sqlite::{Book, SqliteBookFiles};
 
 /// The real files, with knobs: a fixed free space, an export that waits for a signal,
@@ -62,6 +63,30 @@ impl BookFiles for Files {
         origin: Origin,
     ) -> Result<Book, AppError> {
         SqliteBookFiles.create(path, name, currency, encryption, origin)
+    }
+    fn create_imported(
+        &self,
+        path: &Path,
+        name: BookName,
+        settings_currency: CommodityId,
+        encryption: NewEncryption,
+        origin: Origin,
+        book: &ImportWrite<'_>,
+        job: &ImportJob,
+        pending: &PendingImports,
+        verify: &dyn Fn(&dyn StoreRead) -> Result<(), AppError>,
+    ) -> Result<Book, AppError> {
+        SqliteBookFiles.create_imported(
+            path,
+            name,
+            settings_currency,
+            encryption,
+            origin,
+            book,
+            job,
+            pending,
+            verify,
+        )
     }
     fn export_to(
         &self,

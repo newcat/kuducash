@@ -160,13 +160,20 @@ impl GncBook {
         self.accounts.sort_by(|a, b| a.guid.cmp(&b.guid));
         self.transactions.sort_by(|a, b| a.guid.cmp(&b.guid));
         self.prices.sort_by(|a, b| {
-            (&a.commodity, &a.currency, a.time, a.value.num, a.value.denom).cmp(&(
-                &b.commodity,
-                &b.currency,
-                b.time,
-                b.value.num,
-                b.value.denom,
-            ))
+            (
+                &a.commodity,
+                &a.currency,
+                a.time,
+                a.value.num,
+                a.value.denom,
+            )
+                .cmp(&(
+                    &b.commodity,
+                    &b.currency,
+                    b.time,
+                    b.value.num,
+                    b.value.denom,
+                ))
         });
     }
 }
@@ -190,7 +197,14 @@ pub fn parse_timestamp(text: &str) -> Option<Timestamp> {
     };
     let (date_time, offset) = if text.len() == 14 && text.bytes().all(|b| b.is_ascii_digit()) {
         let p = |a: usize, b: usize| num(&text[a..b]);
-        let dt = (p(0, 4)?, p(4, 6)?, p(6, 8)?, p(8, 10)?, p(10, 12)?, p(12, 14)?);
+        let dt = (
+            p(0, 4)?,
+            p(4, 6)?,
+            p(6, 8)?,
+            p(8, 10)?,
+            p(10, 12)?,
+            p(12, 14)?,
+        );
         (dt, 0)
     } else {
         let mut parts = text.split(' ');

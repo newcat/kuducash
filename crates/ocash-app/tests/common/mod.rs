@@ -261,6 +261,7 @@ pub fn record_statement(
         origin: Origin::Desktop,
         summary: Summary::new("history.update_account"),
         target: None,
+        details: None,
     };
     BookStore::write(f.book(), |w| {
         let before = w.accounts_by_id(&[account])?.remove(0);

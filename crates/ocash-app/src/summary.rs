@@ -49,6 +49,10 @@ pub const UPDATE_SETTINGS: &str = "history.update_settings";
 /// `{name}`
 pub const RENAME_BOOK: &str = "history.rename_book";
 
+/// `{accounts, transactions, prices}`: counts of a book imported from GnuCash
+/// (FEAT-IMPORT-GNUCASH 13).
+pub const IMPORT_GNUCASH: &str = "history.import_gnucash";
+
 /// `{problems, repairs}`: counts.
 pub const CHECK_BOOK: &str = "history.check_book";
 

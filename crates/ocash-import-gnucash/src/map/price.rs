@@ -81,7 +81,10 @@ pub(crate) fn map(
             Some(v) => (v, false),
             None => {
                 let ratio = Decimal::from(p.value.num) / Decimal::from(p.value.denom);
-                (round_significant(ratio, PRICE_DIGITS, RoundingRule::HalfEven), true)
+                (
+                    round_significant(ratio, PRICE_DIGITS, RoundingRule::HalfEven),
+                    true,
+                )
             }
         };
         let price = Price {
@@ -108,8 +111,11 @@ pub(crate) fn map(
     }
     let mut prices: Vec<(usize, Price, bool)> = kept.into_values().collect();
     prices.sort_by_key(|(index, _, _)| *index);
-    let map: HashMap<CommodityId, Commodity> =
-        commodities.list.iter().map(|c| (c.id(), c.clone())).collect();
+    let map: HashMap<CommodityId, Commodity> = commodities
+        .list
+        .iter()
+        .map(|c| (c.id(), c.clone()))
+        .collect();
     let mut out = Vec::with_capacity(prices.len());
     for (index, price, rounded) in prices {
         let p = &book.prices[index];
@@ -124,7 +130,13 @@ pub(crate) fn map(
             );
         }
         if validate_price(&price, &map).is_err() {
-            collect.problem(ProblemKind::MissingReference, item(p, price.date), None, None, &guid);
+            collect.problem(
+                ProblemKind::MissingReference,
+                item(p, price.date),
+                None,
+                None,
+                &guid,
+            );
             continue;
         }
         out.push(price);

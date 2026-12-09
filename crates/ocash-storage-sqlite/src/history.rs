@@ -3,8 +3,8 @@
 
 use ocash_app::Origin;
 use ocash_app::history::{
-    Change, ChangeCount, EntityRef, EntityType, HistoryEntry, HistoryFilter, HistoryKind,
-    HistoryQuery, HistoryRow, HistoryType, NewEntry, Seq, Summary, touched_accounts,
+    Change, ChangeCount, EntityRef, EntityType, EntryDetails, HistoryEntry, HistoryFilter,
+    HistoryKind, HistoryQuery, HistoryRow, HistoryType, NewEntry, Seq, Summary, touched_accounts,
 };
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
@@ -48,6 +48,11 @@ pub(crate) fn append(
             entry.summary.key,
             history_json::encode_params(&entry.summary.params),
             entry.target,
+            entry
+                .details
+                .as_ref()
+                .map(history_json::encode_details)
+                .transpose()?,
         ],
     )?;
     let seq = conn.last_insert_rowid();
@@ -112,6 +117,7 @@ pub(crate) fn decode_entry(
             params: history_json::decode_params(&params)?,
         },
         target,
+        has_details: false,
         changes: Vec::new(),
     })
 }
@@ -162,14 +168,27 @@ fn decode_changes(
 /// One entry with its changes.
 pub(crate) fn entry(conn: &Connection, seq: Seq) -> Result<Option<HistoryEntry>, StorageError> {
     let row = conn
-        .query_row(queries::SELECT_HISTORY_ENTRY, [seq], entry_row)
+        .query_row(queries::SELECT_HISTORY_ENTRY, [seq], |r| {
+            Ok((entry_row(r)?, r.get::<_, bool>(9)?))
+        })
         .optional()?;
-    let Some(row) = row else {
+    let Some((row, has_details)) = row else {
         return Ok(None);
     };
     let mut entry = decode_entry(row)?;
+    entry.has_details = has_details;
     entry.changes = changes_of(conn, seq)?;
     Ok(Some(entry))
+}
+
+/// The details an entry keeps, if any (FEAT-IMPORT-GNUCASH 12.4).
+pub(crate) fn details(conn: &Connection, seq: Seq) -> Result<Option<EntryDetails>, StorageError> {
+    let text: Option<Option<String>> = conn
+        .query_row(queries::SELECT_HISTORY_DETAILS, [seq], |r| r.get(0))
+        .optional()?;
+    text.flatten()
+        .map(|t| history_json::decode_details(&t))
+        .transpose()
 }
 
 pub(crate) fn undo_target(conn: &Connection) -> Result<Option<Seq>, StorageError> {

@@ -15,18 +15,73 @@ fn feat_import_gnucash_ac5_types_map_to_class_and_kind() {
         ("Bank", "BANK", AccountClass::Asset, AccountKind::Bank),
         ("Cash", "CASH", AccountClass::Asset, AccountKind::Cash),
         ("Asset", "ASSET", AccountClass::Asset, AccountKind::Other),
-        ("Currency", "CURRENCY", AccountClass::Asset, AccountKind::Other),
-        ("Stock", "STOCK", AccountClass::Asset, AccountKind::Investment),
-        ("Mutual", "MUTUAL", AccountClass::Asset, AccountKind::Investment),
-        ("Receivable", "RECEIVABLE", AccountClass::Asset, AccountKind::Receivable),
-        ("Credit", "CREDIT", AccountClass::Liability, AccountKind::CreditCard),
-        ("Liability", "LIABILITY", AccountClass::Liability, AccountKind::Other),
-        ("Payable", "PAYABLE", AccountClass::Liability, AccountKind::Payable),
+        (
+            "Currency",
+            "CURRENCY",
+            AccountClass::Asset,
+            AccountKind::Other,
+        ),
+        (
+            "Stock",
+            "STOCK",
+            AccountClass::Asset,
+            AccountKind::Investment,
+        ),
+        (
+            "Mutual",
+            "MUTUAL",
+            AccountClass::Asset,
+            AccountKind::Investment,
+        ),
+        (
+            "Receivable",
+            "RECEIVABLE",
+            AccountClass::Asset,
+            AccountKind::Receivable,
+        ),
+        (
+            "Credit",
+            "CREDIT",
+            AccountClass::Liability,
+            AccountKind::CreditCard,
+        ),
+        (
+            "Liability",
+            "LIABILITY",
+            AccountClass::Liability,
+            AccountKind::Other,
+        ),
+        (
+            "Payable",
+            "PAYABLE",
+            AccountClass::Liability,
+            AccountKind::Payable,
+        ),
         ("Equity", "EQUITY", AccountClass::Equity, AccountKind::Other),
-        ("Opening", "EQUITY", AccountClass::Equity, AccountKind::OpeningBalance),
-        ("Trading", "TRADING", AccountClass::Equity, AccountKind::Other),
-        ("Income", "INCOME", AccountClass::Income, AccountKind::Category),
-        ("Expense", "EXPENSE", AccountClass::Expense, AccountKind::Category),
+        (
+            "Opening",
+            "EQUITY",
+            AccountClass::Equity,
+            AccountKind::OpeningBalance,
+        ),
+        (
+            "Trading",
+            "TRADING",
+            AccountClass::Equity,
+            AccountKind::Other,
+        ),
+        (
+            "Income",
+            "INCOME",
+            AccountClass::Income,
+            AccountKind::Category,
+        ),
+        (
+            "Expense",
+            "EXPENSE",
+            AccountClass::Expense,
+            AccountKind::Category,
+        ),
     ];
     for (name, ty, _, _) in table {
         let a = f.account(name, ty, "EUR");
@@ -63,9 +118,15 @@ fn feat_import_gnucash_ac6_one_opening_balance_per_currency() {
         f.acct(a).opening_balance = true;
     }
     let book = ready(&f);
-    assert_eq!(acct(&book, "Opening Balances").kind, AccountKind::OpeningBalance);
+    assert_eq!(
+        acct(&book, "Opening Balances").kind,
+        AccountKind::OpeningBalance
+    );
     assert_eq!(acct(&book, "Starting Balances").kind, AccountKind::Other);
-    assert_eq!(acct(&book, "Opening Balances USD").kind, AccountKind::OpeningBalance);
+    assert_eq!(
+        acct(&book, "Opening Balances USD").kind,
+        AccountKind::OpeningBalance
+    );
     let second = adjustments(&book.report, K::SecondOpeningBalance);
     assert_eq!(second.len(), 1);
     assert!(
@@ -112,8 +173,11 @@ fn feat_import_gnucash_ac8_names() {
     acct(&book, "Tab here");
     let cleaned = adjustments(&book.report, K::NameCleaned);
     assert_eq!(cleaned.len(), 2);
-    assert!(cleaned.iter().any(|a| a.from.as_deref() == Some("groceries ")
-        && a.to.as_deref() == Some("groceries")));
+    assert!(
+        cleaned.iter().any(
+            |a| a.from.as_deref() == Some("groceries ") && a.to.as_deref() == Some("groceries")
+        )
+    );
     let dedup = adjustments(&book.report, K::NameDeduplicated);
     assert_eq!(dedup.len(), 1);
     assert_eq!(dedup[0].to.as_deref(), Some("groceries (2)"));
@@ -129,8 +193,18 @@ fn feat_import_gnucash_ac9_placeholder_with_splits() {
     let other = f.account("Other", "ASSET", "EUR");
     f.acct(other).placeholder = true;
     let checking = f.account("Assets:Checking", "BANK", "EUR");
-    f.txn("2020-01-01", "Move", "EUR", &[(assets, "-5/1", "-5/1"), (checking, "5/1", "5/1")]);
-    f.txn("2020-01-02", "Back", "EUR", &[(assets, "5/1", "5/1"), (checking, "-5/1", "-5/1")]);
+    f.txn(
+        "2020-01-01",
+        "Move",
+        "EUR",
+        &[(assets, "-5/1", "-5/1"), (checking, "5/1", "5/1")],
+    );
+    f.txn(
+        "2020-01-02",
+        "Back",
+        "EUR",
+        &[(assets, "5/1", "5/1"), (checking, "-5/1", "-5/1")],
+    );
     let book = ready(&f);
     assert!(!acct(&book, "Assets").placeholder);
     assert!(acct(&book, "Other").placeholder);
@@ -161,7 +235,11 @@ fn feat_import_gnucash_ac10_account_text_limits() {
     assert!(lines.contains(&format!("Name in GnuCash: {long_name}").as_str()));
     assert!(lines.contains(&format!("Code in GnuCash: {code}").as_str()));
     assert!(lines.contains(&format!("Description in GnuCash: {desc}").as_str()));
-    for field in [TextField::AccountName, TextField::AccountCode, TextField::AccountDescription] {
+    for field in [
+        TextField::AccountName,
+        TextField::AccountCode,
+        TextField::AccountDescription,
+    ] {
         assert_eq!(adjustments(&book.report, K::TextShortened(field)).len(), 1);
     }
 }
@@ -182,7 +260,10 @@ fn feat_import_gnucash_ac17_security_namespace_and_symbol() {
             .unwrap_or_else(|| panic!("no security {sym}"))
     };
     assert_eq!(sec("DWS").namespace(), &Namespace::Custom("FONDS".into()));
-    assert_eq!(sec("SPY").namespace(), &Namespace::Custom("NYSE_ARCA".into()));
+    assert_eq!(
+        sec("SPY").namespace(),
+        &Namespace::Custom("NYSE_ARCA".into())
+    );
     assert_eq!(sec("abc").name(), "Fund abc");
     assert_eq!(sec("ABC_2").name(), "Fund ABC");
     assert_eq!(adjustments(&book.report, K::NamespaceChanged).len(), 2);
@@ -212,7 +293,12 @@ fn feat_import_gnucash_ac18_unsupported_currency_blocks_only_when_used() {
     let _ = eur;
     let dem = f.account("Old", "BANK", "DEM");
     let dem2 = f.account("Old cash", "CASH", "DEM");
-    f.txn("1998-01-01", "Mark", "DEM", &[(dem, "100/1", "100/1"), (dem2, "-100/1", "-100/1")]);
+    f.txn(
+        "1998-01-01",
+        "Mark",
+        "DEM",
+        &[(dem, "100/1", "100/1"), (dem2, "-100/1", "-100/1")],
+    );
     let (problems, _) = blocked(&f);
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(matches!(
@@ -251,7 +337,10 @@ fn security_account_kind_needing_currency_becomes_other() {
     f.account("Depot", "STOCK", "NASDAQ:ACME");
     let book = ready(&f);
     let shares = acct(&book, "Shares");
-    assert_eq!((shares.class, shares.kind), (AccountClass::Asset, AccountKind::Other));
+    assert_eq!(
+        (shares.class, shares.kind),
+        (AccountClass::Asset, AccountKind::Other)
+    );
     assert_eq!(acct(&book, "Depot").kind, AccountKind::Investment);
     assert_eq!(adjustments(&book.report, K::KindToOther).len(), 1);
 }
@@ -265,7 +354,9 @@ fn income_account_in_security_blocks() {
     let (problems, _) = blocked(&f);
     assert_eq!(problems.len(), 1);
     assert_eq!(problems[0].kind, ProblemKind::IncomeExpenseInSecurity);
-    assert!(matches!(&problems[0].item, ItemRef::Account { path: p } if *p == path(&["Dividends"])));
+    assert!(
+        matches!(&problems[0].item, ItemRef::Account { path: p } if *p == path(&["Dividends"]))
+    );
 }
 
 #[test]

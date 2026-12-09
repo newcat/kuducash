@@ -11,15 +11,23 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use ocash_domain::account::Account;
 use ocash_domain::book::BookName;
-use ocash_domain::ids::BookId;
+use ocash_domain::ids::{AccountId, BookId, CommodityId, PriceId};
+use ocash_domain::money::Commodity;
+use ocash_domain::price::{Price, transaction_prices};
+use rust_decimal::Decimal;
 
 use jiff::Timestamp;
 
 use crate::files::{book_file_stem, free_book_path};
-use crate::history::Summary;
+use crate::history::{EntryDetails, HistoryKind, NewEntry, Summary};
+use crate::import::write::ListContext;
+use crate::import::{
+    ImportDone, ImportJob, ImportMismatch, ImportPhase, ImportWrite, ImportedBook, PendingImports,
+};
 use crate::open::OpenOutcome;
-use crate::ports::{BookFiles, BookStore, FileKind};
+use crate::ports::{BookFiles, BookStore, FileKind, StoreRead};
 use crate::rewrite::{RewriteDone, RewriteJob, RewriteKind, RewritePhase};
 use crate::secret::{BookKey, NewEncryption, Passphrase, RawKey};
 use crate::session::BookSession;
@@ -675,4 +683,174 @@ pub fn resolve_in_folder(folder: &Path, file_name: &str) -> Result<PathBuf, AppE
         }
         Err(_) => Err(AppError::BadFileName),
     }
+}
+
+impl<F: BookFiles> Library<F> {
+    fn new_id(&self) -> Result<uuid::Uuid, AppError> {
+        self.ids.new_uuid(self.clock.now())
+    }
+
+    /// Writes a checked foreign book as a new book called `name` in `folder`, proves it
+    /// against the file and opens it (FEAT-IMPORT-GNUCASH 12). The default currency is
+    /// the imported currency with that code, or a new one. Nothing is left in `folder`
+    /// unless the result is `Ok`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn import_book(
+        &self,
+        folder: &Path,
+        name: BookName,
+        default_currency: &str,
+        encryption: NewEncryption,
+        origin: Origin,
+        book: ImportedBook,
+        job: &ImportJob,
+        pending: &PendingImports,
+    ) -> Result<ImportDone, AppError> {
+        if !folder.is_dir() {
+            return Err(AppError::Store {
+                code: "storage.folder_not_writable",
+            });
+        }
+        let folder = fs::canonicalize(folder).map_err(|_| AppError::Store {
+            code: "storage.folder_not_writable",
+        })?;
+        let ImportedBook {
+            mut commodities,
+            accounts,
+            transactions,
+            mut prices,
+            expected,
+            mut report,
+        } = book;
+        let settings_currency = match commodities
+            .iter()
+            .find(|c| c.is_currency() && c.symbol() == default_currency)
+        {
+            Some(c) => c.id(),
+            None => {
+                let c =
+                    Commodity::currency(CommodityId::from_uuid(self.new_id()?), default_currency)?;
+                let id = c.id();
+                commodities.push(c);
+                id
+            }
+        };
+        // Decision 6 of the M8 plan: the prices the transactions imply, as if each had
+        // been entered in ocash (DOM-PRICE rule 4).
+        let ctx = ListContext::new(&commodities, &accounts);
+        for t in &transactions {
+            for tp in transaction_prices(t, &ctx).map_err(|e| AppError::Price(vec![e]))? {
+                prices.push(Price::from_transaction(
+                    PriceId::from_uuid(self.new_id()?),
+                    t,
+                    &tp,
+                ));
+            }
+        }
+        drop(ctx);
+
+        report.imported_at = Some(self.clock.now());
+        report.balances_checked = Some(accounts.len() as u64);
+        let counts = report.counts;
+        let audit = NewEntry {
+            id: self.new_id()?,
+            recorded_at: self.clock.now(),
+            kind: HistoryKind::Audit,
+            command: "import_gnucash".to_owned(),
+            origin: origin.clone(),
+            summary: Summary::new(summary::IMPORT_GNUCASH)
+                .with(
+                    "accounts",
+                    (counts.accounts + counts.categories).to_string(),
+                )
+                .with("transactions", counts.transactions.to_string())
+                .with("prices", counts.prices.to_string()),
+            target: None,
+            details: Some(EntryDetails::ImportReport(report.clone())),
+        };
+        let write = ImportWrite {
+            commodities: &commodities,
+            accounts: &accounts,
+            transactions: &transactions,
+            prices: &prices,
+            audit,
+        };
+
+        let paths = account_paths(&accounts);
+        let account_ids: Vec<AccountId> = accounts.iter().map(|a| a.id).collect();
+        let verify = |r: &dyn StoreRead| -> Result<(), AppError> {
+            job.set_phase(ImportPhase::CheckingBalances)?;
+            job.set_total(expected.balances.len() as u64);
+            let balances = r.own_balances_as_of(LAST_DATE)?;
+            let mut wrong = Vec::new();
+            for (id, want) in &expected.balances {
+                let got = balances.get(id).copied().unwrap_or(Decimal::ZERO);
+                if got != *want {
+                    wrong.push(paths.get(id).cloned().unwrap_or_default());
+                }
+            }
+            job.advance(expected.balances.len() as u64);
+            let found = r.transactions_with_splits_in(&account_ids)?.len() as u64;
+            if wrong.is_empty() && found == expected.transactions {
+                return job.check();
+            }
+            wrong.sort();
+            Err(AppError::ImportMismatch(Box::new(ImportMismatch {
+                accounts: wrong,
+                transactions: (expected.transactions, found),
+            })))
+        };
+
+        job.set_phase(ImportPhase::Writing)?;
+        let path = free_book_path(&folder, &book_file_stem(name.as_str()));
+        let store = self.files.create_imported(
+            &path,
+            name,
+            settings_currency,
+            encryption,
+            origin,
+            &write,
+            job,
+            pending,
+            &verify,
+        )?;
+        job.set_phase(ImportPhase::Done)?;
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default()
+            .to_owned();
+        Ok(ImportDone {
+            created: CreatedBook {
+                handle: self.insert_new(path, store),
+                file_name,
+            },
+            report,
+        })
+    }
+}
+
+/// The date every balance is taken at: the last post date there is.
+const LAST_DATE: jiff::civil::Date = jiff::civil::date(9999, 12, 31);
+
+/// Each account's path of names from the top level down.
+fn account_paths(accounts: &[Account]) -> HashMap<AccountId, Vec<String>> {
+    let by_id: HashMap<AccountId, &Account> = accounts.iter().map(|a| (a.id, a)).collect();
+    accounts
+        .iter()
+        .map(|a| {
+            let mut path = vec![a.name.as_str().to_owned()];
+            let mut parent = a.parent;
+            // Bounded by the number of accounts, so a cycle can't loop forever.
+            for _ in 0..accounts.len() {
+                let Some(p) = parent.and_then(|id| by_id.get(&id)) else {
+                    break;
+                };
+                path.push(p.name.as_str().to_owned());
+                parent = p.parent;
+            }
+            path.reverse();
+            (a.id, path)
+        })
+        .collect()
 }

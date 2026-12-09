@@ -428,6 +428,13 @@
       "not_balanced": "Die Differenz ist nicht mehr null. Hake die fehlenden Buchungen ab oder buche einen Ausgleich, dann schließe ab.",
       "balanced": "Es gibt keine Differenz zu buchen. Du kannst jetzt abschließen.",
       "difference_changed": "Die Differenz hat sich geändert, seit dieser Dialog geöffnet wurde. Prüfe den neuen Betrag und buche ihn dann."
+    },
+    "import": {
+      "cancelled": "Der Import wurde abgebrochen. Es wurde nichts angelegt.",
+      "mismatch": "ocash hat beim Import dieses Buchs einen Fehler gemacht und das Ergebnis deshalb nicht behalten. Ihre GnuCash-Datei ist unverändert. Bitte melden Sie dieses Problem.",
+      "not_a_gnucash_book": "Das ist kein GnuCash-Buch. Wählen Sie eine Datei, die mit GnuCash gespeichert wurde.",
+      "too_large": "Diese Datei ist zu groß für den Import. Wählen Sie eine kleinere GnuCash-Datei.",
+      "unreadable": "Diese GnuCash-Datei konnte nicht gelesen werden. Sie ist möglicherweise beschädigt."
     }
   },
   "history": {
@@ -584,6 +591,7 @@
       }
     },
     "hide_account": "„{name}“ ausgeblendet",
+    "import_gnucash": "Aus GnuCash importiert: {accounts} Konten, {transactions} Buchungen, {prices} Kurse",
     "item": {
       "account_changes": "Änderungen an seinen Buchungen anzeigen",
       "deleted_account": "Dieses Konto wurde am {date} gelöscht.",

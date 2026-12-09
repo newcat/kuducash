@@ -34,8 +34,18 @@ fn feat_import_gnucash_ac16_prices() {
     f.price("USD", "EUR", "2024-01-06", "1/3");
     f.price("NASDAQ:ACME", "EUR", "2024-01-07", "0/1");
     let book = ready(&f);
-    let acme = book.commodities.iter().find(|c| c.symbol() == "ACME").unwrap().id();
-    let usd = book.commodities.iter().find(|c| c.symbol() == "USD").unwrap().id();
+    let acme = book
+        .commodities
+        .iter()
+        .find(|c| c.symbol() == "ACME")
+        .unwrap()
+        .id();
+    let usd = book
+        .commodities
+        .iter()
+        .find(|c| c.symbol() == "USD")
+        .unwrap()
+        .id();
     let on_5th: Vec<_> = book
         .prices
         .iter()
@@ -45,7 +55,10 @@ fn feat_import_gnucash_ac16_prices() {
     assert_eq!(on_5th[0].value, dec!(201));
     assert_eq!(on_5th[0].source, PriceSource::Import);
     assert_eq!(on_5th[0].transaction, None);
-    assert_eq!(on_5th[0].entered_at, "2024-01-05T11:00:00Z".parse().unwrap());
+    assert_eq!(
+        on_5th[0].entered_at,
+        "2024-01-05T11:00:00Z".parse().unwrap()
+    );
     let third = book.prices.iter().find(|p| p.commodity == usd).unwrap();
     assert_eq!(third.value, dec!(0.3333333333333333));
     assert!(book.prices.iter().all(|p| p.date != date(2024, 1, 7)));
@@ -114,7 +127,12 @@ fn feat_import_gnucash_ac20_not_imported_list() {
     let book = ready(&f);
     assert_eq!(
         book.report.not_imported,
-        vec![(N::Scheduled, 2), (N::Budgets, 1), (N::Business, 4), (N::Lots, 4)]
+        vec![
+            (N::Scheduled, 2),
+            (N::Budgets, 1),
+            (N::Business, 4),
+            (N::Lots, 4)
+        ]
     );
     assert_eq!(book.transactions.len(), 3);
 }
@@ -122,12 +140,23 @@ fn feat_import_gnucash_ac20_not_imported_list() {
 #[test]
 fn not_imported_derived_kinds() {
     let (mut f, checking, groceries) = base();
-    f.acct(checking).slots.push(("assoc_uri".into(), "file:///a".into()));
+    f.acct(checking)
+        .slots
+        .push(("assoc_uri".into(), "file:///a".into()));
     f.acct(checking).slots.push(("color".into(), "red".into()));
-    f.acct(groceries).slots.push(("import-map-bayes/x".into(), "y".into()));
-    let t = f.txn("2024-01-01", "T", "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
+    f.acct(groceries)
+        .slots
+        .push(("import-map-bayes/x".into(), "y".into()));
+    let t = f.txn(
+        "2024-01-01",
+        "T",
+        "EUR",
+        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+    );
     f.tx(t).slots.push(("assoc_uri".into(), "file:///b".into()));
-    f.tx(t).splits[0].slots.push(("online_id".into(), "7".into()));
+    f.tx(t).splits[0]
+        .slots
+        .push(("online_id".into(), "7".into()));
     f.commodities[2].get_quotes = true;
     f.book_slot("options/Budgeting/x", "y");
     f.book_slot("saved-reports/1", "z");
@@ -152,10 +181,20 @@ fn feat_import_gnucash_ac24_defaults() {
     let usd2 = f.account("Dollar cash", "CASH", "USD");
     for i in 0..9000 {
         let _ = i;
-        f.txn("2024-01-01", "E", "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
+        f.txn(
+            "2024-01-01",
+            "E",
+            "EUR",
+            &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+        );
     }
     for _ in 0..400 {
-        f.txn("2024-01-01", "U", "USD", &[(usd, "1/1", "1/1"), (usd2, "-1/1", "-1/1")]);
+        f.txn(
+            "2024-01-01",
+            "U",
+            "USD",
+            &[(usd, "1/1", "1/1"), (usd2, "-1/1", "-1/1")],
+        );
     }
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("Household.xml.gz");
@@ -178,8 +217,18 @@ fn currency_default_tie_and_without_transactions() {
     let b = f.account("B", "BANK", "USD");
     let c = f.account("C", "BANK", "EUR");
     let d = f.account("D", "BANK", "EUR");
-    f.txn("2024-01-01", "U", "USD", &[(a, "1/1", "1/1"), (b, "-1/1", "-1/1")]);
-    f.txn("2024-01-01", "E", "EUR", &[(c, "1/1", "1/1"), (d, "-1/1", "-1/1")]);
+    f.txn(
+        "2024-01-01",
+        "U",
+        "USD",
+        &[(a, "1/1", "1/1"), (b, "-1/1", "-1/1")],
+    );
+    f.txn(
+        "2024-01-01",
+        "E",
+        "EUR",
+        &[(c, "1/1", "1/1"), (d, "-1/1", "-1/1")],
+    );
     assert_eq!(ready(&f).report.suggested_currency.as_deref(), Some("EUR"));
 
     let mut g = GncFixture::new();
@@ -208,9 +257,24 @@ fn feat_import_gnucash_ac4_counts_and_dates_builder() {
     let (mut f, checking, groceries) = base();
     f.account("Salary", "INCOME", "EUR");
     f.account("Savings", "BANK", "EUR");
-    f.txn("1998-03-01", "First", "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
-    f.txn("2026-11-30", "Last", "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
-    f.txn("2010-06-15", "Middle", "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
+    f.txn(
+        "1998-03-01",
+        "First",
+        "EUR",
+        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+    );
+    f.txn(
+        "2026-11-30",
+        "Last",
+        "EUR",
+        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+    );
+    f.txn(
+        "2010-06-15",
+        "Middle",
+        "EUR",
+        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+    );
     f.price("NASDAQ:ACME", "EUR", "2024-01-05", "2/1");
     let book = ready(&f);
     let c = book.report.counts;

@@ -108,6 +108,7 @@ const TABLES: &[(&str, &[&str])] = &[
             "summary_key",
             "summary_params",
             "target_seq",
+            "details",
         ],
     ),
     (

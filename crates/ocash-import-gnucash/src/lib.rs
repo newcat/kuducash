@@ -4,11 +4,11 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic, clippy::float_cmp)]
 
-pub mod source;
 pub mod raw;
 pub mod slots;
-pub mod xml;
+pub mod source;
 pub mod sqlite;
+pub mod xml;
 
 use std::path::Path;
 

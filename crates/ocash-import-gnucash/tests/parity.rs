@@ -37,12 +37,17 @@ fn everything() -> GncFixture {
     f.acct(ob).opening_balance = true;
     let _ = equity;
     let food = f.account("Food", "EXPENSE", "EUR");
-    f.acct(food).slots.push(("assoc_uri".into(), "file:///r.pdf".into()));
+    f.acct(food)
+        .slots
+        .push(("assoc_uri".into(), "file:///r.pdf".into()));
     let t = f.txn(
         "2010-03-01",
         "Groceries & more",
         "EUR",
-        &[(checking, "-4250/100", "-4250/100"), (food, "4250/100", "4250/100")],
+        &[
+            (checking, "-4250/100", "-4250/100"),
+            (food, "4250/100", "4250/100"),
+        ],
     );
     f.tx(t).num = "17".into();
     f.tx(t).notes = Some("Weekly".into());
@@ -61,14 +66,20 @@ fn everything() -> GncFixture {
         "2011-05-02 00:00:00 +0200",
         "Buy",
         "EUR",
-        &[(broker, "100000/100", "50000/10000"), (checking, "-100000/100", "-100000/100")],
+        &[
+            (broker, "100000/100", "50000/10000"),
+            (checking, "-100000/100", "-100000/100"),
+        ],
     );
     f.tx(buy).entered = None;
     let v = f.txn(
         "2012-01-01",
         "Duplicate",
         "EUR",
-        &[(checking, "-4250/100", "-4250/100"), (food, "4250/100", "4250/100")],
+        &[
+            (checking, "-4250/100", "-4250/100"),
+            (food, "4250/100", "4250/100"),
+        ],
     );
     f.void(v, "Duplicate");
     f.price("NASDAQ:ACME", "EUR", "2024-01-05 09:00:00 +0000", "200/1");
@@ -119,14 +130,29 @@ fn feat_import_gnucash_ac2_formats_read_identically() {
     // Spot checks that the fields really arrived.
     let n = from_db.not_imported;
     assert_eq!(
-        (n.scheduled, n.budgets, n.business, n.lots, n.book_options, n.report_settings),
+        (
+            n.scheduled,
+            n.budgets,
+            n.business,
+            n.lots,
+            n.book_options,
+            n.report_settings
+        ),
         (2, 1, 5, 2, 1, 1)
     );
     assert!(from_db.split_action_as_number);
     assert_eq!(from_db.transactions.len(), 3);
-    let checking = from_db.accounts.iter().find(|a| a.name == "Checking").unwrap();
+    let checking = from_db
+        .accounts
+        .iter()
+        .find(|a| a.name == "Checking")
+        .unwrap();
     assert!(checking.slots.has_options && checking.slots.has_online);
-    let assets = from_db.accounts.iter().find(|a| a.name == "Assets").unwrap();
+    let assets = from_db
+        .accounts
+        .iter()
+        .find(|a| a.name == "Assets")
+        .unwrap();
     assert!(assets.slots.placeholder && assets.slots.hidden);
     let voided = from_db
         .transactions
@@ -135,7 +161,11 @@ fn feat_import_gnucash_ac2_formats_read_identically() {
         .unwrap();
     assert_eq!(voided.void_reason.as_deref(), Some("Duplicate"));
     assert!(voided.splits[0].void_former_value.is_some());
-    let buy = from_db.transactions.iter().find(|t| t.description == "Buy").unwrap();
+    let buy = from_db
+        .transactions
+        .iter()
+        .find(|t| t.description == "Buy")
+        .unwrap();
     assert_eq!(buy.entered, None);
     assert!(from_db.commodities.iter().any(|c| c.quote_settings));
 }

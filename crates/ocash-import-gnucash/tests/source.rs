@@ -53,16 +53,25 @@ fn feat_import_gnucash_ac3_not_a_gnucash_book() {
     let conn = rusqlite::Connection::open(&plain).unwrap();
     conn.execute_batch("CREATE TABLE t (x INTEGER);").unwrap();
     drop(conn);
-    assert_eq!(detect_err(&plain, Limits::DEFAULT), ImportError::NotAGnucashBook);
+    assert_eq!(
+        detect_err(&plain, Limits::DEFAULT),
+        ImportError::NotAGnucashBook
+    );
 
     let text = dir.path().join("x.gnucash");
     fs::write(&text, "Just some notes, not a book.\n").unwrap();
-    assert_eq!(detect_err(&text, Limits::DEFAULT), ImportError::NotAGnucashBook);
+    assert_eq!(
+        detect_err(&text, Limits::DEFAULT),
+        ImportError::NotAGnucashBook
+    );
 
     // Gzip of something that isn't a book is still not a book.
     let gz = dir.path().join("notes.gz");
     fs::write(&gz, gzip(b"<html><body/></html>")).unwrap();
-    assert_eq!(detect_err(&gz, Limits::DEFAULT), ImportError::NotAGnucashBook);
+    assert_eq!(
+        detect_err(&gz, Limits::DEFAULT),
+        ImportError::NotAGnucashBook
+    );
 }
 
 #[test]
@@ -78,7 +87,10 @@ fn xml_and_compressed_xml_are_recognised() {
     };
     let mut text = String::new();
     r.read_to_string(&mut text).unwrap();
-    assert!(text.contains("<gnc-v2"), "the reader starts at the file's start");
+    assert!(
+        text.contains("<gnc-v2"),
+        "the reader starts at the file's start"
+    );
 
     let gz = dir.path().join("b.gnucash");
     fs::write(&gz, gzip(book.as_bytes())).unwrap();

@@ -300,6 +300,15 @@ pub struct NewEntry {
     pub origin: Origin,
     pub summary: Summary,
     pub target: Option<Seq>,
+    /// A record kept with the entry, such as an import's report (FEAT-IMPORT-GNUCASH 12.4).
+    pub details: Option<EntryDetails>,
+}
+
+/// What an entry can keep beyond its summary and changes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EntryDetails {
+    /// The report of an imported book, as shown at the end of the import.
+    ImportReport(crate::import::ImportReport),
 }
 
 /// An entry as stored. `changes` is empty in paged listings.
@@ -313,6 +322,8 @@ pub struct HistoryEntry {
     pub origin: Origin,
     pub summary: Summary,
     pub target: Option<Seq>,
+    /// Whether the entry keeps `EntryDetails`; `StoreRead::entry_details` reads them.
+    pub has_details: bool,
     pub changes: Vec<Change>,
 }
 

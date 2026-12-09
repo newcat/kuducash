@@ -15,10 +15,9 @@ use std::collections::{HashMap, HashSet};
 
 use jiff::civil::Date;
 use ocash_app::import::{
-    Adjustment, AdjustmentKind, CheckOutcome, ForeignFormat, ImportCounts,
-    ImportEnv, ImportError, ImportJob, ImportPhase, ImportReport, ImportedBook, ItemRef,
-    NotImportedKind,
-    Problem, ProblemKind,
+    Adjustment, AdjustmentKind, CheckOutcome, ForeignFormat, ImportCounts, ImportEnv, ImportError,
+    ImportJob, ImportPhase, ImportReport, ImportedBook, ItemRef, NotImportedKind, Problem,
+    ProblemKind,
 };
 use rust_decimal::Decimal;
 use uuid::Uuid;
@@ -210,8 +209,16 @@ pub fn map(
         .map_or(Ok(()), |()| Err(ImportError::Cancelled))?;
 
     let counts = ImportCounts {
-        accounts: accounts.accounts.iter().filter(|a| !is_category(a.class)).count() as u64,
-        categories: accounts.accounts.iter().filter(|a| is_category(a.class)).count() as u64,
+        accounts: accounts
+            .accounts
+            .iter()
+            .filter(|a| !is_category(a.class))
+            .count() as u64,
+        categories: accounts
+            .accounts
+            .iter()
+            .filter(|a| is_category(a.class))
+            .count() as u64,
         securities: commodities.list.iter().filter(|c| !c.is_currency()).count() as u64,
         transactions: mapped.expected.transactions,
         prices: prices.len() as u64,
@@ -274,7 +281,10 @@ fn not_imported(book: &GncBook, scope: &Scope<'_>) -> Vec<(NotImportedKind, u64)
         (NotImportedKind::Lots, n.lots),
         (NotImportedKind::Links, links),
         (NotImportedKind::Online, online),
-        (NotImportedKind::AccountOptions, count(&|a| a.slots.has_options)),
+        (
+            NotImportedKind::AccountOptions,
+            count(&|a| a.slots.has_options),
+        ),
         (NotImportedKind::QuoteSettings, quotes),
         (NotImportedKind::BookOptions, n.book_options),
         (NotImportedKind::ReportSettings, n.report_settings),

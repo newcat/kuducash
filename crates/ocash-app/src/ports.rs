@@ -16,9 +16,10 @@ use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 
 use crate::history::{
-    BookMetaState, Change, ChangeCount, EntityRef, EntityState, HistoryEntry, HistoryFilter,
-    HistoryQuery, HistoryRow, NewEntry, Seq,
+    BookMetaState, Change, ChangeCount, EntityRef, EntityState, EntryDetails, HistoryEntry,
+    HistoryFilter, HistoryQuery, HistoryRow, NewEntry, Seq,
 };
+use crate::import::{ImportJob, ImportWrite, PendingImports};
 use crate::integrity::IntegrityReport;
 use crate::library::MigrateOutcome;
 use crate::open::OpenOutcome;
@@ -234,6 +235,8 @@ pub trait StoreRead {
     fn entity_state(&self, entity: &EntityRef) -> Result<Option<EntityState>, AppError>;
     /// One history entry with its changes.
     fn history_entry(&self, seq: Seq) -> Result<Option<HistoryEntry>, AppError>;
+    /// The details an entry keeps (an import's report); `None` when it keeps none.
+    fn entry_details(&self, seq: Seq) -> Result<Option<EntryDetails>, AppError>;
     /// A page of the book-wide history, newest first, without states (FEAT-HISTORY 8.1).
     fn history_rows(&self, query: &HistoryQuery) -> Result<Vec<HistoryRow>, AppError>;
     /// The number of entries newer than `after` that match `filter` (FEAT-HISTORY 3.6).
@@ -376,6 +379,26 @@ pub trait BookFiles: Send + Sync + 'static {
         default_currency: &str,
         encryption: NewEncryption,
         origin: Origin,
+    ) -> Result<Self::Store, AppError>;
+    /// Creates a book at `path` holding an imported book (FEAT-IMPORT-GNUCASH 12.2), never
+    /// overwriting a file. Everything is written to a temporary file (listed in `pending`
+    /// while it exists) in one SQL transaction: the `create_book` entry, then `book`'s
+    /// commodities, the settings with `settings_currency`, accounts, transactions, prices
+    /// and `book.audit`. The temporary file is then opened like a book and given to
+    /// `verify`; only when that returns `Ok` is it renamed to `path`. On any error, or when
+    /// `job` is cancelled, nothing is left behind.
+    #[allow(clippy::too_many_arguments)]
+    fn create_imported(
+        &self,
+        path: &Path,
+        name: BookName,
+        settings_currency: CommodityId,
+        encryption: NewEncryption,
+        origin: Origin,
+        book: &ImportWrite<'_>,
+        job: &ImportJob,
+        pending: &PendingImports,
+        verify: &dyn Fn(&dyn StoreRead) -> Result<(), AppError>,
     ) -> Result<Self::Store, AppError>;
     /// Writes a copy of the open book with `target`'s encryption to a new temporary file
     /// in the book's folder (mode 0600) and verifies it: opened with the target key,

@@ -82,6 +82,7 @@ pub(crate) fn migrate_with(
                     .with("from", from.to_string())
                     .with("to", schema.vmax().to_string()),
                 target: None,
+                details: None,
             },
             &[],
             &Scales::default(),

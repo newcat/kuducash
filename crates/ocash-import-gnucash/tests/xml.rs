@@ -33,7 +33,10 @@ fn sample() -> GncFixture {
         "2010-03-01",
         "Groceries",
         "EUR",
-        &[(checking, "-4250/100", "-4250/100"), (food, "4250/100", "4250/100")],
+        &[
+            (checking, "-4250/100", "-4250/100"),
+            (food, "4250/100", "4250/100"),
+        ],
     );
     f.tx(t).num = "17".into();
     f.tx(t).notes = Some("Weekly".into());
@@ -44,7 +47,10 @@ fn sample() -> GncFixture {
         "2011-05-02 00:00:00 +0200",
         "Buy",
         "EUR",
-        &[(broker, "100000/100", "50000/10000"), (checking, "-100000/100", "-100000/100")],
+        &[
+            (broker, "100000/100", "50000/10000"),
+            (checking, "-100000/100", "-100000/100"),
+        ],
     );
     f.price("NASDAQ:ACME", "EUR", "2024-01-05 09:00:00 +0000", "200/1");
     f
@@ -69,16 +75,15 @@ fn xml_reads_commodities_accounts_transactions_prices() {
         .iter()
         .find(|c| c.mnemonic == "EUR")
         .unwrap();
-    assert_eq!((eur.fullname.as_str(), eur.fraction, eur.quote_settings), ("", 0, false));
+    assert_eq!(
+        (eur.fullname.as_str(), eur.fraction, eur.quote_settings),
+        ("", 0, false)
+    );
 
     // The root plus the four accounts.
     assert_eq!(book.accounts.len(), 5);
     let root = book.root.clone().unwrap();
-    let checking = book
-        .accounts
-        .iter()
-        .find(|a| a.name == "Checking")
-        .unwrap();
+    let checking = book.accounts.iter().find(|a| a.name == "Checking").unwrap();
     assert_eq!(checking.kind, "BANK");
     assert_eq!(checking.code, "1001");
     assert_eq!(checking.slots.notes.as_deref(), Some("Main account"));
@@ -89,8 +94,18 @@ fn xml_reads_commodities_accounts_transactions_prices() {
     let assets = book.accounts.iter().find(|a| a.name == "Assets").unwrap();
     assert!(assets.slots.placeholder);
     assert_eq!(assets.parent.as_deref(), Some(root.as_str()));
-    assert_eq!(checking.parent.as_deref(), Some(f.accounts[0].guid.as_str()));
-    assert!(book.accounts.iter().find(|a| a.name == "Food").unwrap().slots.hidden);
+    assert_eq!(
+        checking.parent.as_deref(),
+        Some(f.accounts[0].guid.as_str())
+    );
+    assert!(
+        book.accounts
+            .iter()
+            .find(|a| a.name == "Food")
+            .unwrap()
+            .slots
+            .hidden
+    );
     assert_eq!(book.template_root, None);
 
     assert_eq!(book.transactions.len(), 2);
@@ -143,7 +158,12 @@ fn xml_decodes_entities_and_empty_elements() {
     f.currency("EUR");
     let a = f.account("Café R&D", "BANK", "EUR");
     let b = f.account("Other", "BANK", "EUR");
-    f.txn("2020-01-01", "", "EUR", &[(a, "1/1", "1/1"), (b, "-1/1", "-1/1")]);
+    f.txn(
+        "2020-01-01",
+        "",
+        "EUR",
+        &[(a, "1/1", "1/1"), (b, "-1/1", "-1/1")],
+    );
     let xml = f.to_xml().replace("Café", "Caf&#233;");
     assert!(xml.contains("Caf&#233; R&amp;D"));
     assert!(xml.contains("<trn:description/>"));
@@ -169,14 +189,16 @@ fn feat_import_gnucash_ac20_not_imported_counts() {
     let a = f.account("Checking", "BANK", "EUR");
     let b = f.account("Income", "INCOME", "EUR");
     f.acct(a).lots = 4;
-    f.txn("2020-01-01", "Pay", "EUR", &[(a, "1/1", "1/1"), (b, "-1/1", "-1/1")]);
+    f.txn(
+        "2020-01-01",
+        "Pay",
+        "EUR",
+        &[(a, "1/1", "1/1"), (b, "-1/1", "-1/1")],
+    );
     f.scheduled(2).budget(1).customer(1).invoice(3);
     let book = read(&f.to_xml()).unwrap();
     let n = book.not_imported;
-    assert_eq!(
-        (n.scheduled, n.budgets, n.business, n.lots),
-        (2, 1, 4, 4)
-    );
+    assert_eq!((n.scheduled, n.budgets, n.business, n.lots), (2, 1, 4, 4));
     assert_eq!(book.transactions.len(), 1, "templates aren't transactions");
     assert!(book.template_root.is_some());
     // Template accounts are kept for the mapping to drop.
@@ -210,7 +232,11 @@ fn feat_import_gnucash_ac3_truncated_xml_is_unreadable() {
     assert_eq!(err, ImportError::Unreadable);
     // Also cut in the middle of the transactions.
     let mid = xml.find("<trn:splits>").unwrap();
-    let err = read_xml(Cursor::new(xml.as_bytes()[..mid].to_vec()), &ImportJob::new()).unwrap_err();
+    let err = read_xml(
+        Cursor::new(xml.as_bytes()[..mid].to_vec()),
+        &ImportJob::new(),
+    )
+    .unwrap_err();
     assert_eq!(err, ImportError::Unreadable);
 }
 

@@ -331,6 +331,7 @@ impl<S: BookStore> BookSession<S> {
             origin,
             summary,
             target,
+            details: None,
         })
     }
 

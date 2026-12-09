@@ -453,9 +453,9 @@ fn commodity(node: &Node) -> Result<Option<GncCommodity>, ImportError> {
 }
 
 fn account(node: &Node, book: &mut GncBook) -> Result<GncAccount, ImportError> {
-    let lots = node
-        .child("act:lots")
-        .map_or(0, |l| l.children.iter().filter(|c| c.name == "gnc:lot").count());
+    let lots = node.child("act:lots").map_or(0, |l| {
+        l.children.iter().filter(|c| c.name == "gnc:lot").count()
+    });
     book.not_imported.lots += lots as u64;
     let commodity = match node.child("act:commodity") {
         Some(_) => Some(node.commodity("act:commodity")?),

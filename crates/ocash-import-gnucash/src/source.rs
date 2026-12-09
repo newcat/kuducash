@@ -63,7 +63,10 @@ pub fn detect(path: &Path, limits: Limits) -> Result<(Detected, ForeignFormat), 
         if !has_gnucash_tables(&conn)? {
             return Err(ImportError::NotAGnucashBook);
         }
-        return Ok((Detected::Sqlite(path.to_owned()), ForeignFormat::GnucashSqlite));
+        return Ok((
+            Detected::Sqlite(path.to_owned()),
+            ForeignFormat::GnucashSqlite,
+        ));
     }
     let reader = sniff_xml(Box::new(raw))?;
     Ok((
@@ -176,7 +179,11 @@ fn first_element(bytes: &[u8]) -> Prolog {
                 .position(|b| b.is_ascii_whitespace() || b"/>".contains(b))
                 .unwrap_or(after.len());
             let is_book = &after[..name_end] == b"gnc-v2" && name_end < after.len();
-            return if is_book { Prolog::GncV2 } else { Prolog::Other };
+            return if is_book {
+                Prolog::GncV2
+            } else {
+                Prolog::Other
+            };
         } else {
             return Prolog::Other;
         }

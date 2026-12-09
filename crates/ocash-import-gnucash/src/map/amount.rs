@@ -37,13 +37,18 @@ pub fn to_decimal(r: Rational, scale: u32) -> Result<Decimal, AmountIssue> {
     num /= g;
     denom /= g;
     // |num| < 2^63 and 10^18 < 2^60, so up to scale 18 the product fits in i128.
-    let factor = 10_i128.checked_pow(scale).ok_or(AmountIssue::TooManyDigits)?;
+    let factor = 10_i128
+        .checked_pow(scale)
+        .ok_or(AmountIssue::TooManyDigits)?;
     let scaled = num.checked_mul(factor).ok_or(AmountIssue::TooManyDigits)?;
     if scaled % denom != 0 {
         return Err(AmountIssue::Inexact);
     }
     let mantissa = scaled / denom;
-    let digits = mantissa.unsigned_abs().checked_ilog10().map_or(1, |d| d + 1);
+    let digits = mantissa
+        .unsigned_abs()
+        .checked_ilog10()
+        .map_or(1, |d| d + 1);
     if digits > MAX_DIGITS {
         return Err(AmountIssue::TooManyDigits);
     }
@@ -93,14 +98,8 @@ mod tests {
         assert_eq!(to_decimal(r(-4250, 100), 2), Ok(dec!(-42.50)));
         assert_eq!(to_decimal(r(85, 20), 2), Ok(dec!(4.25)));
         assert_eq!(to_decimal(r(12345, 1000), 2), Err(AmountIssue::Inexact));
-        assert_eq!(
-            to_decimal(r(i64::MAX, 1), 0),
-            Ok(Decimal::from(i64::MAX))
-        );
-        assert_eq!(
-            to_decimal(r(i64::MIN, 1), 0),
-            Ok(Decimal::from(i64::MIN))
-        );
+        assert_eq!(to_decimal(r(i64::MAX, 1), 0), Ok(Decimal::from(i64::MAX)));
+        assert_eq!(to_decimal(r(i64::MIN, 1), 0), Ok(Decimal::from(i64::MIN)));
         assert_eq!(to_decimal(r(1, 0), 2), Err(AmountIssue::BadDenominator));
         assert_eq!(to_decimal(r(1, -5), 2), Err(AmountIssue::BadDenominator));
         // 19 digits at scale 10 make 29 significant digits.
@@ -108,7 +107,10 @@ mod tests {
             to_decimal(r(1_000_000_000_000_000_000, 1), 10),
             Err(AmountIssue::TooManyDigits)
         );
-        assert_eq!(to_decimal(r(i64::MAX, 1), 18), Err(AmountIssue::TooManyDigits));
+        assert_eq!(
+            to_decimal(r(i64::MAX, 1), 18),
+            Err(AmountIssue::TooManyDigits)
+        );
         assert_eq!(to_decimal(r(0, 7), 2), Ok(dec!(0.00)));
     }
 

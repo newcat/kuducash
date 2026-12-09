@@ -32,9 +32,33 @@ fn feat_import_gnucash_ac11_amounts_and_scales() {
     f.security("FUND", "THOUSAND", "Fraction 1000", 1000);
     let h = f.account("Depot H", "STOCK", "FUND:HUNDRED");
     let t = f.account("Depot T", "STOCK", "FUND:THOUSAND");
-    f.txn("2020-01-01", "Shop", "EUR", &[(checking, "-4250/100", "-4250/100"), (groceries, "4250/100", "4250/100")]);
-    f.txn("2020-01-02", "Buy H", "EUR", &[(h, "1000/100", "125/1000"), (checking, "-1000/100", "-1000/100")]);
-    f.txn("2020-01-03", "Buy T", "EUR", &[(t, "1000/100", "2000/1000"), (checking, "-1000/100", "-1000/100")]);
+    f.txn(
+        "2020-01-01",
+        "Shop",
+        "EUR",
+        &[
+            (checking, "-4250/100", "-4250/100"),
+            (groceries, "4250/100", "4250/100"),
+        ],
+    );
+    f.txn(
+        "2020-01-02",
+        "Buy H",
+        "EUR",
+        &[
+            (h, "1000/100", "125/1000"),
+            (checking, "-1000/100", "-1000/100"),
+        ],
+    );
+    f.txn(
+        "2020-01-03",
+        "Buy T",
+        "EUR",
+        &[
+            (t, "1000/100", "2000/1000"),
+            (checking, "-1000/100", "-1000/100"),
+        ],
+    );
     let book = ready(&f);
     let shop = txn(&book, "Shop");
     assert_eq!(shop.splits[0].value, dec!(-42.50));
@@ -47,7 +71,10 @@ fn feat_import_gnucash_ac11_amounts_and_scales() {
     let changed = adjustments(&book.report, K::ScaleChanged);
     assert_eq!(changed.len(), 1);
     assert!(matches!(&changed[0].item, ItemRef::Security { symbol, .. } if symbol == "HUNDRED"));
-    assert_eq!((changed[0].from.as_deref(), changed[0].to.as_deref()), (Some("2"), Some("3")));
+    assert_eq!(
+        (changed[0].from.as_deref(), changed[0].to.as_deref()),
+        (Some("2"), Some("3"))
+    );
 }
 
 #[test]
@@ -61,7 +88,12 @@ fn feat_import_gnucash_ac12_post_date_is_zone_independent() {
     .iter()
     .enumerate()
     {
-        f.txn(ts, &format!("T{i}"), "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
+        f.txn(
+            ts,
+            &format!("T{i}"),
+            "EUR",
+            &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+        );
     }
     let book = ready(&f);
     assert_eq!(book.transactions.len(), 3);
@@ -71,7 +103,11 @@ fn feat_import_gnucash_ac12_post_date_is_zone_independent() {
     if std::env::var_os("OCASH_TZ_CHILD").is_none() {
         for tz in ["UTC", "Europe/Berlin", "America/New_York"] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", "feat_import_gnucash_ac12_post_date_is_zone_independent", "--nocapture"])
+                .args([
+                    "--exact",
+                    "feat_import_gnucash_ac12_post_date_is_zone_independent",
+                    "--nocapture",
+                ])
                 .env("OCASH_TZ_CHILD", "1")
                 .env("TZ", tz)
                 .status()
@@ -84,12 +120,25 @@ fn feat_import_gnucash_ac12_post_date_is_zone_independent() {
 #[test]
 fn feat_import_gnucash_ac13_entered_at() {
     let (mut f, checking, groceries) = eur_book();
-    let a = f.txn("2015-06-01", "Kept", "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
+    let a = f.txn(
+        "2015-06-01",
+        "Kept",
+        "EUR",
+        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+    );
     f.tx(a).entered = Some("2015-06-02 08:14:31 +0000".into());
-    let b = f.txn("2015-06-01", "Missing", "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
+    let b = f.txn(
+        "2015-06-01",
+        "Missing",
+        "EUR",
+        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+    );
     f.tx(b).entered = None;
     let book = ready(&f);
-    assert_eq!(txn(&book, "Kept").entered_at, "2015-06-02T08:14:31Z".parse().unwrap());
+    assert_eq!(
+        txn(&book, "Kept").entered_at,
+        "2015-06-02T08:14:31Z".parse().unwrap()
+    );
     assert_eq!(txn(&book, "Missing").entered_at, NOW);
     assert_eq!(adjustments(&book.report, K::EnteredAtMissing).len(), 1);
 }
@@ -123,10 +172,19 @@ fn feat_import_gnucash_ac14_reconcile_states() {
         f.tx(t).splits[i].reconcile = state;
         f.tx(t).splits[i].reconcile_date = d.map(str::to_owned);
     }
-    let u = f.txn("2020-05-05", "No date", "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
+    let u = f.txn(
+        "2020-05-05",
+        "No date",
+        "EUR",
+        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+    );
     f.tx(u).splits[0].reconcile = 'y';
     let book = ready(&f);
-    let states: Vec<ReconcileState> = txn(&book, "States").splits.iter().map(|s| s.reconcile).collect();
+    let states: Vec<ReconcileState> = txn(&book, "States")
+        .splits
+        .iter()
+        .map(|s| s.reconcile)
+        .collect();
     let on = date(2020, 4, 30);
     assert_eq!(
         states[..5],
@@ -140,7 +198,9 @@ fn feat_import_gnucash_ac14_reconcile_states() {
     );
     assert_eq!(
         txn(&book, "No date").splits[0].reconcile,
-        ReconcileState::Reconciled { on: date(2020, 5, 5) }
+        ReconcileState::Reconciled {
+            on: date(2020, 5, 5)
+        }
     );
     assert_eq!(adjustments(&book.report, K::ReconcileDateMissing).len(), 1);
 }
@@ -148,11 +208,29 @@ fn feat_import_gnucash_ac14_reconcile_states() {
 #[test]
 fn feat_import_gnucash_ac15_void_mapping() {
     let (mut f, checking, groceries) = eur_book();
-    let a = f.txn("2020-01-01", "Dup", "EUR", &[(checking, "-4250/100", "-4250/100"), (groceries, "4250/100", "4250/100")]);
+    let a = f.txn(
+        "2020-01-01",
+        "Dup",
+        "EUR",
+        &[
+            (checking, "-4250/100", "-4250/100"),
+            (groceries, "4250/100", "4250/100"),
+        ],
+    );
     f.void(a, "Duplicate");
-    let b = f.txn("2020-01-02", "Empty reason", "EUR", &[(checking, "-1/1", "-1/1"), (groceries, "1/1", "1/1")]);
+    let b = f.txn(
+        "2020-01-02",
+        "Empty reason",
+        "EUR",
+        &[(checking, "-1/1", "-1/1"), (groceries, "1/1", "1/1")],
+    );
     f.void(b, "");
-    let c = f.txn("2020-01-03", "No originals", "EUR", &[(checking, "-1/1", "-1/1"), (groceries, "1/1", "1/1")]);
+    let c = f.txn(
+        "2020-01-03",
+        "No originals",
+        "EUR",
+        &[(checking, "-1/1", "-1/1"), (groceries, "1/1", "1/1")],
+    );
     f.void(c, "Gone");
     for s in &mut f.tx(c).splits {
         s.void_former_value = None;
@@ -162,21 +240,40 @@ fn feat_import_gnucash_ac15_void_mapping() {
     let dup = txn(&book, "Dup");
     let void = dup.void.as_ref().unwrap();
     assert_eq!(void.reason, "Duplicate");
-    assert!(dup.splits.iter().all(|s| s.value.is_zero() && s.amount.is_zero()));
+    assert!(
+        dup.splits
+            .iter()
+            .all(|s| s.value.is_zero() && s.amount.is_zero())
+    );
     let originals: Vec<_> = void.originals.iter().map(|o| (o.value, o.amount)).collect();
-    assert_eq!(originals, vec![(dec!(-42.50), dec!(-42.50)), (dec!(42.50), dec!(42.50))]);
+    assert_eq!(
+        originals,
+        vec![(dec!(-42.50), dec!(-42.50)), (dec!(42.50), dec!(42.50))]
+    );
     assert_eq!(void.originals[0].split, dup.splits[0].id);
-    assert_eq!(txn(&book, "Empty reason").void.as_ref().unwrap().reason, "Voided in GnuCash");
+    assert_eq!(
+        txn(&book, "Empty reason").void.as_ref().unwrap().reason,
+        "Voided in GnuCash"
+    );
     assert_eq!(adjustments(&book.report, K::VoidReasonEmpty).len(), 1);
     let none = txn(&book, "No originals").void.as_ref().unwrap();
-    assert!(none.originals.iter().all(|o| o.value.is_zero() && o.amount.is_zero()));
+    assert!(
+        none.originals
+            .iter()
+            .all(|o| o.value.is_zero() && o.amount.is_zero())
+    );
     assert_eq!(adjustments(&book.report, K::VoidOriginalsMissing).len(), 1);
 }
 
 #[test]
 fn feat_import_gnucash_ac10_transaction_text_limits() {
     let (mut f, checking, groceries) = eur_book();
-    let t = f.txn("2020-01-01", "Long", "EUR", &[(checking, "-1/1", "-1/1"), (groceries, "1/1", "1/1")]);
+    let t = f.txn(
+        "2020-01-01",
+        "Long",
+        "EUR",
+        &[(checking, "-1/1", "-1/1"), (groceries, "1/1", "1/1")],
+    );
     let number = "1".repeat(40);
     let memo = "m".repeat(600);
     f.tx(t).num = number.clone();
@@ -186,10 +283,24 @@ fn feat_import_gnucash_ac10_transaction_text_limits() {
     assert_eq!(long.number.as_deref(), Some("1".repeat(32).as_str()));
     assert_eq!(long.splits[0].memo, "m".repeat(500));
     let notes = long.notes.as_deref().unwrap();
-    assert!(notes.lines().any(|l| l == format!("Number in GnuCash: {number}")));
-    assert!(notes.lines().any(|l| l == format!("Memo (Checking) in GnuCash: {memo}")));
-    assert_eq!(adjustments(&book.report, K::TextShortened(TextField::TransactionNumber)).len(), 1);
-    assert_eq!(adjustments(&book.report, K::TextShortened(TextField::SplitMemo)).len(), 1);
+    assert!(
+        notes
+            .lines()
+            .any(|l| l == format!("Number in GnuCash: {number}"))
+    );
+    assert!(
+        notes
+            .lines()
+            .any(|l| l == format!("Memo (Checking) in GnuCash: {memo}"))
+    );
+    assert_eq!(
+        adjustments(&book.report, K::TextShortened(TextField::TransactionNumber)).len(),
+        1
+    );
+    assert_eq!(
+        adjustments(&book.report, K::TextShortened(TextField::SplitMemo)).len(),
+        1
+    );
     assert_eq!(book.report.adjustments.len(), 2);
 }
 
@@ -199,11 +310,45 @@ fn feat_import_gnucash_ac19_all_problems_listed() {
     f.security("NASDAQ", "ACME", "Acme", 1);
     let depot = f.account("Depot", "STOCK", "NASDAQ:ACME");
     f.account("Fees", "EXPENSE", "NASDAQ:ACME");
-    f.txn("2004-05-12", "Rent", "EUR", &[(checking, "-4250/100", "-4250/100"), (groceries, "4200/100", "4200/100")]);
-    f.txn("2004-06-01", "Single", "EUR", &[(checking, "1000/100", "1000/100")]);
-    f.txn("2004-07-01", "Inexact", "EUR", &[(checking, "12345/1000", "12345/1000"), (groceries, "-12345/1000", "-12345/1000")]);
-    f.txn("2004-08-01", "Signs", "EUR", &[(depot, "10000/100", "-1/1"), (checking, "-10000/100", "-10000/100")]);
-    f.txn("1899-12-31", "Old", "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
+    f.txn(
+        "2004-05-12",
+        "Rent",
+        "EUR",
+        &[
+            (checking, "-4250/100", "-4250/100"),
+            (groceries, "4200/100", "4200/100"),
+        ],
+    );
+    f.txn(
+        "2004-06-01",
+        "Single",
+        "EUR",
+        &[(checking, "1000/100", "1000/100")],
+    );
+    f.txn(
+        "2004-07-01",
+        "Inexact",
+        "EUR",
+        &[
+            (checking, "12345/1000", "12345/1000"),
+            (groceries, "-12345/1000", "-12345/1000"),
+        ],
+    );
+    f.txn(
+        "2004-08-01",
+        "Signs",
+        "EUR",
+        &[
+            (depot, "10000/100", "-1/1"),
+            (checking, "-10000/100", "-10000/100"),
+        ],
+    );
+    f.txn(
+        "1899-12-31",
+        "Old",
+        "EUR",
+        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+    );
     let (problems, _) = blocked(&f);
     let kinds: Vec<&str> = problems.iter().map(|p| p.kind.code()).collect();
     assert_eq!(
@@ -220,7 +365,10 @@ fn feat_import_gnucash_ac19_all_problems_listed() {
     let first = &problems[0];
     assert_eq!(
         first.kind,
-        ProblemKind::Unbalanced { off: dec!(0.50), currency: "EUR".into() }
+        ProblemKind::Unbalanced {
+            off: dec!(0.50),
+            currency: "EUR".into()
+        }
     );
     assert!(matches!(
         &first.item,
@@ -233,7 +381,12 @@ fn feat_import_gnucash_ac19_all_problems_listed() {
 #[test]
 fn amount_differs_from_value_in_currency_account_blocks() {
     let (mut f, checking, groceries) = eur_book();
-    f.txn("2020-01-01", "Odd", "EUR", &[(checking, "10/1", "11/1"), (groceries, "-10/1", "-10/1")]);
+    f.txn(
+        "2020-01-01",
+        "Odd",
+        "EUR",
+        &[(checking, "10/1", "11/1"), (groceries, "-10/1", "-10/1")],
+    );
     let (problems, _) = blocked(&f);
     assert_eq!(problems.len(), 1);
     assert_eq!(problems[0].kind, ProblemKind::AmountDiffersFromValue);
@@ -244,7 +397,12 @@ fn amount_differs_from_value_in_currency_account_blocks() {
 fn transaction_currency_not_a_currency_blocks() {
     let (mut f, checking, groceries) = eur_book();
     f.security("NASDAQ", "ACME", "Acme", 100);
-    f.txn("2020-01-01", "Odd", "NASDAQ:ACME", &[(checking, "10/1", "10/1"), (groceries, "-10/1", "-10/1")]);
+    f.txn(
+        "2020-01-01",
+        "Odd",
+        "NASDAQ:ACME",
+        &[(checking, "10/1", "10/1"), (groceries, "-10/1", "-10/1")],
+    );
     let (problems, _) = blocked(&f);
     assert_eq!(problems.len(), 1);
     assert_eq!(problems[0].kind, ProblemKind::CurrencyNotACurrency);
@@ -253,11 +411,19 @@ fn transaction_currency_not_a_currency_blocks() {
 #[test]
 fn missing_account_reference_blocks() {
     let (mut f, checking, groceries) = eur_book();
-    let t = f.txn("2020-01-01", "Lost", "EUR", &[(checking, "10/1", "10/1"), (groceries, "-10/1", "-10/1")]);
+    let t = f.txn(
+        "2020-01-01",
+        "Lost",
+        "EUR",
+        &[(checking, "10/1", "10/1"), (groceries, "-10/1", "-10/1")],
+    );
     let _ = t;
     let mut xml = f.to_xml();
     xml = xml.replacen(
-        &format!("<split:account type=\"guid\">{}</split:account>", f.accounts[1].guid),
+        &format!(
+            "<split:account type=\"guid\">{}</split:account>",
+            f.accounts[1].guid
+        ),
         "<split:account type=\"guid\">deadbeefdeadbeefdeadbeefdeadbeef</split:account>",
         1,
     );
@@ -279,10 +445,18 @@ fn missing_account_reference_blocks() {
 fn feat_import_gnucash_ac20_zero_single_split_skipped() {
     let (mut f, checking, groceries) = eur_book();
     f.txn("2020-01-01", "Nothing", "EUR", &[(checking, "0/1", "0/1")]);
-    f.txn("2020-01-02", "Real", "EUR", &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")]);
+    f.txn(
+        "2020-01-02",
+        "Real",
+        "EUR",
+        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
+    );
     let book = ready(&f);
     assert_eq!(book.transactions.len(), 1);
-    assert_eq!(adjustments(&book.report, K::EmptyTransactionSkipped).len(), 1);
+    assert_eq!(
+        adjustments(&book.report, K::EmptyTransactionSkipped).len(),
+        1
+    );
     assert_eq!(book.expected.transactions, 1);
     assert_eq!(book.report.counts.transactions, 1);
 }
@@ -290,7 +464,15 @@ fn feat_import_gnucash_ac20_zero_single_split_skipped() {
 #[test]
 fn inexact_void_originals_block() {
     let (mut f, checking, groceries) = eur_book();
-    let t = f.txn("2020-01-01", "V", "EUR", &[(checking, "-12345/1000", "-12345/1000"), (groceries, "12345/1000", "12345/1000")]);
+    let t = f.txn(
+        "2020-01-01",
+        "V",
+        "EUR",
+        &[
+            (checking, "-12345/1000", "-12345/1000"),
+            (groceries, "12345/1000", "12345/1000"),
+        ],
+    );
     f.void(t, "x");
     let (problems, _) = blocked(&f);
     assert_eq!(problems.len(), 1);
@@ -300,9 +482,27 @@ fn inexact_void_originals_block() {
 #[test]
 fn expected_balances_come_from_the_file() {
     let (mut f, checking, groceries) = eur_book();
-    f.txn("2020-01-01", "A", "EUR", &[(checking, "-4250/100", "-4250/100"), (groceries, "85/2", "85/2")]);
-    f.txn("2020-01-02", "B", "EUR", &[(checking, "-1/4", "-1/4"), (groceries, "25/100", "25/100")]);
-    let v = f.txn("2020-01-03", "C", "EUR", &[(checking, "-5/1", "-5/1"), (groceries, "5/1", "5/1")]);
+    f.txn(
+        "2020-01-01",
+        "A",
+        "EUR",
+        &[
+            (checking, "-4250/100", "-4250/100"),
+            (groceries, "85/2", "85/2"),
+        ],
+    );
+    f.txn(
+        "2020-01-02",
+        "B",
+        "EUR",
+        &[(checking, "-1/4", "-1/4"), (groceries, "25/100", "25/100")],
+    );
+    let v = f.txn(
+        "2020-01-03",
+        "C",
+        "EUR",
+        &[(checking, "-5/1", "-5/1"), (groceries, "5/1", "5/1")],
+    );
     f.void(v, "x");
     let book = ready(&f);
     let id = |name: &str| acct(&book, name).id;

@@ -67,13 +67,14 @@ impl<S: BookStore> BookSession<S> {
         page.reverse();
         let mut out = Vec::with_capacity(page.len());
         for (row, changes) in page {
-            let id = self
+            let stored = self
                 .store()
                 .read(|r| r.history_entry(row.seq))?
-                .map(|e| e.id);
+                .ok_or(AppError::EntryNotFound)?;
             out.push(HistoryEntry {
                 seq: row.seq,
-                id: id.ok_or(AppError::EntryNotFound)?,
+                id: stored.id,
+                has_details: stored.has_details,
                 recorded_at: row.recorded_at,
                 kind: row.kind,
                 command: row.command,

@@ -128,7 +128,10 @@ CREATE TABLE history_entry (
         CHECK (origin IN ('desktop', 'web', 'system') OR origin GLOB 'import:?*'),
     summary_key TEXT NOT NULL,
     summary_params TEXT NOT NULL,
-    target_seq INTEGER
+    target_seq INTEGER,
+    -- What the entry keeps beyond its summary, as versioned JSON: an import's report
+    -- (FEAT-IMPORT-GNUCASH 12.4).
+    details TEXT
 ) STRICT;
 
 CREATE INDEX history_entry_recorded_at ON history_entry (recorded_at);

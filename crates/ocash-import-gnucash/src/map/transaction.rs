@@ -29,9 +29,7 @@ use crate::raw::{GncBook, GncTransaction, Rational};
 /// plus 12 hours (6.3), independent of the machine's time zone.
 #[must_use]
 pub fn post_date(ts: Timestamp) -> Date {
-    let shifted = ts
-        .checked_add(SignedDuration::from_hours(12))
-        .unwrap_or(ts);
+    let shifted = ts.checked_add(SignedDuration::from_hours(12)).unwrap_or(ts);
     Offset::UTC.to_datetime(shifted).date()
 }
 
@@ -98,10 +96,18 @@ pub(crate) fn map(
             description: t.description.clone(),
         };
         let without_effect = t.splits.is_empty()
-            || (t.splits.len() == 1 && t.splits[0].value.is_zero() && t.splits[0].quantity.is_zero());
+            || (t.splits.len() == 1
+                && t.splits[0].value.is_zero()
+                && t.splits[0].quantity.is_zero());
         if without_effect {
             skipped += 1;
-            collect.adjust(AdjustmentKind::EmptyTransactionSkipped, item, None, None, &t.guid);
+            collect.adjust(
+                AdjustmentKind::EmptyTransactionSkipped,
+                item,
+                None,
+                None,
+                &t.guid,
+            );
             continue;
         }
         if let Some(d) = date {
@@ -109,7 +115,18 @@ pub(crate) fn map(
             out.last_date = Some(out.last_date.map_or(d, |l| l.max(d)));
         }
         let mut found: Vec<Found> = Vec::new();
-        match map_one(t, date, &item, scope, commodities, accounts, &ctx, env, collect, &mut found)? {
+        match map_one(
+            t,
+            date,
+            &item,
+            scope,
+            commodities,
+            accounts,
+            &ctx,
+            env,
+            collect,
+            &mut found,
+        )? {
             Some(txn) if found.is_empty() => out.transactions.push(txn),
             _ => {}
         }
@@ -203,7 +220,10 @@ fn map_one(
         let memo = match shorten(&s.memo, 500) {
             None => s.memo.clone(),
             Some(short) => {
-                notes.push(env.texts.note_line(TextField::SplitMemo, Some(&account_name), &s.memo));
+                notes.push(
+                    env.texts
+                        .note_line(TextField::SplitMemo, Some(&account_name), &s.memo),
+                );
                 collect.adjust(
                     AdjustmentKind::TextShortened(TextField::SplitMemo),
                     item.clone(),
@@ -217,7 +237,11 @@ fn map_one(
         let action = match shorten(&s.action, 32) {
             None => s.action.clone(),
             Some(short) => {
-                notes.push(env.texts.note_line(TextField::SplitAction, Some(&account_name), &s.action));
+                notes.push(env.texts.note_line(
+                    TextField::SplitAction,
+                    Some(&account_name),
+                    &s.action,
+                ));
                 collect.adjust(
                     AdjustmentKind::TextShortened(TextField::SplitAction),
                     item.clone(),
@@ -254,7 +278,11 @@ fn map_one(
                     let v = convert(v, currency_scale, found);
                     let q = convert(q, amount_scale, found);
                     if let (Ok(value), Ok(amount)) = (v, q) {
-                        originals.push(SplitOriginal { split: id, value, amount });
+                        originals.push(SplitOriginal {
+                            split: id,
+                            value,
+                            amount,
+                        });
                     }
                 }
                 _ => originals_missing = true,
@@ -281,7 +309,11 @@ fn map_one(
     let number = match shorten(&t.num, 32) {
         None => t.num.clone(),
         Some(short) => {
-            notes.insert(0, env.texts.note_line(TextField::TransactionNumber, None, &t.num));
+            notes.insert(
+                0,
+                env.texts
+                    .note_line(TextField::TransactionNumber, None, &t.num),
+            );
             collect.adjust(
                 AdjustmentKind::TextShortened(TextField::TransactionNumber),
                 item.clone(),
@@ -313,7 +345,13 @@ fn map_one(
     let entered_at = match t.entered {
         Some(ts) => ts,
         None => {
-            collect.adjust(AdjustmentKind::EnteredAtMissing, item.clone(), None, None, &t.guid);
+            collect.adjust(
+                AdjustmentKind::EnteredAtMissing,
+                item.clone(),
+                None,
+                None,
+                &t.guid,
+            );
             env.clock.now()
         }
     };
@@ -333,7 +371,13 @@ fn map_one(
                 reason.clone()
             };
             if originals_missing {
-                collect.adjust(AdjustmentKind::VoidOriginalsMissing, item.clone(), None, None, &t.guid);
+                collect.adjust(
+                    AdjustmentKind::VoidOriginalsMissing,
+                    item.clone(),
+                    None,
+                    None,
+                    &t.guid,
+                );
                 originals = splits
                     .iter()
                     .map(|s| SplitOriginal {
@@ -406,14 +450,19 @@ fn map_one(
                 at(0),
                 None,
             ),
-            TransactionError::CurrencyNotACurrency => (ProblemKind::CurrencyNotACurrency, None, None),
-            TransactionError::AmountNotEqualValue { split } => {
-                (ProblemKind::AmountDiffersFromValue, at(split), split_amount(split))
+            TransactionError::CurrencyNotACurrency => {
+                (ProblemKind::CurrencyNotACurrency, None, None)
             }
+            TransactionError::AmountNotEqualValue { split } => (
+                ProblemKind::AmountDiffersFromValue,
+                at(split),
+                split_amount(split),
+            ),
             TransactionError::InconsistentSigns { split } => {
                 (ProblemKind::OppositeSigns, at(split), split_amount(split))
             }
-            TransactionError::ValuePrecision { split } | TransactionError::AmountPrecision { split } => {
+            TransactionError::ValuePrecision { split }
+            | TransactionError::AmountPrecision { split } => {
                 (ProblemKind::Inexact, at(split), None)
             }
             TransactionError::Overflow => (ProblemKind::TooManyDigits, None, None),
@@ -421,7 +470,11 @@ fn map_one(
             // The rest means a damaged file (or splits voided with values left in them).
             _ => (ProblemKind::MissingReference, None, None),
         };
-        found.push(Found { kind, account, amount });
+        found.push(Found {
+            kind,
+            account,
+            amount,
+        });
     }
     Ok(Some(txn))
 }
@@ -445,7 +498,9 @@ fn gcd(mut a: i128, mut b: i128) -> i128 {
 fn add(a: (i128, i128), b: (i128, i128)) -> Option<(i128, i128)> {
     let g = gcd(a.1, b.1).max(1);
     let lcm = (a.1 / g).checked_mul(b.1)?;
-    let num = a.0.checked_mul(lcm / a.1)?.checked_add(b.0.checked_mul(lcm / b.1)?)?;
+    let num =
+        a.0.checked_mul(lcm / a.1)?
+            .checked_add(b.0.checked_mul(lcm / b.1)?)?;
     let r = gcd(num, lcm).max(1);
     Some((num / r, lcm / r))
 }
@@ -471,7 +526,12 @@ fn expected(
                 continue;
             }
             if let Some(sum) = sums.get_mut(s.account.as_str()) {
-                *sum = sum.and_then(|acc| add(acc, (i128::from(s.quantity.num), i128::from(s.quantity.denom))));
+                *sum = sum.and_then(|acc| {
+                    add(
+                        acc,
+                        (i128::from(s.quantity.num), i128::from(s.quantity.denom)),
+                    )
+                });
             }
         }
     }

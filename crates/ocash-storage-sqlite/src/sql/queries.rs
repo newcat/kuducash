@@ -199,15 +199,17 @@ pub(crate) const SELECT_BOOK_ID: &str = "SELECT book_id FROM book_meta WHERE id 
 // --- history (DOM-HISTORY, DOM-DATA-MODEL 2.8 and 2.9) ---
 
 pub(crate) const INSERT_HISTORY_ENTRY: &str = "INSERT INTO history_entry
-    (id, recorded_at, kind, command, origin, summary_key, summary_params, target_seq)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)";
+    (id, recorded_at, kind, command, origin, summary_key, summary_params, target_seq, details)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)";
 
 pub(crate) const INSERT_HISTORY_CHANGE: &str = "INSERT INTO history_change
     (entry_seq, position, entity_type, entity_id, before, after)
     VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
 
 pub(crate) const SELECT_HISTORY_ENTRY: &str = "SELECT seq, id, recorded_at, kind, command, origin,
-    summary_key, summary_params, target_seq FROM history_entry WHERE seq = ?1";
+    summary_key, summary_params, target_seq, details IS NOT NULL FROM history_entry WHERE seq = ?1";
+
+pub(crate) const SELECT_HISTORY_DETAILS: &str = "SELECT details FROM history_entry WHERE seq = ?1";
 
 pub(crate) const SELECT_HISTORY_CHANGES: &str = "SELECT entity_type, entity_id, before, after
     FROM history_change WHERE entry_seq = ?1 ORDER BY position";

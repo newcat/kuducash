@@ -12,6 +12,7 @@ use ocash_domain::transaction::{ReconcileState, Split, SplitOriginal, Transactio
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
+pub(crate) use crate::report_json::{decode_details, encode_details};
 use crate::{StorageError, codec};
 
 /// The scales the encoder needs: of commodities, and of each account's commodity.

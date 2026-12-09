@@ -143,9 +143,75 @@ pub(crate) fn create_book_with(
         new.default_currency,
     )
     .map_err(|_| StorageError::InvalidInput)?;
+    let folder = folder_of(path);
+    // Created with mode 0600 on unix (NFR-SECURITY 10) and removed again on drop.
+    let temp = tempfile::Builder::new()
+        .prefix(".ocash-create-")
+        .suffix(".tmp")
+        .tempfile_in(folder)?
+        .into_temp_path();
+    build_book(
+        Build {
+            path,
+            temp,
+            name,
+            encryption: new.encryption,
+            origin: &new.origin,
+            clock,
+            ids,
+        },
+        |tx| {
+            repo::commodity::insert(tx, &currency)?;
+            insert_settings(tx, &BookSettings::new(currency.id()))
+        },
+        |_| Ok(()),
+        |temp, _| before_publish(temp),
+    )
+}
+
+/// The folder a book file at `path` goes in.
+fn folder_of(path: &Path) -> &Path {
+    match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    }
+}
+
+/// What every new book file needs.
+pub(crate) struct Build<'a> {
+    pub path: &'a Path,
+    /// The empty temporary file the book is built in; removed unless it is published.
+    pub temp: tempfile::TempPath,
+    pub name: BookName,
+    pub encryption: Encryption,
+    pub origin: &'a Origin,
+    pub clock: &'a dyn Clock,
+    pub ids: &'a dyn IdSource,
+}
+
+/// Builds a book in `build.temp` in one SQL transaction and renames it to `build.path`
+/// without overwriting anything (DOM-BOOK rules 8–10). Inside the transaction: the schema
+/// and metadata, `base` (it inserts the default currency and the settings), the book's
+/// `create_book` entry, then `rest`. `before_publish` sees the finished, closed file and
+/// its raw key; an error there leaves nothing behind.
+pub(crate) fn build_book<E: From<StorageError>>(
+    build: Build<'_>,
+    base: impl FnOnce(&Connection) -> Result<(), E>,
+    rest: impl FnOnce(&Connection) -> Result<(), E>,
+    before_publish: impl FnOnce(&Path, Option<&RawKey>) -> Result<(), E>,
+) -> Result<Book, E> {
+    let Build {
+        path,
+        temp,
+        name,
+        encryption,
+        origin,
+        clock,
+        ids,
+    } = build;
     // A new random salt and the key derived from it; SQLCipher stores the salt as the
     // file's first 16 bytes, so the passphrase alone opens the book in other tools.
-    let keying = match new.encryption {
+    let keying = match encryption {
         Encryption::None => None,
         Encryption::Passphrase(passphrase) => {
             let mut salt = [0_u8; 16];
@@ -153,25 +219,16 @@ pub(crate) fn create_book_with(
             Some((derive_raw_key(&passphrase, &salt), salt))
         }
     };
-
-    let folder = match path.parent() {
-        Some(p) if !p.as_os_str().is_empty() => p,
-        _ => Path::new("."),
-    };
-    // Created with mode 0600 on unix (NFR-SECURITY 10) and removed again on drop.
-    let temp = tempfile::Builder::new()
-        .prefix(".ocash-create-")
-        .suffix(".tmp")
-        .tempfile_in(folder)?
-        .into_temp_path();
     {
-        let mut conn = Connection::open(&temp)?;
+        let mut conn = Connection::open(&temp).map_err(StorageError::from)?;
         if let Some((key, salt)) = &keying {
-            conn.execute_batch(&key_pragma(key, Some(salt)))?;
+            conn.execute_batch(&key_pragma(key, Some(salt)))
+                .map_err(StorageError::from)?;
         }
         // An in-memory journal: no sidecar files while the book is built.
-        conn.pragma_update(None, "journal_mode", "MEMORY")?;
-        let tx = conn.transaction()?;
+        conn.pragma_update(None, "journal_mode", "MEMORY")
+            .map_err(StorageError::from)?;
+        let tx = conn.transaction().map_err(StorageError::from)?;
         create_schema(&tx, &SCHEMA)?;
         tx.execute(
             queries::INSERT_BOOK_META,
@@ -181,9 +238,9 @@ pub(crate) fn create_book_with(
                 codec::format_timestamp(clock.now())?,
                 env!("CARGO_PKG_VERSION"),
             ],
-        )?;
-        repo::commodity::insert(&tx, &currency)?;
-        insert_settings(&tx, &BookSettings::new(currency.id()))?;
+        )
+        .map_err(StorageError::from)?;
+        base(&tx)?;
         history::append(
             &tx,
             &NewEntry {
@@ -191,17 +248,19 @@ pub(crate) fn create_book_with(
                 recorded_at: clock.now(),
                 kind: HistoryKind::Audit,
                 command: "create_book".to_owned(),
-                origin: new.origin.clone(),
+                origin: origin.clone(),
                 summary: Summary::new(summary::CREATE_BOOK).with("name", name.as_str()),
                 target: None,
+                details: None,
             },
             &[],
             &Scales::default(),
         )?;
-        tx.commit()?;
+        rest(&tx)?;
+        tx.commit().map_err(StorageError::from)?;
         conn.close().map_err(|(_, e)| StorageError::from(e))?;
     }
-    before_publish(&temp)?;
+    before_publish(&temp, keying.as_ref().map(|(key, _)| key))?;
     temp.persist_noclobber(path).map_err(|e| {
         if e.error.kind() == ErrorKind::AlreadyExists {
             StorageError::AlreadyExists {
@@ -214,11 +273,11 @@ pub(crate) fn create_book_with(
     let key = keying.map(|(key, _)| BookKey::Raw(key));
     match open_book(path, key)? {
         OpenOutcome::Opened(book) => Ok(book),
-        _ => Err(StorageError::WrongState),
+        _ => Err(StorageError::WrongState.into()),
     }
 }
 
-fn insert_settings(conn: &Connection, s: &BookSettings) -> Result<(), StorageError> {
+pub(crate) fn insert_settings(conn: &Connection, s: &BookSettings) -> Result<(), StorageError> {
     conn.execute(
         queries::INSERT_BOOK_SETTINGS,
         params![
@@ -730,6 +789,13 @@ fn corrupt(table: &'static str, column: &'static str) -> StorageError {
 impl<'a> BookReader<'a> {
     pub(crate) fn new(conn: &'a Connection) -> BookReader<'a> {
         BookReader { conn }
+    }
+}
+
+/// Write access on a connection already inside a transaction (a book being built).
+pub(crate) fn writer(conn: &Connection) -> BookWriter<'_> {
+    BookWriter {
+        reader: BookReader { conn },
     }
 }
 

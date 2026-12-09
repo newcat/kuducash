@@ -132,7 +132,8 @@ fn sql_ts(text: &str) -> String {
     let time = parts.next().unwrap();
     let zone = parts.next().unwrap_or("+0000");
     let sign: i64 = if zone.starts_with('-') { -1 } else { 1 };
-    let off = sign * (zone[1..3].parse::<i64>().unwrap() * 3600 + zone[3..5].parse::<i64>().unwrap() * 60);
+    let off = sign
+        * (zone[1..3].parse::<i64>().unwrap() * 3600 + zone[3..5].parse::<i64>().unwrap() * 60);
     let ymd: Vec<i64> = date.split('-').map(|x| x.parse().unwrap()).collect();
     let hms: Vec<i64> = time.split(':').map(|x| x.parse().unwrap()).collect();
     // Days from civil (Howard Hinnant's algorithm), to apply the offset exactly.
@@ -369,9 +370,34 @@ impl GncFixture {
         let mut x = String::new();
         x.push_str("<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n<gnc-v2\n");
         for ns in [
-            "gnc", "act", "book", "cd", "cmdty", "price", "slot", "split", "sx", "trn", "ts",
-            "fs", "bgt", "recurrence", "lot", "addr", "billterm", "bt-days", "bt-prox", "cust",
-            "employee", "entry", "invoice", "job", "order", "owner", "taxtable", "tte",
+            "gnc",
+            "act",
+            "book",
+            "cd",
+            "cmdty",
+            "price",
+            "slot",
+            "split",
+            "sx",
+            "trn",
+            "ts",
+            "fs",
+            "bgt",
+            "recurrence",
+            "lot",
+            "addr",
+            "billterm",
+            "bt-days",
+            "bt-prox",
+            "cust",
+            "employee",
+            "entry",
+            "invoice",
+            "job",
+            "order",
+            "owner",
+            "taxtable",
+            "tte",
             "vendor",
         ] {
             let _ = writeln!(x, "     xmlns:{ns}=\"http://www.gnucash.org/XML/{ns}\"");
@@ -428,7 +454,11 @@ impl GncFixture {
                 let _ = writeln!(x, "    <price:id type=\"guid\">{}</price:id>", p.guid);
                 write_cmdty(&mut x, "price:commodity", &p.commodity);
                 write_cmdty(&mut x, "price:currency", &p.currency);
-                let _ = writeln!(x, "    <price:time>\n      <ts:date>{}</ts:date>\n    </price:time>", p.time);
+                let _ = writeln!(
+                    x,
+                    "    <price:time>\n      <ts:date>{}</ts:date>\n    </price:time>",
+                    p.time
+                );
                 let _ = writeln!(x, "    <price:source>{}</price:source>", esc(&p.source));
                 let _ = writeln!(x, "    <price:value>{}</price:value>", p.value);
                 x.push_str("  </price>\n");
@@ -465,7 +495,11 @@ impl GncFixture {
                 let _ = writeln!(body, "  <act:code>{}</act:code>", esc(&a.code));
             }
             if !a.description.is_empty() {
-                let _ = writeln!(body, "  <act:description>{}</act:description>", esc(&a.description));
+                let _ = writeln!(
+                    body,
+                    "  <act:description>{}</act:description>",
+                    esc(&a.description)
+                );
             }
             write_xml_account_full(
                 &mut x,
@@ -590,19 +624,27 @@ impl GncFixture {
         if !t.num.is_empty() {
             let _ = writeln!(x, "  <trn:num>{}</trn:num>", esc(&t.num));
         }
-        let _ = writeln!(x, "  <trn:date-posted>\n    <ts:date>{}</ts:date>\n  </trn:date-posted>", t.post);
+        let _ = writeln!(
+            x,
+            "  <trn:date-posted>\n    <ts:date>{}</ts:date>\n  </trn:date-posted>",
+            t.post
+        );
         if let Some(e) = &t.entered {
-            let _ = writeln!(x, "  <trn:date-entered>\n    <ts:date>{e}</ts:date>\n  </trn:date-entered>");
+            let _ = writeln!(
+                x,
+                "  <trn:date-entered>\n    <ts:date>{e}</ts:date>\n  </trn:date-entered>"
+            );
         }
         if t.description.is_empty() {
             x.push_str("  <trn:description/>\n");
         } else {
-            let _ = writeln!(x, "  <trn:description>{}</trn:description>", esc(&t.description));
+            let _ = writeln!(
+                x,
+                "  <trn:description>{}</trn:description>",
+                esc(&t.description)
+            );
         }
-        let mut slots: Vec<(String, String)> = vec![(
-            "date-posted".into(),
-            "GDATE".into(),
-        )];
+        let mut slots: Vec<(String, String)> = vec![("date-posted".into(), "GDATE".into())];
         if let Some(n) = &t.notes {
             slots.push(("notes".into(), n.clone()));
         }
@@ -639,9 +681,17 @@ impl GncFixture {
             if !s.action.is_empty() {
                 let _ = writeln!(x, "      <split:action>{}</split:action>", esc(&s.action));
             }
-            let _ = writeln!(x, "      <split:reconciled-state>{}</split:reconciled-state>", s.reconcile);
+            let _ = writeln!(
+                x,
+                "      <split:reconciled-state>{}</split:reconciled-state>",
+                s.reconcile
+            );
             if let Some(d) = &s.reconcile_date {
-                let _ = writeln!(x, "      <split:reconcile-date>\n        <ts:date>{}</ts:date>\n      </split:reconcile-date>", full_ts(d));
+                let _ = writeln!(
+                    x,
+                    "      <split:reconcile-date>\n        <ts:date>{}</ts:date>\n      </split:reconcile-date>",
+                    full_ts(d)
+                );
             }
             let _ = writeln!(x, "      <split:value>{}</split:value>", s.value);
             let _ = writeln!(x, "      <split:quantity>{}</split:quantity>", s.quantity);
@@ -678,8 +728,7 @@ impl GncFixture {
     pub fn write_xml(&self, path: &Path, compressed: bool) {
         let xml = self.to_xml();
         if compressed {
-            let mut enc =
-                flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+            let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
             enc.write_all(xml.as_bytes()).unwrap();
             fs::write(path, enc.finish().unwrap()).unwrap();
         } else {
@@ -709,16 +758,24 @@ impl GncFixture {
             ("prices", 3),
             ("slots", 4),
         ] {
-            tx.execute("INSERT INTO versions VALUES (?1, ?2)", rusqlite::params![t, v])
-                .unwrap();
+            tx.execute(
+                "INSERT INTO versions VALUES (?1, ?2)",
+                rusqlite::params![t, v],
+            )
+            .unwrap();
         }
         if self.gnclock_row {
-            tx.execute("INSERT INTO gnclock VALUES ('host', 4242)", []).unwrap();
+            tx.execute("INSERT INTO gnclock VALUES ('host', 4242)", [])
+                .unwrap();
         }
         let template_root = (self.scheduled > 0).then_some(TEMPLATE_ROOT_GUID);
         tx.execute(
             "INSERT INTO books VALUES (?1, ?2, ?3)",
-            rusqlite::params![BOOK_GUID, ROOT_GUID, template_root.unwrap_or(TEMPLATE_ROOT_GUID)],
+            rusqlite::params![
+                BOOK_GUID,
+                ROOT_GUID,
+                template_root.unwrap_or(TEMPLATE_ROOT_GUID)
+            ],
         )
         .unwrap();
         let mut slots = SlotWriter::default();
@@ -738,10 +795,18 @@ impl GncFixture {
                     c.guid,
                     c.namespace,
                     c.mnemonic,
-                    if currency { "Some currency".to_owned() } else { c.fullname.clone() },
+                    if currency {
+                        "Some currency".to_owned()
+                    } else {
+                        c.fullname.clone()
+                    },
                     c.fraction,
                     i64::from(currency || c.get_quotes),
-                    if c.quote_source.is_empty() { None } else { Some(c.quote_source.clone()) },
+                    if c.quote_source.is_empty() {
+                        None
+                    } else {
+                        Some(c.quote_source.clone())
+                    },
                     if currency { Some(String::new()) } else { None },
                 ],
             )
@@ -827,7 +892,10 @@ impl GncFixture {
                     cmdty_guid(&t.currency),
                     t.num,
                     sql_ts(&t.post),
-                    t.entered.as_deref().map(sql_ts).unwrap_or_else(|| "1970-01-01 00:00:00".to_owned()),
+                    t.entered
+                        .as_deref()
+                        .map(sql_ts)
+                        .unwrap_or_else(|| "1970-01-01 00:00:00".to_owned()),
                     t.description,
                 ],
             )
@@ -1104,7 +1172,13 @@ impl SlotWriter {
         self.tree_at(tx, obj, "", slots);
     }
 
-    fn tree_at(&mut self, tx: &rusqlite::Connection, obj: &str, prefix: &str, slots: &[(String, String)]) {
+    fn tree_at(
+        &mut self,
+        tx: &rusqlite::Connection,
+        obj: &str,
+        prefix: &str,
+        slots: &[(String, String)],
+    ) {
         let mut firsts: Vec<&str> = Vec::new();
         for (path, _) in slots {
             let first = path.split('/').next().unwrap();
@@ -1238,7 +1312,10 @@ mod check_helpers {
     }
 
     pub fn commodity_of<'a>(b: &'a ImportedBook, a: &Account) -> &'a Commodity {
-        b.commodities.iter().find(|c| c.id() == a.commodity).unwrap()
+        b.commodities
+            .iter()
+            .find(|c| c.id() == a.commodity)
+            .unwrap()
     }
 
     pub fn adjustments(b: &ImportReport, kind: AdjustmentKind) -> Vec<&Adjustment> {

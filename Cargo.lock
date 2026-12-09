@@ -3141,6 +3141,7 @@ dependencies = [
  "jiff 1.1.0",
  "ocash-app",
  "ocash-domain",
+ "ocash-storage-sqlite",
  "proptest",
  "quick-xml 0.42.0",
  "rusqlite",
