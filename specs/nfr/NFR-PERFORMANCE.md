@@ -66,7 +66,7 @@ Measured with the reference book open (warm), on the reference machine:
 | Visible feedback to input (typing, ticking, selecting, palette keystrokes) | ≤ 100 ms (UX-PRINCIPLES P6) |
 | Saving a transaction (command, history entry, durable commit, updated row) | ≤ 300 ms |
 | Undo or redo of an ordinary command | ≤ 300 ms |
-| Opening a view with its first data (register page, reconcile view, tree balances, overview, settings) | ≤ 1 s |
+| Opening a view with its first data (register page, reconcile view, tree balances, overview's Needs attention and Recently added (FEAT-OVERVIEW 5.4), settings) | ≤ 1 s |
 | "Go to date…" or jumping to a transaction in the largest register | ≤ 1 s |
 | First search results across the book | ≤ 1 s |
 | Opening a book, excluding key derivation | ≤ 2 s |

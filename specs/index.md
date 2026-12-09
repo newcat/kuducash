@@ -48,7 +48,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | FEAT-IMPORT-GNUCASH | Import a GnuCash book (XML and SQLite) | planned |
 | FEAT-IMPORT-BANK | Import CSV, OFX/QFX, CAMT.053 | planned |
 | FEAT-EXPORT | Export to CSV and open formats | planned |
-| FEAT-OVERVIEW | Overview: start view after setup, empty state, key figures | planned |
+| FEAT-OVERVIEW | Overview: key figures, what needs attention, recent transactions | accepted |
 | FEAT-PRICES | Prices: update prices, view, add and correct prices | accepted |
 | FEAT-HISTORY | History views: book-wide list and per-entity changes | accepted |
 
