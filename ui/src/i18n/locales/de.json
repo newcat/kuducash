@@ -412,16 +412,32 @@
     "create_security": "Wertpapier {symbol} hinzugefügt",
     "create_transaction": "Buchung „{description}“ hinzugefügt",
     "create_transactions": "{count} Buchung hinzugefügt | {count} Buchungen hinzugefügt",
+    "day": {
+      "today": "Heute",
+      "yesterday": "Gestern"
+    },
     "delete_account": "„{name}“ gelöscht",
     "delete_commodity": "{symbol} gelöscht",
     "delete_price": "Kurs gelöscht",
     "delete_transaction": "Buchung „{description}“ gelöscht",
+    "entry": {
+      "title": "Verlaufseintrag"
+    },
     "hide_account": "„{name}“ ausgeblendet",
+    "item": {
+      "title": "Verlauf eines Eintrags"
+    },
     "mark_cleared": "„{description}“ als bestätigt markiert | {count} Buchungen als bestätigt markiert",
     "mark_not_cleared": "„{description}“ als nicht bestätigt markiert | {count} Buchungen als nicht bestätigt markiert",
     "merge_account": "Buchungen von „{name}“ nach „{target}“ verschoben und das Konto gelöscht",
     "migrate_book": "Buch von Version {from} auf {to} aktualisiert",
     "move_account": "„{name}“ verschoben",
+    "origin": {
+      "import": "Importiert aus {importer}",
+      "desktop": "Desktop-App",
+      "web": "Web",
+      "system": "ocash"
+    },
     "protect_book": "Buch geschützt",
     "redo": "Wiederholt: {target}",
     "remove_protection": "Schutz entfernt",
@@ -433,6 +449,7 @@
     "set_up_accounts": "Konten eingerichtet",
     "set_up_categories": "Startkategorien eingerichtet",
     "show_recovery_key": "Wiederherstellungsschlüssel angezeigt",
+    "title": "Verlauf",
     "undo": "Rückgängig gemacht: {target}",
     "unhide_account": "„{name}“ wieder eingeblendet",
     "unvoid_transaction": "Buchung „{description}“ wiederhergestellt",

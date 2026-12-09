@@ -65,6 +65,22 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
       meta: { state: 'open', titleKey: 'shell.account.title', view: 'register' },
     },
     {
+      path: '/history',
+      component: () => import('@/features/history/BookHistoryView.vue'),
+      meta: { state: 'open', titleKey: 'history.title', view: 'history' },
+    },
+    {
+      path: '/history/entries/:seq(\\d+)',
+      component: () => import('@/features/history/EntryView.vue'),
+      meta: { state: 'open', titleKey: 'history.entry.title', view: 'history-entry' },
+    },
+    {
+      // FEAT-HISTORY 2.1: the history of one transaction, account or price.
+      path: '/history/:kind(transactions|accounts|prices)/:id',
+      component: () => import('@/features/history/ItemHistoryView.vue'),
+      meta: { state: 'open', titleKey: 'history.item.title', view: 'history-item' },
+    },
+    {
       path: '/settings/:section?',
       component: () => import('@/features/settings/SettingsView.vue'),
       meta: { state: 'open', titleKey: 'shell.settings' },

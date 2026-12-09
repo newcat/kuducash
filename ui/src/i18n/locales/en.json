@@ -412,16 +412,32 @@
     "create_security": "Added the security {symbol}",
     "create_transaction": "Added transaction '{description}'",
     "create_transactions": "Added {count} transaction | Added {count} transactions",
+    "day": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
     "delete_account": "Deleted '{name}'",
     "delete_commodity": "Deleted {symbol}",
     "delete_price": "Deleted a price",
     "delete_transaction": "Deleted transaction '{description}'",
+    "entry": {
+      "title": "History entry"
+    },
     "hide_account": "Hid '{name}'",
+    "item": {
+      "title": "Item history"
+    },
     "mark_cleared": "Marked '{description}' as cleared | Marked {count} transactions as cleared",
     "mark_not_cleared": "Marked '{description}' as not cleared | Marked {count} transactions as not cleared",
     "merge_account": "Moved the transactions of '{name}' to '{target}' and deleted it",
     "migrate_book": "Updated the book from version {from} to {to}",
     "move_account": "Moved '{name}'",
+    "origin": {
+      "import": "Imported from {importer}",
+      "desktop": "Desktop app",
+      "web": "Web",
+      "system": "ocash"
+    },
     "protect_book": "Book protected",
     "redo": "Redid: {target}",
     "remove_protection": "Protection removed",
@@ -433,6 +449,7 @@
     "set_up_accounts": "Set up your accounts",
     "set_up_categories": "Set up starter categories",
     "show_recovery_key": "Recovery key shown",
+    "title": "History",
     "undo": "Undid: {target}",
     "unhide_account": "Showed '{name}' again",
     "unvoid_transaction": "Restored transaction '{description}'",

@@ -47,4 +47,21 @@ describe('router', () => {
     expect(router.currentRoute.value.matched[0]?.path).toBe('/:pathMatch(.*)*')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Not found')
   })
+
+  it("FEAT-HISTORY-AC21: an unknown history path shows not found, and /history/entries/abc doesn't match", async () => {
+    const { router } = await mountShell({ path: '/history/entries/abc' })
+    expect(router.currentRoute.value.matched[0]?.path).toBe('/:pathMatch(.*)*')
+    await router.push('/history/budgets/x')
+    await settle()
+    expect(router.currentRoute.value.matched[0]?.path).toBe('/:pathMatch(.*)*')
+    for (const path of [
+      '/history',
+      '/history/entries/12',
+      '/history/transactions/t1',
+      '/history/accounts/a1',
+      '/history/prices/p1',
+    ]) {
+      expect(router.resolve(path).matched[0]?.path).not.toBe('/:pathMatch(.*)*')
+    }
+  })
 })
