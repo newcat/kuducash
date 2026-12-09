@@ -353,7 +353,8 @@
       "max_age": "This book locked because the session reached its time limit. Unlock it to continue.",
       "migration_pending": "This book needs to be upgraded before it can be opened. Choose Upgrade and open, or cancel and choose another book.",
       "missing": "No book is unlocked. Choose a book to continue.",
-      "unknown": "The ocash server was restarted, so the book is locked. Unlock it to continue."
+      "unknown": "The ocash server was restarted, so the book is locked. Unlock it to continue.",
+      "import_pending": "ocash is still waiting for the import of an uploaded GnuCash file. Finish or cancel the import, or lock and unlock a book."
     },
     "setup": {
       "not_an_account_type": "Only bank accounts, cash, debts and similar accounts can be added here. Add categories in the next step.",

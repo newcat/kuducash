@@ -353,7 +353,8 @@
       "max_age": "Dieses Buch wurde gesperrt, weil die Sitzung ihr Zeitlimit erreicht hat. Entsperren Sie es, um weiterzuarbeiten.",
       "migration_pending": "Dieses Buch muss aktualisiert werden, bevor es sich öffnen lässt. Wählen Sie „Aktualisieren und öffnen“ oder brechen Sie ab und wählen Sie ein anderes Buch.",
       "missing": "Es ist kein Buch entsperrt. Wählen Sie ein Buch, um weiterzuarbeiten.",
-      "unknown": "Der ocash-Server wurde neu gestartet, deshalb ist das Buch gesperrt. Entsperren Sie es, um weiterzuarbeiten."
+      "unknown": "Der ocash-Server wurde neu gestartet, deshalb ist das Buch gesperrt. Entsperren Sie es, um weiterzuarbeiten.",
+      "import_pending": "ocash wartet noch auf den Import einer hochgeladenen GnuCash-Datei. Schließen Sie den Import ab oder brechen Sie ihn ab, oder sperren Sie und entsperren Sie ein Buch."
     },
     "setup": {
       "not_an_account_type": "Hier lassen sich nur Konten wie Bankkonten, Bargeld oder Schulden anlegen. Kategorien kommen im nächsten Schritt.",

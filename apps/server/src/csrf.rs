@@ -48,23 +48,52 @@ fn expected_origin(state: &AppState, client: Client, headers: &HeaderMap) -> Opt
     Some(format!("{scheme}://{host}"))
 }
 
+fn is_octet_stream(headers: &HeaderMap) -> bool {
+    headers
+        .get(CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(';').next())
+        .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/octet-stream"))
+}
+
 pub async fn check(
     State(state): State<AppState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     req: Request,
     next: Next,
 ) -> Response {
+    run(&state, peer, req, next, is_json).await
+}
+
+/// The same rules for `POST /api/v1/upload`, whose body is the raw file
+/// (`application/octet-stream`, ADR 0012 decision 4).
+pub async fn check_upload(
+    State(state): State<AppState>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    req: Request,
+    next: Next,
+) -> Response {
+    run(&state, peer, req, next, is_octet_stream).await
+}
+
+async fn run(
+    state: &AppState,
+    peer: SocketAddr,
+    req: Request,
+    next: Next,
+    content_type_ok: fn(&HeaderMap) -> bool,
+) -> Response {
     let headers = req.headers();
     let client = Client::resolve(&state.config, peer, headers);
     let origin_ok = match (
         headers.get(ORIGIN).and_then(|v| v.to_str().ok()),
-        expected_origin(&state, client, headers),
+        expected_origin(state, client, headers),
     ) {
         (Some(sent), Some(expected)) => sent == expected,
         _ => false,
     };
     let ok = req.method() == Method::POST
-        && is_json(headers)
+        && content_type_ok(headers)
         && headers.get("x-ocash-request").is_some_and(|v| v == "1")
         && origin_ok;
     if !ok {

@@ -16,6 +16,7 @@ pub mod lifecycle;
 pub mod limiter;
 pub mod logging;
 pub mod sessions;
+pub mod upload;
 pub mod web_ops;
 
 use std::net::SocketAddr;
@@ -25,9 +26,11 @@ use std::sync::Arc;
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::any;
+use axum::routing::{any, post};
+use ocash_app::import::{ImportSources, PendingImports};
 use ocash_app::library::Library;
 use ocash_app::{Clock, RandomIds};
+use ocash_import_gnucash::GnucashReader;
 use ocash_storage_sqlite::SqliteBookFiles;
 use tower_http::services::{ServeDir, ServeFile};
 
@@ -37,6 +40,9 @@ use crate::sessions::Sessions;
 /// The largest request body (NFR-SECURITY: bounded input).
 pub const MAX_BODY: usize = 1024 * 1024;
 
+/// The journal of imports being written, in the books folder.
+pub const PENDING_IMPORTS: &str = ".ocash-pending-imports";
+
 /// What every request handler shares.
 pub struct Inner {
     pub config: Config,
@@ -45,6 +51,10 @@ pub struct Inner {
     pub sessions: Sessions,
     pub gate: gate::DerivationGate,
     pub limiter: limiter::Limiter,
+    /// Every session's import sources, owned by `sessions::owner_of` (ADR 0012).
+    pub imports: Arc<ImportSources>,
+    /// The journal of imports being written and of uploads, in the books folder.
+    pub pending: PendingImports,
 }
 
 #[derive(Clone)]
@@ -53,14 +63,27 @@ pub struct AppState(Arc<Inner>);
 impl AppState {
     #[must_use]
     pub fn new(config: Config, clock: Arc<dyn Clock>) -> AppState {
+        let imports = Arc::new(ImportSources::new(Arc::new(GnucashReader)));
+        let owned = imports.clone();
+        // A session that ends takes its uploads with it (ADR 0012 decision 5).
+        let sessions = Sessions::new(config.idle_timeout_minutes, config.session_max_hours)
+            .on_end(Box::new(move |owner| owned.discard_owner(owner)));
         AppState(Arc::new(Inner {
             library: Library::new(SqliteBookFiles, clock.clone(), Arc::new(RandomIds)),
             gate: gate::DerivationGate::new(),
             limiter: limiter::Limiter::new(),
-            sessions: Sessions::new(config.idle_timeout_minutes, config.session_max_hours),
+            sessions,
+            pending: PendingImports::new(config.books_folder.join(PENDING_IMPORTS)),
+            imports,
             config,
             clock,
         }))
+    }
+
+    /// Removes what imports and uploads a crash interrupted left behind
+    /// (FEAT-IMPORT-GNUCASH-AC22). Call once at start-up, before serving.
+    pub fn clean_up_imports(&self) -> std::io::Result<u32> {
+        self.pending.clean_up()
     }
 
     /// Ends expired sessions; the last one on a book closes it, wiping its key.
@@ -85,6 +108,12 @@ pub fn router(state: AppState) -> Router {
         .route_layer(from_fn_with_state(state.clone(), csrf::check))
         .route("/api/{*rest}", any(api::not_found))
         .layer(DefaultBodyLimit::max(MAX_BODY));
+    // The upload streams its body with its own limit (ADR 0012 decision 4), outside the
+    // 1 MiB layer above.
+    let upload = Router::new()
+        .route("/api/v1/upload", post(upload::handle))
+        .route_layer(from_fn_with_state(state.clone(), csrf::check_upload));
+    let api = upload.merge(api);
     let app = match &state.config.ui_folder {
         Some(ui) => {
             api.fallback_service(ServeDir::new(ui).fallback(ServeFile::new(ui.join("index.html"))))

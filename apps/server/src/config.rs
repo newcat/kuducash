@@ -27,7 +27,15 @@ pub struct Config {
     pub allow_insecure_http: bool,
     /// Lists the book files to clients that haven't unlocked (5.7).
     pub show_book_list: bool,
+    /// Where uploaded files wait for their import: the system's temporary folder, never
+    /// the books folder (ADR 0012 decision 4). Not a setting.
+    pub upload_folder: PathBuf,
+    /// The largest upload (ADR 0012 decision 4: 512 MiB). Not a setting; tests lower it.
+    pub max_upload_bytes: u64,
 }
+
+/// The largest upload (ADR 0012 decision 4).
+pub const MAX_UPLOAD_BYTES: u64 = 512 * 1024 * 1024;
 
 /// A setting that can't be used; the message names its key.
 #[derive(Debug, thiserror::Error)]
@@ -197,6 +205,8 @@ impl Config {
             show_book_list: env_value(env, "show_book_list")?
                 .or(f.show_book_list)
                 .unwrap_or(true),
+            upload_folder: std::env::temp_dir(),
+            max_upload_bytes: MAX_UPLOAD_BYTES,
         })
     }
 }

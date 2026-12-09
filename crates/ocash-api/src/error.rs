@@ -73,7 +73,7 @@ impl ApiError {
             "api.unknown_operation" => ErrorKind::UnknownOperation,
             "api.csrf" | "unlock.insecure_http" | "web.book_list_hidden" => ErrorKind::Forbidden,
             "unlock.too_many_attempts" => ErrorKind::RateLimited,
-            "unlock.busy" => ErrorKind::Busy,
+            "unlock.busy" | "import.busy" => ErrorKind::Busy,
             "app.random_source" => ErrorKind::Internal,
             // Storage outcomes the user can act on, not faults.
             "storage.rewrite_cancelled"

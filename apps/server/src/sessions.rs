@@ -123,6 +123,9 @@ struct Pending {
 enum Target {
     Book(BookHandle),
     Pending(Pending),
+    /// A pending import session: an upload waiting for its import, no book yet
+    /// (ADR 0012 decision 5).
+    Import,
 }
 
 impl Target {
@@ -130,13 +133,14 @@ impl Target {
         match self {
             Target::Book(h) => &h.path,
             Target::Pending(p) => &p.path,
+            Target::Import => Path::new(""),
         }
     }
 
     fn into_handle(self) -> Option<BookHandle> {
         match self {
             Target::Book(h) => Some(h),
-            Target::Pending(_) => None,
+            Target::Pending(_) | Target::Import => None,
         }
     }
 }
@@ -168,11 +172,39 @@ struct State {
     ended: VecDeque<Ended>,
 }
 
+/// At most this many pending import sessions at a time (ADR 0012 decision 5).
+pub const MAX_IMPORT_SESSIONS: usize = 2;
+
+/// Called with the owner of a session that ended, to drop what it owned.
+pub type OnEnd = Box<dyn Fn(&str) + Send + Sync>;
+
 /// Every web session of the server.
 pub struct Sessions {
     state: Mutex<State>,
     idle: SignedDuration,
     max_age: SignedDuration,
+    on_end: Option<OnEnd>,
+}
+
+/// The name a session's import sources are kept under: the hex SHA-256 of its id, so
+/// the id itself is never stored. Never logged.
+#[must_use]
+pub fn owner_of(id: &SessionId) -> String {
+    hex(&id.hash())
+}
+
+fn hex(hash: &[u8; 32]) -> String {
+    hash.iter()
+        .flat_map(|b| [HEX[usize::from(b >> 4)], HEX[usize::from(b & 0xf)]])
+        .map(char::from)
+        .collect()
+}
+
+/// The live time a session has left.
+#[derive(Debug, Clone, Copy)]
+pub struct TimeLeft {
+    pub idle_seconds_left: u64,
+    pub max_seconds_left: u64,
 }
 
 /// Equality that takes the same time wherever the first difference is (4.6).
@@ -191,7 +223,15 @@ impl Sessions {
             state: Mutex::new(State::default()),
             idle: SignedDuration::from_mins(i64::from(idle_timeout_minutes)),
             max_age: SignedDuration::from_hours(i64::from(session_max_hours)),
+            on_end: None,
         }
+    }
+
+    /// Calls `f` with the owner of every session that ends (its uploads are deleted).
+    #[must_use]
+    pub fn on_end(mut self, f: OnEnd) -> Sessions {
+        self.on_end = Some(f);
+        self
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -209,6 +249,9 @@ impl Sessions {
             reason,
             at: now,
         });
+        if let Some(f) = &self.on_end {
+            f(&hex(&hash));
+        }
         tracing::info!(session = %hash_prefix(&hash), reason = reason.code(), "session ended");
     }
 
@@ -235,6 +278,92 @@ impl Sessions {
             }),
             now,
         )
+    }
+
+    /// Starts a pending import session for an upload (ADR 0012 decision 5). It allows
+    /// only the import operations, `lock` and `session_status`. Refused with
+    /// `import.busy` while `MAX_IMPORT_SESSIONS` are live.
+    pub fn create_import(&self, now: Timestamp) -> Result<(SessionId, Vec<BookHandle>), ApiError> {
+        {
+            let state = self.lock();
+            let imports = state
+                .live
+                .iter()
+                .filter(|s| matches!(s.target, Target::Import))
+                .count();
+            if imports >= MAX_IMPORT_SESSIONS {
+                return Err(ApiError::new("import.busy"));
+            }
+        }
+        Ok(self.start(Target::Import, now))
+    }
+
+    /// The owner of the import sources of the live session `cookie`, a book session or a
+    /// pending import session. Unless `background`, the request counts as activity.
+    pub fn import_owner(
+        &self,
+        cookie: &SessionId,
+        now: Timestamp,
+        background: bool,
+    ) -> Result<String, Rejected> {
+        let hash = cookie.hash();
+        let mut state = self.lock();
+        let i = self.live_index(&mut state, &hash, now)?;
+        let s = &mut state.live[i];
+        if matches!(s.target, Target::Pending(_)) {
+            return Err(Rejected {
+                error: ApiError::new("session.migration_pending"),
+                release: None,
+            });
+        }
+        if !background {
+            s.last_activity = now;
+        }
+        Ok(hex(&hash))
+    }
+
+    /// The time the pending import session `cookie` has left; for `session_status`.
+    pub fn import_time_left(
+        &self,
+        cookie: &SessionId,
+        now: Timestamp,
+    ) -> Result<TimeLeft, Rejected> {
+        let hash = cookie.hash();
+        let mut state = self.lock();
+        let i = self.live_index(&mut state, &hash, now)?;
+        let s = &state.live[i];
+        if !matches!(s.target, Target::Import) {
+            return Err(Rejected {
+                error: ApiError::new("session.missing"),
+                release: None,
+            });
+        }
+        let max_end = s.created + self.max_age;
+        Ok(TimeLeft {
+            idle_seconds_left: seconds_left(s.last_activity + self.idle, now)
+                .min(seconds_left(max_end, now)),
+            max_seconds_left: seconds_left(max_end, now),
+        })
+    }
+
+    /// Puts the imported book `handle` in the session `cookie`, a pending import session
+    /// or a book session (whose old handle comes back for the caller to release). If the
+    /// session ended meanwhile, `handle` comes back instead.
+    pub fn show_imported(
+        &self,
+        cookie: &SessionId,
+        handle: BookHandle,
+    ) -> Result<Option<BookHandle>, BookHandle> {
+        let hash = cookie.hash();
+        let mut state = self.lock();
+        match state
+            .live
+            .iter_mut()
+            .find(|s| same(&s.hash, &hash) && matches!(s.target, Target::Import | Target::Book(_)))
+        {
+            Some(s) => Ok(std::mem::replace(&mut s.target, Target::Book(handle)).into_handle()),
+            None => Err(handle),
+        }
     }
 
     fn start(&self, target: Target, now: Timestamp) -> (SessionId, Vec<BookHandle>) {
@@ -276,11 +405,20 @@ impl Sessions {
         let i = self.live_index(&mut state, &hash, now)?;
         let max_end = state.live[i].created + self.max_age;
         let s = &mut state.live[i];
-        let Target::Book(handle) = &s.target else {
-            return Err(Rejected {
-                error: ApiError::new("session.migration_pending"),
-                release: None,
-            });
+        let handle = match &s.target {
+            Target::Book(handle) => handle,
+            Target::Pending(_) => {
+                return Err(Rejected {
+                    error: ApiError::new("session.migration_pending"),
+                    release: None,
+                });
+            }
+            Target::Import => {
+                return Err(Rejected {
+                    error: ApiError::new("session.import_pending"),
+                    release: None,
+                });
+            }
         };
         if !background {
             s.last_activity = now;
@@ -318,7 +456,7 @@ impl Sessions {
                     release: None,
                 }),
             },
-            Target::Book(_) => Err(Rejected {
+            Target::Book(_) | Target::Import => Err(Rejected {
                 error: ApiError::new("session.missing"),
                 release: None,
             }),

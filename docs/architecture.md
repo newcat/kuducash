@@ -134,6 +134,23 @@ keeps a *pending* session behind the session cookie, which only `migrate_book`,
 name shown on the migration screen is computed from the same timestamp the migration's
 backup uses.
 
+### Foreign book import
+
+Importing a GnuCash book (FEAT-IMPORT-GNUCASH, ADR 0012) never sends file content
+through the contract. Each transport keeps an `ImportSources` registry of opaque
+*import source* tokens: per window on desktop, per session in web mode. Desktop turns a
+chosen path into a token with `import_source_from_path`; the file is only read. Web mode
+has one route outside the JSON pattern, `POST /api/v1/upload`: the raw body is streamed
+to a temporary file (mode 0600) in the system's temporary folder, at most 512 MiB, behind
+the same CSRF, plain-HTTP and rate-limit gate as `create_book`. An upload without a
+session starts a *pending import session*, which accepts only the import operations,
+`lock` and `session_status`; a session that ends deletes its uploads, and a successful
+import turns the session into one on the new book. The import operations are
+`lifecycle` scope; both transports call the shared helper `ocash_api::import`.
+`Library::import_book` writes the new book to a temporary file listed in the
+`PendingImports` journal, verifies it and renames it into place; the journal is cleaned
+up at start-up, so a crash leaves nothing behind.
+
 ## Request flow (example: create a transaction)
 
 1. The UI calls `client.call('create_transaction', dto)` on its `OcashClient`, inside a

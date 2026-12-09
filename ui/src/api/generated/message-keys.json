@@ -103,6 +103,7 @@
     "recovery_key.invalid_char",
     "recovery_key.length",
     "session.idle",
+    "session.import_pending",
     "session.locked",
     "session.locked_elsewhere",
     "session.max_age",

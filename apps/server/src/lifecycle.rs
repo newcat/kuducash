@@ -7,6 +7,7 @@ use ocash_api::dto::lifecycle::{
     CreateBookDto, CreateBookRequest, EmptyResponse, MigrateResultDto, OpenResultDto, ProtectionDto,
 };
 use ocash_api::dto::requests::EmptyRequest;
+use ocash_api::import::{ImportCall, ImportOutcome, import_lifecycle_call, imported_response};
 use ocash_api::wire::RecoveryKeyText;
 use ocash_api::{ApiError, parse_request, to_response};
 use ocash_app::Origin;
@@ -41,6 +42,12 @@ pub async fn handle(
         },
         "migrate_book" => respond(migrate_book(state, headers, request).await),
         "cancel_migration" => respond(cancel_migration(state, headers, request).await),
+        "import_check"
+        | "import_items"
+        | "import_progress"
+        | "cancel_import"
+        | "discard_import_source"
+        | "import_gnucash" => respond(import(state, client, headers, name, request).await),
         _ => error_response(&ApiError::unknown_operation()),
     }
 }
@@ -113,6 +120,108 @@ async fn create_book(
         },
         cookie,
     ))
+}
+
+/// An import operation on the caller's session's uploads (ADR 0012). `import_gnucash`
+/// passes the gate of `create_book`; the new book replaces what the session showed.
+async fn import(
+    state: &AppState,
+    client: Client,
+    headers: &HeaderMap,
+    name: &str,
+    request: Value,
+) -> Result<Value, ApiError> {
+    let name = name.to_owned();
+    let Some(cookie) = session_cookie(headers) else {
+        return Err(ApiError::new("session.missing"));
+    };
+    let background = crate::web_ops::is_background(headers);
+    let owner = match state
+        .sessions
+        .import_owner(&cookie, state.clock.now(), background)
+    {
+        Ok(o) => o,
+        Err(Rejected { error, release }) => {
+            release_all(state, release.into_iter().collect()).await;
+            return Err(error);
+        }
+    };
+    let secret = name == "import_gnucash";
+    let attempt = if secret {
+        if !client.unlock_allowed(&state.config) {
+            return Err(ApiError::new("unlock.insecure_http"));
+        }
+        let a = state
+            .limiter
+            .begin(client.addr, state.clock.now())
+            .map_err(too_many)?;
+        a.counted(state.clock.now());
+        Some(a)
+    } else {
+        None
+    };
+    let s = state.clone();
+    let o = owner.clone();
+    let outcome = blocking(move || {
+        // Deriving the new book's key is gated like an unlock.
+        let _permit = if secret {
+            Some(
+                s.gate
+                    .enter()
+                    .map_err(|Busy| ApiError::new("unlock.busy"))?,
+            )
+        } else {
+            None
+        };
+        let call = ImportCall {
+            sources: &s.imports,
+            library: &s.library,
+            pending: Some(&s.pending),
+            owner: &o,
+            books_folder: Some(&s.config.books_folder),
+            protection_required: true,
+        };
+        import_lifecycle_call(&call, &name, request)
+    })
+    .await?;
+    drop(attempt);
+    let (created, report) = match outcome {
+        ImportOutcome::Response(v) => return Ok(v),
+        ImportOutcome::Imported {
+            created, report, ..
+        } => (created, report),
+    };
+    let handle = created.handle;
+    let s = state.clone();
+    let h = handle.clone();
+    let raw = blocking(move || Ok(s.library.raw_key_of(&h)?)).await;
+    let info = book_info(state, &handle).await;
+    let (raw, info) = match (raw, info) {
+        (Ok(Some(raw)), Ok(info)) => (raw, info),
+        (Err(e), _) | (_, Err(e)) => {
+            release_all(state, vec![handle]).await;
+            return Err(e);
+        }
+        (Ok(None), _) => {
+            release_all(state, vec![handle]).await;
+            return Err(ApiError::new("app.not_protected"));
+        }
+    };
+    match state.sessions.show_imported(&cookie, handle) {
+        Ok(previous) => release_all(state, previous.into_iter().collect()).await,
+        Err(handle) => {
+            release_all(state, vec![handle]).await;
+            return Err(ApiError::new("session.locked"));
+        }
+    }
+    // The upload has done its work.
+    state.imports.discard_owner(&owner);
+    imported_response(
+        info,
+        created.file_name,
+        Some(RecoveryKeyText::from_raw(&raw)),
+        &report,
+    )
 }
 
 /// Migrates the book of the caller's pending session with the key kept for it, and turns

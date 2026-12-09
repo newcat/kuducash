@@ -3159,12 +3159,14 @@ name = "ocash-server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "futures-util",
  "getrandom 0.4.3",
  "http-body-util",
  "jiff 1.1.0",
  "ocash-api",
  "ocash-app",
  "ocash-domain",
+ "ocash-import-gnucash",
  "ocash-storage-sqlite",
  "rustix",
  "serde",

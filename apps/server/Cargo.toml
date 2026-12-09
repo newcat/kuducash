@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 ocash-api = { path = "../../crates/ocash-api" }
 ocash-app = { path = "../../crates/ocash-app" }
+ocash-import-gnucash = { path = "../../crates/ocash-import-gnucash" }
 ocash-domain = { path = "../../crates/ocash-domain" }
 ocash-storage-sqlite = { path = "../../crates/ocash-storage-sqlite" }
 axum.workspace = true
@@ -29,10 +30,11 @@ jiff.workspace = true
 sha2.workspace = true
 getrandom.workspace = true
 zeroize.workspace = true
+tempfile.workspace = true
+http-body-util.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
 
 [dev-dependencies]
-tempfile.workspace = true
-http-body-util.workspace = true
+futures-util.workspace = true

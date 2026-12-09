@@ -47,7 +47,12 @@ async fn main() -> ExitCode {
         }
     };
     tracing::info!(version = env!("CARGO_PKG_VERSION"), "ocash-server started");
-    match serve(listener, AppState::new(config, Arc::new(SystemClock))).await {
+    let state = AppState::new(config, Arc::new(SystemClock));
+    // Imports and uploads a crash interrupted leave files listed in the journal.
+    if state.clean_up_imports().is_err() {
+        tracing::warn!(code = "import.cleanup_failed", "cleaning up imports failed");
+    }
+    match serve(listener, state).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("ocash-server: {e}");

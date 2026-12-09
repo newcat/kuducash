@@ -300,9 +300,10 @@ async fn lock(state: &AppState, headers: &HeaderMap, request: Value) -> Response
     if let Err(e) = parse_request::<ocash_api::dto::requests::EmptyRequest>(request) {
         return error_response(&e);
     }
-    // A session waiting for a migration can be locked too.
+    // A session waiting for a migration or an import can be locked too.
     if let Err(e) = session(state, headers, false).await
         && e.code != "session.migration_pending"
+        && e.code != "session.import_pending"
     {
         return error_response(&e);
     }
@@ -348,7 +349,22 @@ async fn session_status(
     request: Value,
 ) -> Result<Value, ApiError> {
     parse_request::<ocash_api::dto::requests::EmptyRequest>(request)?;
-    let r = session(state, headers, true).await?;
+    let r = match session(state, headers, true).await {
+        Err(e) if e.code == "session.import_pending" => {
+            // A pending import session has no book yet (ADR 0012 decision 5).
+            let cookie = session_cookie(headers).ok_or_else(|| ApiError::new("session.missing"))?;
+            let left = state
+                .sessions
+                .import_time_left(&cookie, state.clock.now())
+                .map_err(|r| r.error)?;
+            return to_response(&SessionStatusDto {
+                idle_seconds_left: left.idle_seconds_left,
+                max_seconds_left: left.max_seconds_left,
+                file_name: String::new(),
+            });
+        }
+        other => other?,
+    };
     let file_name = r
         .handle
         .path
