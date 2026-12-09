@@ -5,3 +5,6 @@
 #![deny(clippy::float_arithmetic, clippy::float_cmp)]
 
 pub mod source;
+pub mod raw;
+pub mod slots;
+pub mod xml;
