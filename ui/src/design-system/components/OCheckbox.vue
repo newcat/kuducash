@@ -4,7 +4,12 @@ import { CheckboxIndicator, CheckboxRoot } from 'reka-ui'
 import { useId } from 'vue'
 import OIcon from './OIcon.vue'
 
-defineProps<{ label: string; disabled?: boolean }>()
+defineProps<{
+  label: string
+  disabled?: boolean
+  /** The label stays the accessible name but isn't shown (e.g. a table's tick column). */
+  labelHidden?: boolean
+}>()
 const model = defineModel<boolean | 'indeterminate'>({ required: true })
 const id = useId()
 </script>
@@ -16,7 +21,7 @@ const id = useId()
         <OIcon :icon="model === 'indeterminate' ? Minus : Check" />
       </CheckboxIndicator>
     </CheckboxRoot>
-    <label :for="id">{{ label }}</label>
+    <label :for="id" :class="{ 'o-visually-hidden': labelHidden }">{{ label }}</label>
   </div>
 </template>
 

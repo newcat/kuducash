@@ -170,6 +170,17 @@
       },
       "unvoid": "Unvoid transaction",
       "void": "Void transaction…"
+    },
+    "reconcile": {
+      "tick": "Tick",
+      "untick": "Untick",
+      "tick_all": "Tick all shown",
+      "untick_all": "Untick all shown",
+      "edit_statement": "Edit statement…",
+      "adjust": "Add an adjustment…",
+      "finish": "Finish reconciling",
+      "later": "Finish later",
+      "stop": "Stop reconciling"
     }
   },
   "drafts": {
@@ -1545,7 +1556,44 @@
     "changed": "Since your last reconciliation, reconciled transactions changed: the reconciled balance was {was} and is now {now}.",
     "show_changes": "Show changes",
     "summary": {
-      "ticked_value": "{in} in · {out} out"
+      "ticked_value": "{in} in · {out} out",
+      "label": "Reconciliation summary",
+      "starting": "Starting balance",
+      "ticked": "Ticked",
+      "ending": "Ending balance",
+      "difference": "Difference",
+      "balanced": "Balanced"
+    },
+    "subtitle": "Statement of {date}",
+    "label": "Transactions to reconcile in {account}",
+    "filter": "Find a payee or amount",
+    "later": "Show transactions after the statement date",
+    "divider": "After the statement date",
+    "column": {
+      "tick": "Ticked"
+    },
+    "tick_all": "Tick all shown",
+    "untick_all": "Untick all shown",
+    "adjust": "Add an adjustment…",
+    "edit_statement": "Edit statement…",
+    "finish": "Finish",
+    "finish_later": "Finish later",
+    "stop": "Stop reconciling",
+    "finish_disabled": "The difference must be zero to finish.",
+    "empty": {
+      "title": "Nothing to reconcile up to this date.",
+      "text": "If the difference isn't zero, add the missing transactions."
+    },
+    "error": "The transactions couldn't be loaded. Check the connection and try again.",
+    "stop_dialog": {
+      "title": "Stop reconciling?",
+      "text": "Your ticks stay as 'cleared'. Only the statement details are forgotten.",
+      "confirm": "Stop reconciling",
+      "cancel": "Cancel"
+    },
+    "toast": {
+      "finished": "Reconciled {account} to {date}.",
+      "stopped": "Stopped reconciling {account}."
     }
   }
 }

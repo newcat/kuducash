@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import { CircleCheck } from '@lucide/vue'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { DecimalText, ReconcileSummaryDto } from '@/api/generated/types'
+import OButton from '@/design-system/components/OButton.vue'
+import OIcon from '@/design-system/components/OIcon.vue'
+import { useFormat } from '@/i18n/context'
+import type { CommodityView } from '@/i18n/format/commodity'
+import { formatMoney } from '@/i18n/format/money'
+import { tickedText } from './present'
+
+/**
+ * The summary bar (FEAT-RECONCILE 4.3): every figure comes from the core. The Difference
+ * is the most prominent; at zero it reads "Balanced" in the success colour.
+ */
+const props = defineProps<{ summary: ReconcileSummaryDto; commodity: CommodityView }>()
+defineEmits<{ adjust: [] }>()
+const { t } = useI18n()
+const ctx = useFormat()
+
+const money = (v: DecimalText) => formatMoney(v, props.commodity, ctx.value)
+const ticked = computed(() =>
+  tickedText(props.summary, props.commodity, ctx.value, (k, p) => t(k, p ?? {})),
+)
+</script>
+
+<template>
+  <section class="reconcile-summary" :aria-label="t('reconcile.summary.label')">
+    <dl class="reconcile-summary__figures">
+      <div class="reconcile-summary__figure">
+        <dt>{{ t('reconcile.summary.starting') }}</dt>
+        <dd>{{ money(summary.starting) }}</dd>
+      </div>
+      <div class="reconcile-summary__figure">
+        <dt>{{ t('reconcile.summary.ticked') }}</dt>
+        <dd>{{ ticked }}</dd>
+      </div>
+      <div class="reconcile-summary__figure">
+        <dt>{{ t('reconcile.summary.ending') }}</dt>
+        <dd>{{ money(summary.ending) }}</dd>
+      </div>
+      <div
+        class="reconcile-summary__figure reconcile-summary__difference"
+        :class="{ 'reconcile-summary__difference--balanced': summary.balanced }"
+        aria-live="polite"
+      >
+        <template v-if="summary.balanced">
+          <dt class="o-visually-hidden">{{ t('reconcile.summary.difference') }}</dt>
+          <dd>
+            <OIcon :icon="CircleCheck" size="md" />
+            <span>{{ t('reconcile.summary.balanced') }}</span>
+          </dd>
+        </template>
+        <template v-else>
+          <dt>{{ t('reconcile.summary.difference') }}</dt>
+          <dd>{{ money(summary.difference) }}</dd>
+        </template>
+      </div>
+    </dl>
+    <OButton v-if="!summary.balanced" variant="ghost" @click="$emit('adjust')">
+      {{ t('reconcile.adjust') }}
+    </OButton>
+  </section>
+</template>
+
+<style scoped>
+.reconcile-summary {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--o-layer-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--o-space-4);
+  padding-block: var(--o-space-4);
+  background: var(--o-color-canvas);
+}
+.reconcile-summary__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-space-4) var(--o-space-7);
+  margin: 0;
+}
+.reconcile-summary__figure dt {
+  color: var(--o-color-text-muted);
+  font-size: var(--o-text-sm);
+  line-height: var(--o-text-sm-lh);
+}
+.reconcile-summary__figure dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.reconcile-summary__difference dd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-space-2);
+  font-size: var(--o-text-xl);
+  line-height: var(--o-text-xl-lh);
+  font-weight: var(--o-weight-semibold);
+}
+.reconcile-summary__difference--balanced dd {
+  color: var(--o-color-success);
+}
+</style>

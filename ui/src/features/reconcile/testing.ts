@@ -1,5 +1,11 @@
 /** Shared fixtures of the reconcile views' integration tests. */
-import type { ReconcileRowDto, ReconcileStartDto, ReconcileSummaryDto } from '@/api/generated/types'
+import Decimal from 'decimal.js'
+import type {
+  AccountDto,
+  ReconcileRowDto,
+  ReconcileStartDto,
+  ReconcileSummaryDto,
+} from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { entry } from '@/features/register/testing'
 import { ACCOUNTS, EUR, openBookHandlers } from '@/test/shell'
@@ -59,18 +65,139 @@ export function reconcileRow(
 export const accountsWith = (pending: { date: string; ending_balance: string } | null) =>
   ACCOUNTS.map((a) => (a.id === 'checking' ? { ...a, pending_statement: pending } : a))
 
-/** An open book with the reconcile operations; override any of them. */
+/**
+ * An open book with the reconcile operations; override any of them. A started statement
+ * stays pending in the accounts list, as the core keeps it.
+ */
 export function reconcileHandlers(over: MockHandlers = {}): MockHandlers {
+  let accounts = ACCOUNTS.map((a) => ({ ...a }))
   return openBookHandlers({
+    list_accounts: (r) => ({
+      total: accounts.length,
+      offset: r.offset,
+      rows: accounts.slice(r.offset, r.offset + r.limit),
+    }),
     reconcile_start: () => startDto(),
     start_reconciliation: (r) => {
-      const a = ACCOUNTS.find((x) => x.id === r.account)
+      const a = accounts.find((x) => x.id === r.account)
       if (!a) throw new Error(`unknown account ${r.account}`)
-      return {
-        value: { ...a, pending_statement: { date: r.input.date, ending_balance: r.input.balance } },
-        seq: 10,
+      const value = {
+        ...a,
+        pending_statement: { date: r.input.date, ending_balance: r.input.balance },
       }
+      accounts = accounts.map((x) => (x.id === a.id ? value : x))
+      return { value, seq: 10 }
     },
     ...over,
   })
+}
+
+/** A row of the fake book: its transaction id, amount, date, description and tick. */
+export interface FakeRow {
+  id: string
+  amount: string
+  date: string
+  desc: string
+  ticked: boolean
+}
+
+/** The rows of FEAT-RECONCILE-AC3, plus one after the statement date. */
+export const AC3_ROWS: FakeRow[] = [
+  { id: 't1', amount: '2400.00', date: '2026-11-03', desc: 'Salary', ticked: true },
+  { id: 't2', amount: '-42.50', date: '2026-11-10', desc: 'Coffee', ticked: true },
+  { id: 't3', amount: '-950.00', date: '2026-11-20', desc: 'Rent', ticked: false },
+  { id: 't4', amount: '-15.00', date: '2026-12-02', desc: 'Gym', ticked: false },
+]
+
+/**
+ * A book with Checking's pending statement and `rows`: ticks, the list and the summary
+ * follow each other the way the core computes them (decision 5), so a test can tick and
+ * watch the summary change.
+ */
+export function reconcileBook(
+  o: {
+    rows?: FakeRow[]
+    statement?: { date: string; ending_balance: string }
+    account?: string
+    commodity?: string
+    accounts?: AccountDto[]
+    over?: MockHandlers
+  } = {},
+) {
+  const rows = (o.rows ?? AC3_ROWS).map((r) => ({ ...r }))
+  const statement = o.statement ?? { date: '2026-11-30', ending_balance: '1407.50' }
+  const account = o.account ?? 'checking'
+  const commodity = o.commodity ?? EUR
+  const accounts =
+    o.accounts ??
+    ACCOUNTS.map((a) => (a.id === account ? { ...a, pending_statement: statement } : a))
+  const shown = (includeLater: boolean) =>
+    rows.filter((r) => includeLater || r.date <= statement.date)
+  const summary = (includeLater: boolean): ReconcileSummaryDto => {
+    const ticked = shown(includeLater).filter((r) => r.ticked)
+    const tickedIn = ticked.reduce(
+      (s, r) => (r.amount.startsWith('-') ? s : s.plus(r.amount)),
+      new Decimal(0),
+    )
+    const tickedOut = ticked.reduce(
+      (s, r) => (r.amount.startsWith('-') ? s.plus(r.amount) : s),
+      new Decimal(0),
+    )
+    const difference = new Decimal(statement.ending_balance).minus(tickedIn).minus(tickedOut)
+    return {
+      statement,
+      commodity,
+      starting: '0',
+      ticked_in: tickedIn.toFixed(2),
+      ticked_out: tickedOut.toFixed(2),
+      ending: statement.ending_balance,
+      difference: difference.toFixed(2),
+      balanced: difference.isZero(),
+    }
+  }
+  const handlers = reconcileHandlers({
+    list_accounts: (r) => ({ total: accounts.length, offset: r.offset, rows: accounts }),
+    reconcile_summary: (r) => summary(r.include_later),
+    reconcile_page: (r) => {
+      const q = r.query
+      const all = shown(q.include_later)
+      const text = q.text?.toLowerCase() ?? null
+      const matched = all.filter(
+        (x) =>
+          text === null ||
+          x.desc.toLowerCase().includes(text) ||
+          (q.amount !== null && new Decimal(x.amount).abs().eq(new Decimal(q.amount).abs())),
+      )
+      return {
+        total: all.length,
+        matched: matched.length,
+        offset: r.offset,
+        rows: matched.slice(r.offset, r.offset + r.limit).map((x) =>
+          reconcileRow(x.id, {
+            amount: x.amount,
+            date: x.date,
+            desc: x.desc,
+            ticked: x.ticked,
+            later: x.date > statement.date,
+            account,
+            commodity,
+          }),
+        ),
+      }
+    },
+    set_cleared: (r) => {
+      for (const x of rows) if (r.transactions.includes(x.id)) x.ticked = r.cleared
+      return { value: [], seq: 11 }
+    },
+    finish_reconciliation: () => {
+      const a = accounts.find((x) => x.id === account) as AccountDto
+      return { value: { ...a, pending_statement: null, last_statement: statement }, seq: 12 }
+    },
+    stop_reconciliation: () => {
+      const a = accounts.find((x) => x.id === account) as AccountDto
+      return { value: { ...a, pending_statement: null }, seq: 13 }
+    },
+    ...o.over,
+  })
+  return { rows, handlers }
 }

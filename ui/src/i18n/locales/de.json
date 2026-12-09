@@ -170,6 +170,17 @@
       },
       "unvoid": "Stornierung aufheben",
       "void": "Buchung stornieren…"
+    },
+    "reconcile": {
+      "tick": "Abhaken",
+      "untick": "Haken entfernen",
+      "tick_all": "Alle angezeigten abhaken",
+      "untick_all": "Haken bei allen angezeigten entfernen",
+      "edit_statement": "Auszug bearbeiten…",
+      "adjust": "Ausgleichsbuchung hinzufügen…",
+      "finish": "Abgleich abschließen",
+      "later": "Später abschließen",
+      "stop": "Abgleich abbrechen"
     }
   },
   "drafts": {
@@ -1545,7 +1556,44 @@
     "changed": "Seit deinem letzten Abgleich haben sich abgeglichene Buchungen geändert: Der abgeglichene Saldo war {was} und ist jetzt {now}.",
     "show_changes": "Änderungen anzeigen",
     "summary": {
-      "ticked_value": "{in} ein · {out} aus"
+      "ticked_value": "{in} ein · {out} aus",
+      "label": "Übersicht des Abgleichs",
+      "starting": "Anfangssaldo",
+      "ticked": "Abgehakt",
+      "ending": "Endsaldo",
+      "difference": "Differenz",
+      "balanced": "Ausgeglichen"
+    },
+    "subtitle": "Auszug vom {date}",
+    "label": "Abzugleichende Buchungen in {account}",
+    "filter": "Empfänger oder Betrag suchen",
+    "later": "Buchungen nach dem Auszugsdatum anzeigen",
+    "divider": "Nach dem Auszugsdatum",
+    "column": {
+      "tick": "Abgehakt"
+    },
+    "tick_all": "Alle angezeigten abhaken",
+    "untick_all": "Haken bei allen angezeigten entfernen",
+    "adjust": "Ausgleichsbuchung hinzufügen…",
+    "edit_statement": "Auszug bearbeiten…",
+    "finish": "Abschließen",
+    "finish_later": "Später abschließen",
+    "stop": "Abgleich abbrechen",
+    "finish_disabled": "Zum Abschließen muss die Differenz null sein.",
+    "empty": {
+      "title": "Bis zu diesem Datum gibt es nichts abzugleichen.",
+      "text": "Wenn die Differenz nicht null ist, füge die fehlenden Buchungen hinzu."
+    },
+    "error": "Die Buchungen konnten nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
+    "stop_dialog": {
+      "title": "Abgleich abbrechen?",
+      "text": "Deine Haken bleiben als „bestätigt“ erhalten. Nur die Angaben zum Auszug werden vergessen.",
+      "confirm": "Abgleich abbrechen",
+      "cancel": "Abbrechen"
+    },
+    "toast": {
+      "finished": "{account} bis {date} abgeglichen.",
+      "stopped": "Abgleich von {account} abgebrochen."
     }
   }
 }

@@ -46,7 +46,11 @@ export function useReconcileStart(account: Ref<string | null>, sign: Ref<SignMod
 }
 
 /** The summary bar (FEAT-RECONCILE 4.3); every figure comes from the core. */
-export function useReconcileSummary(account: Ref<string>, includeLater: Ref<boolean>) {
+export function useReconcileSummary(
+  account: Ref<string>,
+  includeLater: Ref<boolean>,
+  enabled: Ref<boolean>,
+) {
   const client = useClient()
   return useQuery<ReconcileSummaryDto, OcashError>({
     queryKey: computed(() => reconcileKeys.summary(account.value, includeLater.value)),
@@ -56,6 +60,7 @@ export function useReconcileSummary(account: Ref<string>, includeLater: Ref<bool
         { account: account.value, include_later: includeLater.value },
         { background: true },
       ),
+    enabled,
     retry: false,
   })
 }
@@ -64,7 +69,7 @@ export function useReconcileSummary(account: Ref<string>, includeLater: Ref<bool
  * The reconcile list as a sparse list, like the register's (FEAT-REGISTER 11.1): one slot
  * per matching row, `null` until its page arrives.
  */
-export function useReconcilePages(query: Ref<ReconcileQueryDto>) {
+export function useReconcilePages(query: Ref<ReconcileQueryDto>, enabled: Ref<boolean>) {
   const client = useClient()
   const pages = ref<number[]>([0])
   const known = ref<{ total: number; matched: number } | null>(null)
@@ -102,6 +107,7 @@ export function useReconcilePages(query: Ref<ReconcileQueryDto>) {
             { query: query.value, offset, limit: RECONCILE_PAGE },
             { background: true },
           ),
+        enabled: enabled.value,
         retry: false,
       })),
     ),
@@ -137,7 +143,9 @@ export function useReconcilePages(query: Ref<ReconcileQueryDto>) {
     rows,
     total: computed(() => known.value?.total ?? 0),
     matched: computed(() => known.value?.matched ?? 0),
-    isPending: computed(() => known.value === null && !results.value.some((r) => r.isError)),
+    isPending: computed(
+      () => enabled.value && known.value === null && !results.value.some((r) => r.isError),
+    ),
     isError: computed(() => results.value.some((r) => r.isError)),
     error: computed(() => results.value.find((r) => r.error)?.error ?? null),
     refetch: () => Promise.all(results.value.map((r) => r.refetch())),
