@@ -406,6 +406,14 @@
   "history": {
     "change_passphrase": "Passphrase changed",
     "check_book": "Checked the book: {problems} problems, {repairs} repairs",
+    "chip": {
+      "earlier": "Reconciled transactions in {account} changed since an earlier reconciliation",
+      "since_date": "Reconciled transactions in {account} changed since your last reconciliation on {date}",
+      "since_date_shortened": "Reconciled transactions in {account} changed since your last reconciliation on {date} (older changes were removed)",
+      "since_entry": {
+        "expert": "Reconciled transactions in {account} changed since entry #{seq}"
+      }
+    },
     "compact_history": "Shortened the history before {before}",
     "create_account": "Added '{name}'",
     "create_book": "Created the book '{name}'",
@@ -474,9 +482,50 @@
       "void_reason": "Reason",
       "voided": "Voided"
     },
+    "filter": {
+      "account": "Account or category",
+      "all_accounts": "All",
+      "clear": "Clear filters",
+      "from": "From",
+      "label": "Filter changes",
+      "period": "Period",
+      "periods": {
+        "all": "All",
+        "custom": "Custom",
+        "last30": "Last 30 days",
+        "last7": "Last 7 days",
+        "today": "Today"
+      },
+      "remove_chip": "Remove this filter",
+      "to": "To",
+      "type": "Type",
+      "types": {
+        "accounts": {
+          "expert": "Accounts",
+          "plain": "Accounts and categories"
+        },
+        "all": "All",
+        "book": "Book",
+        "prices": "Prices",
+        "transactions": "Transactions"
+      }
+    },
     "hide_account": "Hid '{name}'",
     "item": {
       "title": "Item history"
+    },
+    "list": {
+      "cant_undo": "Can't be undone",
+      "change": "Change",
+      "empty": "No changes match these filters.",
+      "end": "Changes before {date} were removed on {removed}.",
+      "error": "The history couldn't be loaded. Check the connection and try again.",
+      "label": "Changes in this book",
+      "newer": "{count} newer change. | {count} newer changes.",
+      "origin": "Source",
+      "show_newer": "Show them",
+      "time": "Time",
+      "undone": "Undone"
     },
     "mark_cleared": "Marked '{description}' as cleared | Marked {count} transactions as cleared",
     "mark_not_cleared": "Marked '{description}' as not cleared | Marked {count} transactions as not cleared",

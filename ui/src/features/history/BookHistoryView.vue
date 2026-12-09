@@ -1,10 +1,280 @@
 <script setup lang="ts">
+import { computed, h, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import type { HistoryRowDto } from '@/api/generated/types'
+import { localToday, useAllAccounts } from '@/api/queries'
+import OBadge from '@/design-system/components/OBadge.vue'
+import OButton from '@/design-system/components/OButton.vue'
+import OEmptyState from '@/design-system/components/OEmptyState.vue'
+import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import OTable from '@/design-system/components/OTable.vue'
+import OTooltip from '@/design-system/components/OTooltip.vue'
+import type { OColumn } from '@/design-system/components/table'
+import { fullName } from '@/features/register/present'
+import { useFormat } from '@/i18n/context'
+import { formatDate, formatTimestamp } from '@/i18n/format/date'
 import ViewHeader from '@/shell/ViewHeader.vue'
+import { usePrefsStore } from '@/stores/prefs'
+import {
+  historyQueryOf,
+  localDate,
+  parseHistoryQuery,
+  toFilterDto,
+  type HistoryUrlFilter,
+} from './filters'
+import HistoryFilterBar from './HistoryFilterBar.vue'
+import {
+  dayLabel,
+  isDivider,
+  originLabel,
+  summaryText,
+  timeLabel,
+  withDayDividers,
+  type HistoryListRow,
+} from './present'
+import { useHistoryFloor, useHistoryPages, useLastReconciliation } from './queries'
+import { useHistorySession } from './session'
+
+/** The book-wide history (FEAT-HISTORY 3). */
+type EndRow = { kind: 'end'; text: string }
+type Row = HistoryListRow | EndRow
 
 const { t } = useI18n()
+const tr = (key: string, params?: Record<string, string>) => t(key, params ?? {})
+const route = useRoute()
+const router = useRouter()
+const ctx = useFormat()
+const prefs = usePrefsStore()
+const session = useHistorySession()
+const expert = computed(() => prefs.prefs.expert)
+const today = localToday()
+
+const filter = computed(() => parseHistoryQuery(route.query))
+const filterActive = computed(() => Object.keys(filter.value).length > 0)
+const dto = computed(() => toFilterDto(filter.value))
+function setFilter(f: HistoryUrlFilter): void {
+  void router.replace({ path: '/history', query: historyQueryOf(f) })
+}
+
+const pages = useHistoryPages(dto)
+const floor = useHistoryFloor()
+const accounts = useAllAccounts()
+const accountMap = computed(() => new Map((accounts.data.value ?? []).map((a) => [a.id, a])))
+const reconcileAccount = computed(() =>
+  filter.value.reconciledSince !== undefined ? (filter.value.account ?? null) : null,
+)
+const point = useLastReconciliation(reconcileAccount)
+
+/** The relative times follow the clock. */
+const now = ref(new Date())
+const tick = setInterval(() => {
+  now.value = new Date()
+}, 60_000)
+onBeforeUnmount(() => {
+  clearInterval(tick)
+})
+
+const isEnd = (r: Row): r is EndRow => 'kind' in r && r.kind === 'end'
+const isEntry = (r: Row | null): r is HistoryRowDto => r !== null && !isEnd(r) && !isDivider(r)
+
+const endRow = computed<EndRow | null>(() => {
+  const f = floor.data.value
+  if (!f || filterActive.value || pages.hasMore.value) return null
+  return {
+    kind: 'end',
+    text: t('history.list.end', {
+      date: formatDate(f.before, ctx.value, 'medium'),
+      removed: formatDate(localDate(new Date(f.removed_at)), ctx.value, 'medium'),
+    }),
+  }
+})
+
+const display = computed<(Row | null)[]>(() => {
+  const list: (Row | null)[] = withDayDividers(pages.rows.value)
+  if (pages.hasMore.value) list.push(null)
+  else if (endRow.value) list.push(endRow.value)
+  return list
+})
+
+function onRange(_start: number, end: number): void {
+  if (end >= display.value.length - 1 && pages.hasMore.value) pages.loadMore()
+}
+
+const rowKey = (r: Row): string =>
+  isEnd(r) ? 'end' : isDivider(r) ? `day:${r.date}` : String(r.seq)
+
+const columns = computed<OColumn<Row>[]>(() => [
+  {
+    id: 'time',
+    header: t('history.list.time'),
+    width: 'calc(var(--o-space-9) * 2)',
+    cell: (r) => {
+      if (!isEntry(r)) return ''
+      const full = formatTimestamp(r.recorded_at, ctx.value)
+      return h(OTooltip, { text: full }, () =>
+        h('span', [
+          h('span', { 'aria-hidden': 'true' }, timeLabel(r.recorded_at, now.value, ctx.value)),
+          h('span', { class: 'o-visually-hidden' }, full),
+        ]),
+      )
+    },
+  },
+  {
+    id: 'summary',
+    header: t('history.list.change'),
+    minWidth: 'calc(var(--o-space-9) * 4)',
+    cell: (r) => {
+      if (!isEntry(r)) return ''
+      return h('span', { class: 'history-list__summary' }, [
+        h('span', summaryText(r.summary, tr)),
+        r.kind === 'command' && r.undone ? h(OBadge, null, () => t('history.list.undone')) : null,
+        r.kind === 'audit'
+          ? h('span', { class: 'history-list__muted' }, t('history.list.cant_undo'))
+          : null,
+      ])
+    },
+  },
+  {
+    id: 'origin',
+    header: t('history.list.origin'),
+    minWidth: 'calc(var(--o-space-9) * 2)',
+    cell: (r) => (isEntry(r) ? (originLabel(r, expert.value, tr) ?? '') : ''),
+  },
+])
+
+const label = computed(() => t('history.list.label'))
+const table = ref<{ scrollToIndex: (i: number) => void } | null>(null)
+const listUrl = computed(() => route.fullPath)
+const selected = ref<string | null>(null)
+
+// Back restores the selection (UX-APP-SHELL 4.2), once its row is loaded.
+watch(
+  () => display.value.length,
+  async () => {
+    const seq = session.selectedIn(listUrl.value)
+    if (seq === null || selected.value !== null) return
+    const i = display.value.findIndex((r) => isEntry(r) && r.seq === seq)
+    if (i < 0) return
+    selected.value = String(seq)
+    await nextTick()
+    table.value?.scrollToIndex(i)
+  },
+  { immediate: true },
+)
+
+function onSelect(key: string): void {
+  selected.value = key
+}
+function onActivate(r: Row): void {
+  if (!isEntry(r)) return
+  session.select(listUrl.value, r.seq)
+  void router.push(`/history/entries/${String(r.seq)}`)
+}
+
+const chip = computed(() => {
+  const account = filter.value.account
+  if (filter.value.reconciledSince === undefined || !account) return null
+  const a = accountMap.value.get(account)
+  const name = a ? fullName(a, accountMap.value) : ''
+  const p = point.data.value
+  if (p === undefined) return null
+  if (p === null)
+    return expert.value
+      ? t('history.chip.since_entry.expert', {
+          account: name,
+          seq: String(filter.value.reconciledSince),
+        })
+      : t('history.chip.earlier', { account: name })
+  const date = formatDate(p.statement_date, ctx.value, 'medium')
+  return p.shortened
+    ? t('history.chip.since_date_shortened', { account: name, date })
+    : t('history.chip.since_date', { account: name, date })
+})
+
+async function showNewer(): Promise<void> {
+  await pages.showNewer()
+}
 </script>
 
 <template>
-  <ViewHeader :title="t('history.title')" />
+  <section class="history-view">
+    <ViewHeader :title="t('history.title')">
+      <template #menu><slot name="menu" /></template>
+    </ViewHeader>
+    <HistoryFilterBar
+      :filter="filter"
+      :today="today"
+      :accounts="accounts.data.value ?? []"
+      :chip="chip"
+      @update="setFilter"
+    />
+    <p v-if="pages.newer.value > 0" class="history-view__newer">
+      <span>{{ t('history.list.newer', { count: pages.newer.value }, pages.newer.value) }}</span>
+      <OButton variant="ghost" @click="showNewer">{{ t('history.list.show_newer') }}</OButton>
+    </p>
+    <OInlineMessage v-if="pages.isError.value" tone="danger">
+      {{ t('history.list.error') }}
+      <template #action>
+        <OButton @click="pages.retry()">{{ t('shell.fatal.retry') }}</OButton>
+      </template>
+    </OInlineMessage>
+    <OSkeleton v-if="pages.isPending.value" :rows="8" />
+    <OEmptyState
+      v-else-if="!pages.isError.value && pages.rows.value.length === 0"
+      :title="t('history.list.empty')"
+      text=""
+    >
+      <template #actions>
+        <OButton @click="setFilter({})">{{ t('history.filter.clear') }}</OButton>
+      </template>
+    </OEmptyState>
+    <div v-else-if="pages.rows.value.length > 0" class="history-view__table">
+      <OTable
+        ref="table"
+        :rows="display"
+        :columns="columns"
+        :row-key="rowKey"
+        :label="label"
+        :selected="selected"
+        :divider="
+          (r: Row) => (isEnd(r) ? r.text : isDivider(r) ? dayLabel(r.date, now, ctx, tr) : null)
+        "
+        @select="onSelect"
+        @range="onRange"
+        @activate="onActivate"
+      />
+    </div>
+  </section>
 </template>
+
+<style scoped>
+.history-view {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  block-size: 100%;
+}
+.history-view__table {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.history-view__newer {
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-2);
+  margin: 0 0 var(--o-space-2);
+}
+:deep(.history-list__summary) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-space-2);
+  min-inline-size: 0;
+}
+:deep(.history-list__muted) {
+  color: var(--o-color-text-muted);
+}
+</style>

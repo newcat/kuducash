@@ -51,7 +51,8 @@ export function parseHistoryQuery(q: LocationQuery): HistoryUrlFilter {
   if (type && (TYPES as readonly string[]).includes(type)) f.type = type as HistoryTypeDto
   if (account) f.account = account
   const seq = parseCount(since, -1)
-  if (seq >= 0) f.reconciledSince = seq
+  // The reconcile point belongs to one account (FEAT-HISTORY 6.1).
+  if (seq >= 0 && f.account) f.reconciledSince = seq
   return f
 }
 

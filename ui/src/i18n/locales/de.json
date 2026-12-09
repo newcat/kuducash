@@ -406,6 +406,14 @@
   "history": {
     "change_passphrase": "Passphrase geändert",
     "check_book": "Buch geprüft: {problems} Probleme, {repairs} Reparaturen",
+    "chip": {
+      "earlier": "Abgeglichene Buchungen in {account}, die seit einem früheren Abgleich geändert wurden",
+      "since_date": "Abgeglichene Buchungen in {account}, die seit Ihrem letzten Abgleich am {date} geändert wurden",
+      "since_date_shortened": "Abgeglichene Buchungen in {account}, die seit Ihrem letzten Abgleich am {date} geändert wurden (ältere Änderungen wurden entfernt)",
+      "since_entry": {
+        "expert": "Abgeglichene Buchungen in {account}, die seit Eintrag #{seq} geändert wurden"
+      }
+    },
     "compact_history": "Verlauf vor dem {before} gekürzt",
     "create_account": "„{name}“ hinzugefügt",
     "create_book": "Buch „{name}“ angelegt",
@@ -474,9 +482,50 @@
       "void_reason": "Grund",
       "voided": "Storniert"
     },
+    "filter": {
+      "account": "Konto oder Kategorie",
+      "all_accounts": "Alle",
+      "clear": "Filter zurücksetzen",
+      "from": "Von",
+      "label": "Änderungen filtern",
+      "period": "Zeitraum",
+      "periods": {
+        "all": "Alle",
+        "custom": "Benutzerdefiniert",
+        "last30": "Letzte 30 Tage",
+        "last7": "Letzte 7 Tage",
+        "today": "Heute"
+      },
+      "remove_chip": "Diesen Filter entfernen",
+      "to": "Bis",
+      "type": "Art",
+      "types": {
+        "accounts": {
+          "expert": "Konten",
+          "plain": "Konten und Kategorien"
+        },
+        "all": "Alle",
+        "book": "Buch",
+        "prices": "Kurse",
+        "transactions": "Buchungen"
+      }
+    },
     "hide_account": "„{name}“ ausgeblendet",
     "item": {
       "title": "Verlauf eines Eintrags"
+    },
+    "list": {
+      "cant_undo": "Kann nicht rückgängig gemacht werden",
+      "change": "Änderung",
+      "empty": "Keine Änderungen passen zu diesen Filtern.",
+      "end": "Änderungen vor dem {date} wurden am {removed} entfernt.",
+      "error": "Der Verlauf konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
+      "label": "Änderungen in diesem Buch",
+      "newer": "{count} neuere Änderung. | {count} neuere Änderungen.",
+      "origin": "Herkunft",
+      "show_newer": "Anzeigen",
+      "time": "Zeit",
+      "undone": "Rückgängig gemacht"
     },
     "mark_cleared": "„{description}“ als bestätigt markiert | {count} Buchungen als bestätigt markiert",
     "mark_not_cleared": "„{description}“ als nicht bestätigt markiert | {count} Buchungen als nicht bestätigt markiert",

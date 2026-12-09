@@ -81,6 +81,6 @@ function speech(row: FieldRow): string {
 }
 .field-changes__line-head {
   margin: 0 0 var(--o-space-1);
-  font-weight: var(--o-font-weight-medium);
+  font-weight: var(--o-weight-semibold);
 }
 </style>
