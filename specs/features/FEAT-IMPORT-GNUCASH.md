@@ -580,7 +580,24 @@ those features arrive, importing the same GnuCash file again carries more of it 
 
 ## Open questions
 
-None.
+- **A price whose currency isn't a currency** (e.g. a security priced in another
+  security). Section 7 is silent; GnuCash's UI doesn't create such prices, but a file can
+  hold them. (Proposal, as implemented: skip it like the other skipped prices of 7.3,
+  counted as an adjustment.)
+- **Price dates and the 12-hour rule.** Section 7.1 dates prices "as in section 6.3"
+  (the UTC date of the timestamp plus 12 hours). That suits post dates, but price
+  timestamps carry a real time of day: a Finance::Quote price at 17:00 UTC (or at
+  16:00 New York time) lands on the next day, which contradicts AC16 ("200 at 09:00 and
+  201 at 17:00 … one price for that date"). Using the plain UTC date instead would put
+  prices entered by hand in GnuCash's price editor (stored at local midnight, e.g.
+  23:00 UTC for Berlin) on the previous day. (Implemented for now: rule 7.1 as written;
+  the AC16 test uses times before noon UTC. Options: keep 6.3; take the UTC date for
+  prices; or take the UTC date of timestamps between 12:00 and 23:59 UTC only when they
+  aren't a whole hour, which still guesses.)
+- **Legacy GnuCash account types** `CHECKING`, `SAVINGS`, `MONEYMRKT` and `CREDITLINE`
+  aren't in the table of 5.2. GnuCash still reads them but no longer creates them.
+  (Implemented: the first three as Asset `bank`, `CREDITLINE` as Liability
+  `credit_card`; any other unknown type blocks the check as a damaged file.)
 
 ## Resolved questions
 

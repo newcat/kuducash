@@ -6,6 +6,8 @@
 pub(crate) mod account;
 pub mod amount;
 pub(crate) mod commodity;
+pub mod defaults;
+pub(crate) mod price;
 pub mod text;
 pub mod transaction;
 
@@ -15,6 +17,7 @@ use jiff::civil::Date;
 use ocash_app::import::{
     Adjustment, AdjustmentKind, CheckOutcome, ForeignFormat, ImportCounts,
     ImportEnv, ImportError, ImportJob, ImportPhase, ImportReport, ImportedBook, ItemRef,
+    NotImportedKind,
     Problem, ProblemKind,
 };
 use rust_decimal::Decimal;
@@ -197,6 +200,10 @@ pub fn map(
     let commodities = commodity::map(book, &scope, env, &mut collect)?;
     let accounts = account::map(book, &scope, &commodities, env, &mut collect)?;
     let mapped = transaction::map(book, &scope, &commodities, &accounts, env, &mut collect)?;
+    let prices = price::map(book, &commodities, env, &mut collect)?;
+    let not_imported = not_imported(book, &scope);
+    let suggested_currency =
+        defaults::suggested_currency(&commodities.list, &accounts.accounts, &mapped.transactions);
     job.cancel_flag()
         .is_cancelled()
         .then_some(())
@@ -207,7 +214,7 @@ pub fn map(
         categories: accounts.accounts.iter().filter(|a| is_category(a.class)).count() as u64,
         securities: commodities.list.iter().filter(|c| !c.is_currency()).count() as u64,
         transactions: mapped.expected.transactions,
-        prices: 0,
+        prices: prices.len() as u64,
         first_date: mapped.first_date,
         last_date: mapped.last_date,
     };
@@ -217,10 +224,10 @@ pub fn map(
         format,
         imported_at: None,
         counts,
-        suggested_name: String::new(),
-        suggested_currency: None,
+        suggested_name: defaults::suggested_name(file_name),
+        suggested_currency,
         adjustments,
-        not_imported: Vec::new(),
+        not_imported,
         split_action_as_number: book.split_action_as_number,
         may_be_open: book.locked,
         balances_checked: None,
@@ -235,10 +242,46 @@ pub fn map(
         commodities: commodities.list,
         accounts: accounts.accounts,
         transactions: mapped.transactions,
-        prices: Vec::new(),
+        prices,
         expected: mapped.expected,
         report,
     })))
+}
+
+/// The kinds of GnuCash data left behind, with their counts (10; plan decision 5).
+fn not_imported(book: &GncBook, scope: &Scope<'_>) -> Vec<(NotImportedKind, u64)> {
+    let n = book.not_imported;
+    let accounts = book
+        .accounts
+        .iter()
+        .filter(|a| scope.imported.contains(a.guid.as_str()));
+    let count = |f: &dyn Fn(&GncAccount) -> bool| accounts.clone().filter(|a| f(a)).count() as u64;
+    let links = count(&|a| a.slots.has_link)
+        + book.transactions.iter().filter(|t| t.has_link).count() as u64;
+    let online = count(&|a| a.slots.has_online)
+        + book.transactions.iter().filter(|t| t.has_online).count() as u64
+        + book
+            .transactions
+            .iter()
+            .flat_map(|t| &t.splits)
+            .filter(|s| s.has_online)
+            .count() as u64;
+    let quotes = book.commodities.iter().filter(|c| c.quote_settings).count() as u64;
+    [
+        (NotImportedKind::Scheduled, n.scheduled),
+        (NotImportedKind::Budgets, n.budgets),
+        (NotImportedKind::Business, n.business),
+        (NotImportedKind::Lots, n.lots),
+        (NotImportedKind::Links, links),
+        (NotImportedKind::Online, online),
+        (NotImportedKind::AccountOptions, count(&|a| a.slots.has_options)),
+        (NotImportedKind::QuoteSettings, quotes),
+        (NotImportedKind::BookOptions, n.book_options),
+        (NotImportedKind::ReportSettings, n.report_settings),
+    ]
+    .into_iter()
+    .filter(|(_, count)| *count > 0)
+    .collect()
 }
 
 fn is_category(class: ocash_domain::account::AccountClass) -> bool {
