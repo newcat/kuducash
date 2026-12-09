@@ -228,8 +228,8 @@ merge undoable single actions.
 | `settings.startingBalances` | Starting balances | — | Global |
 
 The tree row's context menu (`OContextMenu`, also opened with `Shift+F10`) lists, in
-order: Open, Add sub-account…, Edit account…, Show history (FEAT-HISTORY), Rename, Move to…, Merge into…, Hide,
-Delete account…. `Delete` and `F2` aren't browser-reserved (UX-APP-SHELL 7.4).
+order: Open, Add sub-account…, Edit account…, Show history (FEAT-HISTORY), Reconcile… (FEAT-RECONCILE,
+only for accounts it offers it for), Rename, Move to…, Merge into…, Hide, Delete account…. `Delete` and `F2` aren't browser-reserved (UX-APP-SHELL 7.4).
 
 ## Acceptance criteria
 

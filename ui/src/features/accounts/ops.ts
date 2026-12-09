@@ -7,6 +7,8 @@ import { localToday, useAllAccounts, useAllCommodities } from '@/api/queries'
 import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatMoney } from '@/i18n/format/money'
+import { canReconcile } from '@/features/reconcile/present'
+import { useReconcileDialog } from '@/features/reconcile/dialog'
 import { useFailureReport } from '@/shell/session'
 import { usePrefsStore } from '@/stores/prefs'
 import { useAccountActions } from './actions'
@@ -43,9 +45,19 @@ export function useAccountOps(): AccountOps & { actions: ReturnType<typeof useAc
       : undefined
   }
 
+  const reconcileDialog = useReconcileDialog()
+
   return {
     actions,
     open: (id) => void router.push(`/accounts/${id}`),
+    reconcile: (id) => {
+      reconcileDialog.open(id)
+    },
+    reconcilable: (a) =>
+      canReconcile(
+        a,
+        (commodities.data.value ?? []).find((c) => c.id === a.commodity),
+      ),
     add: (o) => {
       dialogs.openAdd(o)
     },

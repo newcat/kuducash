@@ -2,7 +2,9 @@ import { cleanup } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCommandRegistry } from '@/commands/registry'
 import { isSeparator } from '@/design-system/components/menu'
-import { ACCOUNTS, mountShell, settle, stubLayout } from '@/test/shell'
+import { canReconcile } from '@/features/reconcile/present'
+import { handlers, list, VWCE } from '@/features/register/testing'
+import { ACCOUNTS, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 import { treeMenuItems, type AccountOps } from './commands'
 
 const byId = (id: string) => ACCOUNTS.find((a) => a.id === id)!
@@ -19,6 +21,16 @@ const fakeOps = () =>
     toggleShowHidden: vi.fn(),
     startingBalances: vi.fn(),
     history: vi.fn(),
+    reconcile: vi.fn(),
+    reconcilable: (a) =>
+      canReconcile(a, {
+        id: a.commodity,
+        namespace: a.commodity === VWCE ? 'FUND' : 'CURRENCY',
+        symbol: a.commodity === VWCE ? 'VWCE' : 'EUR',
+        name: '',
+        scale: 2,
+        is_currency: a.commodity !== VWCE,
+      }),
   }) satisfies AccountOps
 
 describe('account commands', () => {
@@ -32,7 +44,7 @@ describe('account commands', () => {
     restore()
   })
 
-  it('context menu items are Open, Add sub-account…, Edit account…, Show account history, Rename, Move to…, Merge into…, Hide, Delete account… in order', async () => {
+  it('context menu items are Open, Add sub-account…, Edit account…, Show account history, Reconcile…, Rename, Move to…, Merge into…, Hide, Delete account… in order', async () => {
     const { i18n } = await mountShell({ path: '/overview' })
     const t = (k: string) => i18n.global.t(k)
     const ops = fakeOps()
@@ -45,6 +57,7 @@ describe('account commands', () => {
       'Add sub-account…',
       'Edit account…',
       'Show account history',
+      'Reconcile…',
       'Rename',
       'Move to…',
       'Merge into…',
@@ -92,5 +105,83 @@ describe('account commands', () => {
     await settle()
     expect(registry.byId('account.hide')?.available()).toBe(false)
     expect(registry.byId('account.new')?.available()).toBe(true)
+  })
+
+  it("FEAT-RECONCILE-AC13: account.reconcile isn't offered for a category, a group, an Equity account or a security account, in the palette, the tree menu and the register menu", async () => {
+    const { router, i18n } = await mountShell({
+      path: '/accounts/checking',
+      handlers: handlers(list([])),
+    })
+    await settle()
+    const t = (k: string) => i18n.global.t(k)
+    const cmd = useCommandRegistry().byId('account.reconcile')
+    const offered: Record<string, boolean> = {}
+    for (const id of ['checking', 'card', 'groceries', 'food', 'adjust', 'broker']) {
+      await router.push(`/accounts/${id}`)
+      await settle()
+      offered[id] = cmd?.available() === true
+    }
+    expect(offered).toEqual({
+      checking: true,
+      card: true,
+      groceries: false,
+      food: false,
+      adjust: false,
+      broker: false,
+    })
+    const ops = fakeOps()
+    const tree = (a: (typeof ACCOUNTS)[number]) =>
+      treeMenuItems(a, ops, t).some((i) => 'id' in i && i.id === 'account.reconcile')
+    const broker = {
+      ...byId('checking'),
+      id: 'broker',
+      kind: 'investment' as const,
+      commodity: VWCE,
+    }
+    expect([byId('groceries'), byId('food'), byId('adjust'), broker].map(tree)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ])
+    expect(tree(byId('card'))).toBe(true)
+    const reconcile = treeMenuItems(byId('card'), ops, t).find(
+      (i) => 'id' in i && i.id === 'account.reconcile',
+    )
+    if (reconcile && 'run' in reconcile) reconcile.run()
+    expect(ops.reconcile).toHaveBeenCalledWith('card')
+  })
+
+  it("account.reconcile reads 'Continue reconciling' while a statement is pending", async () => {
+    const accounts = ACCOUNTS.map((a) =>
+      a.id === 'checking'
+        ? { ...a, pending_statement: { date: '2026-11-30', ending_balance: '1407.50' } }
+        : a,
+    )
+    const { router, i18n } = await mountShell({
+      path: '/accounts/checking',
+      handlers: openBookHandlers({
+        list_accounts: (r) => ({ total: accounts.length, offset: r.offset, rows: accounts }),
+      }),
+    })
+    await settle()
+    const cmd = useCommandRegistry().byId('account.reconcile')
+    expect(i18n.global.t(cmd!.label)).toBe('Continue reconciling')
+    await router.push('/accounts/savings')
+    await settle()
+    expect(i18n.global.t(cmd!.label)).toBe('Reconcile…')
+    expect(
+      treeMenuItems(accounts[0]!, fakeOps(), (k) => i18n.global.t(k)).find(
+        (i) => 'id' in i && i.id === 'account.reconcile',
+      ),
+    ).toMatchObject({ label: 'Continue reconciling' })
+  })
+
+  it('account.reconcile opens the statement dialog for the account', async () => {
+    await mountShell({ path: '/accounts/checking' })
+    await settle()
+    await useCommandRegistry().byId('account.reconcile')?.run()
+    await settle()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Reconcile Checking')
   })
 })

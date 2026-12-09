@@ -146,3 +146,125 @@ fn feat_history_ac19_history_pages_on_the_reference_book() {
     );
     assert!(item.entries.len() <= 500);
 }
+
+/// FEAT-RECONCILE-AC15 on the reference book: 5,000 unreconciled transactions in its busiest
+/// bank account, with a pending statement. The targets (first rows within 1 s, the summary
+/// after a tick within 300 ms) are printed, not asserted (NFR-PERFORMANCE §4).
+#[test]
+#[ignore = "run by just perf"]
+fn feat_reconcile_ac15_reconcile_list_on_the_reference_book() {
+    use ocash_app::Origin;
+    use ocash_app::reconcile::{ReconcileQuery, StatementInput, reconcilable};
+    use ocash_app::session::{SplitDraft, TransactionDraft};
+    use ocash_domain::account::AccountClass;
+    use ocash_domain::transaction::ReconcileState;
+    use rust_decimal::Decimal;
+
+    let source = cached_reference_book(DEFAULT_SEED).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("reference.ocash");
+    std::fs::copy(source, &path).unwrap();
+    let OpenOutcome::Opened(book) = open_book(&path, None).unwrap() else {
+        panic!("expected Opened");
+    };
+    let s = BookSession::new(book, Arc::new(SystemClock), Arc::new(RandomIds));
+
+    // The busiest reconcilable account, and a category in its currency.
+    let (account, currency, category) = BookStore::read(s.store(), |r| {
+        let commodities = r.commodities()?;
+        let accounts = r.accounts()?;
+        let mut best = (0, None);
+        for a in &accounts {
+            let Some(c) = commodities.iter().find(|c| c.id() == a.commodity) else {
+                continue;
+            };
+            if !reconcilable(a, c) {
+                continue;
+            }
+            let n = r.register_len(&[a.id])?;
+            if n > best.0 {
+                best = (n, Some(a.clone()));
+            }
+        }
+        let a = best.1.unwrap();
+        let category = accounts
+            .iter()
+            .find(|c| {
+                c.class == AccountClass::Expense && !c.placeholder && c.commodity == a.commodity
+            })
+            .map(|c| c.id)
+            .unwrap();
+        Ok((a.id, a.commodity, category))
+    })
+    .unwrap();
+
+    let split = |account, value: Decimal| SplitDraft {
+        id: None,
+        account,
+        value,
+        amount: value,
+        memo: String::new(),
+        action: None,
+        reconcile: ReconcileState::NotReconciled,
+    };
+    let drafts = (0..5_000)
+        .map(|i| TransactionDraft {
+            currency,
+            post_date: jiff::civil::date(2026, 11, 1 + (i % 28) as i8),
+            number: None,
+            description: format!("Statement line {i}"),
+            notes: None,
+            splits: vec![
+                split(account, Decimal::new(-(i64::from(i) + 1), 2)),
+                split(category, Decimal::new(i64::from(i) + 1, 2)),
+            ],
+        })
+        .collect();
+    s.create_transactions(Origin::Desktop, drafts).unwrap();
+    s.start_reconciliation(
+        Origin::Desktop,
+        account,
+        StatementInput {
+            date: jiff::civil::date(2026, 11, 30),
+            balance: Decimal::ZERO,
+            sign: SignMode::Plain,
+        },
+    )
+    .unwrap();
+    let query = ReconcileQuery {
+        account,
+        sign: SignMode::Plain,
+        include_later: false,
+        text: None,
+        amount: None,
+    };
+
+    let started = Instant::now();
+    let page = s.reconcile_page(&query, 0, 500).unwrap();
+    println!(
+        "FEAT-RECONCILE-AC15: first page of {} rows (of {}) in {:.0} ms (target 1000 ms)",
+        page.rows.len(),
+        page.matched,
+        started.elapsed().as_secs_f64() * 1000.0
+    );
+    assert_eq!(page.rows.len(), 500);
+    assert!(page.matched >= 5_000);
+
+    let started = Instant::now();
+    s.reconcile_summary(account, false).unwrap();
+    println!(
+        "FEAT-RECONCILE-AC15: summary in {:.0} ms",
+        started.elapsed().as_secs_f64() * 1000.0
+    );
+
+    let first = page.rows[0].entry.transaction.id;
+    let started = Instant::now();
+    s.set_cleared(Origin::Desktop, account, &[first], true)
+        .unwrap();
+    let summary = s.reconcile_summary(account, false).unwrap();
+    println!(
+        "FEAT-RECONCILE-AC15: a tick and the summary after it in {:.0} ms (target 300 ms)",
+        started.elapsed().as_secs_f64() * 1000.0
+    );
+    assert_eq!(summary.balanced, summary.difference.is_zero());
+}

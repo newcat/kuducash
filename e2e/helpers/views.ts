@@ -73,6 +73,29 @@ export const SHELL_VIEWS: ShellView[] = [
     },
   },
   {
+    // FEAT-RECONCILE: the statement dialog the first time, then the view with its summary.
+    // It leaves Household's Checking with a pending statement, which only adds the register's
+    // "Reconciliation in progress" badge.
+    name: 'reconcile',
+    open: async (page) => {
+      await unlock(page)
+      await page.goto(`/accounts/${IDS.checking}/reconcile`)
+      // Locators without text: this view is also toured in German (NFR-I18N-AC16).
+      const dialog = page.getByRole('dialog')
+      const summary = page.locator('.reconcile-summary')
+      await dialog.or(summary).first().waitFor()
+      if (await dialog.isVisible()) {
+        // The default statement date (the end of last month) and any balance will do; a
+        // whole number reads the same in every locale.
+        await dialog.getByRole('textbox').fill('5457')
+        await dialog.locator('button[type="submit"]').click()
+      }
+      await summary.waitFor()
+      await page.getByRole('grid').getByRole('row').nth(1).waitFor()
+      await settle(page)
+    },
+  },
+  {
     name: 'history',
     open: async (page) => {
       await unlock(page)

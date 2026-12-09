@@ -247,7 +247,29 @@ browser-reserved (UX-APP-SHELL 7.4).
 
 ## Open questions
 
-None.
+Raised while implementing M7d. None blocks the accepted criteria; each has a proposal.
+
+1. **Later rows count while shown.** With **Show transactions after the statement date**
+   on, ticked later rows count in Ticked and the Difference, and Finish reconciles them
+   too; with it off they don't count and stay Cleared. Section 4.4 says only that the
+   text filter never changes the sums. (Proposal: as built.)
+2. **The expert hint's copy** (section 7.1). (Proposal: "Amount owed: {amount}" for a
+   liability and "Balance: {amount}" otherwise, below the raw ending-balance field.)
+3. **New error messages and history summaries.** "This reconciliation was finished or
+   stopped, perhaps on another device. Choose Reconcile… to start a new one.", "The
+   difference isn't zero any more. Tick the missing transactions or add an adjustment,
+   then finish.", "There's no difference to book. You can finish now.", "This account
+   can't be reconciled. Only bank, cash, card and loan accounts in a currency can.", and
+   the summaries "Started reconciling '{name}' to {date}", "Stopped reconciling
+   '{name}'" and "Reconciled '{name}' to {date}". (Proposal: as built.)
+4. **Continue versus Reconcile….** The register badge's **Continue** opens the reconcile
+   view directly, while **Reconcile…** / **Continue reconciling** always opens the
+   statement dialog, pre-filled (section 6.2, AC7). (Proposal: as built.)
+5. **Copy the spec doesn't fix.** The toast after Stop reconciling ("Stopped reconciling
+   {account}." with Undo), the adjustment dialog's title "Add an adjustment", its date
+   line "Dated {date}, the statement date" and its button "Book the difference", the
+   filter's label "Find a payee or amount", the buttons "Tick all shown" and "Untick all
+   shown", and the tick column's header "Ticked". (Proposal: as built.)
 
 ## Resolved questions
 

@@ -131,7 +131,9 @@
       "open": "Open",
       "rename": "Rename",
       "show_hidden": "Show hidden accounts",
-      "unhide": "Unhide"
+      "unhide": "Unhide",
+      "reconcile": "Reconcile…",
+      "continue_reconciling": "Continue reconciling"
     },
     "register": {
       "clear_filters": "Clear filters",
@@ -1343,7 +1345,9 @@
       "cleared": "Cleared",
       "including_upcoming": "Including upcoming",
       "label": "Summary",
-      "mixed": "Balances aren't shown because these accounts use different currencies."
+      "mixed": "Balances aren't shown because these accounts use different currencies.",
+      "reconciling": "Reconciliation in progress",
+      "continue": "Continue"
     },
     "upcoming": "Upcoming",
     "voided": "Voided",

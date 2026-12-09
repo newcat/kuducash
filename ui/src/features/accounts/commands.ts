@@ -17,6 +17,10 @@ export interface AccountOps {
   startingBalances(): void
   /** Opens the account's history (FEAT-HISTORY 1.3). */
   history(id: string): void
+  /** Opens the statement dialog (FEAT-RECONCILE 3), pre-filled from a pending statement. */
+  reconcile(id: string): void
+  /** Whether Reconcile… is offered for the account (FEAT-RECONCILE 1.1). */
+  reconcilable(a: AccountDto): boolean
 }
 
 const isCategory = (a: AccountDto) => a.class === 'income' || a.class === 'expense'
@@ -24,6 +28,9 @@ const childLabel = (a: AccountDto | null): MessageKey =>
   a && isCategory(a) ? 'command.account.new_sub_category' : 'command.account.new_child'
 const historyLabel = (a: AccountDto | null): MessageKey =>
   a && isCategory(a) ? 'command.account.history_category' : 'command.account.history'
+/** "Continue reconciling" while a statement is pending (M7d decision 11). */
+const reconcileLabel = (a: AccountDto | null): MessageKey =>
+  a?.pending_statement ? 'command.account.continue_reconciling' : 'command.account.reconcile'
 
 /**
  * The commands of FEAT-ACCOUNTS 8. `current` is the account they act on: the open account's
@@ -92,6 +99,19 @@ export function accountCommands(
       ...on((a) => {
         ops.history(a.id)
       })(),
+    }),
+    defineCommand({
+      id: 'account.reconcile',
+      get label() {
+        return reconcileLabel(current())
+      },
+      context: 'open',
+      ...on(
+        (a) => {
+          ops.reconcile(a.id)
+        },
+        (a) => ops.reconcilable(a),
+      )(),
     }),
     defineCommand({
       id: 'account.rename',
@@ -196,6 +216,14 @@ export function treeMenuItems(
     item('account.history', historyLabel(a), () => {
       ops.history(a.id)
     }),
+    // After Show history (FEAT-RECONCILE 1.2, amending FEAT-ACCOUNTS' UX notes).
+    ...(ops.reconcilable(a)
+      ? [
+          item('account.reconcile', reconcileLabel(a), () => {
+            ops.reconcile(a.id)
+          }),
+        ]
+      : []),
     item('account.rename', 'command.account.rename', () => {
       ops.rename(a.id)
     }),

@@ -8,7 +8,19 @@ import { PREFS_KEY } from '@/stores/prefs'
 import { useRegisterFilters } from '@/stores/register-filters'
 import { resetToasts, useToast } from '@/design-system/components/toast'
 import { failWith, mountShell, settle, stubLayout } from '@/test/shell'
-import { EUR, VWCE, entry, money, summary, handlers, list, open, grid, bodyRows } from './testing'
+import {
+  EUR,
+  VWCE,
+  entry,
+  money,
+  summary,
+  handlers,
+  list,
+  open,
+  grid,
+  bodyRows,
+  BOOK,
+} from './testing'
 
 const headers = () =>
   within(grid())
@@ -51,6 +63,47 @@ describe('RegisterView', () => {
   afterEach(() => {
     cleanup()
     restore()
+  })
+
+  it('the overflow menu lists Reconcile… first (FEAT-REGISTER 1.2)', async () => {
+    await open('/accounts/checking', handlers(list([entry('t1')])))
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const items = await screen.findAllByRole('menuitem')
+    expect(items[0]?.textContent).toContain('Reconcile…')
+  })
+
+  it("FEAT-RECONCILE-AC13: a category's overflow menu has no Reconcile…", async () => {
+    await open('/accounts/groceries', handlers(list([entry('t1', { account: 'groceries' })])))
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.some((i) => i.textContent.includes('Reconcile'))).toBe(false)
+  })
+
+  it("FEAT-RECONCILE-AC7: the register shows the badge 'Reconciliation in progress', and its Continue opens the reconcile view", async () => {
+    const accounts = BOOK.map((a) =>
+      a.id === 'checking'
+        ? { ...a, pending_statement: { date: '2026-11-30', ending_balance: '1407.50' } }
+        : a,
+    )
+    const { router } = await open(
+      '/accounts/checking',
+      handlers(list([entry('t1')]), summary(), {
+        list_accounts: (r) => ({ total: accounts.length, offset: r.offset, rows: accounts }),
+        reconcile_summary: () => {
+          throw new Error('not in this test')
+        },
+      }),
+    )
+    const strip = screen.getByRole('region', { name: 'Summary' })
+    expect(within(strip).getByText('Reconciliation in progress')).toBeTruthy()
+    await userEvent.click(within(strip).getByRole('button', { name: 'Continue' }))
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/accounts/checking/reconcile')
+  })
+
+  it('no badge without a pending statement', async () => {
+    await open('/accounts/checking', handlers(list([entry('t1')])))
+    expect(screen.queryByText('Reconciliation in progress')).toBeNull()
   })
 
   it('FEAT-REGISTER-AC1: an empty account shows the empty state and a €0.00 balance', async () => {

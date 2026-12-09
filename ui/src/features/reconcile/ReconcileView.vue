@@ -480,7 +480,11 @@ function focusedRow(): ReconcileRowDto | null {
   const el = document.activeElement
   const onGrid = el instanceof HTMLElement && el.getAttribute('role') === 'grid'
   if (!shell.paletteOpen && !(onGrid && tableBox.value?.contains(el) === true)) return null
-  const d = rows.value.find((x) => x !== null && keyOf(x) === selectedKey.value)
+  // Before any selection the grid's active cell is on its first row (OTable).
+  const d =
+    selectedKey.value === null
+      ? rows.value.find((x) => x?.kind === 'row')
+      : rows.value.find((x) => x !== null && keyOf(x) === selectedKey.value)
   return d?.kind === 'row' ? d.row : null
 }
 const ops: ReconcileOps = {
@@ -570,7 +574,8 @@ const columns = computed<OColumn<DisplayRow>[]>(() => {
     {
       id: 'tick',
       header: t('reconcile.column.tick'),
-      width: 'var(--o-space-9)',
+      // Wide enough for the header in German ("Abgehakt", NFR-I18N-AC16).
+      width: 'calc(var(--o-space-9) * 1.5)',
       cell: rowOnly((r) =>
         h(OCheckbox, {
           label: r.entry.transaction.description,
@@ -779,6 +784,9 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
   gap: var(--o-space-4);
   block-size: 100%;
   min-block-size: 0;
+  /* A short window (200 % zoom) scrolls the whole view rather than squeeze the list to
+     nothing under the summary and the toolbar (UX-PRINCIPLES-AC10), as the register does. */
+  overflow-y: auto;
 }
 .reconcile__subtitle {
   margin: calc(var(--o-space-4) * -1) 0 0;
@@ -800,6 +808,7 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
 }
 .reconcile__table {
   flex: 1;
-  min-block-size: 0;
+  /* The header and a few rows always show. */
+  min-block-size: calc(var(--o-row-height) * 6);
 }
 </style>

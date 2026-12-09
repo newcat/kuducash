@@ -430,4 +430,14 @@ describe('ReconcileView', () => {
     const description = within(row).getByRole('combobox', { name: 'Description' })
     expect((description as HTMLInputElement).value).toBe('Half typed')
   })
+
+  it('FEAT-RECONCILE-AC16: Space on a just-focused list ticks its first row, where the active cell is', async () => {
+    const { client } = await openView(reconcileBook())
+    grid().focus()
+    await userEvent.keyboard(' ')
+    await settle()
+    expect(callsOf(client, 'set_cleared')).toEqual([
+      { account: 'checking', transactions: ['t1'], cleared: false },
+    ])
+  })
 })

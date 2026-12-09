@@ -131,7 +131,9 @@
       "open": "Öffnen",
       "rename": "Umbenennen",
       "show_hidden": "Ausgeblendete Konten zeigen",
-      "unhide": "Einblenden"
+      "unhide": "Einblenden",
+      "reconcile": "Abgleichen…",
+      "continue_reconciling": "Abgleich fortsetzen"
     },
     "register": {
       "clear_filters": "Filter zurücksetzen",
@@ -1343,7 +1345,9 @@
       "cleared": "Bestätigt",
       "including_upcoming": "Einschließlich geplanter",
       "label": "Übersicht",
-      "mixed": "Salden werden nicht angezeigt, weil diese Konten verschiedene Währungen verwenden."
+      "mixed": "Salden werden nicht angezeigt, weil diese Konten verschiedene Währungen verwenden.",
+      "reconciling": "Abgleich läuft",
+      "continue": "Fortsetzen"
     },
     "upcoming": "Geplant",
     "voided": "Storniert",

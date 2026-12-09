@@ -1177,6 +1177,9 @@ onBeforeUnmount(unregister)
 const tr = (k: string, p?: Record<string, string>) => t(k, p ?? {})
 const menuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = []
+  // Reconcile… first (FEAT-REGISTER 1.2), for accounts that can be reconciled.
+  const reconcile = registry.byId('account.reconcile')
+  if (reconcile?.available()) items.push(toMenuItem(reconcile, platform, tr))
   for (const cid of ['transaction.void', 'transaction.unvoid']) {
     const c = registry.byId(cid)
     if (c?.available()) items.push(toMenuItem(c, platform, tr))
@@ -1238,7 +1241,13 @@ const showing = computed(() =>
         </OMenu>
       </template>
     </ViewHeader>
-    <RegisterSummary :summary="summary.data.value" :category="isCategory" :commodity="viewOf" />
+    <RegisterSummary
+      :summary="summary.data.value"
+      :category="isCategory"
+      :commodity="viewOf"
+      :reconciling="account.pending_statement !== null"
+      @continue="router.push(`/accounts/${account.id}/reconcile`)"
+    />
     <FilterBar ref="filterBar" :account-id="account.id" :category="isCategory" />
     <p v-if="filterActive && !reg.isPending.value" class="register__showing">
       <span>{{ showing }}</span>
