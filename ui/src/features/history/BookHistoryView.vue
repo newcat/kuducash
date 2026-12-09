@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Ellipsis } from '@lucide/vue'
 import { computed, h, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -7,15 +8,20 @@ import { localToday, useAllAccounts } from '@/api/queries'
 import OBadge from '@/design-system/components/OBadge.vue'
 import OButton from '@/design-system/components/OButton.vue'
 import OEmptyState from '@/design-system/components/OEmptyState.vue'
+import OIconButton from '@/design-system/components/OIconButton.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import OMenu from '@/design-system/components/OMenu.vue'
+import OPending from '@/design-system/components/OPending.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OTable from '@/design-system/components/OTable.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
+import type { MenuItem } from '@/design-system/components/menu'
 import type { OColumn } from '@/design-system/components/table'
 import { fullName } from '@/features/register/present'
 import { useFormat } from '@/i18n/context'
 import { formatDate, formatTimestamp } from '@/i18n/format/date'
 import ViewHeader from '@/shell/ViewHeader.vue'
+import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
 import {
   historyQueryOf,
@@ -36,6 +42,8 @@ import {
 } from './present'
 import { useHistoryFloor, useHistoryPages, useLastReconciliation } from './queries'
 import { useHistorySession } from './session'
+import ShortenHistoryDialog from './ShortenHistoryDialog.vue'
+import { useShortenHistory } from './shorten'
 
 /** The book-wide history (FEAT-HISTORY 3). */
 type EndRow = { kind: 'end'; text: string }
@@ -48,6 +56,19 @@ const router = useRouter()
 const ctx = useFormat()
 const prefs = usePrefsStore()
 const session = useHistorySession()
+const shorten = useShortenHistory()
+const connection = useConnectionStore()
+const menuItems = computed<MenuItem[]>(() => [
+  {
+    id: 'history.compact',
+    label: t('history.menu.shorten'),
+    // Not while the connection is lost (UX-APP-SHELL 11.2) or already running.
+    disabled: connection.readOnly || shorten.compacting,
+    run: () => {
+      shorten.open()
+    },
+  },
+])
 const expert = computed(() => prefs.prefs.expert)
 const today = localToday()
 
@@ -201,8 +222,16 @@ async function showNewer(): Promise<void> {
 <template>
   <section class="history-view">
     <ViewHeader :title="t('history.title')">
-      <template #menu><slot name="menu" /></template>
+      <template #menu>
+        <OMenu :items="menuItems" :label="t('history.menu.more')">
+          <template #trigger>
+            <OIconButton :label="t('history.menu.more')" :icon="Ellipsis" />
+          </template>
+        </OMenu>
+      </template>
     </ViewHeader>
+    <OPending v-if="shorten.compacting" />
+    <OInlineMessage v-if="shorten.error" tone="danger">{{ shorten.error }}</OInlineMessage>
     <HistoryFilterBar
       :filter="filter"
       :today="today"
@@ -246,6 +275,7 @@ async function showNewer(): Promise<void> {
         @activate="onActivate"
       />
     </div>
+    <ShortenHistoryDialog />
   </section>
 </template>
 

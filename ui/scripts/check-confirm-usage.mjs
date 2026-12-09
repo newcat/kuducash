@@ -11,6 +11,8 @@ export const ALLOWED_CONFIRM_USERS = [
   // FEAT-BOOK-ENCRYPTION 5.3 and 8.1: changing the passphrase and removing protection (P5).
   'src/features/protection/ChangePassphraseDialog.vue',
   'src/features/protection/RemoveProtectionDialog.vue',
+  // FEAT-HISTORY 7.3: shortening the history removes undo data for good (P5).
+  'src/features/history/ShortenHistoryDialog.vue',
   // The dev-only gallery shows every component (UX-DESIGN-SYSTEM §12).
   'src/design-system/gallery/sections/Overlays.vue',
 ]

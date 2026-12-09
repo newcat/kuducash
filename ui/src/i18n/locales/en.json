@@ -601,6 +601,10 @@
     },
     "mark_cleared": "Marked '{description}' as cleared | Marked {count} transactions as cleared",
     "mark_not_cleared": "Marked '{description}' as not cleared | Marked {count} transactions as not cleared",
+    "menu": {
+      "more": "More actions",
+      "shorten": "Shorten history…"
+    },
     "merge_account": "Moved the transactions of '{name}' to '{target}' and deleted it",
     "migrate_book": "Updated the book from version {from} to {to}",
     "move_account": "Moved '{name}'",
@@ -620,6 +624,19 @@
     "set_starting_balance": "Changed the starting balance of '{name}'",
     "set_up_accounts": "Set up your accounts",
     "set_up_categories": "Set up starter categories",
+    "shorten": {
+      "cancel": "Cancel",
+      "confirm": "Remove history",
+      "confirm_text": "You can't undo changes from before {date} anymore, and deleted data from that time will be gone from this book for good. A backup with the full history is saved first.",
+      "confirm_title": "Remove history before {date}?",
+      "continue": "Continue",
+      "count": "{count} change will be removed. | {count} changes will be removed.",
+      "date": "Remove changes recorded before",
+      "done": "Removed {count} change from the history. A backup was saved first. | Removed {count} changes from the history. A backup was saved first.",
+      "future": "Choose today or an earlier date.",
+      "none": "There are no changes before this date.",
+      "title": "Shorten history"
+    },
     "show_recovery_key": "Recovery key shown",
     "status": {
       "cleared": "Cleared",

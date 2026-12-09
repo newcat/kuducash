@@ -601,6 +601,10 @@
     },
     "mark_cleared": "„{description}“ als bestätigt markiert | {count} Buchungen als bestätigt markiert",
     "mark_not_cleared": "„{description}“ als nicht bestätigt markiert | {count} Buchungen als nicht bestätigt markiert",
+    "menu": {
+      "more": "Weitere Aktionen",
+      "shorten": "Verlauf kürzen…"
+    },
     "merge_account": "Buchungen von „{name}“ nach „{target}“ verschoben und das Konto gelöscht",
     "migrate_book": "Buch von Version {from} auf {to} aktualisiert",
     "move_account": "„{name}“ verschoben",
@@ -620,6 +624,19 @@
     "set_starting_balance": "Anfangsbestand von „{name}“ geändert",
     "set_up_accounts": "Konten eingerichtet",
     "set_up_categories": "Startkategorien eingerichtet",
+    "shorten": {
+      "cancel": "Abbrechen",
+      "confirm": "Verlauf entfernen",
+      "confirm_text": "Änderungen vor dem {date} können Sie dann nicht mehr rückgängig machen, und gelöschte Daten aus dieser Zeit sind endgültig aus diesem Buch verschwunden. Vorher wird eine Sicherung mit dem vollständigen Verlauf gespeichert.",
+      "confirm_title": "Verlauf vor dem {date} entfernen?",
+      "continue": "Weiter",
+      "count": "{count} Änderung wird entfernt. | {count} Änderungen werden entfernt.",
+      "date": "Änderungen entfernen, die erfasst wurden vor dem",
+      "done": "{count} Änderung wurde aus dem Verlauf entfernt. Vorher wurde eine Sicherung gespeichert. | {count} Änderungen wurden aus dem Verlauf entfernt. Vorher wurde eine Sicherung gespeichert.",
+      "future": "Wählen Sie heute oder ein früheres Datum.",
+      "none": "Vor diesem Datum gibt es keine Änderungen.",
+      "title": "Verlauf kürzen"
+    },
     "show_recovery_key": "Wiederherstellungsschlüssel angezeigt",
     "status": {
       "cleared": "Geklärt",
