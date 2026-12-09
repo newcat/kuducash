@@ -13,6 +13,10 @@ import { usePlatform } from '@/platform/platform'
  * Step 1 (FEAT-IMPORT-GNUCASH 2.2): desktop chooses a file with the native dialog; web
  * mode uploads it from a file field that also takes a dropped file.
  */
+const props = defineProps<{
+  /** Why the last file couldn't be used (a failed check), shown until the next choice. */
+  problem?: string | null
+}>()
 const emit = defineEmits<{ chosen: [source: ImportSourceDto]; cancel: [] }>()
 const i18n = useI18n()
 const { t } = i18n
@@ -22,7 +26,7 @@ const desktop = platform.mode === 'desktop'
 const inputId = useId()
 
 const pending = ref(false)
-const problem = ref<string | null>(null)
+const problem = ref<string | null>(props.problem ?? null)
 
 function message(e: unknown): string {
   return presentError(

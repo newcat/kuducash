@@ -182,15 +182,16 @@ pub(crate) fn map(
         let draft = drafts.get_mut(guid).expect("draft exists");
         match parent_class {
             Some(c) if c == draft.class => {}
-            Some(_) => {
+            Some(from) => {
                 draft.parent = None;
+                // The classes it moved between name the place in the UI's text.
                 collect.adjust(
                     AdjustmentKind::MovedToTop,
                     ItemRef::Account {
                         path: draft.path.clone(),
                     },
-                    None,
-                    None,
+                    Some(class_code(from).to_owned()),
+                    Some(class_code(draft.class).to_owned()),
                     guid,
                 );
             }
@@ -366,5 +367,16 @@ fn text_field(
             );
             Some(short)
         }
+    }
+}
+
+/// The class's code, as the contract spells it.
+fn class_code(class: AccountClass) -> &'static str {
+    match class {
+        AccountClass::Asset => "asset",
+        AccountClass::Liability => "liability",
+        AccountClass::Equity => "equity",
+        AccountClass::Income => "income",
+        AccountClass::Expense => "expense",
     }
 }

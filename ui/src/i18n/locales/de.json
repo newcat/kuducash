@@ -1628,7 +1628,9 @@
     "title": "Aus GnuCash importieren",
     "steps": {
       "choose": "Datei wählen",
-      "check": "Prüfen"
+      "check": "Prüfen",
+      "book": "Ihr Buch",
+      "protection": "Schutz"
     },
     "choose": {
       "text": "Wählen Sie das GnuCash-Buch, das Sie importieren möchten. ocash liest es und legt daraus ein neues Buch an; Ihre GnuCash-Datei bleibt, wie sie ist.",
@@ -1636,6 +1638,204 @@
       "field": "GnuCash-Datei",
       "drop_hint": "Sie können die Datei auch hier ablegen."
     },
-    "filter_gnucash": "GnuCash-Bücher"
+    "filter_gnucash": "GnuCash-Bücher",
+    "phase": {
+      "reading": "GnuCash-Datei wird gelesen",
+      "checking": "Wird geprüft",
+      "writing": "Ihr Buch wird geschrieben",
+      "checking_balances": "Salden werden geprüft",
+      "done": "Fertig"
+    },
+    "progress": {
+      "cancel": "Abbrechen",
+      "label": "Fortschritt"
+    },
+    "texts": {
+      "unnamed_account": "Konto ohne Namen",
+      "voided_in_gnucash": "In GnuCash storniert",
+      "in_gnucash": "{field} in GnuCash: {text}",
+      "label_name": "Name",
+      "label_code": "Kontonummer",
+      "label_description": "Beschreibung",
+      "label_number": "Nummer",
+      "label_memo": "Notiz ({account})",
+      "label_action": "Aktion ({account})"
+    },
+    "check": {
+      "file": "Datei",
+      "transactions_range": "Buchungen",
+      "date_range": "Buchungen vom {from} bis {to}",
+      "no_transactions": "Keine Buchungen",
+      "accounts": "Konten",
+      "categories": "Kategorien",
+      "transactions": "Buchungen",
+      "prices": "Kurse",
+      "securities": "Wertpapiere",
+      "adjusted": "Wird angepasst",
+      "not_imported": "Nicht importiert",
+      "nothing_adjusted": "Nichts muss angepasst werden.",
+      "nothing_left_out": "Alles wird importiert.",
+      "may_be_open": "GnuCash hat dieses Buch vielleicht noch geöffnet. Änderungen, die in GnuCash noch nicht gespeichert sind, werden nicht importiert.",
+      "blocked": "Dieses Buch lässt sich noch nicht importieren. Es wurde nichts geändert.",
+      "fix_hint": "Beheben Sie diese Punkte in GnuCash, speichern Sie und wählen Sie die Datei noch einmal.",
+      "save_list": "Liste speichern…",
+      "choose_another": "Andere Datei wählen",
+      "problem_counts": "Probleme nach Art",
+      "show": "Anzeigen",
+      "hide": "Ausblenden",
+      "plaintext_note": "Die gespeicherte Liste enthält Namen und Beschreibungen aus Ihrem Buch und ist nicht geschützt."
+    },
+    "item": {
+      "no_date": "Ohne Datum",
+      "no_description": "Ohne Beschreibung",
+      "price": "Kurs von {security} in {currency} am {date}",
+      "book": "Dieses Buch"
+    },
+    "problem_kind": {
+      "unsupported_currencies": "Noch nicht unterstützte Währungen",
+      "unbalanced": "Buchungen, die nicht aufgehen",
+      "inexact": "Beträge, die sich nicht genau speichern lassen",
+      "too_many_digits": "Beträge mit zu vielen Stellen",
+      "opposite_signs": "Beträge in entgegengesetzter Richtung",
+      "amount_differs_from_value": "Abweichende Beträge",
+      "post_date_out_of_range": "Datum außerhalb des Bereichs",
+      "currency_not_a_currency": "Buchungswährungen, die keine Währung sind",
+      "income_expense_in_security": "Kategorien in einem Wertpapier",
+      "missing_reference": "Fehlende Verweise"
+    },
+    "problem": {
+      "unsupported_currencies": "Dieses Buch verwendet Währungen, die ocash noch nicht unterstützt: {codes}.",
+      "unbalanced": "Geht nicht auf: Differenz {off}",
+      "inexact": "Ein Betrag lässt sich nicht genau speichern.",
+      "too_many_digits": "Ein Betrag hat mehr als 28 Stellen.",
+      "opposite_signs": {
+        "plain": "Ein Betrag und sein umgerechneter Betrag zeigen in entgegengesetzte Richtungen.",
+        "expert": "Wert und Menge haben entgegengesetzte Vorzeichen."
+      },
+      "amount_differs_from_value": {
+        "plain": "Ein Betrag in der Währung der Buchung weicht vom umgerechneten Betrag ab.",
+        "expert": "Menge und Wert weichen in einem Konto der Buchungswährung voneinander ab."
+      },
+      "post_date_out_of_range": "Das Datum liegt vor 1900 oder nach 9999.",
+      "currency_not_a_currency": "Die Währung der Buchung ist keine Währung.",
+      "income_expense_in_security": {
+        "plain": "Eine Kategorie enthält ein Wertpapier. Kategorien müssen in einer Währung geführt werden.",
+        "expert": "Ein Ertrags- oder Aufwandskonto wird in einem Wertpapier geführt."
+      },
+      "missing_reference": "Verweist auf ein Konto oder eine Währung, die fehlt. Die Datei ist vielleicht beschädigt."
+    },
+    "adjustment_kind": {
+      "namespace_changed": "Börsennamen geändert",
+      "symbol_changed": "Symbole geändert",
+      "symbol_deduplicated": "Symbole eindeutig gemacht",
+      "security_name_missing": "Wertpapiere ohne Namen",
+      "security_name_shortened": "Wertpapiernamen gekürzt",
+      "scale_changed": "Nachkommastellen geändert",
+      "kind_to_other": "Kontoarten auf Sonstiges geändert",
+      "second_opening_balance": "Weitere Konten für Anfangsbestände",
+      "trading_account": "Handelskonten",
+      "moved_to_top": "Auf die oberste Ebene verschoben",
+      "name_cleaned": "Namen bereinigt",
+      "name_empty": "Konten ohne Namen",
+      "name_deduplicated": "Namen eindeutig gemacht",
+      "placeholder_with_splits": "Gruppenkonten mit Buchungen",
+      "account_name_shortened": "Kontonamen gekürzt",
+      "account_code_shortened": "Kontonummern gekürzt",
+      "account_description_shortened": "Kontobeschreibungen gekürzt",
+      "number_shortened": "Nummern gekürzt",
+      "description_shortened": "Beschreibungen gekürzt",
+      "memo_shortened": "Notizen gekürzt",
+      "action_shortened": "Aktionen gekürzt",
+      "entered_at_missing": "Buchungen ohne Erfassungszeit",
+      "reconcile_date_missing": "Abgeglichen ohne Datum",
+      "void_reason_empty": "Storniert ohne Grund",
+      "void_originals_missing": "Storniert ohne ursprüngliche Beträge",
+      "empty_transaction_skipped": "Leere Buchungen ausgelassen",
+      "prices_merged": "Kurse vom selben Tag zusammengeführt",
+      "price_rounded": "Kurse gerundet",
+      "price_skipped": "Kurse ausgelassen"
+    },
+    "adjustment": {
+      "namespace_changed": {
+        "plain": "Börse von {from} in {to} geändert.",
+        "expert": "Namensraum von {from} in {to} geändert."
+      },
+      "symbol_changed": "Symbol von {from} in {to} geändert.",
+      "symbol_deduplicated": "Das Symbol {from} kam doppelt vor, dieses heißt jetzt {to}.",
+      "security_name_missing": "Es hatte keinen Namen und heißt jetzt {to}.",
+      "security_name_shortened": "Name auf 200 Zeichen gekürzt.",
+      "scale_changed": "Nachkommastellen von {from} in {to} geändert.",
+      "kind_to_other": {
+        "plain": "Die Art ist jetzt Sonstiges, weil es ein Wertpapier enthält.",
+        "expert": "Die GnuCash-Art {from} ist jetzt Sonstiges, weil das Konto ein Wertpapier enthält."
+      },
+      "second_opening_balance": "Ein anderes Konto enthält bereits die Anfangsbestände in dieser Währung, deshalb ist dieses ein gewöhnliches Konto.",
+      "trading_account": {
+        "plain": "Ein GnuCash-Handelskonto, als gewöhnliches Konto importiert.",
+        "expert": "Ein GnuCash-Konto der Art TRADING, als Eigenkapitalkonto der Art Sonstiges importiert."
+      },
+      "moved_to_top": {
+        "plain": "Auf die oberste Ebene verschoben, weil es unter einem Konto anderer Art lag.",
+        "expert": "Auf die oberste Ebene verschoben: Ein Konto der Klasse {to} kann nicht unter einem der Klasse {from} liegen."
+      },
+      "name_cleaned": "Name von „{from}“ in „{to}“ bereinigt.",
+      "name_empty": "Es hatte keinen Namen und heißt jetzt {to}.",
+      "name_deduplicated": "Ein anderes Konto hier hatte denselben Namen, dieses heißt jetzt {to}.",
+      "placeholder_with_splits": {
+        "plain": "Es diente in GnuCash nur zum Gruppieren, hat aber Buchungen und ist deshalb ein gewöhnliches Konto.",
+        "expert": "Ein GnuCash-Platzhalterkonto mit Buchungsteilen, als gewöhnliches Konto importiert."
+      },
+      "shortened": "{field} gekürzt. Der vollständige Text steht in den Notizen.",
+      "entered_at_missing": "Es hatte keine Erfassungszeit, deshalb gilt die Zeit des Imports.",
+      "reconcile_date_missing": "Ohne Datum abgeglichen, deshalb gilt {to}.",
+      "void_reason_empty": "Ohne Grund storniert, deshalb gilt „{to}“.",
+      "void_originals_missing": "Ohne die ursprünglichen Beträge storniert. Sie wird als storniert mit Beträgen von null importiert.",
+      "empty_transaction_skipped": "Eine Buchung ohne Beträge wurde ausgelassen.",
+      "prices_merged": "Mehrere Kurse am selben Tag: Der letzte wird behalten.",
+      "price_rounded": "Kurs von {from} auf {to} gerundet.",
+      "price_skipped": "Ein unbrauchbarer Kurs wurde ausgelassen."
+    },
+    "field": {
+      "name": "Name",
+      "code": "Kontonummer",
+      "description": "Beschreibung",
+      "number": "Nummer",
+      "memo": "Notiz",
+      "action": "Aktion"
+    },
+    "not_imported": {
+      "scheduled": "Geplante Buchungen",
+      "budgets": "Budgets",
+      "business": "Geschäftsdaten (Kunden, Lieferanten, Rechnungen und Ähnliches)",
+      "lots": "Wertpapierposten",
+      "links": "Verknüpfte Dokumente",
+      "online": "Online-Banking-Angaben",
+      "account_options": "Kontooptionen (Farben, Steuereinstellungen und Ähnliches)",
+      "quote_settings": "Einstellungen zum Abruf von Kursen",
+      "book_options": "Buchoptionen",
+      "report_settings": "Gespeicherte Berichtseinstellungen"
+    },
+    "not_imported_line": "{kind}: {count}",
+    "format": {
+      "gnucash_xml": "GnuCash-XML",
+      "gnucash_xml_compressed": "GnuCash-XML (komprimiert)",
+      "gnucash_sqlite": "GnuCash-SQLite"
+    },
+    "report": {
+      "title": "Importbericht für {file}",
+      "problems_title": "Probleme in {file}",
+      "format": "Format: {format}",
+      "imported_at": "Importiert: {at}",
+      "accounts": "Konten: {n}",
+      "categories": "Kategorien: {n}",
+      "transactions": "Buchungen: {n}",
+      "prices": "Kurse: {n}",
+      "securities": "Wertpapiere: {n}",
+      "balances": "Alle {n} Kontosalden stimmen mit GnuCash überein.",
+      "split_action_as_number": "GnuCash hat in diesem Buch das Feld Aktion für Nummern verwendet, deshalb stammen die Nummern von dort.",
+      "none": "Keine",
+      "file_problems": "{name}-Probleme.txt",
+      "file_report": "{name}-Importbericht.txt"
+    }
   }
 }

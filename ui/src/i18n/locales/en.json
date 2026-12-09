@@ -1628,7 +1628,9 @@
     "title": "Import from GnuCash",
     "steps": {
       "choose": "Choose file",
-      "check": "Check"
+      "check": "Check",
+      "book": "Your book",
+      "protection": "Protection"
     },
     "choose": {
       "text": "Choose the GnuCash book to import. ocash reads it and creates a new book from it; your GnuCash file stays as it is.",
@@ -1636,6 +1638,204 @@
       "field": "GnuCash file",
       "drop_hint": "You can also drop the file here."
     },
-    "filter_gnucash": "GnuCash books"
+    "filter_gnucash": "GnuCash books",
+    "phase": {
+      "reading": "Reading the GnuCash file",
+      "checking": "Checking",
+      "writing": "Writing your book",
+      "checking_balances": "Checking balances",
+      "done": "Done"
+    },
+    "progress": {
+      "cancel": "Cancel",
+      "label": "Progress"
+    },
+    "texts": {
+      "unnamed_account": "Unnamed account",
+      "voided_in_gnucash": "Voided in GnuCash",
+      "in_gnucash": "{field} in GnuCash: {text}",
+      "label_name": "Name",
+      "label_code": "Account number",
+      "label_description": "Description",
+      "label_number": "Number",
+      "label_memo": "Memo ({account})",
+      "label_action": "Action ({account})"
+    },
+    "check": {
+      "file": "File",
+      "transactions_range": "Transactions",
+      "date_range": "Transactions from {from} to {to}",
+      "no_transactions": "No transactions",
+      "accounts": "Accounts",
+      "categories": "Categories",
+      "transactions": "Transactions",
+      "prices": "Prices",
+      "securities": "Securities",
+      "adjusted": "Will be adjusted",
+      "not_imported": "Not imported",
+      "nothing_adjusted": "Nothing needs adjusting.",
+      "nothing_left_out": "Everything is imported.",
+      "may_be_open": "GnuCash may still have this book open. Changes not yet saved in GnuCash won't be imported.",
+      "blocked": "This book can't be imported yet. Nothing was changed.",
+      "fix_hint": "Fix these in GnuCash, save, and choose the file again.",
+      "save_list": "Save list…",
+      "choose_another": "Choose another file",
+      "problem_counts": "Problems by kind",
+      "show": "Show",
+      "hide": "Hide",
+      "plaintext_note": "The saved list contains names and descriptions from your book and isn't protected."
+    },
+    "item": {
+      "no_date": "No date",
+      "no_description": "No description",
+      "price": "Price of {security} in {currency} on {date}",
+      "book": "This book"
+    },
+    "problem_kind": {
+      "unsupported_currencies": "Currencies not supported yet",
+      "unbalanced": "Transactions that don't balance",
+      "inexact": "Amounts that can't be stored exactly",
+      "too_many_digits": "Amounts with too many digits",
+      "opposite_signs": "Amounts in opposite directions",
+      "amount_differs_from_value": "Amounts that differ",
+      "post_date_out_of_range": "Dates out of range",
+      "currency_not_a_currency": "Transaction currencies that aren't currencies",
+      "income_expense_in_security": "Categories in a security",
+      "missing_reference": "Missing references"
+    },
+    "problem": {
+      "unsupported_currencies": "This book uses currencies ocash doesn't support yet: {codes}.",
+      "unbalanced": "Doesn't balance: off by {off}",
+      "inexact": "An amount can't be stored exactly.",
+      "too_many_digits": "An amount has more than 28 digits.",
+      "opposite_signs": {
+        "plain": "An amount and its converted amount point in opposite directions.",
+        "expert": "Value and amount have opposite signs."
+      },
+      "amount_differs_from_value": {
+        "plain": "An amount in the transaction's currency differs from its converted amount.",
+        "expert": "Amount and value differ in an account of the transaction currency."
+      },
+      "post_date_out_of_range": "The date is before 1900 or after 9999.",
+      "currency_not_a_currency": "The transaction's currency isn't a currency.",
+      "income_expense_in_security": {
+        "plain": "A category holds a security. Categories must be in a currency.",
+        "expert": "An Income or Expense account is in a security."
+      },
+      "missing_reference": "Refers to an account or currency that's missing. The file may be damaged."
+    },
+    "adjustment_kind": {
+      "namespace_changed": "Exchange names changed",
+      "symbol_changed": "Symbols changed",
+      "symbol_deduplicated": "Symbols made unique",
+      "security_name_missing": "Securities without a name",
+      "security_name_shortened": "Security names shortened",
+      "scale_changed": "Decimal places changed",
+      "kind_to_other": "Account types changed to Other",
+      "second_opening_balance": "Extra starting balance accounts",
+      "trading_account": "Trading accounts",
+      "moved_to_top": "Moved to the top level",
+      "name_cleaned": "Names cleaned up",
+      "name_empty": "Accounts without a name",
+      "name_deduplicated": "Names made unique",
+      "placeholder_with_splits": "Group accounts with transactions",
+      "account_name_shortened": "Account names shortened",
+      "account_code_shortened": "Account numbers shortened",
+      "account_description_shortened": "Account descriptions shortened",
+      "number_shortened": "Numbers shortened",
+      "description_shortened": "Descriptions shortened",
+      "memo_shortened": "Memos shortened",
+      "action_shortened": "Actions shortened",
+      "entered_at_missing": "Transactions without an entry time",
+      "reconcile_date_missing": "Reconciled without a date",
+      "void_reason_empty": "Voided without a reason",
+      "void_originals_missing": "Voided without original amounts",
+      "empty_transaction_skipped": "Empty transactions left out",
+      "prices_merged": "Prices on the same day merged",
+      "price_rounded": "Prices rounded",
+      "price_skipped": "Prices left out"
+    },
+    "adjustment": {
+      "namespace_changed": {
+        "plain": "Exchange changed from {from} to {to}.",
+        "expert": "Namespace changed from {from} to {to}."
+      },
+      "symbol_changed": "Symbol changed from {from} to {to}.",
+      "symbol_deduplicated": "Symbol {from} was used twice, so this one is now {to}.",
+      "security_name_missing": "It had no name, so it's called {to}.",
+      "security_name_shortened": "Name shortened to 200 characters.",
+      "scale_changed": "Decimal places changed from {from} to {to}.",
+      "kind_to_other": {
+        "plain": "Its type is now Other, because it holds a security.",
+        "expert": "GnuCash type {from} is now Other, because the account holds a security."
+      },
+      "second_opening_balance": "Another account already holds the starting balances in this currency, so this one is an ordinary account.",
+      "trading_account": {
+        "plain": "A GnuCash trading account, imported as an ordinary account.",
+        "expert": "A GnuCash TRADING account, imported as an Equity account of kind Other."
+      },
+      "moved_to_top": {
+        "plain": "Moved to the top level, because it was under an account of another type.",
+        "expert": "Moved to the top level: an account of class {to} can't be under one of class {from}."
+      },
+      "name_cleaned": "Name cleaned up from “{from}” to “{to}”.",
+      "name_empty": "It had no name, so it's called {to}.",
+      "name_deduplicated": "Another account here had the same name, so this one is called {to}.",
+      "placeholder_with_splits": {
+        "plain": "It was only for grouping in GnuCash but has transactions, so it's an ordinary account.",
+        "expert": "A GnuCash placeholder account with splits, imported as an ordinary account."
+      },
+      "shortened": "{field} shortened to fit. The full text is in the notes.",
+      "entered_at_missing": "It had no entry time, so the import time is used.",
+      "reconcile_date_missing": "Reconciled without a date, so {to} is used.",
+      "void_reason_empty": "Voided without a reason, so “{to}” is used.",
+      "void_originals_missing": "Voided without its original amounts. It's imported as voided with amounts of zero.",
+      "empty_transaction_skipped": "A transaction without any amounts was left out.",
+      "prices_merged": "Several prices on the same day: the latest is kept.",
+      "price_rounded": "Price rounded from {from} to {to}.",
+      "price_skipped": "A price that can't be used was left out."
+    },
+    "field": {
+      "name": "Name",
+      "code": "Account number",
+      "description": "Description",
+      "number": "Number",
+      "memo": "Memo",
+      "action": "Action"
+    },
+    "not_imported": {
+      "scheduled": "Scheduled transactions",
+      "budgets": "Budgets",
+      "business": "Business records (customers, vendors, invoices and similar)",
+      "lots": "Investment lots",
+      "links": "Linked documents",
+      "online": "Online banking details",
+      "account_options": "Account options (colours, tax settings and similar)",
+      "quote_settings": "Price download settings",
+      "book_options": "Book options",
+      "report_settings": "Saved report settings"
+    },
+    "not_imported_line": "{kind}: {count}",
+    "format": {
+      "gnucash_xml": "GnuCash XML",
+      "gnucash_xml_compressed": "GnuCash XML (compressed)",
+      "gnucash_sqlite": "GnuCash SQLite"
+    },
+    "report": {
+      "title": "Import report for {file}",
+      "problems_title": "Problems in {file}",
+      "format": "Format: {format}",
+      "imported_at": "Imported: {at}",
+      "accounts": "Accounts: {n}",
+      "categories": "Categories: {n}",
+      "transactions": "Transactions: {n}",
+      "prices": "Prices: {n}",
+      "securities": "Securities: {n}",
+      "balances": "All {n} account balances match GnuCash.",
+      "split_action_as_number": "GnuCash used the Action field for numbers in this book, so numbers came from there.",
+      "none": "None",
+      "file_problems": "{name}-problems.txt",
+      "file_report": "{name}-import-report.txt"
+    }
   }
 }

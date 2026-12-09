@@ -153,6 +153,9 @@ fn feat_import_gnucash_ac7_class_mismatch_moves_subtree() {
     assert!(
         matches!(&moved[0].item, ItemRef::Account { path: p } if *p == path(&["Car", "Car loan"]))
     );
+    // The classes it moved between, for the plain-language text (UX notes).
+    assert_eq!(moved[0].from.as_deref(), Some("asset"));
+    assert_eq!(moved[0].to.as_deref(), Some("liability"));
     // Parents come before their children.
     let pos = |id| book.accounts.iter().position(|a| a.id == id).unwrap();
     assert!(pos(loan.id) < pos(interest.id));
