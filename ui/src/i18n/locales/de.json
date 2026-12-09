@@ -558,7 +558,19 @@
     },
     "hide_account": "„{name}“ ausgeblendet",
     "item": {
-      "title": "Verlauf eines Eintrags"
+      "account_changes": "Änderungen an seinen Buchungen anzeigen",
+      "deleted_account": "Dieses Konto wurde am {date} gelöscht.",
+      "deleted_price": "Dieser Kurs wurde am {date} gelöscht.",
+      "deleted_transaction": "Diese Buchung wurde am {date} gelöscht.",
+      "error": "Dieser Verlauf konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
+      "go_account": "Zum Konto",
+      "go_transaction": "Zur Buchung",
+      "more": "Ältere Änderungen anzeigen",
+      "older_removed": "Ältere Änderungen wurden am {date} entfernt.",
+      "title": "Verlauf eines Eintrags",
+      "title_account": "Verlauf von „{name}“",
+      "title_price": "Verlauf des Kurses von {symbol} am {date}",
+      "title_transaction": "Verlauf von „{description}“"
     },
     "kind": {
       "audit": {

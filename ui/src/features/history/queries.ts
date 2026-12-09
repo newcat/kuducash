@@ -4,10 +4,12 @@ import { useClient } from '@/api'
 import type { OcashError } from '@/api/errors'
 import type {
   ChangePageDto,
+  EntityRefDto,
   EntryHeaderDto,
   HistoryFilterDto,
   HistoryFloorDto,
   HistoryRowDto,
+  ItemHistoryDto,
   ReconciliationPointDto,
   SignModeDto,
 } from '@/api/generated/types'
@@ -21,7 +23,11 @@ export const historyKeys = {
   lastReconciliation: (account: string) => ['last_reconciliation', account] as const,
   entry: (seq: number) => ['history_entry', seq] as const,
   changes: (seq: number, sign: SignModeDto) => ['history_entry_changes', seq, sign] as const,
+  item: (entity: EntityRefDto, sign: SignModeDto) => ['history_item', entity, sign] as const,
 }
+
+/** An item's entries per request (FEAT-HISTORY 5). */
+export const ITEM_PAGE = 100
 
 /** The most changes one request asks for (FEAT-HISTORY 4.4). */
 export const CHANGES_PAGE = 100
@@ -151,6 +157,46 @@ export function useEntryChanges(seq: Ref<number>, sign: Ref<SignModeDto>) {
     },
     isPending: computed(() => query.isPending.value),
     isError: computed(() => query.isError.value),
+    retry: () => query.refetch(),
+  }
+}
+
+/** One item's history, newest first, in pages of 100 by `before_seq`. */
+export function useItemHistory(entity: Ref<EntityRefDto>, sign: Ref<SignModeDto>) {
+  const client = useClient()
+  const query = useInfiniteQuery<
+    ItemHistoryDto,
+    OcashError,
+    { pages: ItemHistoryDto[] },
+    readonly unknown[],
+    number | null
+  >({
+    queryKey: computed(() => historyKeys.item(entity.value, sign.value)),
+    queryFn: ({ pageParam }) =>
+      client.call('history_item', {
+        entity: entity.value,
+        before_seq: pageParam,
+        limit: ITEM_PAGE,
+        sign: sign.value,
+      }),
+    initialPageParam: null,
+    getNextPageParam: (last) =>
+      last.more ? (last.entries.at(-1)?.row.seq ?? undefined) : undefined,
+  })
+  const pages = computed(() => query.data.value?.pages ?? [])
+  return {
+    first: computed(() => pages.value[0] ?? null),
+    entries: computed(() => pages.value.flatMap((p) => p.entries)),
+    deleted: computed(() => pages.value.flatMap((p) => p.deleted)),
+    /** The loaded entries reach the item's creation. */
+    complete: computed(() => pages.value.at(-1)?.complete ?? false),
+    hasMore: computed(() => query.hasNextPage.value),
+    loadMore(): void {
+      if (query.hasNextPage.value && !query.isFetchingNextPage.value) void query.fetchNextPage()
+    },
+    isPending: computed(() => query.isPending.value),
+    isError: computed(() => query.isError.value),
+    error: computed(() => query.error.value),
     retry: () => query.refetch(),
   }
 }

@@ -558,7 +558,19 @@
     },
     "hide_account": "Hid '{name}'",
     "item": {
-      "title": "Item history"
+      "account_changes": "Show changes to its transactions",
+      "deleted_account": "This account was deleted on {date}.",
+      "deleted_price": "This price was deleted on {date}.",
+      "deleted_transaction": "This transaction was deleted on {date}.",
+      "error": "This history couldn't be loaded. Check the connection and try again.",
+      "go_account": "Go to account",
+      "go_transaction": "Go to transaction",
+      "more": "Show older changes",
+      "older_removed": "Older changes were removed on {date}.",
+      "title": "Item history",
+      "title_account": "History of '{name}'",
+      "title_price": "History of the {symbol} price on {date}",
+      "title_transaction": "History of '{description}'"
     },
     "kind": {
       "audit": {

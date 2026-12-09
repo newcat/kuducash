@@ -20,9 +20,9 @@ const asText = computed(() => fieldText(value, (k, p) => t(k, p ?? {}), ctx.valu
 
 <template>
   <span v-if="money && value.kind === 'money'" class="field-value">
-    <template v-if="value.prefix">{{ t(value.prefix) }} </template>
+    <template v-if="value.prefix">{{ `${t(value.prefix)} ` }}</template>
     <OAmount :value="money.value" :commodity="money.commodity" />
-    <template v-if="value.suffix"> {{ t(value.suffix) }}</template>
+    <template v-if="value.suffix">{{ ` ${t(value.suffix)}` }}</template>
   </span>
   <span v-else class="field-value">{{ asText }}</span>
 </template>
