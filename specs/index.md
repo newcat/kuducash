@@ -42,7 +42,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | FEAT-UNLOCK | Unlock screen, recovery-key unlock, remembered devices, locking | implemented |
 | FEAT-ACCOUNTS | Manage accounts and categories, starting balances, sidebar balances | accepted |
 | FEAT-REGISTER | Account register: view, enter, edit, split, void and delete transactions | accepted |
-| FEAT-SEARCH | Find and filter transactions | planned |
+| FEAT-SEARCH | Find and filter transactions | accepted |
 | FEAT-RECONCILE | Reconcile an account against a statement | accepted |
 | FEAT-REPORTS-BASIC | Balance sheet, income statement, balances over time | planned |
 | FEAT-IMPORT-GNUCASH | Import a GnuCash book (XML and SQLite) | planned |

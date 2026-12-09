@@ -299,7 +299,8 @@ Credit.
    - **Period**: All (default), This month, Last month, This year, Last year, Custom
      range. It uses the book's `fiscal_year_start` for "year" choices only if the user
      picks the "Fiscal year" variants.
-   - **Text**: matches description, memo, number, category name and amount text.
+   - **Text**: matches description, memo, number, category name and amount text, word
+     by word, with quoted phrases, using the text rules of FEAT-SEARCH 3.1.
    - **Status**: All, Not cleared, Cleared, Reconciled (accounts only).
    `F` (single key, outside text fields) focuses the text filter.
 2. Filtering hides rows but **never changes balances**: the Balance column still shows
