@@ -361,6 +361,28 @@ async fn third_pending_upload_is_busy() {
     assert_eq!(files(&w.uploads).len(), 2);
 }
 
+/// Leaving the flow discards the upload; its pending import session ends with it, so
+/// abandoned flows don't hold the server's two slots until the idle timeout.
+#[tokio::test]
+async fn discarding_an_upload_ends_its_import_session_and_frees_the_slot() {
+    let w = web();
+    let (a, cookie_a) = w.upload_new().await;
+    let (_b, _cookie_b) = w.upload_new().await;
+    let r = w
+        .app
+        .call(&cookie_a, "discard_import_source", json!({"source": a}))
+        .await;
+    assert_eq!(r.status, 200, "{}", r.text());
+    let s = w.app.call(&cookie_a, "session_status", json!({})).await;
+    assert_eq!(s.status, 401, "{}", s.text());
+    // The same tab chooses another file: a fresh import session.
+    let r = w
+        .upload(Some(&cookie_a), fixture("household.gnucash"))
+        .await;
+    assert_eq!(r.status, 200, "{}", r.text());
+    assert_eq!(files(&w.uploads).len(), 2);
+}
+
 #[tokio::test]
 async fn import_session_can_lock_and_report_status() {
     let w = web();

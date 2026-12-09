@@ -147,6 +147,7 @@ async fn import(
         }
     };
     let secret = name == "import_gnucash";
+    let discard = name == "discard_import_source";
     let attempt = if secret {
         if !client.unlock_allowed(&state.config) {
             return Err(ApiError::new("unlock.insecure_http"));
@@ -186,7 +187,13 @@ async fn import(
     .await?;
     drop(attempt);
     let (created, report) = match outcome {
-        ImportOutcome::Response(v) => return Ok(v),
+        ImportOutcome::Response(v) => {
+            // Leaving the flow: a pending import session has nothing left to do.
+            if discard {
+                state.sessions.end_import(&cookie, state.clock.now());
+            }
+            return Ok(v);
+        }
         ImportOutcome::Imported {
             created, report, ..
         } => (created, report),

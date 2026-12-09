@@ -497,6 +497,20 @@ impl Sessions {
         Ok(())
     }
 
+    /// Ends `cookie` if it is a pending import session: its upload was discarded, so it
+    /// has nothing left to do (ADR 0012 decision 5). A book session is left alone.
+    pub fn end_import(&self, cookie: &SessionId, now: Timestamp) {
+        let hash = cookie.hash();
+        let mut state = self.lock();
+        let Ok(i) = self.live_index(&mut state, &hash, now) else {
+            return;
+        };
+        if matches!(state.live[i].target, Target::Import) {
+            state.live.remove(i);
+            self.remember(&mut state, hash, EndReason::Locked, now);
+        }
+    }
+
     /// The index of the live session with `hash`; an expired one ends here.
     fn live_index(
         &self,

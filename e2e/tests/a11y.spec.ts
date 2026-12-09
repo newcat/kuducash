@@ -94,6 +94,7 @@ test('UX-PRINCIPLES-AC10: 200 % zoom at 1024×640 keeps every control of every v
       'unlock',
       'setup step 1',
       'setup step 2',
+      'import step 1',
       'palette',
       'shortcut help',
     ].includes(view.name)

@@ -4,7 +4,8 @@ import { unlock } from './unlock'
 
 /**
  * "Every view": the shell's screens and its overlays (M5), plus the unlock screen and the
- * setup flow's first two steps (M6a). Views without a session come first: once a view has
+ * setup flow's first two steps (M6a), and the GnuCash import's first step (M8;
+ * step 2 needs an upload, and the server keeps only two, so the import journey checks it). Views without a session come first: once a view has
  * unlocked the book, the start-state screens redirect to it.
  */
 export interface ShellView {
@@ -51,6 +52,14 @@ export const SHELL_VIEWS: ShellView[] = [
       // Enter continues from step 1, in any UI language.
       await page.locator('form input').first().press('Enter')
       await page.locator('input[autocomplete="new-password"]').first().waitFor()
+      await settle(page)
+    },
+  },
+  {
+    name: 'import step 1',
+    open: async (page) => {
+      await page.goto('/start/import')
+      await page.locator('input[type="file"]').waitFor({ state: 'attached' })
       await settle(page)
     },
   },
