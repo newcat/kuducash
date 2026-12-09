@@ -420,8 +420,59 @@
     "delete_commodity": "Deleted {symbol}",
     "delete_price": "Deleted a price",
     "delete_transaction": "Deleted transaction '{description}'",
+    "diff": {
+      "created": "Created",
+      "deleted": "Deleted",
+      "line_added": "Added line",
+      "line_removed": "Removed line",
+      "was_now": "was {before}, now {after}"
+    },
     "entry": {
       "title": "History entry"
+    },
+    "field": {
+      "amount": "Amount",
+      "code": "Code",
+      "currency": "Currency",
+      "date": "Date",
+      "default_currency": "Default currency",
+      "description": "Description",
+      "entered_at": {
+        "expert": "Entered"
+      },
+      "fiscal_year_start": "Financial year starts",
+      "group": "Group",
+      "hidden": "Hidden",
+      "last_statement": "Last statement",
+      "line_account": "Account or category",
+      "memo": "Note",
+      "name": "Name",
+      "notes": "Notes",
+      "number": "Number",
+      "parent": "Parent",
+      "pending_statement": "Pending statement",
+      "placeholder": {
+        "expert": "Placeholder"
+      },
+      "price": "Price",
+      "price_policy": "Price to use",
+      "reconciled_on": {
+        "expert": "Reconciled on"
+      },
+      "scale": "Decimal places",
+      "source": {
+        "expert": "Source"
+      },
+      "stale_currencies_days": "Exchange rates are out of date after (days)",
+      "stale_securities_days": "Security prices are out of date after (days)",
+      "status": "Status",
+      "symbol": "Symbol",
+      "type": "Type",
+      "value": {
+        "expert": "Value"
+      },
+      "void_reason": "Reason",
+      "voided": "Voided"
     },
     "hide_account": "Hid '{name}'",
     "item": {
@@ -449,6 +500,10 @@
     "set_up_accounts": "Set up your accounts",
     "set_up_categories": "Set up starter categories",
     "show_recovery_key": "Recovery key shown",
+    "status": {
+      "cleared": "Cleared",
+      "reconciled": "Reconciled"
+    },
     "title": "History",
     "undo": "Undid: {target}",
     "unhide_account": "Showed '{name}' again",
@@ -456,6 +511,30 @@
     "update_account": "Changed '{name}'",
     "update_settings": "Changed the book settings",
     "update_transaction": "Changed transaction '{description}'",
+    "value": {
+      "credit": {
+        "expert": "Credit"
+      },
+      "debit": {
+        "expert": "Debit"
+      },
+      "deleted": "{name} (deleted)",
+      "no": "No",
+      "price": "1 {symbol} = {price}",
+      "price_policy": {
+        "latest_on_or_before": "Latest on or before the date",
+        "nearest_in_time": "Nearest in time"
+      },
+      "source": {
+        "import": "Imported",
+        "online": "Downloaded",
+        "transaction": "From a transaction",
+        "user": "Entered by you"
+      },
+      "statement": "{date}, ending balance {balance}",
+      "top_level": "(top level)",
+      "yes": "Yes"
+    },
     "void_transaction": "Voided transaction '{description}'"
   },
   "palette": {

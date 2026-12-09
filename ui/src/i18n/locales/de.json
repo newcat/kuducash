@@ -420,8 +420,59 @@
     "delete_commodity": "{symbol} gelöscht",
     "delete_price": "Kurs gelöscht",
     "delete_transaction": "Buchung „{description}“ gelöscht",
+    "diff": {
+      "created": "Angelegt",
+      "deleted": "Gelöscht",
+      "line_added": "Zeile hinzugefügt",
+      "line_removed": "Zeile entfernt",
+      "was_now": "war {before}, jetzt {after}"
+    },
     "entry": {
       "title": "Verlaufseintrag"
+    },
+    "field": {
+      "amount": "Betrag",
+      "code": "Kennung",
+      "currency": "Währung",
+      "date": "Datum",
+      "default_currency": "Standardwährung",
+      "description": "Beschreibung",
+      "entered_at": {
+        "expert": "Erfasst"
+      },
+      "fiscal_year_start": "Geschäftsjahr beginnt",
+      "group": "Gruppe",
+      "hidden": "Ausgeblendet",
+      "last_statement": "Letzter Kontoauszug",
+      "line_account": "Konto oder Kategorie",
+      "memo": "Notiz",
+      "name": "Name",
+      "notes": "Notizen",
+      "number": "Nummer",
+      "parent": "Übergeordnet",
+      "pending_statement": "Offener Kontoauszug",
+      "placeholder": {
+        "expert": "Platzhalter"
+      },
+      "price": "Kurs",
+      "price_policy": "Zu verwendender Kurs",
+      "reconciled_on": {
+        "expert": "Abgeglichen am"
+      },
+      "scale": "Nachkommastellen",
+      "source": {
+        "expert": "Quelle"
+      },
+      "stale_currencies_days": "Wechselkurse veralten nach (Tagen)",
+      "stale_securities_days": "Wertpapierkurse veralten nach (Tagen)",
+      "status": "Status",
+      "symbol": "Symbol",
+      "type": "Art",
+      "value": {
+        "expert": "Wert"
+      },
+      "void_reason": "Grund",
+      "voided": "Storniert"
     },
     "hide_account": "„{name}“ ausgeblendet",
     "item": {
@@ -449,6 +500,10 @@
     "set_up_accounts": "Konten eingerichtet",
     "set_up_categories": "Startkategorien eingerichtet",
     "show_recovery_key": "Wiederherstellungsschlüssel angezeigt",
+    "status": {
+      "cleared": "Geklärt",
+      "reconciled": "Abgeglichen"
+    },
     "title": "Verlauf",
     "undo": "Rückgängig gemacht: {target}",
     "unhide_account": "„{name}“ wieder eingeblendet",
@@ -456,6 +511,30 @@
     "update_account": "„{name}“ geändert",
     "update_settings": "Bucheinstellungen geändert",
     "update_transaction": "Buchung „{description}“ geändert",
+    "value": {
+      "credit": {
+        "expert": "Haben"
+      },
+      "debit": {
+        "expert": "Soll"
+      },
+      "deleted": "{name} (gelöscht)",
+      "no": "Nein",
+      "price": "1 {symbol} = {price}",
+      "price_policy": {
+        "latest_on_or_before": "Letzter bis zum Datum",
+        "nearest_in_time": "Zeitlich nächster"
+      },
+      "source": {
+        "import": "Importiert",
+        "online": "Heruntergeladen",
+        "transaction": "Aus einer Buchung",
+        "user": "Von Ihnen erfasst"
+      },
+      "statement": "{date}, Endsaldo {balance}",
+      "top_level": "(oberste Ebene)",
+      "yes": "Ja"
+    },
     "void_transaction": "Buchung „{description}“ storniert"
   },
   "palette": {
