@@ -197,7 +197,7 @@ fn dom_history_ac11_and_dom_data_model_ac14_compaction_removes_old_history_for_g
     let before = f.book().logical_dump_for_tests(DumpScope::Data).unwrap();
     let c = f
         .session
-        .compact_history(Origin::Desktop, d(2026, 1, 1))
+        .compact_history(Origin::Desktop, d(2026, 1, 1), utc(d(2026, 1, 1)))
         .unwrap();
     // The fixture's creation entry (recorded 2026-03-01, before the clock was set back)
     // comes before the 2025 entries, so the removed prefix holds it too.
@@ -247,7 +247,7 @@ fn compacting_everything_leaves_only_the_audit_entry() {
     f.clock.set("2026-03-02T08:00:00Z");
     let c = f
         .session
-        .compact_history(Origin::Desktop, d(2026, 3, 2))
+        .compact_history(Origin::Desktop, d(2026, 3, 2), utc(d(2026, 3, 2)))
         .unwrap();
     let all = f.session.history(&query(500)).unwrap();
     assert_eq!(all.len(), 1);
@@ -268,7 +268,7 @@ fn compaction_in_the_future_is_rejected() {
     let n = f.history_count();
     let err = f
         .session
-        .compact_history(Origin::Desktop, d(2026, 3, 2))
+        .compact_history(Origin::Desktop, d(2026, 3, 2), utc(d(2026, 3, 2)))
         .unwrap_err();
     assert_eq!(err.code(), "app.compaction_in_future");
     assert_eq!(f.history_count(), n);
@@ -285,7 +285,7 @@ fn compaction_removes_a_prefix_of_the_history_even_after_the_clock_went_backward
     f.session.undo(Origin::Desktop).unwrap();
     f.clock.set("2026-03-01T08:00:00Z");
     f.session
-        .compact_history(Origin::Desktop, d(2026, 1, 1))
+        .compact_history(Origin::Desktop, d(2026, 1, 1), utc(d(2026, 1, 1)))
         .unwrap();
     // The command and its undo go together: nothing is left to undo, and undo isn't stuck.
     assert_eq!(f.session.peek_undo().unwrap(), None);

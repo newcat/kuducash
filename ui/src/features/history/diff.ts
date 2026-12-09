@@ -80,25 +80,32 @@ const yesNo = (b: boolean): FieldValue => ({
   key: b ? 'history.value.yes' : 'history.value.no',
 })
 
-/** The direction ("Spent") follows the account; a changed account is its own row. */
-function comparable(v: FieldValue | null): FieldValue | null {
-  if (v?.kind !== 'money' || !v.prefix) return v
+/**
+ * The direction ("Spent") follows the account: when the line's account changed, that is its
+ * own row, and only a change of the amount itself makes another. On the same account a
+ * changed direction is a changed amount (Spent → Refund).
+ */
+function comparable(v: FieldValue | null, accountChanged: boolean): FieldValue | null {
+  if (!accountChanged || v?.kind !== 'money' || !v.prefix) return v
   const { prefix: _, ...rest } = v
   return rest
 }
 
-function same(a: FieldValue | null, b: FieldValue | null): boolean {
-  return JSON.stringify(comparable(a)) === JSON.stringify(comparable(b))
-}
+const json = (v: FieldValue | null) => JSON.stringify(v)
 
 /** Rows for the fields: one side for a creation or deletion, the differing ones for a change. */
 function compare(before: Fields | null, after: Fields | null): FieldRow[] {
   const rows: FieldRow[] = []
   const labels = (after ?? before ?? []).map(([label]) => label)
+  const value = (fields: Fields | null, label: MessageKey) =>
+    fields?.find(([l]) => l === label)?.[1] ?? null
+  const accountLabel: MessageKey = 'history.field.line_account'
+  const accountChanged = json(value(before, accountLabel)) !== json(value(after, accountLabel))
   for (const label of labels) {
-    const b = before?.find(([l]) => l === label)?.[1] ?? null
-    const a = after?.find(([l]) => l === label)?.[1] ?? null
-    if (before && after ? !same(b, a) : (a ?? b) !== null) rows.push({ label, before: b, after: a })
+    const b = value(before, label)
+    const a = value(after, label)
+    const differs = json(comparable(b, accountChanged)) !== json(comparable(a, accountChanged))
+    if (before && after ? differs : (a ?? b) !== null) rows.push({ label, before: b, after: a })
   }
   return rows
 }
@@ -145,8 +152,11 @@ function lineFields(
   shown: readonly ShownLineDto[],
   ctx: DiffContext,
 ): Fields {
-  const account = ctx.accounts.get(s.account)
-  // A deleted account's commodity isn't known; it is the transaction's in most books.
+  // A deleted account comes with its last recorded state.
+  const account =
+    ctx.accounts.get(s.account) ??
+    ctx.deleted.find((r) => r.entity.kind === 'account' && r.entity.id === s.account)?.account ??
+    undefined
   const commodity =
     ctx.commodities.get(account?.commodity ?? t.currency) ?? ctx.commodities.get(t.currency) ?? null
   const currency = ctx.commodities.get(t.currency) ?? null

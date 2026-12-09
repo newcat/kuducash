@@ -19,6 +19,7 @@ import { formatDate } from '@/i18n/format/date'
 import { debounce } from '@/lib/debounce'
 import { useFailureReport } from '@/shell/session'
 import { useConnectionStore } from '@/stores/connection'
+import { zonedMidnight } from './filters'
 import { defaultShortenDate, useShortenHistory } from './shorten'
 
 /** Shorten history in two steps: choose a date, then confirm (FEAT-HISTORY 7). */
@@ -60,7 +61,11 @@ const future = computed(() => date.value !== null && date.value > today)
 const valid = computed(() => counted.value !== null && counted.value <= today)
 const count = useQuery<number, OcashError>({
   queryKey: computed(() => ['history_count_before', counted.value] as const),
-  queryFn: () => client.call('history_count_before', { before: counted.value ?? today }),
+  queryFn: () => {
+    const before = counted.value ?? today
+    // The user's local midnight of the date (FEAT-HISTORY 7.2; NFR-I18N 5.3).
+    return client.call('history_count_before', { before, cutoff: zonedMidnight(before) })
+  },
   enabled: computed(() => shorten.stage === 'choose' && valid.value),
 })
 const countText = computed(() => {
@@ -105,7 +110,7 @@ async function run(): Promise<void> {
   shorten.compacting = true
   shorten.error = null
   try {
-    const done = await client.call('compact_history', { before })
+    const done = await client.call('compact_history', { before, cutoff: zonedMidnight(before) })
     const removed = done.value.removed
     toast.show({
       text: t(

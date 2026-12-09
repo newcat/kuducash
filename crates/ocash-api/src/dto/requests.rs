@@ -14,7 +14,7 @@ use super::register::{RegisterQueryDto, RegisterScopeDto};
 use super::setup::StartingBalanceLabelsDto;
 use super::sidebar::{CategoryPeriodDto, SignModeDto};
 use super::transaction::TransactionDraftDto;
-use crate::wire::{DateText, DecimalText, IdText, SecretText};
+use crate::wire::{DateText, DecimalText, IdText, SecretText, TimestampText};
 
 /// No parameters: `{}`.
 #[derive(Serialize, Deserialize, TS, Default)]
@@ -163,11 +163,13 @@ pub struct RenameBookRequest {
     pub name: String,
 }
 
-/// Removes the history recorded before `before` (UTC midnight).
+/// Removes the history recorded before `cutoff`, the start of `before` in the user's time
+/// zone (FEAT-HISTORY 7.2).
 #[derive(Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct CompactHistoryRequest {
     pub before: DateText,
+    pub cutoff: TimestampText,
 }
 
 #[derive(Serialize, Deserialize, TS)]

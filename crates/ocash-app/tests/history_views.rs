@@ -3,7 +3,7 @@
 mod common;
 
 use common::*;
-use ocash_app::history::{ChangeCount, DeletedRef, EntityRef, EntityState, EntityType};
+use ocash_app::history::{ChangeCount, EntityRef, EntityState, EntityType};
 use ocash_app::ports::BookStore;
 use ocash_app::queries::sidebar::SignMode;
 use ocash_app::session::TransactionDraft;
@@ -215,13 +215,17 @@ fn feat_history_ac9_deleted_reference() {
         .session
         .history_item(&EntityRef::Transaction(id), None, 500, SignMode::Plain)
         .unwrap();
-    assert_eq!(
-        h.deleted,
-        vec![DeletedRef {
-            entity: EntityRef::Account(coffee),
-            name: "Coffee".into()
-        }]
-    );
+    assert_eq!(h.deleted.len(), 1);
+    let gone = &h.deleted[0];
+    assert_eq!(gone.entity, EntityRef::Account(coffee));
+    assert_eq!(gone.name, "Coffee");
+    // Its last recorded state, for its currency and direction labels.
+    let account = gone
+        .account
+        .as_ref()
+        .expect("the deleted account's last state");
+    assert_eq!(account.id, coffee);
+    assert_eq!(account.commodity, f.eur);
 }
 
 #[test]
@@ -339,7 +343,7 @@ fn feat_history_ac16_not_found_and_incomplete() {
         .unwrap();
     f.clock.set("2026-03-10T08:00:00Z");
     f.session
-        .compact_history(Origin::Desktop, d(2026, 3, 10))
+        .compact_history(Origin::Desktop, d(2026, 3, 10), utc(d(2026, 3, 10)))
         .unwrap();
     let err = f
         .session
@@ -381,7 +385,7 @@ fn undo_entry_reports_its_target() {
         f.session.undo(Origin::Desktop).unwrap().seq
     };
     f.session
-        .compact_history(Origin::Desktop, d(2026, 3, 10))
+        .compact_history(Origin::Desktop, d(2026, 3, 10), utc(d(2026, 3, 10)))
         .unwrap();
     assert!(!f.session.history_entry(fresh).unwrap().target_exists);
 }

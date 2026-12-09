@@ -46,6 +46,11 @@ pub fn d(y: i16, m: i8, day: i8) -> Date {
     jiff::civil::date(y, m, day)
 }
 
+/// Midnight UTC at the start of `date`: the shortening cutoff of a user in UTC.
+pub fn utc(date: Date) -> Timestamp {
+    format!("{date}T00:00:00Z").parse().unwrap()
+}
+
 pub struct Fixture {
     pub dir: TempDir,
     pub clock: Arc<TestClock>,

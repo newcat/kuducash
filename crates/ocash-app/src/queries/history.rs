@@ -7,6 +7,7 @@ use ocash_domain::account::{Account, AccountClass};
 use ocash_domain::ids::{AccountId, TransactionId};
 use ocash_domain::price::PriceSource;
 
+use jiff::Timestamp;
 use jiff::civil::Date;
 
 use crate::commands::compaction::compaction_cutoff;
@@ -85,9 +86,10 @@ impl<S: BookStore> BookSession<S> {
         Ok(out)
     }
 
-    /// How many entries shortening before `date` would remove (FEAT-HISTORY 7.2, 8.4).
-    pub fn history_count_before(&self, date: Date) -> Result<u64, AppError> {
-        let cutoff = compaction_cutoff(date)?;
+    /// How many entries shortening before `cutoff`, the start of `date` in the user's time
+    /// zone, would remove (FEAT-HISTORY 7.2, 8.4).
+    pub fn history_count_before(&self, date: Date, cutoff: Timestamp) -> Result<u64, AppError> {
+        let cutoff = compaction_cutoff(date, cutoff)?;
         self.store().read(|r| r.history_count_before(cutoff))
     }
 
@@ -345,6 +347,7 @@ impl Lookup {
                 deleted.push(DeletedRef {
                     entity: EntityRef::Account(id),
                     name: a.name.as_str().to_owned(),
+                    account: Some(a.clone()),
                 });
                 accounts.insert(id, a);
             }
@@ -358,6 +361,7 @@ impl Lookup {
                 deleted.push(DeletedRef {
                     entity,
                     name: c.symbol().to_owned(),
+                    account: None,
                 });
             }
         }

@@ -211,6 +211,26 @@ describe('BookHistoryView', () => {
     expect(screen.queryByText('1 newer change.')).toBeNull()
   })
 
+  it('a shortening in another tab shows its end row after Show them', async () => {
+    let all = BASIC()
+    let floor: { before: string; removed_at: string } | null = null
+    await open('/history', () => all, { history_floor: () => floor })
+    // Tab 2 shortened the history: the oldest entry is gone, and an audit entry is newer.
+    all = [
+      historyRow(4, {
+        recorded_at: ago(1),
+        summary: { key: 'history.compact_history', params: { before: '2025-12-01' } },
+      }),
+      ...all.slice(0, -1),
+    ]
+    floor = { before: '2025-12-01', removed_at: '2026-12-09T10:00:00Z' }
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: 'Show them' }))
+    await settle()
+    expect(rowTexts().at(-1)).toBe('Changes before Dec 1, 2025 were removed on Dec 9, 2026.')
+  })
+
   it('loads the next page when scrolled to the sentinel, with each request ≤ 100', async () => {
     const all = [
       ...Array.from({ length: 150 }, (_, i) => historyRow(151 - i, { recorded_at: ago(90) })),

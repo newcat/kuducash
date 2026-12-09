@@ -72,7 +72,11 @@ export function useHistoryPages(filter: Ref<HistoryFilterDto>) {
   }
   async function showNewer(): Promise<void> {
     newer.value = 0
-    await queryClient.resetQueries({ queryKey: historyKeys.list(filter.value) })
+    // A newer entry may be a shortening in another tab: its floor comes with it.
+    await Promise.all([
+      queryClient.resetQueries({ queryKey: historyKeys.list(filter.value) }),
+      queryClient.invalidateQueries({ queryKey: historyKeys.floor }),
+    ])
   }
   function loadMore(): void {
     if (query.hasNextPage.value && !query.isFetchingNextPage.value) void query.fetchNextPage()

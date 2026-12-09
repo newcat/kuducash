@@ -384,6 +384,8 @@ impl From<&ChangeView> for ChangeViewDto {
 pub struct DeletedRefDto {
     pub entity: EntityRefDto,
     pub name: String,
+    /// A deleted account's last recorded state (its commodity and class).
+    pub account: Option<AccountDto>,
 }
 
 impl From<&DeletedRef> for DeletedRefDto {
@@ -391,6 +393,7 @@ impl From<&DeletedRef> for DeletedRefDto {
         DeletedRefDto {
             entity: (&d.entity).into(),
             name: d.name.clone(),
+            account: d.account.as_ref().map(AccountDto::from),
         }
     }
 }
@@ -519,6 +522,8 @@ pub struct HistoryItemRequest {
 #[serde(deny_unknown_fields)]
 pub struct HistoryCountBeforeRequest {
     pub before: DateText,
+    /// The start of `before` in the user's time zone.
+    pub cutoff: TimestampText,
 }
 
 #[derive(Serialize, Deserialize, TS)]

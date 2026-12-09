@@ -80,7 +80,7 @@ namespace: string, symbol: string, name: string, scale: number, is_currency: boo
 
 export type CommodityPageDto = { total: number, offset: number, rows: Array<CommodityDto>, };
 
-export type CompactHistoryRequest = { before: DateText, };
+export type CompactHistoryRequest = { before: DateText, cutoff: TimestampText, };
 
 export type CompactionDto = { backup: string, removed: number, };
 
@@ -108,7 +108,11 @@ export type DecimalText = string;
 
 export type DeleteAccountMovingRequest = { id: IdText, transactions_to: IdText | null, children_to: ParentChoiceDto | null, };
 
-export type DeletedRefDto = { entity: EntityRefDto, name: string, };
+export type DeletedRefDto = { entity: EntityRefDto, name: string, 
+/**
+ * A deleted account's last recorded state (its commodity and class).
+ */
+account: AccountDto | null, };
 
 export type DescriptionSuggestionsRequest = { account: IdText, query: string, limit: number, };
 
@@ -147,7 +151,11 @@ export type ExistsDto = { exists: Array<boolean>, };
 
 export type FailedAttemptsDto = { count: number, latest_at: TimestampText, latest_address: string, };
 
-export type HistoryCountBeforeRequest = { before: DateText, };
+export type HistoryCountBeforeRequest = { before: DateText, 
+/**
+ * The start of `before` in the user's time zone.
+ */
+cutoff: TimestampText, };
 
 export type HistoryEntryChangesRequest = { seq: number, offset: number, limit: number, sign: SignModeDto, };
 

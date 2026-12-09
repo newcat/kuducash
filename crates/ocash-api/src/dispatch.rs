@@ -372,7 +372,11 @@ pub(crate) fn compact_history<S: BookStore>(
     r: CompactHistoryRequest,
 ) -> Out<CompactionDto> {
     let before = r.before.parse("before")?;
-    Ok(CommittedDto::map(s.compact_history(o, before)?, Into::into))
+    let cutoff = r.cutoff.parse("cutoff")?;
+    Ok(CommittedDto::map(
+        s.compact_history(o, before, cutoff)?,
+        Into::into,
+    ))
 }
 
 pub(crate) fn undo<S: BookStore>(s: &Session<S>, o: Origin, _: EmptyRequest) -> Out<SummaryDto> {
@@ -563,7 +567,7 @@ pub(crate) fn history_count_before<S: BookStore>(
     _: Origin,
     r: HistoryCountBeforeRequest,
 ) -> Result<u64, ApiError> {
-    Ok(s.history_count_before(r.before.parse("before")?)?)
+    Ok(s.history_count_before(r.before.parse("before")?, r.cutoff.parse("cutoff")?)?)
 }
 
 pub(crate) fn history_floor<S: BookStore>(

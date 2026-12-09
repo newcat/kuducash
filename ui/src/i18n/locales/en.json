@@ -256,6 +256,7 @@
       "book_closed": "This book was closed. Open it again to continue.",
       "commodity_in_use": "This currency or security is still used by accounts, transactions or prices. Remove those uses first.",
       "compaction_in_future": "The history can only be shortened up to today. Choose an earlier date.",
+      "cutoff_not_on_date": "That date can't be used to shorten the history. Choose another date.",
       "derived_price": "This exchange rate comes from a transaction. Change the transaction instead.",
       "history_mismatch": "The book changed in the meantime, so this can't be undone safely. Check the history and try again.",
       "not_enough_space": "There isn't enough free space next to your book. Free up about {size} and try again.",

@@ -8,7 +8,7 @@ import { localToday } from '@/api/queries'
 import { resetToasts, useToast } from '@/design-system/components/toast'
 import { useConnectionStore } from '@/stores/connection'
 import { mountShell, settle, stubLayout } from '@/test/shell'
-import { addDays } from './filters'
+import { addDays, zonedMidnight } from './filters'
 import { defaultShortenDate } from './shorten'
 import { creation, historyHandlers, historyRow } from './testing'
 
@@ -75,7 +75,9 @@ describe('ShortenHistoryDialog', () => {
       },
     })
     const dialog = await openDialog()
-    expect(countCalls(client).at(-1)).toEqual({ before })
+    // The cutoff is the date's local midnight (FEAT-HISTORY 7.2; NFR-I18N 5.3).
+    const cutoff = zonedMidnight(before)
+    expect(countCalls(client).at(-1)).toEqual({ before, cutoff })
     expect(within(dialog).getByText('1,240 changes will be removed.')).toBeTruthy()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }))
     await settle()
@@ -85,7 +87,10 @@ describe('ShortenHistoryDialog', () => {
     expect(document.activeElement?.textContent).toContain('Cancel')
     await userEvent.click(within(confirm).getByRole('button', { name: 'Remove history' }))
     await settle()
-    expect(client.calls.find((c) => c.name === 'compact_history')?.request).toEqual({ before })
+    expect(client.calls.find((c) => c.name === 'compact_history')?.request).toEqual({
+      before,
+      cutoff,
+    })
     const toast = useToast().toasts.value.at(-1)
     expect(toast?.text).toBe('Removed 1,240 changes from the history. A backup was saved first.')
     expect(toast?.action).toBeUndefined()

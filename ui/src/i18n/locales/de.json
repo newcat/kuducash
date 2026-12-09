@@ -256,6 +256,7 @@
       "book_closed": "Dieses Buch wurde geschlossen. Öffnen Sie es erneut, um weiterzuarbeiten.",
       "commodity_in_use": "Diese Währung oder dieses Wertpapier wird noch von Konten, Buchungen oder Kursen verwendet. Entfernen Sie diese zuerst.",
       "compaction_in_future": "Der Verlauf kann nur bis heute gekürzt werden. Wählen Sie ein früheres Datum.",
+      "cutoff_not_on_date": "Mit diesem Datum lässt sich der Verlauf nicht kürzen. Wählen Sie ein anderes Datum.",
       "derived_price": "Dieser Kurs stammt aus einer Buchung. Ändern Sie stattdessen die Buchung.",
       "history_mismatch": "Das Buch hat sich inzwischen geändert, deshalb lässt sich das nicht sicher rückgängig machen. Prüfen Sie den Verlauf und versuchen Sie es noch einmal.",
       "not_enough_space": "Neben Ihrem Buch ist nicht genug Speicherplatz frei. Geben Sie etwa {size} frei und versuchen Sie es erneut.",

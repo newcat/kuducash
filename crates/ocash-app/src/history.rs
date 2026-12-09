@@ -436,6 +436,9 @@ pub struct ChangeView {
 pub struct DeletedRef {
     pub entity: EntityRef,
     pub name: String,
+    /// For an account, its last recorded state: the views need its commodity and class
+    /// to show its lines' currency and direction.
+    pub account: Option<Account>,
 }
 
 impl fmt::Debug for DeletedRef {

@@ -112,9 +112,21 @@ fn item_history() {
 fn shortening_and_reconciliation_helpers() {
     let (f, _, _, checking) = setup();
     assert_eq!(
-        f.ok("history_count_before", json!({"before": "2000-01-01"})),
+        f.ok(
+            "history_count_before",
+            json!({"before": "2000-01-01", "cutoff": "1999-12-31T23:00:00Z"})
+        ),
         json!(0)
     );
+    // The cutoff must be a local midnight of the date.
+    let refused = f
+        .call(
+            Origin::Desktop,
+            "history_count_before",
+            json!({"before": "2000-01-01", "cutoff": "2000-01-01T18:00:00Z"}),
+        )
+        .unwrap_err();
+    assert_eq!(refused.code, "app.cutoff_not_on_date");
     assert_eq!(f.ok("history_floor", json!({})), json!(null));
     assert_eq!(
         f.ok("last_reconciliation", json!({"account": checking})),

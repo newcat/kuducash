@@ -192,7 +192,9 @@ describe('field diffs', () => {
   })
 
   it("FEAT-HISTORY-AC9: a deleted account reads 'Coffee (deleted)'", () => {
-    const deleted: DeletedRefDto[] = [{ entity: { kind: 'account', id: 'coffee' }, name: 'Coffee' }]
+    const deleted: DeletedRefDto[] = [
+      { entity: { kind: 'account', id: 'coffee' }, name: 'Coffee', account: null },
+    ]
     const before = txn({
       splits: [split('s1', 'coffee', '3.20'), split('s2', 'checking', '-3.20')],
     })
@@ -208,6 +210,53 @@ describe('field diffs', () => {
     expect(rows(d)).toEqual([
       'changed Eating out: Account or category Coffee (deleted) → Eating out',
     ])
+  })
+
+  it('a reversed sign on the same accounts is a changed amount (Spent → Refund)', () => {
+    const after = txn({
+      splits: [split('s1', 'groceries', '-42.50'), split('s2', 'checking', '42.50')],
+    })
+    const d = diffChange(
+      change(tx(txn()), tx(after), {
+        before: shown4250,
+        after: [
+          ['s1', '-42.50'],
+          ['s2', '42.50'],
+        ],
+      }),
+      ctx(),
+    )
+    expect(rows(d)).toEqual([
+      'changed Groceries: Amount Spent €42.50 → Refund €42.50',
+      'changed Checking: Amount Money out €42.50 → Money in €42.50',
+    ])
+  })
+
+  it("a deleted account's line uses its own currency and direction", () => {
+    const USD: CommodityDto = { ...EUR, id: 'c-usd', symbol: 'USD', name: 'Dollar' }
+    const trip = account('trip', 'Trip', { commodity: USD.id })
+    const deleted: DeletedRefDto[] = [
+      { entity: { kind: 'account', id: 'trip' }, name: 'Trip', account: trip },
+    ]
+    const before = txn({
+      splits: [
+        split('s1', 'trip', '10.00', { amount: '11.00' }),
+        split('s2', 'checking', '-10.00'),
+      ],
+    })
+    const d = diffChange(
+      change(tx(before), null, {
+        before: [
+          ['s1', '11.00'],
+          ['s2', '-10.00'],
+        ],
+      }),
+      ctx({ deleted, commodities: new Map([EUR, USD].map((c) => [c.id, c])) }),
+    )
+    // Intl puts a no-break space between the code and the amount.
+    expect(rows(d)).toContainEqual(
+      expect.stringMatching(/^removed Trip \(deleted\): Amount Spent USD\s11\.00 → –$/),
+    )
   })
 
   it('lines are matched by split id: a new split is an added line', () => {
