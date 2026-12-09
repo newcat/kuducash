@@ -1,7 +1,7 @@
 mod common;
 
 use common::*;
-use ocash_app::history::{EntityRef, EntityState, HistoryKind, HistoryQuery};
+use ocash_app::history::{EntityRef, EntityState, HistoryFilter, HistoryKind, HistoryQuery};
 use ocash_app::session::TransactionDraft;
 use ocash_app::{AppError, Origin};
 use ocash_storage_sqlite::DumpScope;
@@ -23,10 +23,7 @@ fn query(limit: u32) -> HistoryQuery {
     HistoryQuery {
         before_seq: None,
         limit,
-        from: None,
-        to: None,
-        origin: None,
-        command: None,
+        filter: HistoryFilter::default(),
     }
 }
 
@@ -130,7 +127,6 @@ fn history_pages_and_filters() {
     let page = f.session.history(&query(3)).unwrap();
     assert_eq!(page.len(), 3);
     assert!(page[0].seq > page[1].seq && page[1].seq > page[2].seq);
-    assert!(page.iter().all(|e| e.changes.is_empty()));
     let next = f
         .session
         .history(&HistoryQuery {
@@ -142,7 +138,10 @@ fn history_pages_and_filters() {
     let imports = f
         .session
         .history(&HistoryQuery {
-            origin: Some(Origin::Import("csv".into())),
+            filter: HistoryFilter {
+                origin: Some(Origin::Import("csv".into())),
+                ..HistoryFilter::default()
+            },
             ..query(500)
         })
         .unwrap();
@@ -150,7 +149,10 @@ fn history_pages_and_filters() {
     let checks = f
         .session
         .history(&HistoryQuery {
-            command: Some("check_book".into()),
+            filter: HistoryFilter {
+                command: Some("check_book".into()),
+                ..HistoryFilter::default()
+            },
             ..query(500)
         })
         .unwrap();
@@ -158,8 +160,11 @@ fn history_pages_and_filters() {
     let day = f
         .session
         .history(&HistoryQuery {
-            from: Some("2026-03-02T00:00:00Z".parse().unwrap()),
-            to: Some("2026-03-03T00:00:00Z".parse().unwrap()),
+            filter: HistoryFilter {
+                from: Some("2026-03-02T00:00:00Z".parse().unwrap()),
+                to: Some("2026-03-03T00:00:00Z".parse().unwrap()),
+                ..HistoryFilter::default()
+            },
             ..query(500)
         })
         .unwrap();

@@ -43,6 +43,7 @@
     "app.nothing_to_undo",
     "app.page_size",
     "app.random_source",
+    "app.reconciled_needs_account",
     "app.rewrite_not_cancellable",
     "app.unknown_split",
     "app.wrong_key",

@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use jiff::Timestamp;
 use ocash_app::files::backup_file_name;
-use ocash_app::history::HistoryQuery;
+use ocash_app::history::{HistoryFilter, HistoryQuery};
 use ocash_app::library::{BookHandle, Library, MigrateOutcome};
 use ocash_app::open::OpenOutcome;
 use ocash_app::ports::{BookFiles, BookStore, FileKind};
@@ -163,13 +163,10 @@ impl Setup {
         self.lib
             .with_session(&self.h, |s| {
                 BookStore::read(s.store(), |r| {
-                    r.history_page(&HistoryQuery {
+                    r.history_rows(&HistoryQuery {
                         before_seq: None,
                         limit: 50,
-                        from: None,
-                        to: None,
-                        origin: None,
-                        command: None,
+                        filter: HistoryFilter::default(),
                     })
                 })
             })

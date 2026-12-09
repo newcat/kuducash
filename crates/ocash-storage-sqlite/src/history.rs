@@ -3,10 +3,11 @@
 
 use ocash_app::Origin;
 use ocash_app::history::{
-    Change, EntityRef, EntityType, HistoryEntry, HistoryKind, HistoryQuery, NewEntry, Seq, Summary,
-    touched_accounts,
+    Change, EntityRef, EntityType, HistoryEntry, HistoryFilter, HistoryKind, HistoryQuery,
+    HistoryRow, HistoryType, NewEntry, Seq, Summary, touched_accounts,
 };
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::types::Value;
+use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 use uuid::Uuid;
 
 use crate::history_json::{self, Scales};
@@ -174,23 +175,69 @@ pub(crate) fn redo_target(conn: &Connection) -> Result<Option<Seq>, StorageError
         .optional()?)
 }
 
-/// A page of the history, newest first, without changes.
-pub(crate) fn page(conn: &Connection, q: &HistoryQuery) -> Result<Vec<HistoryEntry>, StorageError> {
-    let mut stmt = conn.prepare_cached(queries::SELECT_HISTORY_PAGE)?;
+/// The positional parameters ?2–?12 of the history filters.
+fn filter_params(f: &HistoryFilter) -> Result<Vec<Value>, StorageError> {
+    let text = |t: Option<&str>| t.map_or(Value::Null, |t| Value::Text(t.to_owned()));
+    let types = f.entity_type.map(HistoryType::entity_types).unwrap_or(&[]);
+    let ty = |i: usize| text(types.get(i).map(|t| t.as_text()));
+    Ok(vec![
+        text(f.from.map(codec::format_timestamp).transpose()?.as_deref()),
+        text(f.to.map(codec::format_timestamp).transpose()?.as_deref()),
+        text(f.origin.as_ref().map(Origin::as_text).as_deref()),
+        text(f.command.as_deref()),
+        f.entity_type.map_or(Value::Null, |_| Value::Integer(1)),
+        ty(0),
+        ty(1),
+        ty(2),
+        Value::Integer(i64::from(f.entity_type == Some(HistoryType::Book))),
+        text(f.account.map(|a| a.to_string()).as_deref()),
+        f.reconciled_since.map_or(Value::Null, Value::Integer),
+    ])
+}
+
+/// A page of the book-wide history, newest first, without states.
+pub(crate) fn rows(conn: &Connection, q: &HistoryQuery) -> Result<Vec<HistoryRow>, StorageError> {
+    let mut params = vec![q.before_seq.map_or(Value::Null, Value::Integer)];
+    params.extend(filter_params(&q.filter)?);
+    params.push(Value::Integer(i64::from(q.limit)));
+    let mut stmt = conn.prepare_cached(queries::SELECT_HISTORY_ROWS)?;
     let rows = stmt
-        .query_map(
-            params![
-                q.before_seq,
-                q.from.map(codec::format_timestamp).transpose()?,
-                q.to.map(codec::format_timestamp).transpose()?,
-                q.origin.as_ref().map(Origin::as_text),
-                q.command,
-                q.limit,
-            ],
-            entry_row,
-        )?
+        .query_map(params_from_iter(params), |r| {
+            Ok((entry_row(r)?, r.get::<_, i64>(9)?, r.get::<_, bool>(10)?))
+        })?
         .collect::<Result<Vec<_>, _>>()?;
-    rows.into_iter().map(decode_entry).collect()
+    rows.into_iter()
+        .map(|(row, count, undone)| {
+            let e = decode_entry(row)?;
+            Ok(HistoryRow {
+                seq: e.seq,
+                recorded_at: e.recorded_at,
+                kind: e.kind,
+                command: e.command,
+                origin: e.origin,
+                summary: e.summary,
+                target: e.target,
+                change_count: u64::try_from(count).map_err(|_| StorageError::InvalidInput)?,
+                undone,
+            })
+        })
+        .collect()
+}
+
+/// The number of entries newer than `after` that match `filter`.
+pub(crate) fn newer_count(
+    conn: &Connection,
+    after: Seq,
+    filter: &HistoryFilter,
+) -> Result<u64, StorageError> {
+    let mut params = vec![Value::Integer(after)];
+    params.extend(filter_params(filter)?);
+    let count: i64 = conn.query_row(
+        queries::COUNT_HISTORY_NEWER,
+        params_from_iter(params),
+        |r| r.get(0),
+    )?;
+    u64::try_from(count).map_err(|_| StorageError::InvalidInput)
 }
 
 /// Every entry that touched the entity, oldest first, with all their changes.

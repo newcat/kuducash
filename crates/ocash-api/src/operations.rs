@@ -22,7 +22,8 @@ use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, Pag
 use crate::dto::commodity::CommodityDto;
 use crate::dto::entry::{ConversionDto, EntryFormDto, EntryFormViewDto};
 use crate::dto::history::{
-    CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
+    CompactionDto, HistoryEntryDto, HistoryNewerCountRequest, HistoryQueryDto, HistoryRowDto,
+    IntegrityReportDto, PreviewDto,
 };
 use crate::dto::lifecycle::{
     BookListDto, ChooseBookFileRequest, ChooseFolderRequest, ChosenPathDto, CreateBookDto,
@@ -296,7 +297,8 @@ operations! {
         suggest_conversion: SuggestConversionRequest => Option<ConversionDto>;
         description_suggestions [list]: DescriptionSuggestionsRequest => Vec<String>;
         quickfill: QuickfillRequest => Option<EntryFormDto>;
-        history [list]: HistoryQueryDto => Vec<HistoryEntryDto>;
+        history [list]: HistoryQueryDto => Vec<HistoryRowDto>;
+        history_newer_count: HistoryNewerCountRequest => u64;
         history_for [list]: HistoryForRequest => Vec<HistoryEntryDto>;
         sidebar_balances [list]: SidebarBalancesRequest => SidebarBalancesDto;
         book_overview: EmptyRequest => BookOverviewDto;

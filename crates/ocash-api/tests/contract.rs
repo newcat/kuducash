@@ -16,7 +16,7 @@ fn list_request(name: &str, account: &str, limit: u32) -> Value {
             json!({"query": {"scope": {"account": account, "include_subaccounts": false}, "order": "newest_first", "sign": "plain", "filter": null}, "offset": 0, "limit": limit})
         }
         "history" => {
-            json!({"before_seq": null, "limit": limit, "from": null, "to": null, "origin": null, "command": null})
+            json!({"before_seq": null, "limit": limit, "filter": {}})
         }
         "history_for" => {
             json!({"entity": {"kind": "account", "id": account}, "before_seq": null, "limit": limit})

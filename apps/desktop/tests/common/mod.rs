@@ -98,7 +98,7 @@ pub fn history_len(w: &WebviewWindow<MockRuntime>) -> usize {
     ok(
         w,
         "history",
-        json!({"before_seq": null, "limit": 100, "from": null, "to": null, "origin": null, "command": null}),
+        json!({"before_seq": null, "limit": 100, "filter": {}}),
     )
     .as_array()
     .unwrap()

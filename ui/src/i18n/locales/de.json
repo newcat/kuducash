@@ -258,6 +258,7 @@
       "nothing_to_undo": "Es gibt nichts rückgängig zu machen.",
       "page_size": "ocash hat zu viele Zeilen auf einmal angefordert. Laden Sie die Seite neu.",
       "random_source": "Ihr System konnte keine sicheren Zufallszahlen liefern. Starten Sie ocash neu und versuchen Sie es noch einmal.",
+      "reconciled_needs_account": "Änderungen seit einem Abgleich können nur für ein Konto gezeigt werden. Wählen Sie ein Konto.",
       "rewrite_not_cancellable": "Das Buch wird bereits ersetzt, daher lässt sich der Vorgang nicht mehr abbrechen. Warten Sie einen Moment, bis er abgeschlossen ist.",
       "unknown_split": "Eine Zeile dieser Buchung gibt es nicht mehr. Laden Sie die Buchung neu und versuchen Sie es noch einmal.",
       "wrong_key": "Diese Passphrase oder dieser Wiederherstellungsschlüssel öffnet das Buch nicht. Prüfen Sie die Eingabe und versuchen Sie es erneut."

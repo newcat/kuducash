@@ -1,7 +1,7 @@
 //! The handlers behind `call_book` and `call_any`: each converts its request, calls the
 //! application and converts the result. No logic of their own (ADR 0003).
 
-use ocash_app::history::{EntityRef, HistoryQuery};
+use ocash_app::history::{EntityRef, HistoryFilter, HistoryQuery};
 use ocash_app::library::{BookHandle, Library};
 use ocash_app::ports::{BookFiles, BookStore};
 use ocash_app::queries::conversion::ConversionRequest;
@@ -24,7 +24,8 @@ use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, Pag
 use crate::dto::commodity::CommodityDto;
 use crate::dto::entry::{ConversionDto, EntryFormDto, EntryFormViewDto};
 use crate::dto::history::{
-    CompactionDto, HistoryEntryDto, HistoryQueryDto, IntegrityReportDto, PreviewDto,
+    CompactionDto, HistoryEntryDto, HistoryNewerCountRequest, HistoryQueryDto, HistoryRowDto,
+    IntegrityReportDto, PreviewDto,
 };
 use crate::dto::lifecycle::{EmptyResponse, StrengthDto};
 use crate::dto::price::PriceDto;
@@ -510,9 +511,18 @@ pub(crate) fn history<S: BookStore>(
     s: &Session<S>,
     _: Origin,
     r: HistoryQueryDto,
-) -> Result<Vec<HistoryEntryDto>, ApiError> {
+) -> Result<Vec<HistoryRowDto>, ApiError> {
     let query = HistoryQuery::try_from(r)?;
     Ok(s.history(&query)?.into_iter().map(Into::into).collect())
+}
+
+pub(crate) fn history_newer_count<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: HistoryNewerCountRequest,
+) -> Result<u64, ApiError> {
+    let filter = HistoryFilter::try_from(&r.filter)?;
+    Ok(s.history_newer_count(r.after_seq, &filter)?)
 }
 
 pub(crate) fn history_for<S: BookStore>(

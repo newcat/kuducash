@@ -426,14 +426,49 @@ pub(crate) const SELECT_CHECKPOINT_ROWS: &str = "SELECT ordinal, txn_id, split_i
 pub(crate) const INSERT_HISTORY_ACCOUNT: &str =
     "INSERT INTO history_entry_account (entry_seq, account_id, reconciled) VALUES (?1, ?2, ?3)";
 
-pub(crate) const SELECT_HISTORY_PAGE: &str = "SELECT seq, id, recorded_at, kind, command, origin,
-    summary_key, summary_params, target_seq FROM history_entry
-    WHERE (?1 IS NULL OR seq < ?1)
-      AND (?2 IS NULL OR recorded_at >= ?2)
-      AND (?3 IS NULL OR recorded_at < ?3)
-      AND (?4 IS NULL OR origin = ?4)
-      AND (?5 IS NULL OR command = ?5)
-    ORDER BY seq DESC LIMIT ?6";
+/// The filters of the book-wide history (FEAT-HISTORY 3.2 and 6), shared by the page and
+/// the newer count. Parameters: ?2 from, ?3 to, ?4 origin, ?5 command, ?6 whether the
+/// Type filter is set, ?7–?9 its entity types, ?10 whether it includes audit entries,
+/// ?11 account, ?12 reconciled-since.
+macro_rules! history_filters {
+    () => {
+        "
+      AND (?2 IS NULL OR e.recorded_at >= ?2)
+      AND (?3 IS NULL OR e.recorded_at < ?3)
+      AND (?4 IS NULL OR e.origin = ?4)
+      AND (?5 IS NULL OR e.command = ?5)
+      AND (?6 IS NULL
+           OR EXISTS (SELECT 1 FROM history_change c
+                      WHERE c.entry_seq = e.seq AND c.entity_type IN (?7, ?8, ?9))
+           OR (?10 = 1 AND e.kind = 'audit'))
+      AND (?11 IS NULL
+           OR EXISTS (SELECT 1 FROM history_entry_account a
+                      WHERE a.account_id = ?11 AND a.entry_seq = e.seq
+                        AND (?12 IS NULL OR (a.reconciled = 1 AND a.entry_seq > ?12))))"
+    };
+}
+
+/// A page of the book-wide history, newest first, with each entry's number of changes
+/// and whether it is undone (more undo than redo entries target a command entry).
+pub(crate) const SELECT_HISTORY_ROWS: &str = concat!(
+    "SELECT e.seq, e.id, e.recorded_at, e.kind, e.command, e.origin, e.summary_key,
+    e.summary_params, e.target_seq,
+    (SELECT count(*) FROM history_change c WHERE c.entry_seq = e.seq),
+    e.kind = 'command'
+      AND (SELECT count(*) FROM history_entry u WHERE u.target_seq = e.seq AND u.kind = 'undo')
+        > (SELECT count(*) FROM history_entry r WHERE r.target_seq = e.seq AND r.kind = 'redo')
+    FROM history_entry e
+    WHERE (?1 IS NULL OR e.seq < ?1)",
+    history_filters!(),
+    "
+    ORDER BY e.seq DESC LIMIT ?13"
+);
+
+/// The number of entries newer than ?1 that match the filters.
+pub(crate) const COUNT_HISTORY_NEWER: &str = concat!(
+    "SELECT count(*) FROM history_entry e WHERE e.seq > ?1",
+    history_filters!()
+);
 
 /// The entries that touched one entity, oldest first.
 pub(crate) const SELECT_HISTORY_FOR_ENTITY: &str = "SELECT DISTINCT e.seq, e.id, e.recorded_at,

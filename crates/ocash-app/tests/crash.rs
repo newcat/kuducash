@@ -6,7 +6,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 
 use common::*;
-use ocash_app::history::{EntityRef, HistoryQuery};
+use ocash_app::history::{EntityRef, HistoryFilter, HistoryQuery};
 use ocash_app::session::BookSession;
 use ocash_app::{Origin, RandomIds, SystemClock};
 use ocash_domain::ids::{AccountId, TransactionId};
@@ -147,10 +147,10 @@ fn dom_history_ac14_a_kill_mid_command_keeps_changes_and_entries_together() {
                 .history(&HistoryQuery {
                     before_seq,
                     limit: 500,
-                    from: None,
-                    to: None,
-                    origin: None,
-                    command: Some("create_transaction".into()),
+                    filter: HistoryFilter {
+                        command: Some("create_transaction".into()),
+                        ..HistoryFilter::default()
+                    },
                 })
                 .unwrap();
             let Some(last) = page.last() else { break };

@@ -237,3 +237,37 @@ pub fn draft(
         splits: splits.iter().map(|(a, v, am)| split(*a, *v, *am)).collect(),
     }
 }
+
+/// Records a change of `account`'s last statement as one `Command` entry, standing in for
+/// FEAT-RECONCILE's finish command until M7d.
+#[allow(dead_code)]
+pub fn record_statement(
+    f: &Fixture,
+    account: AccountId,
+    last: Option<ocash_domain::account::Statement>,
+) -> Seq {
+    use ocash_app::history::{Change, EntityState, HistoryKind, NewEntry, Summary};
+    let now = f.clock.now();
+    let entry = NewEntry {
+        id: ocash_app::IdSource::new_uuid(&RandomIds, now).unwrap(),
+        recorded_at: now,
+        kind: HistoryKind::Command,
+        command: "test_statement".into(),
+        origin: Origin::Desktop,
+        summary: Summary::new("history.update_account"),
+        target: None,
+    };
+    BookStore::write(f.book(), |w| {
+        let before = w.accounts_by_id(&[account])?.remove(0);
+        let mut after = before.clone();
+        after.last_statement = last;
+        w.record(
+            &entry,
+            &[Change::update(
+                EntityState::Account(before),
+                EntityState::Account(after),
+            )],
+        )
+    })
+    .unwrap()
+}

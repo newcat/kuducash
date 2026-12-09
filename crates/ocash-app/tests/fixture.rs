@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use common::d;
-use ocash_app::history::{HistoryKind, HistoryQuery};
+use ocash_app::history::{HistoryFilter, HistoryKind, HistoryQuery};
 use ocash_app::session::BookSession;
 use ocash_app::{Origin, RandomIds, SystemClock};
 use ocash_domain::ids::TransactionId;
@@ -64,10 +64,7 @@ fn dom_data_model_ac11_the_v1_fixture_opens_migrates_and_undoes() {
         .history(&HistoryQuery {
             before_seq: None,
             limit: 500,
-            from: None,
-            to: None,
-            origin: None,
-            command: None,
+            filter: HistoryFilter::default(),
         })
         .unwrap()
         .into_iter()

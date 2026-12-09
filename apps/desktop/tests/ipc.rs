@@ -161,7 +161,7 @@ fn book_operations_run_on_the_windows_book() {
     let history = ok(
         &w,
         "history",
-        json!({"before_seq": null, "limit": 5, "from": null, "to": null, "origin": null, "command": null}),
+        json!({"before_seq": null, "limit": 5, "filter": {}}),
     );
     assert_eq!(
         history.as_array().unwrap().last().unwrap()["origin"],
@@ -208,7 +208,7 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
         ),
         (
             "history",
-            json!({"before_seq": null, "limit": 501, "from": null, "to": null, "origin": null, "command": null}),
+            json!({"before_seq": null, "limit": 501, "filter": {}}),
         ),
         (
             "history_for",
@@ -333,7 +333,7 @@ fn lock_book_closes_the_book_for_every_window() {
         "open_book",
         open(&path, recovery(&recovery_key), false),
     );
-    let history = json!({"before_seq": null, "limit": 500, "from": null, "to": null, "origin": null, "command": null});
+    let history = json!({"before_seq": null, "limit": 500, "filter": {}});
     let before = ok(&main, "history", history.clone())
         .as_array()
         .unwrap()

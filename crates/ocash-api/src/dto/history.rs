@@ -3,7 +3,10 @@
 use ocash_app::Compaction;
 use ocash_app::Origin;
 use ocash_app::Preview;
-use ocash_app::history::{Change, EntityRef, EntityState, HistoryEntry, HistoryKind, HistoryQuery};
+use ocash_app::history::{
+    Change, EntityRef, EntityState, HistoryEntry, HistoryFilter, HistoryKind, HistoryQuery,
+    HistoryRow, HistoryType,
+};
 use ocash_app::integrity::{IntegrityProblem, IntegrityReport, Repair};
 use ocash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
 use serde::{Deserialize, Serialize};
@@ -165,16 +168,80 @@ impl From<HistoryEntry> for HistoryEntryDto {
     }
 }
 
-/// Filters for a page of the book-wide history, newest first.
+/// The Type filter of the book-wide history (FEAT-HISTORY 3.2).
+#[derive(Serialize, Deserialize, TS, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+pub enum HistoryTypeDto {
+    Transactions,
+    Accounts,
+    Prices,
+    Book,
+}
+
+impl From<HistoryTypeDto> for HistoryType {
+    fn from(t: HistoryTypeDto) -> Self {
+        match t {
+            HistoryTypeDto::Transactions => HistoryType::Transactions,
+            HistoryTypeDto::Accounts => HistoryType::Accounts,
+            HistoryTypeDto::Prices => HistoryType::Prices,
+            HistoryTypeDto::Book => HistoryType::Book,
+        }
+    }
+}
+
+/// Filters of the book-wide history; they combine with AND. `from` is inclusive, `to`
+/// exclusive. `reconciled_since` needs `account` (FEAT-HISTORY 6).
+#[derive(Serialize, Deserialize, TS, Default)]
+#[serde(deny_unknown_fields)]
+pub struct HistoryFilterDto {
+    #[serde(default)]
+    pub from: Option<TimestampText>,
+    #[serde(default)]
+    pub to: Option<TimestampText>,
+    #[serde(default)]
+    pub origin: Option<String>,
+    #[serde(default)]
+    pub command: Option<String>,
+    #[serde(default)]
+    pub entity_type: Option<HistoryTypeDto>,
+    #[serde(default)]
+    pub account: Option<IdText>,
+    #[serde(default)]
+    pub reconciled_since: Option<i64>,
+}
+
+impl TryFrom<&HistoryFilterDto> for HistoryFilter {
+    type Error = ApiError;
+
+    fn try_from(f: &HistoryFilterDto) -> Result<HistoryFilter, ApiError> {
+        Ok(HistoryFilter {
+            from: f.from.as_ref().map(|t| t.parse("from")).transpose()?,
+            to: f.to.as_ref().map(|t| t.parse("to")).transpose()?,
+            origin: f
+                .origin
+                .as_deref()
+                .map(|o| Origin::parse(o).ok_or_else(|| ApiError::bad_field("origin")))
+                .transpose()?,
+            command: f.command.clone(),
+            entity_type: f.entity_type.map(Into::into),
+            account: f
+                .account
+                .as_ref()
+                .map(|a| id(a, "account", AccountId::from_uuid))
+                .transpose()?,
+            reconciled_since: f.reconciled_since,
+        })
+    }
+}
+
+/// A page of the book-wide history, newest first, older than `before_seq`.
 #[derive(Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct HistoryQueryDto {
     pub before_seq: Option<i64>,
     pub limit: u32,
-    pub from: Option<TimestampText>,
-    pub to: Option<TimestampText>,
-    pub origin: Option<String>,
-    pub command: Option<String>,
+    #[serde(default)]
+    pub filter: HistoryFilterDto,
 }
 
 impl TryFrom<HistoryQueryDto> for HistoryQuery {
@@ -184,15 +251,49 @@ impl TryFrom<HistoryQueryDto> for HistoryQuery {
         Ok(HistoryQuery {
             before_seq: q.before_seq,
             limit: q.limit,
-            from: q.from.as_ref().map(|t| t.parse("from")).transpose()?,
-            to: q.to.as_ref().map(|t| t.parse("to")).transpose()?,
-            origin: q
-                .origin
-                .as_deref()
-                .map(|o| Origin::parse(o).ok_or_else(|| ApiError::bad_field("origin")))
-                .transpose()?,
-            command: q.command,
+            filter: HistoryFilter::try_from(&q.filter)?,
         })
+    }
+}
+
+/// The number of entries newer than `after_seq` that match `filter` (FEAT-HISTORY 3.6).
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HistoryNewerCountRequest {
+    pub after_seq: i64,
+    #[serde(default)]
+    pub filter: HistoryFilterDto,
+}
+
+/// One row of the book-wide history: an entry without its states (FEAT-HISTORY 8.1).
+#[derive(Serialize, Deserialize, TS)]
+pub struct HistoryRowDto {
+    pub seq: i64,
+    pub recorded_at: TimestampText,
+    pub kind: HistoryKindDto,
+    pub command: String,
+    /// `desktop`, `web`, `import:<name>` or `system`.
+    pub origin: String,
+    pub summary: SummaryDto,
+    pub target: Option<i64>,
+    pub change_count: u64,
+    /// A command entry that is undone and not redone.
+    pub undone: bool,
+}
+
+impl From<HistoryRow> for HistoryRowDto {
+    fn from(r: HistoryRow) -> Self {
+        HistoryRowDto {
+            seq: r.seq,
+            recorded_at: r.recorded_at.into(),
+            kind: r.kind.into(),
+            command: r.command,
+            origin: r.origin.as_text(),
+            summary: r.summary.into(),
+            target: r.target,
+            change_count: r.change_count,
+            undone: r.undone,
+        }
     }
 }
 

@@ -120,7 +120,10 @@ fn origin_is_recorded_from_the_transport() {
     let f = Fixture::new();
     f.call(Origin::Web, "rename_book", json!({"name": "Renamed"}))
         .unwrap();
-    let history = f.ok("history", json!({"before_seq": null, "limit": 1, "from": null, "to": null, "origin": null, "command": null}));
+    let history = f.ok(
+        "history",
+        json!({"before_seq": null, "limit": 1, "filter": {}}),
+    );
     assert_eq!(history[0]["command"], json!("rename_book"));
     assert_eq!(history[0]["origin"], json!("web"));
 }

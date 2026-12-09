@@ -135,11 +135,27 @@ export type HistoryEntryDto = { seq: number, id: IdText, recorded_at: TimestampT
  */
 origin: string, summary: SummaryDto, target: number | null, changes: Array<ChangeDto>, };
 
+export type HistoryFilterDto = { from: TimestampText | null, to: TimestampText | null, origin: string | null, command: string | null, entity_type: HistoryTypeDto | null, account: IdText | null, reconciled_since: number | null, };
+
 export type HistoryForRequest = { entity: EntityRefDto, before_seq: number | null, limit: number, };
 
 export type HistoryKindDto = "command" | "undo" | "redo" | "audit";
 
-export type HistoryQueryDto = { before_seq: number | null, limit: number, from: TimestampText | null, to: TimestampText | null, origin: string | null, command: string | null, };
+export type HistoryNewerCountRequest = { after_seq: number, filter: HistoryFilterDto, };
+
+export type HistoryQueryDto = { before_seq: number | null, limit: number, filter: HistoryFilterDto, };
+
+export type HistoryRowDto = { seq: number, recorded_at: TimestampText, kind: HistoryKindDto, command: string, 
+/**
+ * `desktop`, `web`, `import:<name>` or `system`.
+ */
+origin: string, summary: SummaryDto, target: number | null, change_count: number, 
+/**
+ * A command entry that is undone and not redone.
+ */
+undone: boolean, };
+
+export type HistoryTypeDto = "transactions" | "accounts" | "prices" | "book";
 
 export type HoldingDto = { quantity: MoneyDto, unit_price: MoneyDto | null, price_date: DateText | null, };
 
@@ -409,7 +425,8 @@ export interface Operations {
   suggest_conversion: { request: SuggestConversionRequest; response: ConversionDto | null };
   description_suggestions: { request: DescriptionSuggestionsRequest; response: Array<string> };
   quickfill: { request: QuickfillRequest; response: EntryFormDto | null };
-  history: { request: HistoryQueryDto; response: Array<HistoryEntryDto> };
+  history: { request: HistoryQueryDto; response: Array<HistoryRowDto> };
+  history_newer_count: { request: HistoryNewerCountRequest; response: number };
   history_for: { request: HistoryForRequest; response: Array<HistoryEntryDto> };
   sidebar_balances: { request: SidebarBalancesRequest; response: SidebarBalancesDto };
   book_overview: { request: EmptyRequest; response: BookOverviewDto };

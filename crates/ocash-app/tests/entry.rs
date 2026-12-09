@@ -90,15 +90,12 @@ fn splits(t: &Transaction) -> Vec<(AccountId, Decimal, Decimal)> {
         .collect()
 }
 
-fn last_entries(f: &Fixture) -> Vec<ocash_app::history::HistoryEntry> {
+fn last_entries(f: &Fixture) -> Vec<ocash_app::history::HistoryRow> {
     f.session
         .history(&ocash_app::history::HistoryQuery {
             before_seq: None,
             limit: 1,
-            from: None,
-            to: None,
-            origin: None,
-            command: None,
+            filter: ocash_app::history::HistoryFilter::default(),
         })
         .unwrap()
 }

@@ -16,7 +16,8 @@ use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 
 use crate::history::{
-    BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryQuery, NewEntry, Seq,
+    BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryFilter, HistoryQuery,
+    HistoryRow, NewEntry, Seq,
 };
 use crate::integrity::IntegrityReport;
 use crate::library::MigrateOutcome;
@@ -211,8 +212,10 @@ pub trait StoreRead {
     fn entity_state(&self, entity: &EntityRef) -> Result<Option<EntityState>, AppError>;
     /// One history entry with its changes.
     fn history_entry(&self, seq: Seq) -> Result<Option<HistoryEntry>, AppError>;
-    /// A page of the history, newest first, without changes.
-    fn history_page(&self, query: &HistoryQuery) -> Result<Vec<HistoryEntry>, AppError>;
+    /// A page of the book-wide history, newest first, without states (FEAT-HISTORY 8.1).
+    fn history_rows(&self, query: &HistoryQuery) -> Result<Vec<HistoryRow>, AppError>;
+    /// The number of entries newer than `after` that match `filter` (FEAT-HISTORY 3.6).
+    fn history_newer_count(&self, after: Seq, filter: &HistoryFilter) -> Result<u64, AppError>;
     /// Every entry that touched the entity, oldest first, with all their changes.
     fn history_for(&self, entity: &EntityRef) -> Result<Vec<HistoryEntry>, AppError>;
     /// The command entry that undo would target (DOM-HISTORY rule 6): the newest command

@@ -315,16 +315,71 @@ pub struct HistoryEntry {
     pub changes: Vec<Change>,
 }
 
-/// A page of the book-wide history (DOM-HISTORY rule 14): newest first, entries older
-/// than `before_seq`, optionally filtered. `from` is inclusive, `to` exclusive.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HistoryQuery {
-    pub before_seq: Option<Seq>,
-    pub limit: u32,
+/// The types of the book-wide history's Type filter (FEAT-HISTORY 3.2).
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub enum HistoryType {
+    Transactions,
+    Accounts,
+    Prices,
+    /// Book settings, the book itself, commodities, and every `Audit` entry.
+    Book,
+}
+
+impl HistoryType {
+    /// The stored entity types this type covers.
+    #[must_use]
+    pub fn entity_types(self) -> &'static [EntityType] {
+        match self {
+            HistoryType::Transactions => &[EntityType::Transaction],
+            HistoryType::Accounts => &[EntityType::Account],
+            HistoryType::Prices => &[EntityType::Price],
+            HistoryType::Book => &[
+                EntityType::BookSettings,
+                EntityType::BookMeta,
+                EntityType::Commodity,
+            ],
+        }
+    }
+}
+
+/// Filters of the book-wide history; they combine with AND. `from` is inclusive, `to`
+/// exclusive.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HistoryFilter {
     pub from: Option<Timestamp>,
     pub to: Option<Timestamp>,
     pub origin: Option<Origin>,
     pub command: Option<String>,
+    pub entity_type: Option<HistoryType>,
+    /// Entries that touched this account (FEAT-HISTORY 3.2).
+    pub account: Option<AccountId>,
+    /// Entries after this one in which a split of `account` was Reconciled before or
+    /// after the change (FEAT-HISTORY 6.2). Requires `account`.
+    pub reconciled_since: Option<Seq>,
+}
+
+/// A page of the book-wide history (DOM-HISTORY rule 14): newest first, entries older
+/// than `before_seq`, filtered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistoryQuery {
+    pub before_seq: Option<Seq>,
+    pub limit: u32,
+    pub filter: HistoryFilter,
+}
+
+/// One row of the book-wide history: an entry without its states (FEAT-HISTORY 8.1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistoryRow {
+    pub seq: Seq,
+    pub recorded_at: Timestamp,
+    pub kind: HistoryKind,
+    pub command: String,
+    pub origin: Origin,
+    pub summary: Summary,
+    pub target: Option<Seq>,
+    pub change_count: u64,
+    /// A `Command` entry that is currently undone and not redone (DOM-HISTORY rule 6).
+    pub undone: bool,
 }
 
 #[cfg(test)]
