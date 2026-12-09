@@ -404,6 +404,16 @@
     }
   },
   "history": {
+    "block": {
+      "book_meta": "Book name",
+      "book_settings": "Book settings",
+      "derived": "Exchange rate saved from this transaction",
+      "hide_details": "Hide details",
+      "no_description": "(no description)",
+      "price": "{symbol} price on {date}",
+      "show_details": "Show details",
+      "show_history": "Show its history"
+    },
     "change_passphrase": "Passphrase changed",
     "check_book": "Checked the book: {problems} problems, {repairs} repairs",
     "chip": {
@@ -415,6 +425,38 @@
       }
     },
     "compact_history": "Shortened the history before {before}",
+    "count": {
+      "account": {
+        "added": "{count} account or category added | {count} accounts and categories added",
+        "changed": "{count} account or category changed | {count} accounts and categories changed",
+        "removed": "{count} account or category removed | {count} accounts and categories removed"
+      },
+      "book_meta": {
+        "added": "{count} book name added | {count} book names added",
+        "changed": "{count} book name changed | {count} book names changed",
+        "removed": "{count} book name removed | {count} book names removed"
+      },
+      "book_settings": {
+        "added": "{count} book setting added | {count} book settings added",
+        "changed": "{count} book setting changed | {count} book settings changed",
+        "removed": "{count} book setting removed | {count} book settings removed"
+      },
+      "commodity": {
+        "added": "{count} currency or security added | {count} currencies and securities added",
+        "changed": "{count} currency or security changed | {count} currencies and securities changed",
+        "removed": "{count} currency or security removed | {count} currencies and securities removed"
+      },
+      "price": {
+        "added": "{count} price added | {count} prices added",
+        "changed": "{count} price changed | {count} prices changed",
+        "removed": "{count} price removed | {count} prices removed"
+      },
+      "transaction": {
+        "added": "{count} transaction added | {count} transactions added",
+        "changed": "{count} transaction changed | {count} transactions changed",
+        "removed": "{count} transaction removed | {count} transactions removed"
+      }
+    },
     "create_account": "Added '{name}'",
     "create_book": "Created the book '{name}'",
     "create_security": "Added the security {symbol}",
@@ -436,6 +478,10 @@
       "was_now": "was {before}, now {after}"
     },
     "entry": {
+      "audit": "This is a change to the book file itself. It isn't kept in a form that can be undone.",
+      "error": "This change couldn't be loaded. Check the connection and try again.",
+      "more": "Show more changes",
+      "original": "Show the original change",
       "title": "History entry"
     },
     "field": {
@@ -513,6 +559,20 @@
     "hide_account": "Hid '{name}'",
     "item": {
       "title": "Item history"
+    },
+    "kind": {
+      "audit": {
+        "expert": "Audit"
+      },
+      "command": {
+        "expert": "Command"
+      },
+      "redo": {
+        "expert": "Redo"
+      },
+      "undo": {
+        "expert": "Undo"
+      }
     },
     "list": {
       "cant_undo": "Can't be undone",

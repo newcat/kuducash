@@ -19,7 +19,7 @@ import { useShellStore, WEB_BOOK_KEY } from '@/stores/shell'
 import { flushDebounced } from './debounce'
 
 export const BOOK = { book_id: 'book-1', name: 'Household', encrypted: true, format_version: 1 }
-const EUR = 'c-eur'
+export const EUR = 'c-eur'
 
 function acct(
   id: string,

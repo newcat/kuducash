@@ -404,6 +404,16 @@
     }
   },
   "history": {
+    "block": {
+      "book_meta": "Buchname",
+      "book_settings": "Bucheinstellungen",
+      "derived": "Aus dieser Buchung gespeicherter Wechselkurs",
+      "hide_details": "Details ausblenden",
+      "no_description": "(keine Beschreibung)",
+      "price": "Kurs von {symbol} am {date}",
+      "show_details": "Details anzeigen",
+      "show_history": "Verlauf anzeigen"
+    },
     "change_passphrase": "Passphrase geändert",
     "check_book": "Buch geprüft: {problems} Probleme, {repairs} Reparaturen",
     "chip": {
@@ -415,6 +425,38 @@
       }
     },
     "compact_history": "Verlauf vor dem {before} gekürzt",
+    "count": {
+      "account": {
+        "added": "{count} Konto oder Kategorie hinzugefügt | {count} Konten und Kategorien hinzugefügt",
+        "changed": "{count} Konto oder Kategorie geändert | {count} Konten und Kategorien geändert",
+        "removed": "{count} Konto oder Kategorie entfernt | {count} Konten und Kategorien entfernt"
+      },
+      "book_meta": {
+        "added": "{count} Buchname hinzugefügt | {count} Buchnamen hinzugefügt",
+        "changed": "{count} Buchname geändert | {count} Buchnamen geändert",
+        "removed": "{count} Buchname entfernt | {count} Buchnamen entfernt"
+      },
+      "book_settings": {
+        "added": "{count} Bucheinstellung hinzugefügt | {count} Bucheinstellungen hinzugefügt",
+        "changed": "{count} Bucheinstellung geändert | {count} Bucheinstellungen geändert",
+        "removed": "{count} Bucheinstellung entfernt | {count} Bucheinstellungen entfernt"
+      },
+      "commodity": {
+        "added": "{count} Währung oder Wertpapier hinzugefügt | {count} Währungen und Wertpapiere hinzugefügt",
+        "changed": "{count} Währung oder Wertpapier geändert | {count} Währungen und Wertpapiere geändert",
+        "removed": "{count} Währung oder Wertpapier entfernt | {count} Währungen und Wertpapiere entfernt"
+      },
+      "price": {
+        "added": "{count} Kurs hinzugefügt | {count} Kurse hinzugefügt",
+        "changed": "{count} Kurs geändert | {count} Kurse geändert",
+        "removed": "{count} Kurs entfernt | {count} Kurse entfernt"
+      },
+      "transaction": {
+        "added": "{count} Buchung hinzugefügt | {count} Buchungen hinzugefügt",
+        "changed": "{count} Buchung geändert | {count} Buchungen geändert",
+        "removed": "{count} Buchung entfernt | {count} Buchungen entfernt"
+      }
+    },
     "create_account": "„{name}“ hinzugefügt",
     "create_book": "Buch „{name}“ angelegt",
     "create_security": "Wertpapier {symbol} hinzugefügt",
@@ -436,6 +478,10 @@
       "was_now": "war {before}, jetzt {after}"
     },
     "entry": {
+      "audit": "Dies ist eine Änderung an der Buchdatei selbst. Sie wird nicht in einer Form aufbewahrt, die rückgängig gemacht werden kann.",
+      "error": "Diese Änderung konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
+      "more": "Weitere Änderungen anzeigen",
+      "original": "Ursprüngliche Änderung anzeigen",
       "title": "Verlaufseintrag"
     },
     "field": {
@@ -513,6 +559,20 @@
     "hide_account": "„{name}“ ausgeblendet",
     "item": {
       "title": "Verlauf eines Eintrags"
+    },
+    "kind": {
+      "audit": {
+        "expert": "Protokoll"
+      },
+      "command": {
+        "expert": "Befehl"
+      },
+      "redo": {
+        "expert": "Wiederholen"
+      },
+      "undo": {
+        "expert": "Rückgängig"
+      }
     },
     "list": {
       "cant_undo": "Kann nicht rückgängig gemacht werden",

@@ -3,10 +3,13 @@ import { computed, onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { useClient } from '@/api'
 import type { OcashError } from '@/api/errors'
 import type {
+  ChangePageDto,
+  EntryHeaderDto,
   HistoryFilterDto,
   HistoryFloorDto,
   HistoryRowDto,
   ReconciliationPointDto,
+  SignModeDto,
 } from '@/api/generated/types'
 
 /** Keyset pages of the book-wide list (plan decision 8). */
@@ -16,7 +19,12 @@ export const historyKeys = {
   list: (f: HistoryFilterDto) => ['history', f] as const,
   floor: ['history_floor'] as const,
   lastReconciliation: (account: string) => ['last_reconciliation', account] as const,
+  entry: (seq: number) => ['history_entry', seq] as const,
+  changes: (seq: number, sign: SignModeDto) => ['history_entry_changes', seq, sign] as const,
 }
+
+/** The most changes one request asks for (FEAT-HISTORY 4.4). */
+export const CHANGES_PAGE = 100
 
 /**
  * The book-wide history in pages, newest first, and the count of newer entries since the
@@ -99,4 +107,50 @@ export function useLastReconciliation(account: Ref<string | null>) {
     queryFn: () => client.call('last_reconciliation', { account: account.value ?? '' }),
     enabled: computed(() => account.value !== null),
   })
+}
+
+export function useHistoryEntry(seq: Ref<number>) {
+  const client = useClient()
+  return useQuery<EntryHeaderDto, OcashError>({
+    queryKey: computed(() => historyKeys.entry(seq.value)),
+    queryFn: () => client.call('history_entry', { seq: seq.value }),
+  })
+}
+
+/** One entry's changes in pages of at most 100, in the order recorded. */
+export function useEntryChanges(seq: Ref<number>, sign: Ref<SignModeDto>) {
+  const client = useClient()
+  const query = useInfiniteQuery<
+    ChangePageDto,
+    OcashError,
+    { pages: ChangePageDto[] },
+    readonly unknown[],
+    number
+  >({
+    queryKey: computed(() => historyKeys.changes(seq.value, sign.value)),
+    queryFn: ({ pageParam }) =>
+      client.call('history_entry_changes', {
+        seq: seq.value,
+        offset: pageParam,
+        limit: CHANGES_PAGE,
+        sign: sign.value,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: (last) => {
+      const next = last.offset + last.changes.length
+      return next < last.total && last.changes.length > 0 ? next : undefined
+    },
+  })
+  const pages = computed(() => query.data.value?.pages ?? [])
+  return {
+    changes: computed(() => pages.value.flatMap((p) => p.changes)),
+    deleted: computed(() => pages.value.flatMap((p) => p.deleted)),
+    hasMore: computed(() => query.hasNextPage.value),
+    loadMore(): void {
+      if (query.hasNextPage.value && !query.isFetchingNextPage.value) void query.fetchNextPage()
+    },
+    isPending: computed(() => query.isPending.value),
+    isError: computed(() => query.isError.value),
+    retry: () => query.refetch(),
+  }
 }
