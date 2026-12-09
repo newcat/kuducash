@@ -3134,6 +3134,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "ocash-import-gnucash"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "jiff 1.1.0",
+ "ocash-app",
+ "ocash-domain",
+ "proptest",
+ "quick-xml 0.42.0",
+ "rusqlite",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
 name = "ocash-server"
 version = "0.1.0"
 dependencies = [
