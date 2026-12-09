@@ -440,4 +440,78 @@ describe('ReconcileView', () => {
       { account: 'checking', transactions: ['t1'], cleared: false },
     ])
   })
+
+  it('Finish waits for a tick on its way: neither the button nor Mod+Enter finishes before the core confirms (final review)', async () => {
+    const book = reconcileBook({ rows: BALANCED })
+    let release: () => void = () => undefined
+    const original = book.handlers.set_cleared as NonNullable<MockHandlers['set_cleared']>
+    book.handlers.set_cleared = (r) =>
+      new Promise<CommittedDto<TransactionDto[]>>((resolve) => {
+        release = () => {
+          resolve(original(r))
+        }
+      })
+    const { client } = await openView(book)
+    expect(screen.getByRole('button', { name: 'Finish' })).toHaveProperty('disabled', false)
+    await userEvent.click(box('Rent'))
+    expect(checked('Rent')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Finish' })).toHaveProperty('disabled', true)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    await settle()
+    expect(callsOf(client, 'finish_reconciliation')).toEqual([])
+    release()
+    await settle()
+    // Unticked, the statement no longer balances.
+    expect(screen.getByRole('button', { name: 'Finish' })).toHaveProperty('disabled', true)
+    expect(callsOf(client, 'finish_reconciliation')).toEqual([])
+  })
+
+  it('Review Focus 2: a tick after another tab finished refetches, and the view returns to the register with one toast (final review)', async () => {
+    let finishedElsewhere = false
+    const book = reconcileBook()
+    const summary = book.handlers.reconcile_summary as NonNullable<
+      MockHandlers['reconcile_summary']
+    >
+    const page = book.handlers.reconcile_page as NonNullable<MockHandlers['reconcile_page']>
+    const gone = failWith('reconcile.no_pending')
+    book.handlers.reconcile_summary = (r) => (finishedElsewhere ? gone() : summary(r))
+    book.handlers.reconcile_page = (r) => (finishedElsewhere ? gone() : page(r))
+    book.handlers.set_cleared = failWith('transaction.reconciled_not_toggled')
+    const { router } = await openView(book)
+    // Tab A finishes: Salary is Reconciled now, so B's untick is refused.
+    finishedElsewhere = true
+    await userEvent.click(box('Salary'))
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/accounts/checking')
+    const toasts = [...document.querySelectorAll('.o-toast')].map((e) => e.textContent)
+    expect(toasts).toHaveLength(1)
+    expect(toasts[0]).toMatch(/finished or stopped, perhaps on another device/)
+  })
+
+  it("Esc in the edit row discards with 'Changes discarded' and Undo, which brings the edit back (FEAT-REGISTER-AC18, final review)", async () => {
+    const { client } = await openView(reconcileBook())
+    grid().focus()
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+    await settle()
+    const edit = screen.getByRole('group', { name: 'Edit transaction' })
+    const description = within(edit).getByRole('combobox', { name: 'Description' })
+    await userEvent.clear(description)
+    await userEvent.type(description, 'Rent typo')
+    await userEvent.keyboard('{Escape}')
+    await settle()
+    if (screen.queryByRole('group', { name: 'Edit transaction' })) {
+      await userEvent.keyboard('{Escape}')
+      await settle()
+    }
+    expect(screen.queryByRole('group', { name: 'Edit transaction' })).toBeNull()
+    expect(callsOf(client, 'save_entry')).toEqual([])
+    expect(screen.getByText('Changes discarded')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await settle()
+    const back = screen.getByRole('group', { name: 'Edit transaction' })
+    expect(
+      within(back).getByRole<HTMLInputElement>('combobox', { name: 'Description' }).value,
+    ).toBe('Rent typo')
+  })
 })

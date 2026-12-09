@@ -88,6 +88,7 @@
     "price.unknown_account",
     "price.unknown_commodity",
     "reconcile.balanced",
+    "reconcile.difference_changed",
     "reconcile.no_pending",
     "reconcile.not_available",
     "reconcile.not_balanced",

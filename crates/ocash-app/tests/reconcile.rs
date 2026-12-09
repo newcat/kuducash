@@ -863,6 +863,7 @@ fn feat_reconcile_ac6_adjustment_books_the_difference() {
             fees,
             "Reconciliation adjustment".into(),
             false,
+            dec!(-4.20),
         )
         .unwrap()
         .value;
@@ -882,10 +883,43 @@ fn feat_reconcile_ac6_adjustment_books_the_difference() {
             .balanced
     );
     assert!(matches!(
-        f.session
-            .add_reconcile_adjustment(Origin::Desktop, f.checking, fees, "x".into(), false),
+        f.session.add_reconcile_adjustment(
+            Origin::Desktop,
+            f.checking,
+            fees,
+            "x".into(),
+            false,
+            dec!(0)
+        ),
         Err(AppError::ReconcileBalanced)
     ));
+}
+
+/// Final review: the dialog confirmed one difference; a tick meanwhile (another tab, or one
+/// still on its way) changed it. Nothing is booked, so the user sees the new amount first.
+#[test]
+fn adjustment_refuses_a_difference_that_changed_since_it_was_shown() {
+    let f = Fixture::new();
+    let fees = bank_fees(&f);
+    let [_, _, rent] = ac3_book(&f, dec!(1403.30));
+    // Shown: −954.20 with Rent unticked; Rent is ticked before the save arrives.
+    f.session
+        .set_cleared(Origin::Desktop, f.checking, &[rent], true)
+        .unwrap();
+    let before = f.session.reconcile_summary(f.checking, false).unwrap();
+    assert!(matches!(
+        f.session.add_reconcile_adjustment(
+            Origin::Desktop,
+            f.checking,
+            fees,
+            "Reconciliation adjustment".into(),
+            false,
+            dec!(-954.20),
+        ),
+        Err(AppError::ReconcileDifferenceChanged)
+    ));
+    let after = f.session.reconcile_summary(f.checking, false).unwrap();
+    assert_eq!(after.difference, before.difference);
 }
 
 #[test]
@@ -899,7 +933,8 @@ fn adjustment_refuses_a_wrong_category() {
                 f.checking,
                 wrong,
                 "x".into(),
-                false
+                false,
+                dec!(1.00),
             ),
             Err(AppError::InvalidTarget)
         ));

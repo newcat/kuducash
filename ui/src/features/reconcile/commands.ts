@@ -12,6 +12,8 @@ export interface ReconcileOps {
   later: () => void | Promise<void>
   stop: () => void
   balanced: () => boolean
+  /** No tick on its way and the summary current (Finish and the adjustment wait for it). */
+  settled: () => boolean
   /** The row the grid's focus is on, when focus is on a row and not in a field or button. */
   focusedRow: () => ReconcileRowDto | null
   /** Whether the row is ticked, with ticks on their way to the core included. */
@@ -64,7 +66,7 @@ export function reconcileCommands(ops: ReconcileOps): Command[] {
       id: 'reconcile.adjust',
       label: 'command.reconcile.adjust',
       context: view,
-      available: () => !ops.balanced(),
+      available: () => !ops.balanced() && ops.settled(),
       run: () => {
         ops.adjust()
       },
@@ -74,7 +76,7 @@ export function reconcileCommands(ops: ReconcileOps): Command[] {
       label: 'command.reconcile.finish',
       shortcut: 'Mod+Enter',
       context: view,
-      available: () => ops.balanced(),
+      available: () => ops.balanced() && ops.settled(),
       run: () => ops.finish(),
     }),
     defineCommand({

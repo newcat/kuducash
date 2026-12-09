@@ -14,7 +14,12 @@ import { tickedText } from './present'
  * The summary bar (FEAT-RECONCILE 4.3): every figure comes from the core. The Difference
  * is the most prominent; at zero it reads "Balanced" in the success colour.
  */
-const props = defineProps<{ summary: ReconcileSummaryDto; commodity: CommodityView }>()
+const props = defineProps<{
+  summary: ReconcileSummaryDto
+  commodity: CommodityView
+  /** A tick is on its way: the adjustment waits for the summary it would book. */
+  busy?: boolean
+}>()
 defineEmits<{ adjust: [] }>()
 const { t } = useI18n()
 const ctx = useFormat()
@@ -58,7 +63,7 @@ const ticked = computed(() =>
         </template>
       </div>
     </dl>
-    <OButton v-if="!summary.balanced" variant="ghost" @click="$emit('adjust')">
+    <OButton v-if="!summary.balanced" variant="ghost" :disabled="busy" @click="$emit('adjust')">
       {{ t('reconcile.adjust') }}
     </OButton>
   </section>

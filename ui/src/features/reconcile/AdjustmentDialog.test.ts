@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AccountDto } from '@/api/generated/types'
 import { resetToasts } from '@/design-system/components/toast'
-import { ACCOUNTS, mountShell, settle, stubLayout } from '@/test/shell'
+import type { MockHandlers } from '@/api/mock'
+import { ACCOUNTS, failWith, mountShell, settle, stubLayout } from '@/test/shell'
 import { AC3_ROWS, reconcileBook } from './testing'
 
 const groceries = ACCOUNTS.find((a) => a.id === 'groceries') as AccountDto
@@ -11,7 +12,7 @@ const FEES: AccountDto = { ...groceries, id: 'fees', name: 'Bank fees' }
 const statement = { date: '2026-11-30', ending_balance: '1411.70' }
 
 /** AC3's rows all ticked, against an ending balance €4.20 higher: the difference is 4.20. */
-async function openAdjustment() {
+async function openAdjustment(over: MockHandlers = {}) {
   const accounts = [
     ...ACCOUNTS.map((a) => (a.id === 'checking' ? { ...a, pending_statement: statement } : a)),
     FEES,
@@ -36,6 +37,7 @@ async function openAdjustment() {
         },
         seq: 20,
       }),
+      ...over,
     },
   })
   const mounted = await mountShell({
@@ -81,6 +83,7 @@ describe('AdjustmentDialog', () => {
         category: 'fees',
         description: 'Reconciliation adjustment',
         include_later: false,
+        expected_difference: '4.20',
       },
     ])
     expect(screen.queryByRole('dialog', { name: 'Add an adjustment' })).toBeNull()
@@ -108,5 +111,22 @@ describe('AdjustmentDialog', () => {
       'Bank fees',
       'Groceries',
     ])
+  })
+
+  it('a difference that changed meanwhile keeps the dialog open with the message and refetches the summary (final review)', async () => {
+    const { dialog, client } = await openAdjustment({
+      add_reconcile_adjustment: failWith('reconcile.difference_changed'),
+    })
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Category' }))
+    await settle()
+    await userEvent.click(screen.getByRole('option', { name: 'Bank fees' }))
+    const summaries = client.calls.filter((c) => c.name === 'reconcile_summary').length
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book the difference' }))
+    await settle()
+    expect(screen.getByRole('dialog', { name: 'Add an adjustment' })).toBeTruthy()
+    expect(within(dialog).getByText(/The difference changed since this dialog opened/)).toBeTruthy()
+    expect(client.calls.filter((c) => c.name === 'reconcile_summary').length).toBeGreaterThan(
+      summaries,
+    )
   })
 })

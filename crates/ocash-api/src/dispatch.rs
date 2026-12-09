@@ -669,6 +669,7 @@ pub(crate) fn add_reconcile_adjustment<S: BookStore>(
             category,
             r.description,
             r.include_later,
+            r.expected_difference.parse("expected_difference")?,
         )?,
         |t| (&t).into(),
     ))

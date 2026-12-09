@@ -4,8 +4,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountDto, ReconcileSummaryDto } from '@/api/generated/types'
 import { useClient } from '@/api'
-import type { OcashError } from '@/api/errors'
 import { presentError } from '@/api/present'
+import { OcashError } from '@/api/errors'
 import { useAllAccounts, useOcashMutation } from '@/api/queries'
 import OButton from '@/design-system/components/OButton.vue'
 import OCombobox from '@/design-system/components/OCombobox.vue'
@@ -29,7 +29,12 @@ const props = defineProps<{
   commodity: CommodityView
   includeLater: boolean
 }>()
-const emit = defineEmits<{ close: []; saved: [] }>()
+const emit = defineEmits<{
+  close: []
+  saved: []
+  /** The difference changed since it was shown: the view refetches its summary. */
+  stale: []
+}>()
 const i18n = useI18n()
 const { t } = i18n
 const client = useClient()
@@ -77,6 +82,8 @@ const save = useOcashMutation({
       category,
       description: description.value.trim(),
       include_later: props.includeLater,
+      // The amount the question shows; the core books nothing else.
+      expected_difference: props.summary.difference,
     }),
 })
 const error = ref<string | null>(null)
@@ -90,6 +97,7 @@ async function submit() {
     await save.mutateAsync(category.value)
     emit('saved')
   } catch (e) {
+    if (e instanceof OcashError && e.code === 'reconcile.difference_changed') emit('stale')
     error.value = presentError(
       e as OcashError,
       (k, p) => t(k, p ?? {}),

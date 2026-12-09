@@ -213,4 +213,6 @@ pub struct ReconcileAdjustmentRequest {
     pub category: IdText,
     pub description: String,
     pub include_later: bool,
+    /// The difference the dialog showed and the user confirmed; the core refuses another.
+    pub expected_difference: DecimalText,
 }

@@ -3,6 +3,7 @@
 use ocash_domain::account::{Account, Statement};
 use ocash_domain::ids::AccountId;
 use ocash_domain::transaction::{ReconcileState, Transaction};
+use rust_decimal::Decimal;
 
 use super::transaction::{not_found, transaction_summary};
 use crate::history::{Change, EntityState, Summary};
@@ -76,6 +77,7 @@ impl<S: BookStore> BookSession<S> {
         category: AccountId,
         description: String,
         include_later: bool,
+        expected: Decimal,
     ) -> Result<Committed<Transaction>, AppError> {
         self.command(origin, "add_reconcile_adjustment", |w| {
             let (summary, _) = summary_of(w, account, include_later)?;
@@ -86,6 +88,10 @@ impl<S: BookStore> BookSession<S> {
                 .contains(&category)
             {
                 return Err(AppError::InvalidTarget);
+            }
+            // The user confirmed this amount; book nothing else (a tick may have landed since).
+            if summary.difference != expected {
+                return Err(AppError::ReconcileDifferenceChanged);
             }
             let d = summary.difference;
             let split = |account, amount, reconcile| SplitDraft {

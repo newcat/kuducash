@@ -271,7 +271,11 @@ export type ProtectionDto = { "kind": "none" } | { "kind": "passphrase", passphr
 
 export type QuickfillRequest = { account: IdText, sign: SignModeDto, description: string, };
 
-export type ReconcileAdjustmentRequest = { account: IdText, category: IdText, description: string, include_later: boolean, };
+export type ReconcileAdjustmentRequest = { account: IdText, category: IdText, description: string, include_later: boolean, 
+/**
+ * The difference the dialog showed and the user confirmed; the core refuses another.
+ */
+expected_difference: DecimalText, };
 
 export type ReconcileDto = { "kind": "not_reconciled" } | { "kind": "cleared" } | { "kind": "reconciled", on: DateText, };
 

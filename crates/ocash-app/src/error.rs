@@ -146,6 +146,10 @@ pub enum AppError {
     /// Finish with a difference that isn't zero (FEAT-RECONCILE 6.1).
     #[error("the difference must be zero to finish")]
     ReconcileNotBalanced,
+    /// An adjustment for a difference other than the one now (FEAT-RECONCILE 5.3): a tick
+    /// changed it after the dialog showed it.
+    #[error("the difference changed since it was shown")]
+    ReconcileDifferenceChanged,
     /// A request that names neither or both of two alternatives.
     #[error("the request is invalid")]
     InvalidRequest { code: &'static str },
@@ -201,6 +205,7 @@ impl AppError {
             AppError::NoPendingStatement => "reconcile.no_pending",
             AppError::ReconcileBalanced => "reconcile.balanced",
             AppError::ReconcileNotBalanced => "reconcile.not_balanced",
+            AppError::ReconcileDifferenceChanged => "reconcile.difference_changed",
             AppError::InvalidRequest { code } => code,
         }
     }

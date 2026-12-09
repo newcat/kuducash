@@ -209,11 +209,22 @@ async function setTicks(ids: string[], cleared: boolean) {
     await refresh()
   } catch (e) {
     report(e)
+    // A refused tick may mean the book changed elsewhere (finished in another tab): show
+    // it as it is now; a refetch that finds no statement goes back to the register.
+    if (!leaving.value) await refresh()
   } finally {
     override(ids, null)
   }
 }
 const toggle = (r: ReconcileRowDto) => setTicks([r.entry.transaction.id], !tickedOf(r))
+/**
+ * No tick on its way and the summary current: only then do Finish and the adjustment act on
+ * what the user sees (final review: an untick still in flight mustn't be reconciled).
+ */
+const settled = computed(
+  () => overrides.value.size === 0 && !clearedM.isPending.value && !summary.isFetching.value,
+)
+const canFinish = computed(() => balanced.value && settled.value)
 
 /** Every row the list shows now, filter included, not only the loaded pages (§4.6). */
 async function shownRows(): Promise<ReconcileRowDto[]> {
@@ -271,7 +282,7 @@ async function conclude(run: () => Promise<unknown>, done: string) {
   showUndoToast(done)
 }
 async function finish() {
-  if (!balanced.value || finishM.isPending.value) return
+  if (!canFinish.value || finishM.isPending.value) return
   await conclude(
     () => finishM.mutateAsync(),
     t('reconcile.toast.finished', { account: props.account.name, date: statementDate.value }),
@@ -454,10 +465,32 @@ async function startEdit(r: ReconcileRowDto) {
   await nextTick()
   await editRow.value?.focus()
 }
-/** Saved or Esc: the edit row closes; the list and summary refetch with the save. */
+/** Saved: the edit row closes; the list and summary refetch with the save. */
 function savedEdit() {
   drafts.discard(viewPath.value)
   closeEdit()
+}
+/** Esc (FEAT-REGISTER 10.2): back to the stored values; Undo in the toast brings the edit back. */
+function cancelEdit() {
+  const txn = editing.value
+  const kept = { initial: editEntry.initial.value, form: editEntry.form.value }
+  const changed = editEntry.dirty.value
+  drafts.discard(viewPath.value)
+  closeEdit()
+  if (txn === null || !changed) return
+  toast.show({
+    text: t('register.toast.discarded'),
+    action: {
+      label: t('command.history.undo'),
+      run: async () => {
+        if ((await leaveEdit()) === 'draft') return
+        editEntry.load(kept.initial, { form: kept.form })
+        editing.value = txn
+        await nextTick()
+        await editRow.value?.focus()
+      },
+    },
+  })
 }
 function onActivate(d: DisplayRow) {
   if (d.kind === 'row') void startEdit(d.row)
@@ -503,6 +536,7 @@ const ops: ReconcileOps = {
     stopOpen.value = true
   },
   balanced: () => balanced.value,
+  settled: () => settled.value,
   focusedRow,
   ticked: tickedOf,
 }
@@ -624,7 +658,7 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
     <ViewHeader :title="title">
       <template #primary>
         <OButton @click="later">{{ t('reconcile.finish_later') }}</OButton>
-        <OTooltip v-if="!balanced" :text="t('reconcile.finish_disabled')">
+        <OTooltip v-if="!canFinish" :text="t('reconcile.finish_disabled')">
           <span class="reconcile__finish" tabindex="0">
             <OButton variant="primary" disabled :aria-describedby="finishReason">
               {{ t('reconcile.finish') }}
@@ -653,6 +687,7 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
       v-if="summary.data.value"
       :summary="summary.data.value"
       :commodity="own"
+      :busy="!settled"
       @adjust="ops.adjust"
     />
     <OSkeleton v-else-if="active && !summary.isError.value" :rows="1" />
@@ -759,7 +794,7 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
             :currencies="commodities.data.value ?? []"
             :quick-fill="prefs.prefs.quickFill"
             @saved="savedEdit"
-            @cancel="savedEdit"
+            @cancel="cancelEdit"
           />
         </template>
       </OTable>
@@ -772,6 +807,7 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
       :include-later="includeLater"
       @close="adjusting = false"
       @saved="adjusted"
+      @stale="summary.refetch()"
     />
     <StopDialog v-model:open="stopOpen" :pending="stopM.isPending.value" @stop="stop" />
   </div>

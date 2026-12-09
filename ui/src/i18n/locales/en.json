@@ -426,7 +426,8 @@
       "not_available": "This account can't be reconciled. Only bank, cash, card and loan accounts in a currency can.",
       "no_pending": "This reconciliation was finished or stopped, perhaps on another device. Choose Reconcile… to start a new one.",
       "not_balanced": "The difference isn't zero any more. Tick the missing transactions or add an adjustment, then finish.",
-      "balanced": "There's no difference to book. You can finish now."
+      "balanced": "There's no difference to book. You can finish now.",
+      "difference_changed": "The difference changed since this dialog opened. Check the new amount, then book it."
     }
   },
   "history": {

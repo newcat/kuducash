@@ -110,9 +110,13 @@ fn tick_by_save_adjust_finish_and_stop() {
         json!({"id": checking, "purpose": "reconcile_adjustment"}),
     );
     assert_eq!(targets, json!([food]));
+    let shown = f.ok(
+        "reconcile_summary",
+        json!({"account": checking, "include_later": false}),
+    );
     let adjusted = f.ok(
         "add_reconcile_adjustment",
-        json!({"account": checking, "category": food, "description": "Reconciliation adjustment", "include_later": false}),
+        json!({"account": checking, "category": food, "description": "Reconciliation adjustment", "include_later": false, "expected_difference": shown["difference"]}),
     );
     assert_eq!(adjusted["value"]["post_date"], json!("2026-03-31"));
     let finished = f.ok(
