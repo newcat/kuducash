@@ -1,6 +1,6 @@
 # ADR 0012: Importer crates, import sources and the upload route
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-09
 - **Relates to:** ADR 0003 (architecture and API), ADR 0007 (web mode), FEAT-IMPORT-GNUCASH §11.4
 

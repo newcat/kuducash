@@ -62,9 +62,10 @@ adapter differs.
 | `ocash-app`            | `ocash-domain`                        | concrete storage, Tauri, axum |
 | `ocash-storage-sqlite` | `ocash-app` (ports), `ocash-domain`, rusqlite | Tauri, axum |
 | `ocash-api`            | `ocash-app`, `ocash-domain`, serde, ts-rs | Tauri, axum, rusqlite |
+| `ocash-import-*`       | `ocash-app` (ports and the import model), `ocash-domain`, parsing crates (`quick-xml`, `flate2`), `rusqlite` (read-only use of foreign files) (ADR 0012) | Tauri, axum, `ocash-storage-sqlite`, `ocash-api` |
 | `ocash-devtools`       | `ocash-app`, `ocash-storage-sqlite`, `ocash-domain` (nothing depends on it) | Tauri, axum |
-| `apps/desktop`         | `ocash-api`, `ocash-storage-sqlite`, Tauri | axum |
-| `apps/server`          | `ocash-api`, `ocash-storage-sqlite`, axum | Tauri |
+| `apps/desktop`         | `ocash-api`, `ocash-storage-sqlite`, `ocash-import-*`, Tauri | axum |
+| `apps/server`          | `ocash-api`, `ocash-storage-sqlite`, `ocash-import-*`, axum | Tauri |
 | `ui`                   | generated API types, Vue ecosystem    | Tauri APIs outside `api/` and `platform/` (ESLint `no-restricted-imports`); floats for amounts (ESLint `no-restricted-syntax`) |
 
 Changing these rules requires an ADR.
