@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { OcashError } from '@/api/errors'
 import type { MockHandlers } from '@/api/mock'
 import { resetToasts } from '@/design-system/components/toast'
+import type { Platform } from '@/platform/platform'
 import { RECENT_KEY } from '@/stores/recent'
 import { BOOK, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 
@@ -11,7 +12,11 @@ const HOUSEHOLD = '/home/anna/Bücher/Household.ocash'
 const OLD = '/media/usb/Old.ocash'
 
 /** A desktop window without a book; `drop` delivers files as the OS would. */
-async function desktopStart(over: MockHandlers = {}, chosen: string | null = null) {
+async function desktopStart(
+  over: MockHandlers = {},
+  chosen: string | null = null,
+  platform: Partial<Platform> = {},
+) {
   let drop: (paths: string[]) => void = () => undefined
   let opened = false
   const book = openBookHandlers()
@@ -38,6 +43,7 @@ async function desktopStart(over: MockHandlers = {}, chosen: string | null = nul
         return () => undefined
       },
       chooseBookFile: () => Promise.resolve(chosen),
+      ...platform,
     },
   })
   await settle()
@@ -132,7 +138,11 @@ describe('the start screen', () => {
   })
 
   it('FEAT-BOOK-CREATE-AC14: dropping a .ocash file opens it; a .csv shows the Import message', async () => {
-    const { client, drop, shell } = await desktopStart()
+    const { client, drop, shell } = await desktopStart({
+      import_source_from_path: () => {
+        throw new OcashError('import.not_a_gnucash_book')
+      },
+    })
     drop(['/home/anna/bank.csv'])
     await settle()
     expect(
@@ -147,6 +157,84 @@ describe('the start screen', () => {
       path: HOUSEHOLD,
     })
     expect(shell.state.kind).toBe('open')
+  })
+
+  it('FEAT-IMPORT-GNUCASH-AC1: start screen opens step 1 (desktop: Choose file…)', async () => {
+    let asked = 0
+    const { router } = await desktopStart({}, null, {
+      chooseImportFile: () => {
+        asked += 1
+        return Promise.resolve(null)
+      },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Import from GnuCash…' }))
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/start/import')
+    expect(screen.getByText('Step 1 of 4: Choose file')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Choose file…' }))
+    await settle()
+    expect(asked).toBe(1)
+    expect(screen.queryByLabelText('GnuCash file')).toBeNull()
+  })
+
+  it('FEAT-IMPORT-GNUCASH-AC1: start screen opens step 1 (web: an upload field)', async () => {
+    const { router } = await mountShell({
+      mode: 'web',
+      webFile: null,
+      handlers: {
+        book_overview: () => {
+          throw new OcashError('session.missing')
+        },
+        list_books: () => ({ books: [] }),
+        server_info: () => ({
+          show_book_list: true,
+          unlock_allowed: true,
+          idle_timeout_minutes: 15,
+          session_max_hours: 1,
+        }),
+      },
+    })
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: 'Import from GnuCash…' }))
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/start/import')
+    const input = screen.getByLabelText<HTMLInputElement>('GnuCash file')
+    expect(input.type).toBe('file')
+    expect(screen.queryByRole('button', { name: 'Choose file…' })).toBeNull()
+  })
+
+  it('FEAT-IMPORT-GNUCASH-AC1: a dropped GnuCash file opens step 2 with that file', async () => {
+    const { client, drop, router } = await desktopStart({
+      import_source_from_path: (r) => ({
+        source: 'src-1',
+        file_name: r.path.replace(/^.*\//, ''),
+        format: 'gnucash_xml_compressed',
+      }),
+    })
+    drop(['/home/anna/Household.gnucash'])
+    await settle()
+    expect(client.calls.find((c) => c.name === 'import_source_from_path')?.request).toEqual({
+      path: '/home/anna/Household.gnucash',
+    })
+    expect(router.currentRoute.value.path).toBe('/start/import')
+    expect(router.currentRoute.value.query.source).toBe('src-1')
+    expect(client.calls.some((c) => c.name === 'open_book')).toBe(false)
+  })
+
+  it('FEAT-IMPORT-GNUCASH-AC1: a dropped PDF shows the FEAT-BOOK-CREATE 4.4 message', async () => {
+    const { drop, router } = await desktopStart({
+      import_source_from_path: () => {
+        throw new OcashError('import.not_a_gnucash_book')
+      },
+    })
+    drop(['/home/anna/statement.pdf'])
+    await settle()
+    expect(
+      screen.getByText(
+        "That's not an ocash book. To bring in data from GnuCash or your bank, use Import.",
+      ),
+    ).toBeTruthy()
+    expect(router.currentRoute.value.path).toBe('/start')
   })
 
   it('UX-APP-SHELL-AC2: open problems appear inline on the start screen, no dialog', async () => {

@@ -16,6 +16,9 @@ export function createWebPlatform(): Platform {
     // Web mode has no folders or local files to choose (FEAT-BOOK-CREATE 6).
     chooseFolder: () => Promise.resolve(null),
     chooseBookFile: () => Promise.resolve(null),
+    // Web mode uploads the file from the import flow instead (ADR 0012 decision 4).
+    chooseImportFile: () => Promise.resolve(null),
+    openImportWindow: () => Promise.resolve(),
     onFileDrop: () => () => undefined,
     onOpenPending: () => () => undefined,
     // The browser can't clear the clipboard later, so the user is told to (NFR-SECURITY 2.4).

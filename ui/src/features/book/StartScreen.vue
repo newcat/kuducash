@@ -16,6 +16,8 @@ import { usePlatform } from '@/platform/platform'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useRecentBooks } from '@/stores/recent'
 import { useShellStore } from '@/stores/shell'
+import { isOcashFile, sourceForPath } from '@/features/import-gnucash/commands'
+import { useFailureReport } from '@/shell/session'
 import { openBookAt } from './open'
 import { isBookProblem, problemMessage } from './problems'
 
@@ -177,16 +179,25 @@ function openDialog(): void {
 }
 const go = (path: string) => () => void router.push(path)
 
-// Dropping a book opens it; anything else points to Import (FEAT-BOOK-CREATE 4.4).
+// Dropping a book opens it; a GnuCash book starts the import at step 2
+// (FEAT-IMPORT-GNUCASH 1.2); anything else points to Import (FEAT-BOOK-CREATE 4.4).
+const report = useFailureReport()
+async function dropped(path: string): Promise<void> {
+  clearProblem()
+  try {
+    const source = await sourceForPath(client, path)
+    if (source === null) dropMessage.value = t('book.problem.not_an_ocash_book')
+    else await router.push({ path: '/start/import', query: { source: source.source } })
+  } catch (e) {
+    report(e)
+  }
+}
 const stopDrop = desktop
   ? platform.onFileDrop((paths) => {
       const path = paths[0]
       if (path === undefined) return
-      if (/\.ocash$/i.test(path)) void openPath(path)
-      else {
-        shell.openProblem = null
-        dropMessage.value = t('book.problem.not_an_ocash_book')
-      }
+      if (isOcashFile(path)) void openPath(path)
+      else void dropped(path)
     })
   : () => undefined
 onBeforeUnmount(stopDrop)

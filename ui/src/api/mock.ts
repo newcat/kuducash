@@ -1,19 +1,31 @@
-import type { OcashClient, OperationName, Request, Response } from './client'
+import type { ImportSourceInput, OcashClient, OperationName, Request, Response } from './client'
 import { OcashError } from './errors'
+import type { ImportSourceDto } from './generated/types'
 
 export type MockHandlers = Partial<{
   [K in OperationName]: (r: Request<K>) => Response<K> | Promise<Response<K>>
-}>
+}> & {
+  /** Web uploads (`createImportSource({ file })`); recorded as the call `upload`. */
+  upload?: (file: File) => ImportSourceDto | Promise<ImportSourceDto>
+}
+
+type Recorded = { name: OperationName | 'upload'; request: unknown }
 
 /** A client for tests and the gallery; an operation without a handler fails. */
 export function createMockClient(
   handlers: MockHandlers,
   mode: 'desktop' | 'web' = 'web',
-): OcashClient & { calls: { name: OperationName; request: unknown }[] } {
-  const calls: { name: OperationName; request: unknown }[] = []
-  return {
+): OcashClient & { calls: Recorded[] } {
+  const calls: Recorded[] = []
+  const client: OcashClient & { calls: Recorded[] } = {
     mode,
     calls,
+    async createImportSource(input: ImportSourceInput): Promise<ImportSourceDto> {
+      if ('path' in input) return await client.call('import_source_from_path', { path: input.path })
+      calls.push({ name: 'upload', request: { file_name: input.file.name } })
+      if (!handlers.upload) throw new OcashError('api.unknown_operation')
+      return await handlers.upload(input.file)
+    },
     async call<K extends OperationName>(name: K, request: Request<K>): Promise<Response<K>> {
       calls.push({ name, request })
       const handler = handlers[name] as
@@ -22,4 +34,5 @@ export function createMockClient(
       return await handler(request)
     },
   }
+  return client
 }

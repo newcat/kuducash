@@ -128,7 +128,8 @@ export const useShellStore = defineStore('shell', {
 
     /** A session error from any call; other errors make the shell fatal only when they're fatal. */
     sessionLost(e: OcashError): void {
-      if (e.code === 'session.missing') {
+      // A pending import session (a reload during a web import) has no book either.
+      if (e.code === 'session.missing' || e.code === 'session.import_pending') {
         // Already locked: a request that was in flight when the lock cleared the cookie
         // says nothing new, and the unlock screen stays for the same book.
         if (this.state.kind !== 'unlock') this.toStart()

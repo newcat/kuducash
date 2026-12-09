@@ -44,7 +44,8 @@
       "protect": "Mit einer Passphrase schützen…",
       "remember_on_device": "Dieses Buch auf diesem Gerät merken",
       "remove_protection": "Schutz entfernen…",
-      "show_recovery_key": "Wiederherstellungsschlüssel anzeigen…"
+      "show_recovery_key": "Wiederherstellungsschlüssel anzeigen…",
+      "import_gnucash": "Aus GnuCash importieren…"
     },
     "go": {
       "account": "Zu Konto oder Kategorie …",
@@ -1622,5 +1623,19 @@
       "cancel": "Abbrechen"
     },
     "add": "Buchung hinzufügen"
+  },
+  "import": {
+    "title": "Aus GnuCash importieren",
+    "steps": {
+      "choose": "Datei wählen",
+      "check": "Prüfen"
+    },
+    "choose": {
+      "text": "Wählen Sie das GnuCash-Buch, das Sie importieren möchten. ocash liest es und legt daraus ein neues Buch an; Ihre GnuCash-Datei bleibt, wie sie ist.",
+      "button": "Datei wählen…",
+      "field": "GnuCash-Datei",
+      "drop_hint": "Sie können die Datei auch hier ablegen."
+    },
+    "filter_gnucash": "GnuCash-Bücher"
   }
 }

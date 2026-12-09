@@ -52,6 +52,16 @@ export function createDesktopPlatform(client: OcashClient, t: (key: string) => s
       const req = { book_files: t('book.open.filter_books'), all_files: t('book.open.filter_all') }
       return (await client.call('choose_book_file', req)).path
     },
+    async chooseImportFile() {
+      const req = {
+        gnucash_files: t('import.filter_gnucash'),
+        all_files: t('book.open.filter_all'),
+      }
+      return (await client.call('choose_import_file', req)).path
+    },
+    async openImportWindow(path) {
+      await client.call('open_import_window', { path })
+    },
     onFileDrop(handler) {
       return subscribe(() =>
         getCurrentWebview().onDragDropEvent((event) => {

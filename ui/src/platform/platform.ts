@@ -15,6 +15,10 @@ export interface Platform {
   chooseFolder(current: string): Promise<string | null>
   /** A native open dialog for `.ocash` files; null when cancelled (desktop). */
   chooseBookFile(): Promise<string | null>
+  /** A native open dialog for GnuCash files; null when cancelled (desktop). */
+  chooseImportFile(): Promise<string | null>
+  /** Opens the GnuCash import in a new window, at step 2 with `path` if given (desktop). */
+  openImportWindow(path: string | null): Promise<void>
   /** Files dropped on the window (desktop); web never calls the handler. */
   onFileDrop(handler: (paths: string[]) => void): () => void
   /** The OS asked this window to open a book (desktop: file association, later launch). */

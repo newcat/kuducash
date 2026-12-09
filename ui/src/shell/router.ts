@@ -39,6 +39,12 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
       meta: { state: 'start', titleKey: 'setup.title' },
     },
     {
+      // FEAT-IMPORT-GNUCASH 2: `?source=<id>` starts at step 2 with an import source.
+      path: '/start/import',
+      component: () => import('@/features/import-gnucash/ImportFlow.vue'),
+      meta: { state: 'start', titleKey: 'import.title' },
+    },
+    {
       path: '/unlock',
       component: () => import('@/features/unlock/UnlockScreen.vue'),
       meta: { state: 'unlock', titleKey: 'shell.unlock.title' },

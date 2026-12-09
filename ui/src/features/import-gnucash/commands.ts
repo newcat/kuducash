@@ -1,0 +1,84 @@
+import type { Router } from 'vue-router'
+import type { OcashClient } from '@/api/client'
+import { OcashError } from '@/api/errors'
+import type { ImportSourceDto } from '@/api/generated/types'
+import { defineCommand, type Command } from '@/commands/registry'
+import type { Platform } from '@/platform/platform'
+import type { useShellStore } from '@/stores/shell'
+
+/**
+ * The entry points of FEAT-IMPORT-GNUCASH 1: the command `book.importGnucash` and files
+ * dropped on a window.
+ */
+
+export interface ImportCommandDeps {
+  router: Router
+  shell: ReturnType<typeof useShellStore>
+  platform: Platform
+  report: (error: unknown) => void
+}
+
+/** `book.importGnucash` (section 15): on the start screen, and always on desktop, where an
+ * open book's window opens the flow in a new window (section 1.1). */
+export function importGnucashCommand(d: ImportCommandDeps): Command {
+  const desktop = d.platform.mode === 'desktop'
+  return defineCommand({
+    id: 'book.importGnucash',
+    label: 'command.book.import_gnucash',
+    context: 'global',
+    group: 'book',
+    available: () => desktop || d.shell.state.kind === 'start',
+    run: async () => {
+      try {
+        if (d.shell.state.kind === 'open') await d.platform.openImportWindow(null)
+        else await d.router.push('/start/import')
+      } catch (e) {
+        d.report(e)
+      }
+    },
+  })
+}
+
+/** The import source for a dropped or chosen path; null when the file isn't a GnuCash
+ * book (the FEAT-BOOK-CREATE 4.4 message applies). Other errors are thrown. */
+export async function sourceForPath(
+  client: OcashClient,
+  path: string,
+): Promise<ImportSourceDto | null> {
+  try {
+    return await client.createImportSource({ path })
+  } catch (e) {
+    if (e instanceof OcashError && e.code === 'import.not_a_gnucash_book') return null
+    throw e
+  }
+}
+
+/** Whether a dropped file is an ocash book, which opens as before. */
+export const isOcashFile = (path: string) => /\.ocash$/i.test(path)
+
+/**
+ * A file other than an ocash book dropped on a window with an open book (section 1.2): a
+ * GnuCash book opens the flow in a new window, which reads it again, so the source made
+ * here is discarded; anything else gets the FEAT-BOOK-CREATE 4.4 message.
+ */
+export async function dropOnOpenWindow(
+  path: string,
+  d: {
+    client: OcashClient
+    platform: Platform
+    notBook: () => void
+    report: (error: unknown) => void
+  },
+): Promise<void> {
+  try {
+    const source = await sourceForPath(d.client, path)
+    if (source === null) {
+      d.notBook()
+      return
+    }
+    await d.client.call('discard_import_source', { source: source.source })
+    await d.platform.openImportWindow(path)
+  } catch (e) {
+    d.report(e)
+  }
+}

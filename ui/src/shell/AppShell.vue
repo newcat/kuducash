@@ -27,6 +27,12 @@ import { useShellStore } from '@/stores/shell'
 import { routeAfterOpen, writeBookState } from '@/stores/book-storage'
 import { useRecentBooks } from '@/stores/recent'
 import { openBookAt } from '@/features/book/open'
+import {
+  dropOnOpenWindow,
+  importGnucashCommand,
+  isOcashFile,
+  sourceForPath,
+} from '@/features/import-gnucash/commands'
 import { announcement } from './announce'
 import { installTabSync } from './tabs'
 import FatalScreen from './FatalScreen.vue'
@@ -102,7 +108,19 @@ const recent = useRecentBooks()
 async function openPending(): Promise<void> {
   try {
     await shell.ready.promise
-    const { pending_path } = await client.call('window_start', {}, { background: true })
+    const start = await client.call('window_start', {}, { background: true })
+    // A window opened for the GnuCash import (FEAT-IMPORT-GNUCASH 1).
+    if (start.import) {
+      const source =
+        start.import_path === null ? null : await sourceForPath(client, start.import_path)
+      await router.push(
+        source === null
+          ? '/start/import'
+          : { path: '/start/import', query: { source: source.source } },
+      )
+      return
+    }
+    const { pending_path } = start
     if (pending_path === null) return
     const problem = await openBookAt(pending_path, { client, router, shell, recent })
     if (problem) {
@@ -135,6 +153,21 @@ const unregister = registry.register(
     },
   }),
 )
+const unregisterImport = registry.register([
+  importGnucashCommand({ router, shell, platform, report }),
+])
+// A GnuCash book dropped on a window with an open book starts the import in a new window
+// (FEAT-IMPORT-GNUCASH 1.2); the start screen handles its own drops.
+const stopOpenDrop = platform.onFileDrop((paths) => {
+  const path = paths[0]
+  if (shell.state.kind !== 'open' || path === undefined || isOcashFile(path)) return
+  void dropOnOpenWindow(path, {
+    client,
+    platform,
+    notBook: () => useToast().show({ text: t('book.problem.not_an_ocash_book') }),
+    report,
+  })
+})
 const unregisterPrefs = registry.register(prefsCommands(prefs))
 const unregisterHistory = registry.register(historyCommands({ router, shell }))
 const unregisterProtection = registry.register(
@@ -247,6 +280,8 @@ onBeforeUnmount(() => {
   stopKeyboard()
   unregister()
   unregisterPrefs()
+  unregisterImport()
+  stopOpenDrop()
   unregisterHistory()
   unregisterProtection()
   installUndo(null)

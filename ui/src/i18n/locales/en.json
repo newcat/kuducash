@@ -44,7 +44,8 @@
       "protect": "Protect with a passphrase…",
       "remember_on_device": "Remember this book on this device",
       "remove_protection": "Remove protection…",
-      "show_recovery_key": "Show recovery key…"
+      "show_recovery_key": "Show recovery key…",
+      "import_gnucash": "Import from GnuCash…"
     },
     "go": {
       "account": "Go to account or category…",
@@ -1622,5 +1623,19 @@
       "cancel": "Cancel"
     },
     "add": "Add transaction"
+  },
+  "import": {
+    "title": "Import from GnuCash",
+    "steps": {
+      "choose": "Choose file",
+      "check": "Check"
+    },
+    "choose": {
+      "text": "Choose the GnuCash book to import. ocash reads it and creates a new book from it; your GnuCash file stays as it is.",
+      "button": "Choose file…",
+      "field": "GnuCash file",
+      "drop_hint": "You can also drop the file here."
+    },
+    "filter_gnucash": "GnuCash books"
   }
 }
