@@ -137,6 +137,14 @@ describe('design tokens', () => {
     expect(resolve('--o-duration-fast')).toBe('100ms')
   })
 
+  it('layers stack sticky < dialog < popover < toast < tooltip (§5.4)', () => {
+    // A popover opened from inside a dialog (date picker, combobox) must sit above it.
+    const layers = ['sticky', 'dialog', 'popover', 'toast', 'tooltip'].map((l) =>
+      resolve(`--o-layer-${l}`),
+    )
+    expect(layers).toEqual(['10', '100', '200', '300', '400'])
+  })
+
   it('sizes are in rem at the 16 px root (§2.5)', () => {
     expect(resolve('--o-text-md')).toBe('0.875rem')
     expect(resolve('--o-text-md-lh')).toBe('1.25rem')

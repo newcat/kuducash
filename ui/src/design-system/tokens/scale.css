@@ -38,8 +38,9 @@
   --o-radius-full: 9999px;
 
   --o-layer-sticky: 10;
-  --o-layer-popover: 100;
-  --o-layer-dialog: 200;
+  /* Popovers sit above dialogs: a date picker or combobox inside a dialog must show. */
+  --o-layer-dialog: 100;
+  --o-layer-popover: 200;
   --o-layer-toast: 300;
   --o-layer-tooltip: 400;
 

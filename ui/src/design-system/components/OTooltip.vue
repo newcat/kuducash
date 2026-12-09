@@ -28,7 +28,9 @@ defineProps<{ text: string; shortcut?: string }>()
   </TooltipProvider>
 </template>
 
-<style scoped>
+<style>
+/* Portalled content, so not scoped: Reka puts the class on an inner element that
+   doesn't carry the scope attribute. */
 .o-tooltip {
   display: flex;
   align-items: center;

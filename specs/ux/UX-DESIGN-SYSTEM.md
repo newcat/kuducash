@@ -212,8 +212,10 @@ line (`--o-measure: 70ch`).
    - `--o-shadow-dialog`: dialogs, toasts.
    - In the dark theme, shadows are weaker, and floating layers use
      `surface-raised` plus a `border` outline to stand out.
-4. **Layers (z-index):** `--o-layer-sticky` (table headers), `--o-layer-popover`,
-   `--o-layer-dialog`, `--o-layer-toast`, `--o-layer-tooltip`, in increasing order.
+4. **Layers (z-index):** `--o-layer-sticky` (table headers), `--o-layer-dialog`,
+   `--o-layer-popover`, `--o-layer-toast`, `--o-layer-tooltip`, in increasing order.
+   Popovers sit above dialogs so that a popover opened inside a dialog (date picker,
+   combobox, menu) is visible; opening a modal dialog dismisses any popover outside it.
 5. **Icon sizes:** `--o-icon-sm` = 16 px, `--o-icon-md` = 20 px.
 
 ### 6. Density
