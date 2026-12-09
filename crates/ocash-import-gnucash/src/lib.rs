@@ -3,3 +3,5 @@
 //! `ocash-app` writes, proves and records the book (ADR 0012).
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic, clippy::float_cmp)]
+
+pub mod source;

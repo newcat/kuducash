@@ -11,6 +11,7 @@ mod env;
 mod error;
 pub mod files;
 pub mod history;
+pub mod import;
 pub mod integrity;
 pub mod library;
 pub mod open;

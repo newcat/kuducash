@@ -150,6 +150,9 @@ pub enum AppError {
     /// changed it after the dialog showed it.
     #[error("the difference changed since it was shown")]
     ReconcileDifferenceChanged,
+    /// A foreign book couldn't be imported (FEAT-IMPORT-GNUCASH 3.2, 2.6).
+    #[error(transparent)]
+    Import(#[from] crate::import::ImportError),
     /// A request that names neither or both of two alternatives.
     #[error("the request is invalid")]
     InvalidRequest { code: &'static str },
@@ -206,6 +209,7 @@ impl AppError {
             AppError::ReconcileBalanced => "reconcile.balanced",
             AppError::ReconcileNotBalanced => "reconcile.not_balanced",
             AppError::ReconcileDifferenceChanged => "reconcile.difference_changed",
+            AppError::Import(e) => e.code(),
             AppError::InvalidRequest { code } => code,
         }
     }

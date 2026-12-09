@@ -1,0 +1,69 @@
+//! The importer-neutral parts of importing a book from another program
+//! (FEAT-IMPORT-GNUCASH, ADR 0012): the import model, the `ForeignBookReader` port,
+//! progress and cancel. Importer crates implement the port; `Library::import_book`
+//! writes, proves and records the result.
+
+mod job;
+
+pub use job::{ImportJob, ImportPhase};
+
+/// The format of a foreign book file, detected from its content (FEAT-IMPORT-GNUCASH 3.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ForeignFormat {
+    GnucashXml { compressed: bool },
+    GnucashSqlite,
+}
+
+impl ForeignFormat {
+    /// The stable name used in the API and in the import report.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ForeignFormat::GnucashXml { compressed: true } => "gnucash_xml_compressed",
+            ForeignFormat::GnucashXml { compressed: false } => "gnucash_xml",
+            ForeignFormat::GnucashSqlite => "gnucash_sqlite",
+        }
+    }
+}
+
+/// Why a foreign file couldn't be read. Carries no file content (FEAT-IMPORT-GNUCASH 3.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum ImportError {
+    #[error("not a GnuCash book")]
+    NotAGnucashBook,
+    #[error("the file couldn't be read")]
+    Unreadable,
+    #[error("the file is too large")]
+    TooLarge,
+    #[error("the import was cancelled")]
+    Cancelled,
+}
+
+impl ImportError {
+    /// Stable error code (NFR-I18N 7.5).
+    #[must_use]
+    pub fn code(self) -> &'static str {
+        match self {
+            ImportError::NotAGnucashBook => "import.not_a_gnucash_book",
+            ImportError::Unreadable => "import.unreadable",
+            ImportError::TooLarge => "import.too_large",
+            ImportError::Cancelled => "import.cancelled",
+        }
+    }
+
+    /// The import error an I/O error carries (readers wrap their own errors with
+    /// `io::Error::other`); any other I/O failure means the file couldn't be read.
+    #[must_use]
+    pub fn from_io(e: &std::io::Error) -> ImportError {
+        e.get_ref()
+            .and_then(|inner| inner.downcast_ref::<ImportError>())
+            .copied()
+            .unwrap_or(ImportError::Unreadable)
+    }
+
+    /// This error as an I/O error, for readers that must return `io::Result`.
+    #[must_use]
+    pub fn into_io(self) -> std::io::Error {
+        std::io::Error::other(self)
+    }
+}
