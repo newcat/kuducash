@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Row extends object">
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, ref, useId, watch, type VNode } from 'vue'
-import { moveCell, type CellPosition, type OColumn } from './table'
+import { columnTemplate, moveCell, type ActivateAt, type CellPosition, type OColumn } from './table'
 
 const props = withDefaults(
   defineProps<{
@@ -17,14 +17,30 @@ const props = withDefaults(
     divider?: (row: Row) => string | null
     /** Rows shown in `text-muted`. */
     muted?: (row: Row) => boolean
-    /** The key of the row shown as the `editor` slot, full width, in place of its cells. */
+    /**
+     * The key of the row shown as the `editor` slot, full width, in place of its cells. The
+     * slot sees the column grid as `--o-table-columns`, to align its fields with the columns.
+     */
     editing?: string | null
+    /**
+     * Read-only lines below a row's main line, in the same columns, keyed by column id
+     * (FEAT-REGISTER 2.7). They are hidden from assistive technology: the row's cells must
+     * carry their text too.
+     */
+    lines?: (row: Row) => readonly Readonly<Record<string, string | VNode>>[]
   }>(),
-  { selected: null, rowHeight: 36, divider: () => null, muted: () => false, editing: null },
+  {
+    selected: null,
+    rowHeight: 36,
+    divider: () => null,
+    muted: () => false,
+    editing: null,
+    lines: () => [],
+  },
 )
 defineSlots<{ editor?: (props: { row: Row }) => unknown }>()
 const emit = defineEmits<{
-  activate: [row: Row]
+  activate: [row: Row, at: ActivateAt]
   select: [key: string]
   /** The first and last rendered row index (with overscan), whenever they change. */
   range: [start: number, end: number]
@@ -70,11 +86,7 @@ const activeId = computed(() =>
   props.rows.length > 0 ? cellId(active.value.row, active.value.col) : undefined,
 )
 
-const template = computed(() =>
-  props.columns
-    .map((c) => c.width ?? (c.minWidth ? `minmax(${c.minWidth}, 1fr)` : 'minmax(0, 1fr)'))
-    .join(' '),
-)
+const template = computed(() => columnTemplate(props.columns))
 /** The sum of the fixed and minimum widths: below it the grid scrolls sideways. */
 const minInline = computed(() => {
   const parts = props.columns.map((c) => c.width ?? c.minWidth).filter((w) => w !== undefined)
@@ -126,7 +138,7 @@ function onKeydown(e: KeyboardEvent) {
   if (props.rows.length === 0 || inEditor(e)) return
   if (e.key === 'Enter') {
     const row = props.rows[active.value.row]
-    if (row !== undefined && row !== null) emit('activate', row)
+    if (row !== undefined && row !== null) emit('activate', row, { column: null, line: null })
     e.preventDefault()
     return
   }
@@ -140,6 +152,20 @@ function onKeydown(e: KeyboardEvent) {
     void moveTo(next)
   }
 }
+
+/** A double click activates the row, saying which column and line it was on (§10.2). */
+function onDblclick(e: MouseEvent, index: number, line: { column: string; line: number } | null) {
+  const row = props.rows[index]
+  if (inEditor(e) || row === null || row === undefined) return
+  if (line !== null) {
+    emit('activate', row, line)
+    return
+  }
+  const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-column]') : null
+  emit('activate', row, { column: el?.dataset.column ?? null, line: null })
+}
+/** A line's content in a column, if it has any. */
+const lineCell = (line: Readonly<Record<string, string | VNode>>, column: string) => line[column]
 
 /** A click or a right-click (before a context menu opens) makes the cell active. */
 function onClick(row: number, col: number) {
@@ -196,13 +222,11 @@ function onClick(row: number, col: number) {
           :aria-selected="selected !== null ? keyOf(item.index) === selected : undefined"
           :aria-busy="rows[item.index] === null ? 'true' : undefined"
           :style="{
+            '--o-table-columns': template,
             gridTemplateColumns: template,
             transform: `translateY(${String(item.start)}px)`,
           }"
-          @dblclick="
-            (e: MouseEvent) =>
-              !inEditor(e) && rows[item.index] != null && emit('activate', rows[item.index] as Row)
-          "
+          @dblclick="(e: MouseEvent) => onDblclick(e, item.index, null)"
         >
           <div
             v-if="editing !== null && rows[item.index] != null && keyOf(item.index) === editing"
@@ -234,6 +258,7 @@ function onClick(row: number, col: number) {
                 'o-cell--active': active.row === item.index && active.col === c,
               }"
               role="gridcell"
+              :data-column="col.id"
               @click="onClick(item.index, c)"
               @contextmenu="onClick(item.index, c)"
             >
@@ -244,6 +269,30 @@ function onClick(row: number, col: number) {
               />
               <Cell v-else :content="col.cell(rows[item.index] as Row)" />
             </div>
+            <template v-if="rows[item.index] != null">
+              <template v-for="(line, l) in lines(rows[item.index] as Row)" :key="l">
+                <div
+                  v-for="(col, c) in columns"
+                  :key="col.id"
+                  class="o-table__line"
+                  :class="{ 'o-cell--numeric': col.numeric }"
+                  :style="{ gridRow: l + 2, gridColumn: c + 1 }"
+                  aria-hidden="true"
+                  :data-column="col.id"
+                  :data-line="l"
+                  @click="onClick(item.index, c)"
+                  @contextmenu="onClick(item.index, c)"
+                  @dblclick.stop="
+                    (e: MouseEvent) => onDblclick(e, item.index, { column: col.id, line: l })
+                  "
+                >
+                  <Cell
+                    v-if="lineCell(line, col.id) !== undefined"
+                    :content="lineCell(line, col.id) as string"
+                  />
+                </div>
+              </template>
+            </template>
           </template>
         </div>
       </div>
@@ -313,6 +362,18 @@ function onClick(row: number, col: number) {
 .o-table__row--muted :deep(*) {
   color: var(--o-color-text-muted);
 }
+.o-table__line {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: calc(var(--o-row-height) * 0.75);
+  padding-inline: var(--o-cell-padding-x);
+  font-size: var(--o-text-sm);
+  line-height: var(--o-text-sm-lh);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .o-table__divider {
   grid-column: 1 / -1;
   display: flex;
@@ -326,7 +387,8 @@ function onClick(row: number, col: number) {
 .o-table__editor {
   grid-column: 1 / -1;
   min-inline-size: 0;
-  padding: var(--o-space-2) var(--o-cell-padding-x);
+  /* No inline padding: the editor's fields sit in the columns, with the cells' padding. */
+  padding: 0;
   background: var(--o-color-surface-raised);
 }
 .o-table__placeholder {

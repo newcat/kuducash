@@ -134,7 +134,10 @@
       "go_to_date": "Gehe zu Datum…",
       "include_subaccounts": "Unterkonten einbeziehen",
       "newest_first": "Neueste zuerst anzeigen",
-      "oldest_first": "Älteste zuerst anzeigen"
+      "oldest_first": "Älteste zuerst anzeigen",
+      "show_all_splits": {
+        "expert": "Alle Buchungszeilen anzeigen"
+      }
     },
     "transaction": {
       "delete": "Buchung löschen",
@@ -152,7 +155,15 @@
       },
       "remove_split_line": "Zeile entfernen",
       "edit": "Buchung bearbeiten",
-      "duplicate": "Buchung duplizieren"
+      "duplicate": "Buchung duplizieren",
+      "show_lines": "Kategorien anzeigen",
+      "hide_lines": "Kategorien ausblenden",
+      "show_lines_expert": {
+        "expert": "Buchungszeilen anzeigen"
+      },
+      "hide_lines_expert": {
+        "expert": "Buchungszeilen ausblenden"
+      }
     }
   },
   "drafts": {
@@ -1194,7 +1205,8 @@
         "discard": "Entwurf verwerfen"
       },
       "create_category": "Kategorie „{name}“ anlegen",
-      "create_category_dialog": "Kategorie anlegen…"
+      "create_category_dialog": "Kategorie anlegen…",
+      "discard": "Verwerfen"
     },
     "split": {
       "line": "Zeile {n}",
@@ -1238,7 +1250,19 @@
         "y": {
           "expert": "y"
         }
-      }
+      },
+      "switch": "Wechseln zu {direction}"
+    },
+    "lines": {
+      "show": "Kategorien anzeigen",
+      "hide": "Kategorien ausblenden",
+      "show_expert": {
+        "expert": "Buchungszeilen anzeigen"
+      },
+      "hide_expert": {
+        "expert": "Buchungszeilen ausblenden"
+      },
+      "speech": "{account}, {amount}"
     }
   }
 }

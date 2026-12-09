@@ -134,7 +134,10 @@
       "go_to_date": "Go to date…",
       "include_subaccounts": "Include sub-accounts",
       "newest_first": "Show newest first",
-      "oldest_first": "Show oldest first"
+      "oldest_first": "Show oldest first",
+      "show_all_splits": {
+        "expert": "Show all splits"
+      }
     },
     "transaction": {
       "delete": "Delete transaction",
@@ -152,7 +155,15 @@
       },
       "remove_split_line": "Remove line",
       "edit": "Edit transaction",
-      "duplicate": "Duplicate transaction"
+      "duplicate": "Duplicate transaction",
+      "show_lines": "Show categories",
+      "hide_lines": "Hide categories",
+      "show_lines_expert": {
+        "expert": "Show splits"
+      },
+      "hide_lines_expert": {
+        "expert": "Hide splits"
+      }
     }
   },
   "drafts": {
@@ -1194,7 +1205,8 @@
         "discard": "Discard draft"
       },
       "create_category": "Create category '{name}'",
-      "create_category_dialog": "Create category…"
+      "create_category_dialog": "Create category…",
+      "discard": "Discard"
     },
     "split": {
       "line": "Line {n}",
@@ -1238,7 +1250,19 @@
         "y": {
           "expert": "y"
         }
-      }
+      },
+      "switch": "Switch to {direction}"
+    },
+    "lines": {
+      "show": "Show categories",
+      "hide": "Hide categories",
+      "show_expert": {
+        "expert": "Show splits"
+      },
+      "hide_expert": {
+        "expert": "Hide splits"
+      },
+      "speech": "{account}, {amount}"
     }
   }
 }

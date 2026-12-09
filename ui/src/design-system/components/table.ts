@@ -15,6 +15,21 @@ export interface OColumn<Row> {
   minWidth?: string
 }
 
+/** Where a row was activated: the column and line double-clicked, or nulls for Enter. */
+export interface ActivateAt {
+  column: string | null
+  line: number | null
+}
+
+/** The CSS grid template of a table's columns, shared by its rows and edit rows. */
+export function columnTemplate(
+  columns: readonly { width?: string | undefined; minWidth?: string | undefined }[],
+): string {
+  return columns
+    .map((c) => c.width ?? (c.minWidth ? `minmax(${c.minWidth}, 1fr)` : 'minmax(0, 1fr)'))
+    .join(' ')
+}
+
 export interface CellPosition {
   row: number
   col: number

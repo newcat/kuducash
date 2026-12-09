@@ -205,11 +205,17 @@ export type RecoveryKeyDto = { recovery_key: RecoveryKeyText, };
 
 export type RecoveryKeyText = string;
 
-export type RegisterEntryDto = { transaction: TransactionDto, amounts: Array<MoneyDto>, balance: DecimalText | null, status: RowStatusDto, voided_amounts: Array<MoneyDto>, security: SecurityColumnsDto | null, };
+export type RegisterEntryDto = { transaction: TransactionDto, amounts: Array<MoneyDto>, balance: DecimalText | null, status: RowStatusDto, voided_amounts: Array<MoneyDto>, security: SecurityColumnsDto | null, 
+/**
+ * The lines of an expanded row (FEAT-REGISTER 2.7), empty when it can't expand.
+ */
+lines: Array<RegisterLineDto>, };
 
 export type RegisterFilterDto = { from: DateText | null, to: DateText | null, text: string | null, amount: DecimalText | null, status: RowStatusDto | null, };
 
 export type RegisterGoToDateRequest = { query: RegisterQueryDto, date: DateText, };
+
+export type RegisterLineDto = { split: IdText, value: DecimalText, };
 
 export type RegisterOrderDto = "newest_first" | "oldest_first";
 

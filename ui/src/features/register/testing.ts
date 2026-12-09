@@ -59,6 +59,7 @@ export function entry(
     balance: o.balance === undefined ? amount : o.balance,
     status: 'not_reconciled',
     voided_amounts: [],
+    lines: [],
     security: null,
     ...o.extra,
   }

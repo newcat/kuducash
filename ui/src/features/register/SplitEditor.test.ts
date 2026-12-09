@@ -19,7 +19,10 @@ import {
 } from './entry-form'
 import ExpertSplitEditor from './ExpertSplitEditor.vue'
 import SplitEditor from './SplitEditor.vue'
+import { entryGrid } from './entry-layout'
 import { flushDebounced } from '@/test/debounce'
+
+const GRID = entryGrid(['date', 'description', 'category', 'status', 'amount', 'balance'])
 
 const EUR: CommodityDto = {
   id: 'c-eur',
@@ -86,6 +89,8 @@ function mountPlain(initial: EntryFormState, extra: Record<string, unknown> = {}
         currency: EUR,
         needsConverted,
         unassigned: false,
+        layout: 'stacked',
+        grid: GRID,
         ...extra,
         onEdit: (apply: (f: EntryFormState) => EntryFormState) => {
           form.value = apply(form.value)
@@ -147,8 +152,7 @@ describe('SplitEditor', () => {
     const { form } = mountPlain(receipt([['groceries', '70.00']]))
     await userEvent.click(within(line(2)).getByRole('combobox', { name: 'Category' }))
     await userEvent.keyboard('Household')
-    // Category, Note, then the amount (§7.2).
-    await userEvent.tab()
+    // Note, Category, then the amount (§7.2).
     await userEvent.tab()
     await userEvent.keyboard('+5')
     await flushPromises()
@@ -164,7 +168,7 @@ describe('SplitEditor', () => {
       ]),
     )
     await userEvent.click(within(line(1)).getByLabelText('Amount'))
-    // The direction control follows the amount, then the remove button.
+    // The line's direction button follows the amount, then the remove button.
     await userEvent.tab()
     await userEvent.tab()
     expect(document.activeElement).toBe(
@@ -197,6 +201,16 @@ function mountExpert(initial: ExpertState) {
         language: 'en',
         commodityOf,
         currencies: [EUR, USD],
+        layout: 'stacked',
+        grid: entryGrid([
+          'date',
+          'description',
+          'category',
+          'status',
+          'debit',
+          'credit',
+          'balance',
+        ]),
         onEdit: (apply: (s: ExpertState) => ExpertState) => {
           state.value = apply(state.value)
         },

@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { ArrowDownUp } from '@lucide/vue'
 import Decimal from 'decimal.js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountDto, DecimalText } from '@/api/generated/types'
 import OAmountInput from '@/design-system/components/OAmountInput.vue'
 import OField from '@/design-system/components/OField.vue'
+import OIconButton from '@/design-system/components/OIconButton.vue'
 import ORadioGroup from '@/design-system/components/ORadioGroup.vue'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { directionFromInput, type AmountState, type Direction } from './entry-form'
+import { place, type EntryLayout, type GridColumn } from './entry-layout'
 import { directionsFor } from './present'
 
 /**
@@ -22,6 +25,18 @@ const props = defineProps<{
   label: string
   error?: string | undefined
   hint?: string | undefined
+  /**
+   * Columns layout (FEAT-REGISTER 5.10): the amount and the direction control sit in grid
+   * columns of the row that holds this field; its label is the column header.
+   */
+  layout?: EntryLayout
+  amountColumn?: GridColumn | null
+  directionColumn?: GridColumn | null
+  row?: number
+  /** The direction control's row, below the amount by default. */
+  directionRow?: number
+  /** A split line's compact direction button instead of the two options (§7.2). */
+  toggle?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: AmountState]; touched: [] }>()
 const { t } = useI18n()
@@ -69,6 +84,25 @@ const direction = computed<Direction>({
     emit('update:modelValue', { ...props.modelValue, direction: d })
   },
 })
+const layout = computed<EntryLayout>(() => props.layout ?? 'stacked')
+const row = computed(() => props.row ?? 1)
+const amountPlace = computed(() => place(layout.value, props.amountColumn ?? null, row.value))
+const directionPlace = computed(() =>
+  place(
+    layout.value,
+    props.directionColumn ?? null,
+    props.directionRow ?? (props.toggle ? row.value : row.value + 1),
+  ),
+)
+/** The toggle names the direction it switches to (§7.2). */
+const switchLabel = computed(() => {
+  const other = options.value.find((o) => o.value !== props.modelValue.direction)
+  return t('register.split.switch', { direction: other?.label ?? '' })
+})
+function flip() {
+  direction.value = direction.value === 'plus' ? 'minus' : 'plus'
+}
+
 const options = computed(() => {
   if (props.expert)
     return [
@@ -84,8 +118,19 @@ const options = computed(() => {
 </script>
 
 <template>
-  <div class="entry-amount" @input.capture="onRawInput" @input="onInputDone">
-    <OField :label="label" v-bind="error ? { error } : hint ? { hint } : {}">
+  <div
+    class="entry-amount"
+    :class="`entry-amount--${layout}`"
+    @input.capture="onRawInput"
+    @input="onInputDone"
+  >
+    <OField
+      :label="label"
+      :hide-label="layout === 'columns'"
+      class="entry-amount__amount"
+      :style="amountPlace"
+      v-bind="error ? { error } : hint ? { hint } : {}"
+    >
       <OAmountInput
         :model-value="shown"
         :commodity="commodity"
@@ -93,9 +138,16 @@ const options = computed(() => {
         @update:model-value="onValue"
       />
     </OField>
+    <div v-if="toggle" class="entry-amount__toggle" :style="directionPlace">
+      <OIconButton :label="switchLabel" :icon="ArrowDownUp" @click="flip" />
+      <!-- A split line's own buttons follow its direction button (§7.2). -->
+      <slot name="trail" />
+    </div>
     <ORadioGroup
+      v-else
       v-model="direction"
       class="entry-amount__direction"
+      :style="directionPlace"
       :options="options"
       :label="t('register.entry.field.direction')"
     />
@@ -103,13 +155,34 @@ const options = computed(() => {
 </template>
 
 <style scoped>
-.entry-amount {
+.entry-amount--stacked {
   display: flex;
   align-items: flex-end;
   gap: var(--o-space-3);
 }
-.entry-amount__direction {
+.entry-amount--stacked .entry-amount__toggle {
+  padding-block-end: var(--o-space-1);
+}
+.entry-amount--stacked .entry-amount__direction {
   flex-direction: row;
   padding-block-end: var(--o-space-2);
+}
+/* Columns layout: the parts are items of the row's grid (FEAT-REGISTER 5.10). */
+.entry-amount--columns {
+  display: contents;
+}
+.entry-amount--columns .entry-amount__amount,
+.entry-amount--columns .entry-amount__toggle {
+  padding-inline: var(--o-cell-padding-x);
+}
+.entry-amount--columns .entry-amount__direction {
+  flex-direction: row;
+  justify-content: flex-end;
+  padding-inline: var(--o-cell-padding-x);
+}
+.entry-amount__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-2);
 }
 </style>

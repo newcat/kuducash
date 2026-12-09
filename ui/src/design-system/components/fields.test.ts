@@ -34,6 +34,17 @@ describe('fields', () => {
     expect(w.get('input').attributes('aria-describedby')).toBeUndefined()
   })
 
+  it('OField can hide its label visually; it stays the accessible name', () => {
+    const w = mount(OField, {
+      props: { label: 'Amount (EUR)', hideLabel: true },
+      slots: { default: () => h(OTextInput, { modelValue: '' }) },
+      global: testGlobal(),
+    })
+    const label = w.get('label')
+    expect(label.classes()).toContain('o-visually-hidden')
+    expect(label.attributes('for')).toBe(w.get('input').attributes('id'))
+  })
+
   it('OTextInput emits update:modelValue', async () => {
     const w = mount(OTextInput, { props: { modelValue: '' }, global: testGlobal() })
     await w.get('input').setValue('Bakery')

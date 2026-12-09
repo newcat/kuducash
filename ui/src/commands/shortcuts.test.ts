@@ -34,6 +34,14 @@ describe('shortcuts', () => {
     expect(matches(help, key('?', { shiftKey: true, ctrlKey: true }), false)).toBe(false)
   })
 
+  it('Space names the space key, shown as "Space" (FEAT-REGISTER transaction.toggleLines)', () => {
+    const [space] = parseShortcut('Space')
+    if (!space) throw new Error('no chord')
+    expect(matches(space, key(' '), false)).toBe(true)
+    expect(isSingleKey([space])).toBe(true)
+    expect(formatShortcut([space], false)).toEqual(['Space'])
+  })
+
   it('single keys have no Mod, Ctrl, Alt or Meta', () => {
     expect(isSingleKey(parseShortcut('?'))).toBe(true)
     expect(isSingleKey(parseShortcut('G O'))).toBe(true)

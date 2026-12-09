@@ -89,6 +89,43 @@ ocash keeps the speed and QuickFill and drops the rest:
    They contribute zero to the running balance (DOM-TRANSACTION rule 13).
 6. **Reconcile state** is shown as an icon with a tooltip and accessible name: empty for
    `NotReconciled`, `check` for "Cleared", `lock` for "Reconciled".
+7. **Expanding a transaction.** A row can be expanded to show its transaction's lines
+   without editing it, when it has more than one split on the other side (its Category
+   cell reads "Several categories (3)") or, in expert mode, more than two splits ("– split
+   transaction –"). Voided rows don't expand.
+   - A disclosure button (`OIconButton`, chevron) at the start of the Category cell
+     expands and collapses the row. Its accessible name is "Show categories" or "Hide
+     categories" ("Show splits" or "Hide splits" in expert mode), and it carries
+     `aria-expanded`.
+   - With such a row selected, `Space` expands or collapses it (command
+     `transaction.toggleLines`). The arrow keys keep moving between cells
+     (UX-DESIGN-SYSTEM, `OTable`), so they don't expand.
+   - Expanded, the row shows one read-only **line** per split below its main line, in
+     the register's columns: the memo in the Description column (indented, `text-muted`),
+     the account in the Category (Transfer) column with its path in a tooltip as in 3.1,
+     and the amount in the Amount column. Date, Status and Balance stay empty.
+   - In **plain mode** the lines are the splits on the other side. Their amounts use this
+     account's direction convention, as in the split editor (7.2), so they add up to the
+     row's amount: a −210.00 purchase from Checking shows lines −150.00, −35.00 and
+     −25.00.
+   - In **expert mode** the lines are all the splits, this account's own included. Each
+     shows the split's own value in the Debit or Credit column (raw signs), its reconcile
+     state in the R column, and its Action in the Number column when that column is
+     shown.
+   - In a security register, a line's amount goes in the Value column (expert: Debit or
+     Credit). A line in another commodity than its column shows the currency marker
+     (NFR-I18N 3.2). The core computes the lines' signed amounts; the UI does no
+     accounting.
+   - Lines aren't selectable on their own: selection, the context menu and the row
+     commands act on the whole transaction. The expanded lines are also part of the
+     Category cell's accessible text ("Furniture, minus 150 euros; Household, …").
+   - **Which rows are expanded:** in plain mode, none by default. In expert mode, every
+     row that can expand, by default ("all splits expanded", UX-PRINCIPLES P2); the
+     overflow menu's **Show all splits** (expert mode only, an app preference per device,
+     default on) turns that off. Expanding or collapsing a single row overrides the
+     default for that row until the register is left.
+   - Editing an expanded row opens the split editor (7.1) in the same place: the lines
+     turn into fields where their text was.
 
 ### 3. Columns
 
@@ -99,7 +136,7 @@ ocash keeps the speed and QuickFill and drops the rest:
 | Date | Post date, short style (NFR-I18N 5.2) |
 | Number | Shown only if any transaction in this account has a number |
 | Description | Transaction description; the memo of this account's split is shown below it in `text-muted` if present |
-| Category | The other side: the single other account's name (with its parent path in a tooltip); or "Several categories (3)" when there is more than one other split (the label says "accounts" instead of "categories" when the others aren't all categories) |
+| Category | The other side: the single other account's name (with its parent path in a tooltip); or "Several categories (3)" when there is more than one other split (the label says "accounts" instead of "categories" when the others aren't all categories), with the disclosure button of 2.7 |
 | Status | Reconcile-state icon (accounts only; hidden for categories) |
 | Amount | Signed amount per section 4, right-aligned |
 | Balance | Running balance after this transaction, per section 4 |
@@ -224,6 +261,38 @@ Credit.
    An amount of zero is allowed, but shows a warning hint ("This transaction has no
    amount.").
 
+10. **Layout: fields sit in the register's columns.** The entry row and the edit row use
+    the register's column grid, so a value never moves between viewing and editing it:
+    - **Main line:** Date, Number, Account (8.2), Description, Category and Amount each sit
+      in their own column, at the same horizontal position as the values in the rows
+      below. In expert mode the amount spans the Debit and Credit columns; in a security
+      register it sits in the Shares column and the converted amount (5.8) in the Value
+      column.
+    - **No visible label above each field.** The column header is the visible label; each
+      field's accessible name repeats it ("Amount (EUR)"). Hints and errors appear
+      directly below their field, in its column.
+    - **Second line,** under the column each belongs to: the memo ("Add note") under
+      Description, where a row shows its memo; the **Split** button under Category; the
+      direction control under Amount, right-aligned with it; a converted amount (5.8)
+      under Amount. The Number field, when shown without a Number column, goes under Date.
+    - **Footer strip** at the bottom of the row: messages about the whole transaction
+      (reconciled warning, draft notice, errors from the core) on the left, and the
+      buttons **Discard** (edit row, or an entry row with something typed; same as `Esc`)
+      and **Save** (same as `Enter`) on the right.
+    - **Spacing in three steps:** tight between a field and its hint or error; the
+      register's cell padding between columns; a larger step with a `border-subtle`
+      divider between the main lines, the split lines (7) and the footer strip.
+    - **The edit row is marked, not moved:** it keeps the row's position and the cells'
+      padding, with the selected row's accent bar and a `surface-raised` background. No
+      card padding shifts its fields sideways.
+    - **Narrow widths:** when the register's columns don't fit (they scroll sideways, as
+      at 200 % zoom, UX-PRINCIPLES-AC10), or when there is no table to align with (an
+      empty register, or a filter with no results), the entry row shows its fields in
+      the same order with visible labels, wrapping in groups: date, number and
+      description; category and Split; amount and direction; the note; then the footer
+      strip. An edit row is always inside the table and keeps the column layout, scrolling
+      sideways with it.
+
 ### 6. QuickFill (description suggestions)
 
 1. While the Description field is typed in, it suggests previous descriptions from the
@@ -249,21 +318,29 @@ Credit.
 
 1. **Opening:** with the **Split** button in the row being edited, or by editing a row
    whose transaction already has more than two splits. The editor expands **in place**
-   below the row's main line. It is not a dialog, so the register stays visible.
+   below the row's main line. It is not a dialog, so the register stays visible. Its
+   lines use the register's columns like the expanded row (2.7) and the edit row (5.10):
+   a line's fields sit where the expanded line shows the same values.
 2. **Plain mode layout:**
    - The first line is **this account's total**: the row's amount and direction.
-   - Below it come the **lines**, each with Category/account, Memo, and an amount in the
-     same direction convention as this account's total. A line's amount can be entered
-     with the opposite direction (e.g. a refund within a receipt), using the line's sign
-     rules from section 5.3.
-   - A footer shows **"Left to assign"**: total minus the sum of the lines. When it isn't
+   - Below it come the **lines**, each with Memo (in the Description column),
+     Category/account (in the Category column), and an amount (in the Amount column) in
+     the same direction convention as this account's total. A line's amount can be
+     entered with the opposite direction (e.g. a refund within a receipt), using the
+     line's sign rules from section 5.3: typing `+` or `−`, or the line's **direction
+     button** after the amount (an `OIconButton` named after the direction it switches
+     to, e.g. "Switch to Money in"). The line shows its amount signed. The line's remove
+     button follows it.
+   - A footer, right-aligned with the Amount column, shows **"Left to assign"**: total minus the sum of the lines. When it isn't
      zero, it uses the `warning` colour plus the `triangle-alert` icon and text ("⚠
      €12.00 left to assign" or "⚠ €12.00 too much assigned").
    - An empty line is always available at the end. `Enter` in the last line's amount
      adds a new line.
 3. **Expert mode layout:** one line per split, **including this account's own splits**.
-   Each line has Account · Memo · Action · R (reconcile state) · Debit · Credit, plus
-   **Amount** in the account's commodity when it differs from the transaction currency.
+   Each line has Account (Transfer column) · Memo (Description column) · Action (Number
+   column, or the Date column when there is no Number column) · R (R column) · Debit ·
+   Credit (their columns), plus **Amount** in the account's commodity when it differs
+   from the transaction currency (below the line's Debit and Credit).
    A transaction-level field shows the **transaction currency**, which can be changed
    only while it's consistent with DOM-TRANSACTION rule 4. The footer shows the
    imbalance in the transaction currency.
@@ -314,6 +391,11 @@ Credit.
    row (`OTable` grid navigation). A single click selects.
 2. **Editing:** `Enter` or a double click on a selected row turns it into an edit row with
    the same fields as the entry row (section 5) and the split editor if needed.
+   - `Enter` focuses the Description field.
+   - A double click focuses the field of the column that was double-clicked, with its text
+     selected: double-clicking the amount focuses the amount field, the date the date
+     field. A column without a field (Status, Balance) focuses Description. A double
+     click on an expanded line (2.7) focuses that line's field in the split editor.
    - `Enter` saves (when valid).
    - `Esc` reverts the row to its stored state and leaves edit mode. If something had
      changed, a toast "Changes discarded" with **Undo** restores the unsaved edit (this
@@ -489,6 +571,32 @@ Credit.
 - **FEAT-REGISTER-AC30**: Given plain mode, then no register text (column headers, labels,
   messages) contains a plain-mode forbidden term (UX-PRINCIPLES-AC5). Given a split
   transaction, then its Category cell reads "Several categories (n)".
+- **FEAT-REGISTER-AC31**: Given a −210.00 transaction from Checking split into Furniture
+  150.00, Household 35.00 and Food 25.00, in plain mode, when its disclosure button is
+  clicked or `Space` is pressed with the row selected, then three lines appear below it
+  with the categories in the Category column and −150.00, −35.00 and −25.00 in the Amount
+  column, and the button's name changes to "Hide categories". Pressing `Space` again hides
+  them. A transaction with one other split shows no disclosure button.
+- **FEAT-REGISTER-AC32**: Given expert mode and the transaction of AC31, then it is expanded
+  by default with four lines, including Checking's own, each with its value in the Debit
+  or Credit column. When **Show all splits** is turned off, it is collapsed.
+- **FEAT-REGISTER-AC33**: Given an edit row in a register wide enough for its columns, then
+  the Date, Description, Category and Amount fields each start within the horizontal
+  bounds of their column's header, and the fields show no visible label of their own but
+  have the column's name as accessible name.
+- **FEAT-REGISTER-AC34**: Given a selected row, when its amount is double-clicked, then the
+  edit row opens with focus in the amount field and its text selected; when its date is
+  double-clicked, focus is in the date field.
+- **FEAT-REGISTER-AC35**: Given an edit row, then its memo field (or "Add note") is below
+  Description, the Split button below Category, the direction control below Amount, and
+  Discard and Save at the end of its footer strip. Discard does what `Esc` does.
+- **FEAT-REGISTER-AC36**: Given the split editor of AC31, then each line's memo, category and
+  amount fields are in the Description, Category and Amount columns, and a line's direction
+  button switches its direction: the line −25.00 becomes +25.00 and "left to assign"
+  updates.
+- **FEAT-REGISTER-AC37**: Given an empty register, or a register narrower than its columns,
+  then the entry row shows its fields with visible labels, in the order of 5.2, and stays
+  usable.
 
 ## UX notes
 
@@ -505,6 +613,7 @@ were checked against the global and browser-reserved lists.
 | `transaction.discardChanges` | Discard changes | `Esc` | Editing |
 | `transaction.split` | Split across several categories (expert: Edit splits) | — | Editing |
 | `transaction.removeSplitLine` | Remove line | — | Focus in a split line |
+| `transaction.toggleLines` | Show categories / Hide categories (expert: Show splits / Hide splits) | `Space` | Row selected that can expand (2.7), not editing |
 | `transaction.delete` | Delete transaction | `Delete` / `Cmd+Backspace` (macOS) | Row selected, not editing |
 | `transaction.duplicate` | Duplicate transaction | — | Row selected |
 | `transaction.void` | Void transaction… | — | Row selected, not voided |
@@ -517,13 +626,15 @@ were checked against the global and browser-reserved lists.
 | `register.includeSubaccounts` | Include sub-accounts | — | Register, account has children |
 | `register.goToDate` | Go to date… | — | Register |
 | `register.reverseOrder` | Show oldest first / Show newest first | — | Register |
+| `register.showAllSplits` | Show all splits (expert only) | — | Register, expert mode |
 
 `Delete` and `Cmd+Backspace` aren't browser-reserved (UX-APP-SHELL 7.4 reserves only
 `Backspace` outside fields). Single-key shortcuts follow UX-APP-SHELL 7.1.
 
 ### Copy (plain mode, English source)
 
-"Add transaction", "Amount (EUR)", "Several categories (3)", "Left to assign", "Put the
+"Add transaction", "Amount (EUR)", "Several categories (3)", "Show categories", "Hide
+categories", "Switch to {direction}", "Discard", "Save", "Left to assign", "Put the
 rest in…", "Upcoming", "Including upcoming", "Cleared", "Voided", "Why are you voiding
 this transaction?", "Suggested from the rate on {date}: {rate}", "Finish or discard this
 transaction first.", "Showing {shown} of {total} transactions".
@@ -535,15 +646,33 @@ Checking                                              [+ Add transaction]  ⋯
 Balance €3,180.25 · Cleared €3,012.75 · Including upcoming €2,230.25
 Period: All ▾   Filter…  ⌕                       Status: All ▾
 ──────────────────────────────────────────────────────────────────────────────
- Date        Description            Category              Amount     Balance
- [28.11.26]  [Description…       ]  [Category…    ]  [      ] Out▾  [Split]
+ Date        Description            Category                 Amount     Balance
+ [28.11.26]  [Description…       ]  [Category…         ]   [       ]
+             Add note               [Split]                 (Out | In)
+                                                         [Discard] [Save]
  ── Upcoming ─────────────────────────────────────────────────────────────────
- 01.12.2026  Rent December          Housing              −950.00    2,230.25
+ 01.12.2026  Rent December          Housing                 −950.00    2,230.25
  ─────────────────────────────────────────────────────────────────────────────
- 28.11.2026  REWE Markt             Groceries         ✓   −42.50    3,180.25
+ 28.11.2026  REWE Markt             Groceries            ✓   −42.50    3,180.25
              weekly
- 27.11.2026  Salary November        Salary              +2,400.00   3,222.75
- 25.11.2026  IKEA                   Several categories (3)  −210.00   822.75
+ 27.11.2026  Salary November        Salary                 +2,400.00   3,222.75
+ 25.11.2026  IKEA                 ▾ Several categories (3)   −210.00     822.75
+               shelves              Furniture                −150.00
+               candles              Household                 −35.00
+                                    Food                      −25.00
+```
+
+The same transaction in the edit row: every value stays where it was.
+
+```
+┃[25.11.26]  [IKEA               ]                          [ −210.00]
+┃                                                            (Out | In)
+┃            [shelves            ]  [Furniture         ]    [ −150.00]  ⇅ ✕
+┃            [candles            ]  [Household         ]    [  −35.00]  ⇅ ✕
+┃            [                   ]  [Food              ]    [  −25.00]  ⇅ ✕
+┃            [                   ]  [Category…         ]    [        ]
+┃                                         Left to assign: €0.00
+┃                                                         [Discard] [Save]
 ```
 
 ## Out of scope
@@ -563,17 +692,6 @@ Period: All ▾   Filter…  ⌕                       Status: All ▾
 
 Raised while implementing M7b (2026-12-08). The implementation follows each proposal.
 
-14. **A Save button on the entry row.** Resolved question 4 says there's no Save button
-    anywhere in ocash, but a mouse user can't finish a new entry without one: only `Enter`
-    saves it, and leaving the entry row keeps it unsaved. (Proposal: keep a visible
-    **Save** button at the end of the entry row and the edit row, beside `Enter`. "No Save
-    button" in the motivation then means no Save for the book, as DOM-BOOK rule 16 says.)
-15. **Copy the spec doesn't give.** (Proposal: the entry row's accessible name is "New
-    transaction", and "Edit transaction" when it edits a row; each split line is a group
-    named "Line {n}"; the expert split editor shows "Balanced" when nothing is left; the
-    preference "Suggest from previous transactions" (§6.4) has the description "Choosing a
-    suggested description fills in the category, amount and note from the last
-    transaction with that description.")
 16. **The verb "Split" in plain mode.** The plain-mode term list (UX-PRINCIPLES-AC5)
     forbids "split", while §5.2.6 names the button "Split" with the description "Split
     across several categories". (Proposal: the verb is allowed where §5.2.6 and the
@@ -655,4 +773,25 @@ Raised while implementing M7b (2026-12-08). The implementation follows each prop
     and class; FEAT-ACCOUNTS §2.4 says the Add account dialog opened from the register
     returns to the entry. (Proposal: the Add account dialog in category mode, pre-filled
     with the typed name, returning to the entry with the new category selected.)
+    _Proposal accepted_
+14. **A Save button on the entry row.** Resolved question 4 says there's no Save button
+    anywhere in ocash, but a mouse user can't finish a new entry without one: only `Enter`
+    saves it, and leaving the entry row keeps it unsaved. (Proposal: keep a visible
+    **Save** button at the end of the entry row and the edit row, beside `Enter`. "No Save
+    button" in the motivation then means no Save for the book, as DOM-BOOK rule 16 says.)
+15. **Copy the spec doesn't give.** (Proposal: the entry row's accessible name is "New
+    transaction", and "Edit transaction" when it edits a row; each split line is a group
+    named "Line {n}"; the expert split editor shows "Balanced" when nothing is left; the
+    preference "Suggest from previous transactions" (§6.4) has the description "Choosing a
+    suggested description fills in the category, amount and note from the last
+    transaction with that description.")
+    _Proposal accepted_
+18. **Expand split transactions, and the layout of the entry and edit rows.** (Raised
+    2026-12-09.) Split transactions could only be seen by editing them, UX-PRINCIPLES P2's
+    "all splits expanded" for expert mode had no behaviour, and the entry and edit rows
+    wrapped their fields regardless of the columns, so an edited amount appeared far from
+    where it was shown. (Proposal: §2.7 expanding rows, §5.10 fields in the register's
+    columns, §7.1–7.3 split lines in the same columns, §10.2 double click focuses the
+    clicked field, AC31–AC37. Arrow keys already move between cells, so `Space` expands
+    instead of `→`/`←`.)
     _Proposal accepted_

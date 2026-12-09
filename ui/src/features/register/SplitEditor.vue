@@ -16,6 +16,7 @@ import { formatMoney } from '@/i18n/format/money'
 import type { UiLanguage } from '@/i18n/locale'
 import ConvertedField from './ConvertedField.vue'
 import EntryAmountField from './EntryAmountField.vue'
+import { place, type EntryGrid, type EntryLayout } from './entry-layout'
 import {
   filledLines,
   leftToAssign,
@@ -45,6 +46,9 @@ const props = defineProps<{
   needsConverted: (account: string) => boolean
   /** The core refused to save because the lines don't add up (entry.unassigned). */
   unassigned: boolean
+  /** Lines in the register's columns, or wrapping with labels (§5.10, §7.1). */
+  layout: EntryLayout
+  grid: EntryGrid
 }>()
 const emit = defineEmits<{
   edit: [apply: (form: EntryFormState) => EntryFormState]
@@ -94,6 +98,11 @@ const errorOf = (key: string): { error?: string } => {
   return e === undefined ? {} : { error: e }
 }
 
+const columns = computed(() => props.layout === 'columns')
+const at = (column: string | null, row: number) => place(props.layout, column, row)
+/** The footer, right-aligned with the lines' amounts (§7.2). */
+const footerPlace = computed(() => at(`${props.grid.description} / ${props.grid.trail ?? '-1'}`, 1))
+
 const rest = computed(() => leftToAssign(props.form))
 const restText = computed(() => {
   const amount = formatMoney(rest.value.amount, money.value, ctx.value)
@@ -119,6 +128,8 @@ async function focusLine(key: string, part: 'category' | 'amount') {
 
 /** Enter in the last line's amount moves on to a new line instead of saving (§7.2). */
 function onAmountKeydown(e: KeyboardEvent, i: number) {
+  // The line's buttons sit inside the amount field too; their Enter is their own.
+  if (!(e.target instanceof HTMLInputElement)) return
   if (e.key !== 'Enter' || i !== filled.value - 1) return
   e.preventDefault()
   let key = ''
@@ -154,7 +165,7 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="root" class="split-editor">
+  <div ref="root" class="split-editor" :class="`split-editor--${layout}`">
     <div
       v-for="(l, i) in form.lines"
       :key="l.key"
@@ -164,8 +175,24 @@ defineExpose({
       :data-line="l.key"
     >
       <OField
+        :label="t('register.entry.field.memo')"
+        :hide-label="columns"
+        class="split-editor__cell"
+        data-part="memo"
+        :style="at(grid.description, 1)"
+      >
+        <OTextInput
+          :model-value="l.memo"
+          v-bind="columns ? { placeholder: t('register.entry.field.memo') } : {}"
+          @update:model-value="(m) => updateLine(l.key, { memo: m })"
+        />
+      </OField>
+      <OField
         :label="t(expert ? 'register.column.transfer.expert' : 'register.column.category')"
+        :hide-label="columns"
+        class="split-editor__cell"
         data-part="category"
+        :style="at(grid.category, 1)"
         v-bind="errorOf(`line:${l.key}:category`)"
       >
         <OCombobox
@@ -177,26 +204,37 @@ defineExpose({
           @create="(id, q) => emit('createCategory', id as CreateCategory, q, l.key)"
         />
       </OField>
-      <OField :label="t('register.entry.field.memo')">
-        <OTextInput
-          :model-value="l.memo"
-          @update:model-value="(m) => updateLine(l.key, { memo: m })"
-        />
-      </OField>
       <EntryAmountField
         data-part="amount"
+        class="split-editor__amount"
         :model-value="l.portion"
         :commodity="money"
         :register="register"
         :expert="expert"
         :label="t('register.entry.field.amount')"
         :error="err(`line:${l.key}:amount`)"
+        :layout="layout"
+        :amount-column="grid.lineAmount"
+        :direction-column="grid.trail ?? grid.lineAmount"
+        :direction-row="grid.trail === null ? 2 : 1"
+        toggle
         @update:model-value="(p) => updateLine(l.key, { portion: p })"
         @keydown="(e: KeyboardEvent) => onAmountKeydown(e, i)"
-      />
+      >
+        <template #trail>
+          <OIconButton
+            v-if="!isLast(i)"
+            :label="t('register.split.remove')"
+            :icon="X"
+            @click="remove(l.key)"
+          />
+        </template>
+      </EntryAmountField>
       <ConvertedField
         v-if="converted(l) && currency"
         :key="(converted(l) as CommodityDto).id"
+        class="split-editor__cell"
+        :style="at(grid.belowAmount, grid.trail === null ? 3 : 2)"
         :commodity="converted(l) as CommodityDto"
         :other="currency"
         :date="form.date"
@@ -207,26 +245,23 @@ defineExpose({
         @update:model-value="(v) => updateLine(l.key, { converted: v })"
         @update:touched="(v) => updateLine(l.key, { convertedTouched: v })"
       />
-      <OIconButton
-        v-if="!isLast(i)"
-        :label="t('register.split.remove')"
-        :icon="X"
-        @click="remove(l.key)"
-      />
     </div>
-    <p
-      class="split-editor__footer"
-      :class="{ 'split-editor__footer--warning': rest.kind !== 'none' }"
-      role="status"
-    >
-      <template v-if="rest.kind === 'none'">
-        {{ t('register.split.left_label') }}: {{ formatMoney('0', money, ctx) }}
-      </template>
-      <template v-else>
-        <span data-icon="triangle-alert"><OIcon :icon="TriangleAlert" /></span>
-        {{ restText }}
-      </template>
-    </p>
+    <div class="split-editor__line">
+      <p
+        class="split-editor__cell split-editor__footer"
+        :class="{ 'split-editor__footer--warning': rest.kind !== 'none' }"
+        :style="footerPlace"
+        role="status"
+      >
+        <template v-if="rest.kind === 'none'">
+          {{ t('register.split.left_label') }}: {{ formatMoney('0', money, ctx) }}
+        </template>
+        <template v-else>
+          <span data-icon="triangle-alert"><OIcon :icon="TriangleAlert" /></span>
+          {{ restText }}
+        </template>
+      </p>
+    </div>
     <OInlineMessage v-if="unassigned && rest.kind !== 'none'" tone="danger">
       {{ errorText }}
       <template #action>
@@ -240,14 +275,28 @@ defineExpose({
 .split-editor {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--o-space-2);
   inline-size: 100%;
 }
-.split-editor__line {
+.split-editor--stacked {
+  gap: var(--o-space-3);
+}
+.split-editor--stacked .split-editor__line {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--o-space-3);
+}
+/* Each line is a row of the register's columns (FEAT-REGISTER 7.1). */
+.split-editor--columns .split-editor__line {
+  display: grid;
+  grid-template-columns: var(--o-table-columns);
+  align-items: start;
+  row-gap: var(--o-space-2);
+}
+.split-editor--columns .split-editor__cell {
+  min-inline-size: 0;
+  padding-inline: var(--o-cell-padding-x);
 }
 .split-editor__footer {
   display: flex;
@@ -256,6 +305,9 @@ defineExpose({
   margin: 0;
   font-size: var(--o-text-sm);
   color: var(--o-color-text-muted);
+}
+.split-editor--columns .split-editor__footer {
+  justify-content: flex-end;
 }
 .split-editor__footer--warning {
   color: var(--o-color-warning);

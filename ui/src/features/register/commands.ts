@@ -42,6 +42,12 @@ export interface RegisterOps {
   canEditFromFocus: () => boolean
   edit: (entry: RegisterEntryDto) => void
   duplicate: (entry: RegisterEntryDto) => void
+  /** The row's lines are shown (FEAT-REGISTER 2.7). */
+  linesShown: (entry: RegisterEntryDto) => boolean
+  toggleLines: (entry: RegisterEntryDto) => void
+  /** Expert mode's Show all splits (§2.7). */
+  showAllSplits: () => boolean
+  toggleShowAllSplits: () => void
 }
 
 export interface RegisterContext {
@@ -151,6 +157,38 @@ export function registerCommands(ctx: RegisterContext): Command[] {
       available: () => ops.canRemoveSplitLine(),
       run: () => {
         ops.removeSplitLine()
+      },
+    }),
+    defineCommand({
+      id: 'transaction.toggleLines',
+      get label(): MessageKey {
+        const e = selected()
+        const shown = e !== null && ops.linesShown(e)
+        if (ops.expert())
+          return shown
+            ? 'command.transaction.hide_lines_expert.expert'
+            : 'command.transaction.show_lines_expert.expert'
+        return shown ? 'command.transaction.hide_lines' : 'command.transaction.show_lines'
+      },
+      shortcut: 'Space',
+      context: view,
+      // Space on a button is the button's own; in a row that can't expand, it does nothing.
+      available: () => {
+        const e = selected()
+        return e !== null && !voided(e) && e.lines.length > 0 && ops.canEditFromFocus()
+      },
+      run: () => {
+        const e = selected()
+        if (e) ops.toggleLines(e)
+      },
+    }),
+    defineCommand({
+      id: 'register.showAllSplits',
+      label: 'command.register.show_all_splits.expert',
+      context: view,
+      available: () => ops.expert(),
+      run: () => {
+        ops.toggleShowAllSplits()
       },
     }),
     defineCommand({

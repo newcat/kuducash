@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use jiff::civil::Date;
 use ocash_domain::account::{AccountClass, AccountTree};
-use ocash_domain::ids::{AccountId, CommodityId, TransactionId};
+use ocash_domain::ids::{AccountId, CommodityId, SplitId, TransactionId};
 use ocash_domain::money::{Money, RoundingRule, round_significant};
 use ocash_domain::price::PRICE_DIGITS;
 use ocash_domain::text::search_key;
@@ -101,6 +101,26 @@ pub struct RegisterEntry {
     /// For a voided transaction, the scope's original amounts per commodity.
     pub voided_amounts: Vec<Money>,
     pub security: Option<SecurityColumns>,
+    /// The lines an expanded row shows (FEAT-REGISTER 2.7); empty for a row that can't
+    /// expand.
+    pub lines: Vec<RegisterLine>,
+}
+
+/// A line of an expanded row (FEAT-REGISTER 2.7): a split and its value in the transaction
+/// currency, in display signs. Plain: a split on the other side, in this register's
+/// direction, so the lines add up to the row's amount. Expert: the split's own raw value.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RegisterLine {
+    pub split: SplitId,
+    pub value: Decimal,
+}
+
+impl std::fmt::Debug for RegisterLine {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RegisterLine")
+            .field("split", &self.split)
+            .finish_non_exhaustive()
+    }
 }
 
 impl std::fmt::Debug for RegisterEntry {
@@ -272,6 +292,7 @@ pub(crate) fn entry(
     } else {
         None
     };
+    let lines = lines(&txn, &in_scope, negate, sign);
     Ok(RegisterEntry {
         transaction: txn,
         amounts: money(sums),
@@ -279,7 +300,50 @@ pub(crate) fn entry(
         status,
         voided_amounts: money(voided),
         security,
+        lines,
     })
+}
+
+/// The lines of an expandable row (FEAT-REGISTER 2.7). Plain: more than one split on the
+/// other side, each negated into this register's direction. Expert: more than two splits,
+/// each with its raw value. A voided transaction has none.
+fn lines(
+    txn: &Transaction,
+    in_scope: &dyn Fn(&AccountId) -> bool,
+    negate: bool,
+    sign: SignMode,
+) -> Vec<RegisterLine> {
+    if txn.void.is_some() {
+        return Vec::new();
+    }
+    match sign {
+        SignMode::Expert if txn.splits.len() > 2 => txn
+            .splits
+            .iter()
+            .map(|s| RegisterLine {
+                split: s.id,
+                value: s.value,
+            })
+            .collect(),
+        SignMode::Expert => Vec::new(),
+        SignMode::Plain => {
+            let others: Vec<_> = txn
+                .splits
+                .iter()
+                .filter(|s| !in_scope(&s.account))
+                .collect();
+            if others.len() < 2 {
+                return Vec::new();
+            }
+            others
+                .into_iter()
+                .map(|s| RegisterLine {
+                    split: s.id,
+                    value: signed(-s.value, negate),
+                })
+                .collect()
+        }
+    }
 }
 
 /// Turns storage rows into display rows, loading their transactions.

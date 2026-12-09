@@ -93,6 +93,7 @@ function entryOf(t: Txn): RegisterEntryDto {
     balance: amount,
     status: t.status ?? 'not_reconciled',
     voided_amounts: t.voided ? [{ amount: t.value, commodity: EUR }] : [],
+    lines: [],
     security: null,
   } as RegisterEntryDto
 }

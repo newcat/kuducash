@@ -156,6 +156,16 @@ pub struct RegisterEntryDto {
     pub status: RowStatusDto,
     pub voided_amounts: Vec<MoneyDto>,
     pub security: Option<SecurityColumnsDto>,
+    /// The lines of an expanded row (FEAT-REGISTER 2.7), empty when it can't expand.
+    pub lines: Vec<RegisterLineDto>,
+}
+
+/// A line of an expanded row: a split of the row's transaction and its value in the
+/// transaction currency, in display signs.
+#[derive(Serialize, Deserialize, TS)]
+pub struct RegisterLineDto {
+    pub split: IdText,
+    pub value: DecimalText,
 }
 
 impl From<&RegisterEntry> for RegisterEntryDto {
@@ -167,6 +177,14 @@ impl From<&RegisterEntry> for RegisterEntryDto {
             status: r.status.into(),
             voided_amounts: r.voided_amounts.iter().map(MoneyDto::from).collect(),
             security: r.security.as_ref().map(Into::into),
+            lines: r
+                .lines
+                .iter()
+                .map(|l| RegisterLineDto {
+                    split: l.split.as_uuid().into(),
+                    value: l.value.into(),
+                })
+                .collect(),
         }
     }
 }

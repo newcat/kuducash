@@ -28,6 +28,7 @@ function entry(i: number): RegisterEntryDto {
     balance: String(-i),
     status: 'not_reconciled',
     voided_amounts: [],
+    lines: [],
     security: null,
   }
 }

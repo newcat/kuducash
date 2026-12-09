@@ -17,7 +17,9 @@ export type Shortcut = readonly Chord[]
 function parseChord(text: string): Chord {
   // `Mod++` ends in the key `+`.
   const parts = text.endsWith('++') ? [...text.slice(0, -2).split('+'), '+'] : text.split('+')
-  const key = parts.pop() ?? ''
+  const named = parts.pop() ?? ''
+  // `Space` names the key whose `KeyboardEvent.key` is a space.
+  const key = named === 'Space' ? ' ' : named
   const has = (m: string) => parts.includes(m)
   return {
     mod: has('Mod'),
@@ -58,6 +60,7 @@ const NAMES: Record<string, string> = {
   ArrowLeft: '←',
   ArrowRight: '→',
   Escape: 'Esc',
+  ' ': 'Space',
 }
 
 /** The keys of a shortcut as shown to a reader, one entry per key. */

@@ -17,6 +17,7 @@ import { formatMoney } from '@/i18n/format/money'
 import type { UiLanguage } from '@/i18n/locale'
 import type { MessageKey } from '@/i18n/msg'
 import { buildTree } from '@/shell/tree'
+import { place, type EntryGrid, type EntryLayout } from './entry-layout'
 import {
   emptyExpertLine,
   imbalance,
@@ -36,10 +37,22 @@ const props = defineProps<{
   language: UiLanguage
   commodityOf: (account: string) => CommodityDto | undefined
   currencies: readonly CommodityDto[]
+  /** Lines in the register's columns, or wrapping with labels (§5.10, §7.3). */
+  layout: EntryLayout
+  grid: EntryGrid
 }>()
 const emit = defineEmits<{ edit: [apply: (state: ExpertState) => ExpertState] }>()
 const { t } = useI18n()
 const ctx = useFormat()
+
+const columns = computed(() => props.layout === 'columns')
+const at = (column: string | null, row: number) => place(props.layout, column, row)
+/** An amount in another commodity goes below Debit and Credit (§7.3). */
+const sides = computed(() => props.grid.sides ?? props.grid.amount)
+/** The remove button: after Credit, or below it when Credit is the last column. */
+const removePlace = computed(() =>
+  props.grid.afterCredit !== null ? at(props.grid.afterCredit, 1) : at(props.grid.credit, 2),
+)
 
 /** An empty line always waits at the end, as in the plain editor (§7.2). */
 function withSpareLine(next: ExpertState): ExpertState {
@@ -115,8 +128,12 @@ const balanced = computed(() => new Decimal(off.value).isZero())
 </script>
 
 <template>
-  <div class="expert-splits">
-    <OField :label="t('register.split.currency.expert')">
+  <div class="expert-splits" :class="`expert-splits--${layout}`">
+    <OField
+      v-if="!columns"
+      :label="t('register.split.currency.expert')"
+      class="expert-splits__currency"
+    >
       <OSelect
         :model-value="state.currency"
         :label="t('register.split.currency.expert')"
@@ -132,68 +149,114 @@ const balanced = computed(() => new Decimal(off.value).isZero())
       :aria-label="t('register.split.line', { n: String(i + 1) })"
       :data-line="l.key"
     >
-      <OCombobox
-        :model-value="l.account"
-        :label="t('register.column.account')"
-        :options="options"
-        @update:model-value="(a) => updateLine(l.key, { account: a })"
-      />
-      <OField :label="t('register.split.memo.expert')">
-        <OTextInput
-          :model-value="l.memo"
-          @update:model-value="(m) => updateLine(l.key, { memo: m })"
-        />
-      </OField>
-      <OField :label="t('register.split.action.expert')">
+      <OField
+        :label="t('register.split.action.expert')"
+        :hide-label="columns"
+        class="expert-splits__cell"
+        data-part="action"
+        :style="at(grid.action, 1)"
+      >
         <OTextInput
           :model-value="l.action"
           @update:model-value="(a) => updateLine(l.key, { action: a })"
         />
       </OField>
-      <span class="expert-splits__r" :title="t('register.column.r.expert')">{{
-        t(R[l.reconcile.kind])
-      }}</span>
-      <OAmountInput
-        :model-value="l.side === 'debit' ? l.value : null"
-        :commodity="money"
-        :label="t('register.entry.debit.expert')"
-        @update:model-value="(v) => setSide(l.key, 'debit', v)"
-      />
-      <OAmountInput
-        :model-value="l.side === 'credit' ? l.value : null"
-        :commodity="money"
-        :label="t('register.entry.credit.expert')"
-        @update:model-value="(v) => setSide(l.key, 'credit', v)"
-      />
-      <OAmountInput
+      <OField
+        :label="t('register.split.memo.expert')"
+        :hide-label="columns"
+        class="expert-splits__cell"
+        data-part="memo"
+        :style="at(grid.description, 1)"
+      >
+        <OTextInput
+          :model-value="l.memo"
+          v-bind="columns ? { placeholder: t('register.split.memo.expert') } : {}"
+          @update:model-value="(m) => updateLine(l.key, { memo: m })"
+        />
+      </OField>
+      <div class="expert-splits__cell" data-part="category" :style="at(grid.category, 1)">
+        <OCombobox
+          :model-value="l.account"
+          :label="t('register.column.account')"
+          :options="options"
+          @update:model-value="(a) => updateLine(l.key, { account: a })"
+        />
+      </div>
+      <span
+        class="expert-splits__cell expert-splits__r"
+        :style="at(grid.reconcile, 1)"
+        :title="t('register.column.r.expert')"
+        >{{ t(R[l.reconcile.kind]) }}</span
+      >
+      <div class="expert-splits__cell" data-part="debit" :style="at(grid.debit, 1)">
+        <OAmountInput
+          :model-value="l.side === 'debit' ? l.value : null"
+          :commodity="money"
+          :label="t('register.entry.debit.expert')"
+          @update:model-value="(v) => setSide(l.key, 'debit', v)"
+        />
+      </div>
+      <div class="expert-splits__cell" data-part="credit" :style="at(grid.credit, 1)">
+        <OAmountInput
+          :model-value="l.side === 'credit' ? l.value : null"
+          :commodity="money"
+          :label="t('register.entry.credit.expert')"
+          @update:model-value="(v) => setSide(l.key, 'credit', v)"
+        />
+      </div>
+      <div
         v-if="otherCommodity(l)"
-        :model-value="l.amount"
-        :commodity="commodityView(otherCommodity(l) as CommodityDto)"
-        :label="
-          t('register.split.amount.expert', { code: (otherCommodity(l) as CommodityDto).symbol })
-        "
-        @update:model-value="(v) => updateLine(l.key, { amount: v })"
-      />
-      <OIconButton
-        v-if="i < state.lines.length - 1"
-        :label="t('register.split.remove')"
-        :icon="X"
-        @click="remove(l.key)"
-      />
+        class="expert-splits__cell"
+        data-part="amount"
+        :style="at(sides, 2)"
+      >
+        <OAmountInput
+          :model-value="l.amount"
+          :commodity="commodityView(otherCommodity(l) as CommodityDto)"
+          :label="
+            t('register.split.amount.expert', { code: (otherCommodity(l) as CommodityDto).symbol })
+          "
+          @update:model-value="(v) => updateLine(l.key, { amount: v })"
+        />
+      </div>
+      <div class="expert-splits__cell" :style="removePlace">
+        <OIconButton
+          v-if="i < state.lines.length - 1"
+          :label="t('register.split.remove')"
+          :icon="X"
+          @click="remove(l.key)"
+        />
+      </div>
     </div>
-    <p
-      class="expert-splits__footer"
-      :class="{ 'expert-splits__footer--warning': !balanced }"
-      role="status"
-    >
-      {{
-        balanced
-          ? t('register.split.balanced.expert')
-          : t('register.split.imbalance.expert', {
-              amount: formatMoney(off, money, ctx, { sign: 'always' }),
-            })
-      }}
-    </p>
+    <div class="expert-splits__line">
+      <OField
+        v-if="columns"
+        :label="t('register.split.currency.expert')"
+        class="expert-splits__cell expert-splits__currency"
+        :style="at(grid.description, 1)"
+      >
+        <OSelect
+          :model-value="state.currency"
+          :label="t('register.split.currency.expert')"
+          :options="currencyOptions"
+          @update:model-value="(c) => edit((s) => ({ ...s, currency: c }))"
+        />
+      </OField>
+      <p
+        class="expert-splits__cell expert-splits__footer"
+        :class="{ 'expert-splits__footer--warning': !balanced }"
+        :style="at(`${grid.category} / ${grid.afterCredit ?? '-1'}`, 1)"
+        role="status"
+      >
+        {{
+          balanced
+            ? t('register.split.balanced.expert')
+            : t('register.split.imbalance.expert', {
+                amount: formatMoney(off, money, ctx, { sign: 'always' }),
+              })
+        }}
+      </p>
+    </div>
   </div>
 </template>
 
@@ -201,24 +264,42 @@ const balanced = computed(() => new Decimal(off.value).isZero())
 .expert-splits {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--o-space-2);
   inline-size: 100%;
 }
-.expert-splits__line {
+.expert-splits--stacked {
+  gap: var(--o-space-3);
+}
+.expert-splits--stacked .expert-splits__line {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--o-space-3);
 }
+/* Each split is a row of the register's columns (FEAT-REGISTER 7.3). */
+.expert-splits--columns .expert-splits__line {
+  display: grid;
+  grid-template-columns: var(--o-table-columns);
+  align-items: start;
+  row-gap: var(--o-space-2);
+}
+.expert-splits--columns .expert-splits__cell {
+  min-inline-size: 0;
+  padding-inline: var(--o-cell-padding-x);
+}
 .expert-splits__r {
   min-inline-size: var(--o-space-5);
-  padding-block-end: var(--o-space-2);
+  padding-block: var(--o-space-2);
   text-align: center;
 }
 .expert-splits__footer {
   margin: 0;
+  padding-block: var(--o-space-2);
   font-size: var(--o-text-sm);
   color: var(--o-color-text-muted);
+}
+.expert-splits--columns .expert-splits__footer {
+  text-align: end;
 }
 .expert-splits__footer--warning {
   color: var(--o-color-warning);

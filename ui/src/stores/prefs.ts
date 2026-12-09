@@ -23,6 +23,8 @@ export interface Prefs {
   includeSubaccounts: Readonly<Record<string, boolean>>
   /** Fill a new entry from an earlier one with the same description (FEAT-REGISTER 6.3). */
   quickFill: boolean
+  /** Expert mode expands every row that can expand (FEAT-REGISTER 2.7). */
+  showAllSplits: boolean
 }
 
 /** Remembered "Include sub-accounts" choices kept at most; the oldest go first. */
@@ -46,6 +48,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   registerOrder: 'newest_first',
   includeSubaccounts: Object.freeze({}),
   quickFill: true,
+  showAllSplits: true,
 })
 
 const oneOf =
@@ -68,6 +71,7 @@ const valid: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   lockAfterMinutes: oneOf([0, 5, 15, 30, 60] as const),
   registerOrder: oneOf(['newest_first', 'oldest_first'] as const),
   quickFill: (v): v is boolean => typeof v === 'boolean',
+  showAllSplits: (v): v is boolean => typeof v === 'boolean',
   includeSubaccounts: (v): v is Record<string, boolean> =>
     typeof v === 'object' &&
     v !== null &&

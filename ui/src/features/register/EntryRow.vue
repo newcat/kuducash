@@ -22,6 +22,8 @@ import ExpertSplitEditor from './ExpertSplitEditor.vue'
 import SplitEditor from './SplitEditor.vue'
 import type { EntryFormState, EntrySnapshot } from './entry-form'
 import type { CreateCategory } from './entry-options'
+import { entryGrid, type EntryLayout } from './entry-layout'
+import type { ColumnId } from './present'
 import { useEntry, type Entry } from './use-entry'
 
 /**
@@ -51,6 +53,10 @@ const props = defineProps<{
   blocked?: boolean
   /** A draft elsewhere in this register stops a new entry (§10.4). */
   locked?: boolean
+  /** The register's columns, which the fields line up with (§5.10). */
+  columns: readonly ColumnId[]
+  /** In the columns, or wrapping with labels where there are none to align with (§5.10). */
+  layout: EntryLayout
 }>()
 const emit = defineEmits<{
   /** An edit was saved. */
@@ -81,6 +87,7 @@ const connection = useConnectionStore()
 /** Disconnected: a new entry can't start; an open edit stays as it is (§12.3, decision 13). */
 const paused = computed(() => connection.readOnly && !editing.value)
 const fields = ref<{ focusDescription: () => void; focusAmount: () => void } | null>(null)
+const grid = computed(() => entryGrid(props.columns))
 const root = ref<HTMLElement | null>(null)
 
 async function focus() {
@@ -160,6 +167,59 @@ function discard() {
   if (editing.value) emit('cancel')
   else entry.discard()
 }
+/** Discard is offered on an edit row, or once something is typed into a new one (§5.10). */
+const showDiscard = computed(() => editing.value || entry.dirty.value)
+
+/** The fields of a register column, for the double click of §10.2. */
+const FIELD: Partial<Record<ColumnId, string>> = {
+  date: 'date',
+  number: 'number',
+  account: 'account',
+  description: 'description',
+  category: 'category',
+  amount: 'amount',
+  debit: 'amount',
+  credit: 'amount',
+  shares: 'amount',
+}
+/** The parts of a split line, for a double click on an expanded line (§2.7, §10.2). */
+const PART: Partial<Record<ColumnId, string>> = {
+  date: 'action',
+  number: 'action',
+  description: 'memo',
+  category: 'category',
+  amount: 'amount',
+  value: 'amount',
+  debit: 'debit',
+  credit: 'credit',
+}
+/** Focuses a control inside `el`, selecting a text field's text to type over it. */
+function focusIn(el: Element | null | undefined): boolean {
+  const target = el?.querySelector<HTMLElement>(
+    'input, [role="spinbutton"], [contenteditable="true"]',
+  )
+  if (!target) return false
+  target.focus()
+  if (target instanceof HTMLInputElement) target.select()
+  return true
+}
+/**
+ * Focuses the field of a register column (§10.2): the clicked line's in the split editor,
+ * or the main line's. Anything without a field focuses Description.
+ */
+async function focusAt(column: string | null, line: number | null) {
+  await nextTick()
+  const at = root.value
+  const id = column as ColumnId | null
+  if (at && id !== null && line !== null) {
+    const part = PART[id]
+    const lines = at.querySelectorAll('[data-line]')
+    if (part && focusIn(lines[line]?.querySelector(`[data-part="${part}"]`))) return
+  }
+  const field = id === null ? undefined : FIELD[id]
+  if (at && field && focusIn(at.querySelector(`[data-field="${field}"]`))) return
+  fields.value?.focusDescription()
+}
 
 /** Enter saves and Esc discards from any field, unless an open list took the key (§5.5). */
 function onKeydown(e: KeyboardEvent) {
@@ -202,6 +262,7 @@ onMounted(() => {
 
 defineExpose({
   focus,
+  focusAt,
   fill,
   save,
   discard,
@@ -228,6 +289,7 @@ defineExpose({
   <section
     ref="root"
     class="entry-row"
+    :class="[`entry-row--${layout}`, { 'entry-row--edit': editing }]"
     role="group"
     :aria-label="t(editing ? 'register.entry.edit_label' : 'register.entry.label')"
     data-entry-editor
@@ -235,14 +297,6 @@ defineExpose({
     @focusin="onFocusin"
   >
     <fieldset class="entry-row__body" :disabled="paused">
-      <OBadge v-if="draft" tone="warning">{{ t('drafts.badge') }}</OBadge>
-      <OInlineMessage v-if="draft && blocked" tone="warning">
-        {{ t('register.entry.draft.blocked') }}
-        <template #action>
-          <OButton @click="emit('goToDraft')">{{ t('register.entry.draft.go_to') }}</OButton>
-          <OButton @click="emit('discardDraft')">{{ t('register.entry.draft.discard') }}</OButton>
-        </template>
-      </OInlineMessage>
       <EntryFields
         ref="fields"
         :form="entry.form.value"
@@ -261,6 +315,8 @@ defineExpose({
         :quick-fill="quickFill"
         :splitting="entry.splitting.value"
         :paused-hint="paused ? t('register.entry.paused') : null"
+        :layout="layout"
+        :grid="grid"
         @pick="onPick"
         @split="split"
         @create-category="(a, n) => onCreateCategory(a, n, null)"
@@ -269,6 +325,7 @@ defineExpose({
       <SplitEditor
         v-if="entry.splitting.value === 'plain'"
         ref="splitEditor"
+        class="entry-row__section"
         :form="entry.form.value"
         :register="register"
         :accounts="accounts"
@@ -279,49 +336,122 @@ defineExpose({
         :currency="entry.currency.value"
         :needs-converted="entry.needsConverted"
         :unassigned="entry.unassigned.value"
+        :layout="layout"
+        :grid="grid"
         @edit="(apply) => (entry.form.value = apply(entry.form.value))"
         @create-category="onCreateCategory"
       />
       <ExpertSplitEditor
         v-else-if="entry.splitting.value === 'expert' && entry.expertState.value"
+        class="entry-row__section"
         :state="entry.expertState.value"
         :accounts="accounts"
         :language="language"
         :commodity-of="commodityOf"
         :currencies="currencies"
+        :layout="layout"
+        :grid="grid"
         @edit="
           (apply) => {
             if (entry.expertState.value) entry.expertState.value = apply(entry.expertState.value)
           }
         "
       />
-      <OInlineMessage v-if="entry.reconciledWarning.value" tone="warning">{{
-        t('register.entry.reconciled_warning')
-      }}</OInlineMessage>
-      <OButton variant="secondary" :pending="entry.saving.value" @click="save">{{
-        t('register.entry.save')
-      }}</OButton>
-      <OInlineMessage v-if="coreMessage" tone="danger">{{ coreMessage }}</OInlineMessage>
+      <div class="entry-row__section entry-row__footer">
+        <div class="entry-row__messages">
+          <OBadge v-if="draft" tone="warning">{{ t('drafts.badge') }}</OBadge>
+          <OInlineMessage v-if="draft && blocked" tone="warning">
+            {{ t('register.entry.draft.blocked') }}
+            <template #action>
+              <OButton @click="emit('goToDraft')">{{ t('register.entry.draft.go_to') }}</OButton>
+              <OButton @click="emit('discardDraft')">{{
+                t('register.entry.draft.discard')
+              }}</OButton>
+            </template>
+          </OInlineMessage>
+          <OInlineMessage v-if="entry.reconciledWarning.value" tone="warning">{{
+            t('register.entry.reconciled_warning')
+          }}</OInlineMessage>
+          <OInlineMessage v-if="coreMessage" tone="danger">{{ coreMessage }}</OInlineMessage>
+        </div>
+        <div class="entry-row__actions">
+          <OButton v-if="showDiscard" variant="ghost" @click="discard">{{
+            t('register.entry.discard')
+          }}</OButton>
+          <OButton variant="secondary" :pending="entry.saving.value" @click="save">{{
+            t('register.entry.save')
+          }}</OButton>
+        </div>
+      </div>
     </fieldset>
   </section>
 </template>
 
 <style scoped>
 .entry-row {
-  padding: var(--o-space-3);
   margin-block: var(--o-space-3);
   border: 1px solid var(--o-color-border-subtle);
   border-radius: var(--o-radius-md);
   background: var(--o-color-surface-raised);
 }
+.entry-row--stacked {
+  padding: var(--o-space-3);
+}
+/* In the columns: no inline padding, so the fields sit exactly in the table's columns; a
+   scrollbar beside the table is matched with --entry-gutter (FEAT-REGISTER 5.10). */
+.entry-row--columns {
+  padding-block: var(--o-space-2);
+  padding-inline: 0 var(--entry-gutter, 0);
+}
+/* An edit row is marked by the selected row's accent bar, not moved (§5.10). */
+.entry-row--edit {
+  margin-block: 0;
+  border: 0;
+  border-radius: 0;
+}
 .entry-row__body {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--o-space-3);
   min-inline-size: 0;
   padding: 0;
   margin: 0;
   border: 0;
+}
+/* Split lines and the footer strip are set apart from the main lines (§5.10). */
+.entry-row__section {
+  padding-block-start: var(--o-space-3);
+  border-block-start: 1px solid var(--o-color-border-subtle);
+}
+.entry-row__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--o-space-3);
+}
+.entry-row--columns .entry-row__footer {
+  padding-inline: var(--o-cell-padding-x);
+}
+.entry-row__messages {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--o-space-2);
+  min-inline-size: 0;
+}
+.entry-row__actions {
+  display: flex;
+  gap: var(--o-space-2);
+  margin-inline-start: auto;
+}
+/* In the columns the fields fill their cells; amounts end where the column's amounts do. */
+.entry-row--columns :deep(.o-text-input),
+.entry-row--columns :deep(.o-combobox),
+.entry-row--columns :deep(.o-amount-input__box),
+.entry-row--columns :deep(.o-date-input__field) {
+  box-sizing: border-box;
+  inline-size: 100%;
 }
 </style>

@@ -299,7 +299,7 @@ component contains user-visible strings of its own except via vue-i18n keys
 | `OButton` | native `<button>` | `primary` (accent, at most one per view), `secondary` (bordered), `ghost` (no border), `danger` (text in `danger`, used for destructive labels, still undoable). Sizes follow density. `pending` state shows a spinner and keeps the width. |
 | `OIconButton` | native `<button>` + `OTooltip` | Requires `label`. The tooltip shows the label and shortcut. |
 | `OLink` | `<a>` / `RouterLink` | Accent colour, underlined on hover and focus. |
-| `OField` | — | Layout wrapper: label, control, hint, error. Links them with `aria-describedby` and `aria-invalid`. |
+| `OField` | — | Layout wrapper: label, control, hint, error. Links them with `aria-describedby` and `aria-invalid`. The label can be visually hidden where a visible label stands nearby, e.g. a table's column header (FEAT-REGISTER 5.10); it stays the control's accessible name. |
 | `OTextInput` | native `<input>` | Text, search. Used inside `OField`. |
 | `OAmountInput` | native `<input inputmode="decimal">` | Right-aligned and tabular. `v-model` is a **decimal string** (ADR 0005), never a `number`. Shows the commodity symbol or code as an affix. Parsing and formatting follow NFR-I18N. Live arithmetic previews use a decimal library; the core's result is authoritative (P6). |
 | `ODateInput` | Reka `DateField` + `Popover` + `Calendar` | Calendar dates without time (glossary: post date). Segments are keyboard-editable; the calendar opens with `Alt+↓`. |
@@ -325,7 +325,7 @@ component contains user-visible strings of its own except via vue-i18n keys
 | `ODate` | — | Displays a calendar date in the user's locale. |
 | `OKbd` | `<kbd>` | Displays a shortcut using platform modifiers (`⌘` on macOS, `Ctrl` elsewhere). |
 | `OBadge` | — | Small status label (e.g. "Cleared", "Voided"), neutral by default. Semantic variants always include text. |
-| `OTable` | TanStack Table + TanStack Virtual | Styling and structure for data tables: sticky header on `surface-sunken`, `row-height` rows, `border-subtle` row rules, right-aligned numeric columns, hover and selection per section 8, and grid keyboard navigation (arrow keys, Home and End, Page Up and Page Down). Virtualised; renders only visible rows. The register (`ORegister`) builds on `OTable`, and its editing behaviour is specified in FEAT-REGISTER. |
+| `OTable` | TanStack Table + TanStack Virtual | Styling and structure for data tables: sticky header on `surface-sunken`, `row-height` rows, `border-subtle` row rules, right-aligned numeric columns, hover and selection per section 8, and grid keyboard navigation (arrow keys, Home and End, Page Up and Page Down). Virtualised; renders only visible rows. A row can show read-only lines below its main line, in the same columns (FEAT-REGISTER 2.7), and an edit row in place of its cells uses the same column grid (FEAT-REGISTER 5.10). The register (`ORegister`) builds on `OTable`, and its editing behaviour is specified in FEAT-REGISTER. |
 
 ### 12. Component gallery
 

@@ -54,7 +54,8 @@ Each principle has rules (**must**) that feature specs and reviews check against
   text: *debit, credit, split, ledger, journal, equity, placeholder, commodity*.
   "Credit card", the product, is allowed.
 - Expert mode additionally shows: debit/credit columns and raw signs, account classes,
-  all splits expanded, commodity namespaces, price sources, and history details.
+  all splits expanded (FEAT-REGISTER 2.7), commodity namespaces, price sources, and
+  history details.
 - Transactions with more than two splits are fully usable in plain mode (shown as
   "split across several categories"). Expert mode only changes the presentation.
 

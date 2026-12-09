@@ -38,6 +38,7 @@ function entry(
     balance: '-12.50',
     status: o.status ?? 'not_reconciled',
     voided_amounts: [],
+    lines: [],
     security: null,
   }
 }
@@ -70,6 +71,10 @@ function ops(): RegisterOps {
     canEditFromFocus: () => true,
     edit: vi.fn(),
     duplicate: vi.fn(),
+    linesShown: () => false,
+    toggleLines: vi.fn(),
+    showAllSplits: () => true,
+    toggleShowAllSplits: vi.fn(),
   }
 }
 

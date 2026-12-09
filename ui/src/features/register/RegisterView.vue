@@ -1,7 +1,17 @@
 <script setup lang="ts">
-import { Check, Ellipsis, Lock } from '@lucide/vue'
+import { Check, ChevronDown, ChevronRight, Ellipsis, Lock } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
-import { computed, h, nextTick, onBeforeUnmount, ref, toRef, watch, type VNode } from 'vue'
+import {
+  computed,
+  h,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  toRef,
+  watch,
+  type VNode,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import type {
@@ -37,7 +47,7 @@ import OTable from '@/design-system/components/OTable.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
 import type { MenuItem } from '@/design-system/components/menu'
 import { useToast } from '@/design-system/components/toast'
-import type { OColumn } from '@/design-system/components/table'
+import { columnTemplate, type ActivateAt, type OColumn } from '@/design-system/components/table'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatMoney, formatPrice } from '@/i18n/format/money'
@@ -54,6 +64,7 @@ import { useRegisterSession } from '@/stores/register-session'
 import { useShellStore } from '@/stores/shell'
 import EntryRow from './EntryRow.vue'
 import { fromDto, type EntryFormState, type EntrySnapshot } from './entry-form'
+import type { EntryLayout } from './entry-layout'
 import { defaultDirection } from './entry-options'
 import { useEntry } from './use-entry'
 import FilterBar from './FilterBar.vue'
@@ -242,6 +253,7 @@ const editing = ref<string | null>(null)
 const blocked = ref(false)
 const editRow = ref<{
   focus: () => Promise<void>
+  focusAt: (column: string | null, line: number | null) => Promise<void>
   save: () => Promise<void>
   hasFocus: () => boolean
 } | null>(null)
@@ -310,9 +322,11 @@ function closeEdit() {
   blocked.value = false
   editEntry.start()
 }
-async function focusEdit() {
+/** Focuses the edit row: Description, or the field of the column double-clicked (§10.2). */
+async function focusEdit(at: ActivateAt | null = null) {
   await nextTick()
-  await editRow.value?.focus()
+  if (at === null || at.column === null) await editRow.value?.focus()
+  else await editRow.value?.focusAt(at.column, at.line)
 }
 function finishSaved(commit: TransactionEditDto | null) {
   const back = editRow.value?.hasFocus() ?? false
@@ -366,7 +380,7 @@ async function formOf(e: RegisterEntryDto): Promise<EntryFormState | null> {
     return null
   }
 }
-async function startEdit(e: RegisterEntryDto) {
+async function startEdit(e: RegisterEntryDto, at: ActivateAt | null = null) {
   const txn = e.transaction.id
   if (e.transaction.void !== null || connection.readOnly || editing.value === txn || starting)
     return
@@ -384,7 +398,7 @@ async function startEdit(e: RegisterEntryDto) {
   } finally {
     starting = false
   }
-  await focusEdit()
+  await focusEdit(at)
 }
 /** Shows a kept edit again: Undo after Esc, or the draft when the register is shown. */
 async function restoreEdit(d: EditDraft, opts: { attempted: boolean; focus: boolean }) {
@@ -446,8 +460,8 @@ async function duplicate(e: RegisterEntryDto) {
     lines: form.lines.map((l) => ({ ...l, split: null })),
   })
 }
-function onActivate(r: DisplayRow) {
-  if (r.kind === 'entry') void startEdit(r.entry)
+function onActivate(r: DisplayRow, at: ActivateAt) {
+  if (r.kind === 'entry') void startEdit(r.entry, at)
 }
 // Leaving the register never waits on the user: it saves, or keeps the draft (decision 11).
 onBeforeRouteLeave(async () => {
@@ -517,6 +531,88 @@ const fromDisplay = (index: number) => {
 }
 const DIVIDER_KEY = '\u0000divider'
 const rowKey = (r: DisplayRow) => (r.kind === 'divider' ? DIVIDER_KEY : r.entry.transaction.id)
+
+// --- Expanding a transaction (FEAT-REGISTER 2.7) ---
+/** Rows expanded or collapsed by hand; the rest follow Show all splits in expert mode. */
+const expandedByHand = ref<ReadonlyMap<string, boolean>>(new Map())
+watch(id, () => {
+  expandedByHand.value = new Map()
+})
+const expandAll = computed(() => expert.value && prefs.prefs.showAllSplits)
+const canExpand = (e: RegisterEntryDto) => e.lines.length > 0
+const isExpanded = (e: RegisterEntryDto) =>
+  canExpand(e) && (expandedByHand.value.get(e.transaction.id) ?? expandAll.value)
+function toggleLines(e: RegisterEntryDto) {
+  if (!canExpand(e)) return
+  const next = new Map(expandedByHand.value)
+  next.set(e.transaction.id, !isExpanded(e))
+  expandedByHand.value = next
+}
+const linesLabel = (e: RegisterEntryDto) =>
+  isExpanded(e)
+    ? t(expert.value ? 'register.lines.hide_expert.expert' : 'register.lines.hide')
+    : t(expert.value ? 'register.lines.show_expert.expert' : 'register.lines.show')
+const R_STATE = {
+  not_reconciled: 'register.split.r_state.n.expert',
+  cleared: 'register.split.r_state.c.expert',
+  reconciled: 'register.split.r_state.y.expert',
+} as const
+/** A line's account: its name with the path in a tooltip; the full name in expert mode. */
+function lineAccount(account: string): VNode | string {
+  const a = byId.value.get(account)
+  if (a === undefined) return ''
+  if (expert.value || a.parent === null) return expert.value ? fullName(a, byId.value) : a.name
+  return h(OTooltip, { text: fullName(a, byId.value) }, () =>
+    h('span', { class: 'register__text' }, a.name),
+  )
+}
+/** The cells of an expanded row's lines, by column (§2.7). The core signed the values. */
+function lineCells(e: RegisterEntryDto): Record<string, VNode | string>[] {
+  const currency = viewOf(e.transaction.currency)
+  const marker = mixed.value || e.transaction.currency !== props.account.commodity
+  return e.lines.flatMap((l) => {
+    const s = e.transaction.splits.find((x) => x.id === l.split)
+    if (s === undefined) return []
+    const cells: Record<string, VNode | string> = {
+      description: h('span', { class: 'register__line-memo' }, s.memo),
+      category: lineAccount(s.account),
+    }
+    if (expert.value) {
+      const negative = l.value.startsWith('-')
+      const side = h(RegisterAmount, { value: l.value, commodity: currency, marker, sign: 'never' })
+      cells[negative ? 'credit' : 'debit'] = side
+      cells.number = s.action ?? ''
+      cells.status = t(R_STATE[s.reconcile.kind])
+    } else {
+      cells[security.value ? 'value' : 'amount'] = h(RegisterAmount, {
+        value: l.value,
+        commodity: currency,
+        marker,
+        sign: 'always',
+      })
+    }
+    return [cells]
+  })
+}
+/** The expanded lines as text, for the Category cell's screen-reader text (§2.7). */
+function linesSpeech(e: RegisterEntryDto): string {
+  const translate = (k: string, p?: Record<string, unknown>) => t(k, p ?? {})
+  const currency = viewOf(e.transaction.currency)
+  return e.lines
+    .map((l) => {
+      const s = e.transaction.splits.find((x) => x.id === l.split)
+      const a = s === undefined ? undefined : byId.value.get(s.account)
+      return t('register.lines.speech', {
+        account: a?.name ?? '',
+        amount: amountSpeech(l.value, currency, ctx.value, translate),
+      })
+    })
+    .join('; ')
+}
+const rowLines = (r: DisplayRow) =>
+  r.kind === 'entry' && isExpanded(r.entry) && editing.value !== r.entry.transaction.id
+    ? lineCells(r.entry)
+    : []
 
 // --- Cells ---
 const memoOf = (e: RegisterEntryDto) =>
@@ -588,9 +684,30 @@ function balanceCell(e: RegisterEntryDto): VNode | string {
 
 function categoryNode(e: RegisterEntryDto): VNode | string {
   const c = categoryCell(e, scopeIds.value, byId.value, expert.value, (k, p) => t(k, p ?? {}))
-  return c.tooltip === null
-    ? c.text
-    : h(OTooltip, { text: c.tooltip }, () => h('span', { class: 'register__text' }, c.text))
+  const label =
+    c.tooltip === null
+      ? c.text
+      : h(OTooltip, { text: c.tooltip }, () => h('span', { class: 'register__text' }, c.text))
+  if (!canExpand(e) || e.transaction.void !== null) return label
+  const expanded = isExpanded(e)
+  // The disclosure of §2.7; its double click mustn't start an edit.
+  return h('span', { class: 'register__category' }, [
+    h(OIconButton, {
+      label: linesLabel(e),
+      icon: expanded ? ChevronDown : ChevronRight,
+      'aria-expanded': String(expanded),
+      class: 'register__disclosure',
+      onClick: (ev: MouseEvent) => {
+        ev.stopPropagation()
+        toggleLines(e)
+      },
+      onDblclick: (ev: MouseEvent) => {
+        ev.stopPropagation()
+      },
+    }),
+    h('span', { class: 'register__text' }, c.text),
+    expanded ? h('span', { class: 'o-visually-hidden' }, linesSpeech(e)) : null,
+  ])
 }
 
 function accountNode(e: RegisterEntryDto): string {
@@ -705,7 +822,7 @@ const CELLS: Record<
   held: { header: () => t('register.column.held'), numeric: true, cell: balanceCell },
 }
 
-const columns = computed<OColumn<DisplayRow>[]>(() =>
+const columnIds = computed(() =>
   registerColumns({
     expert: expert.value,
     security: security.value,
@@ -713,7 +830,10 @@ const columns = computed<OColumn<DisplayRow>[]>(() =>
     numbers: summary.data.value?.has_numbers ?? false,
     subaccounts: include.value,
     mixed: mixed.value,
-  }).map((cid) => {
+  }),
+)
+const columns = computed<OColumn<DisplayRow>[]>(() =>
+  columnIds.value.map((cid) => {
     const def = CELLS[cid]
     return {
       id: cid,
@@ -742,6 +862,47 @@ const SIZES: Record<ColumnId, { width?: string; minWidth?: string }> = {
   balance: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
   held: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
 }
+
+// --- The entry row in the table's columns (FEAT-REGISTER 5.10) ---
+const template = computed(() => columnTemplate(columnIds.value.map((cid) => SIZES[cid])))
+/** The table's scrollbar width, matched beside the entry row, and whether it scrolls sideways. */
+const gutter = ref(0)
+const sideways = ref(false)
+let resize: ResizeObserver | null = null
+function measure() {
+  const grid = tableBox.value?.querySelector<HTMLElement>('[role="grid"]')
+  // Without layout (jsdom) there is nothing to measure.
+  if (!grid || grid.clientWidth === 0) return
+  // Its width beyond the content box: the two 1px borders and the vertical scrollbar.
+  gutter.value = Math.max(grid.offsetWidth - grid.clientWidth - 2, 0)
+  sideways.value = grid.scrollWidth > grid.clientWidth + 1
+}
+watch(tableBox, (box) => {
+  resize?.disconnect()
+  if (!box || typeof ResizeObserver === 'undefined') return
+  resize = new ResizeObserver(measure)
+  resize.observe(box)
+  const grid = box.querySelector('[role="grid"]')
+  if (grid) {
+    resize.observe(grid)
+    const spacer = grid.querySelector('.o-table__spacer')
+    if (spacer) resize.observe(spacer)
+  }
+  measure()
+})
+onMounted(measure)
+onBeforeUnmount(() => resize?.disconnect())
+/** The entry row lines up with the table, unless there is none or it scrolls sideways. */
+const tableShown = computed(
+  () => !reg.isPending.value && reg.matched.value > 0 && !reg.isError.value,
+)
+const entryLayout = computed<EntryLayout>(() =>
+  tableShown.value && !sideways.value ? 'columns' : 'stacked',
+)
+const entryStyle = computed(() => ({
+  '--o-table-columns': template.value,
+  '--entry-gutter': `${String(gutter.value)}px`,
+}))
 
 // --- Selection (plan decision 11) ---
 const table = ref<{
@@ -943,6 +1104,13 @@ const ops: RegisterOps = {
     return el?.closest('[data-entry-editor]') == null
   },
   edit: (e) => void startEdit(e),
+  linesShown: isExpanded,
+  toggleLines,
+  showAllSplits: () => prefs.prefs.showAllSplits,
+  toggleShowAllSplits: () => {
+    prefs.set('showAllSplits', !prefs.prefs.showAllSplits)
+    expandedByHand.value = new Map()
+  },
   duplicate: (e) => void duplicate(e),
 }
 /** The edit row is open and has focus (or the palette acts on it), not on one of its buttons. */
@@ -1022,6 +1190,14 @@ const menuItems = computed<MenuItem[]>(() => {
       run: toggleSubaccounts,
     })
   }
+  if (expert.value) {
+    items.push({
+      id: 'register.showAllSplits',
+      label: t('command.register.show_all_splits.expert'),
+      checked: prefs.prefs.showAllSplits,
+      run: ops.toggleShowAllSplits,
+    })
+  }
   for (const cid of ['register.reverseOrder', 'register.goToDate']) {
     const c = registry.byId(cid)
     if (c) items.push(toMenuItem(c, platform, tr))
@@ -1069,6 +1245,9 @@ const showing = computed(() =>
     <EntryRow
       v-if="!oldestFirst"
       ref="entryRow"
+      :columns="columnIds"
+      :layout="entryLayout"
+      :style="entryStyle"
       :register="account"
       :accounts="accounts.data.value ?? []"
       :scope="scopeIds"
@@ -1132,6 +1311,7 @@ const showing = computed(() =>
           :divider="(r: DisplayRow) => (r.kind === 'divider' ? t('register.upcoming') : null)"
           :muted="(r: DisplayRow) => r.kind === 'entry' && isUpcoming(r.entry)"
           :editing="editing"
+          :lines="rowLines"
           @select="onSelect"
           @range="onRange"
           @activate="onActivate"
@@ -1140,6 +1320,8 @@ const showing = computed(() =>
             <EntryRow
               ref="editRow"
               mode="edit"
+              :columns="columnIds"
+              layout="columns"
               :entry="editEntry"
               :draft="isDraft"
               :blocked="blocked"
@@ -1167,6 +1349,9 @@ const showing = computed(() =>
     <EntryRow
       v-if="oldestFirst"
       ref="entryRow"
+      :columns="columnIds"
+      :layout="entryLayout"
+      :style="entryStyle"
       :register="account"
       :accounts="accounts.data.value ?? []"
       :scope="scopeIds"
@@ -1248,6 +1433,21 @@ const showing = computed(() =>
 :deep(.register__text) {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+:deep(.register__category) {
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-1);
+  min-inline-size: 0;
+}
+:deep(.register__disclosure) {
+  flex: none;
+  inline-size: var(--o-space-6);
+  block-size: var(--o-space-6);
+}
+:deep(.register__line-memo) {
+  padding-inline-start: var(--o-space-4);
+  color: var(--o-color-text-muted);
 }
 :deep(.register__memo) {
   font-size: var(--o-text-sm);

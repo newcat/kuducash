@@ -55,6 +55,7 @@ function rowOf(id: string, form: EntryFormDto): RegisterEntryDto {
     balance: total,
     status: 'not_reconciled',
     voided_amounts: [],
+    lines: [],
     security: null,
   }
 }
@@ -883,7 +884,7 @@ describe('entry row', () => {
       await userEvent.keyboard('{Enter}')
       await settle()
       expect(document.activeElement).toBe(lineCategory(1))
-      await userEvent.tab()
+      // The line's note comes before its category (§7.2), so the amount follows directly.
       await userEvent.tab()
       expect(document.activeElement).toBe(lineAmount(1))
       await userEvent.keyboard('{Control>}a{/Control}30{Enter}')
@@ -891,8 +892,8 @@ describe('entry row', () => {
       expect(document.activeElement).toBe(lineCategory(2))
       await userEvent.keyboard('Cash')
       await userEvent.tab()
-      await userEvent.tab()
       await userEvent.keyboard('20')
+      // The line's direction button, then Remove line.
       await userEvent.tab()
       await userEvent.tab()
       expect(document.activeElement).toBe(

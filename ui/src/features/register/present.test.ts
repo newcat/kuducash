@@ -78,6 +78,7 @@ function entry(splits: SplitDto[]): RegisterEntryDto {
     balance: null,
     status: 'not_reconciled',
     voided_amounts: [],
+    lines: [],
     security: null,
   }
 }

@@ -1156,3 +1156,101 @@ fn has_numbers_reflects_any_row_with_a_number() {
     assert!(summary(&f, f.checking, d(2026, 12, 7)).has_numbers);
     assert!(summary(&f, f.groceries, d(2026, 12, 7)).has_numbers);
 }
+
+/// A −210.00 purchase from Checking split into three categories (FEAT-REGISTER-AC31).
+fn ikea(f: &Fixture) -> (ocash_domain::transaction::Transaction, AccountId) {
+    let household = new_account(
+        f,
+        "Household",
+        AccountClass::Expense,
+        AccountKind::Category,
+        f.eur,
+        None,
+        false,
+    );
+    let t = txn(
+        f,
+        d(2026, 11, 25),
+        &[
+            (f.checking, dec!(-210.00), dec!(-210.00)),
+            (f.groceries, dec!(150.00), dec!(150.00)),
+            (household, dec!(35.00), dec!(35.00)),
+            (f.salary, dec!(25.00), dec!(25.00)),
+        ],
+    );
+    (t, household)
+}
+
+fn line_values(page: &RegisterPage) -> Vec<(AccountId, Decimal)> {
+    let row = &page.rows[0];
+    row.lines
+        .iter()
+        .map(|l| {
+            let s = row
+                .transaction
+                .splits
+                .iter()
+                .find(|s| s.id == l.split)
+                .unwrap();
+            (s.account, l.value)
+        })
+        .collect()
+}
+
+#[test]
+fn feat_register_ac31_plain_lines_are_the_other_side_in_this_accounts_direction() {
+    let f = Fixture::new();
+    let (_, household) = ikea(&f);
+    let page = oldest(&f, &scoped(f.checking, false, SignMode::Plain));
+    assert_eq!(
+        line_values(&page),
+        vec![
+            (f.groceries, dec!(-150.00)),
+            (household, dec!(-35.00)),
+            (f.salary, dec!(-25.00)),
+        ]
+    );
+    // An income register negates in plain signs; its lines follow it.
+    let income = oldest(&f, &scoped(f.salary, false, SignMode::Plain));
+    let total: Decimal = line_values(&income).iter().map(|(_, v)| *v).sum();
+    assert_eq!(total, income.rows[0].amounts[0].amount());
+}
+
+#[test]
+fn feat_register_ac31_a_row_with_one_other_split_has_no_lines() {
+    let f = Fixture::new();
+    f.session
+        .create_transaction(Origin::Desktop, payment(&f, d(2026, 3, 1), dec!(-42.50)))
+        .unwrap();
+    let plain = oldest(&f, &scoped(f.checking, false, SignMode::Plain));
+    assert!(plain.rows[0].lines.is_empty());
+    let expert = oldest(&f, &scoped(f.checking, false, SignMode::Expert));
+    assert!(expert.rows[0].lines.is_empty());
+}
+
+#[test]
+fn feat_register_ac32_expert_lines_are_every_split_with_raw_values() {
+    let f = Fixture::new();
+    let (_, household) = ikea(&f);
+    let page = oldest(&f, &scoped(f.checking, false, SignMode::Expert));
+    assert_eq!(
+        line_values(&page),
+        vec![
+            (f.checking, dec!(-210.00)),
+            (f.groceries, dec!(150.00)),
+            (household, dec!(35.00)),
+            (f.salary, dec!(25.00)),
+        ]
+    );
+}
+
+#[test]
+fn a_voided_split_transaction_has_no_lines() {
+    let f = Fixture::new();
+    let (t, _) = ikea(&f);
+    f.session
+        .void_transaction(Origin::Desktop, t.id, "wrong")
+        .unwrap();
+    let page = oldest(&f, &scoped(f.checking, false, SignMode::Plain));
+    assert!(page.rows[0].lines.is_empty());
+}

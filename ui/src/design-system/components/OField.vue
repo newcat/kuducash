@@ -3,7 +3,17 @@ import { computed, provide, useId } from 'vue'
 import { fieldKey } from './field'
 import OFieldError from './OFieldError.vue'
 
-const props = defineProps<{ label: string; hint?: string; error?: string; id?: string }>()
+const props = defineProps<{
+  label: string
+  hint?: string
+  error?: string
+  id?: string
+  /**
+   * The label is visually hidden, where a visible label stands nearby (a table's column
+   * header, FEAT-REGISTER 5.10). It stays the control's accessible name.
+   */
+  hideLabel?: boolean
+}>()
 
 const auto = useId()
 const controlId = computed(() => props.id ?? `field-${auto}`)
@@ -24,7 +34,9 @@ provide(fieldKey, {
 
 <template>
   <div class="o-field">
-    <label class="o-field__label" :for="controlId">{{ label }}</label>
+    <label class="o-field__label" :class="{ 'o-visually-hidden': hideLabel }" :for="controlId">{{
+      label
+    }}</label>
     <slot />
     <p v-if="hint" :id="hintId" class="o-field__hint">{{ hint }}</p>
     <div class="o-field__live" aria-live="polite">
@@ -40,6 +52,7 @@ provide(fieldKey, {
   display: flex;
   flex-direction: column;
   gap: var(--o-space-2);
+  min-inline-size: 0;
 }
 .o-field__label {
   font-size: var(--o-text-body);

@@ -9,6 +9,7 @@ import { createQueryClient } from '@/api/queries'
 import { testGlobal } from '@/test/global'
 import { ACCOUNTS } from '@/test/shell'
 import EntryFields from './EntryFields.vue'
+import { entryGrid } from './entry-layout'
 import { newForm, type EntryFormState } from './entry-form'
 
 const EUR: CommodityDto = {
@@ -54,6 +55,8 @@ describe('EntryFields', () => {
           needsConverted: () => false,
           quickFill: false,
           splitting: null,
+          layout: 'stacked',
+          grid: entryGrid(['date', 'description', 'category', 'status', 'amount', 'balance']),
           onEdit: (fn: (f: EntryFormState) => EntryFormState) => {
             form.value = fn(form.value)
           },

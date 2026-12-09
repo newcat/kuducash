@@ -15,6 +15,7 @@ import type { UiLanguage } from '@/i18n/locale'
 import { debounce } from '@/lib/debounce'
 import ConvertedField from './ConvertedField.vue'
 import EntryAmountField from './EntryAmountField.vue'
+import { place, type EntryGrid, type EntryLayout } from './entry-layout'
 import {
   touch,
   type EntryFormState,
@@ -52,6 +53,9 @@ const props = defineProps<{
   splitting: 'plain' | 'expert' | null
   /** Why the fields are disabled, shown under the first one (§12.3). */
   pausedHint?: string | null
+  /** Fields in the register's columns, or wrapping with labels (§5.10). */
+  layout: EntryLayout
+  grid: EntryGrid
 }>()
 const emit = defineEmits<{
   /** An edit, applied by the parent to the form it holds now. */
@@ -155,6 +159,17 @@ const descriptionOptions = computed(() =>
     : (suggestions.data.value ?? []).map((d) => ({ value: d, label: d })),
 )
 
+const columns = computed(() => props.layout === 'columns')
+const at = (column: string | null, row: number) => place(props.layout, column, row)
+/** The Number field sits under Date when the register has no Number column (§5.10). */
+const numberPlace = computed(() =>
+  props.grid.number === null ? at(props.grid.date, 2) : at(props.grid.number, 1),
+)
+/** A converted amount outside a security's Value column goes under the direction control. */
+const convertedPlace = computed(() =>
+  props.grid.value === null ? at(props.grid.belowAmount, 3) : at(props.grid.value, 1),
+)
+
 const noteOpen = ref(false)
 const showNote = computed(() => props.expert || props.form.memo !== '' || noteOpen.value)
 const root = ref<HTMLElement | null>(null)
@@ -178,15 +193,28 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="root" class="entry-fields">
-    <OField :label="t('register.column.date')" class="entry-fields__date">
+  <div ref="root" class="entry-fields" :class="`entry-fields--${layout}`">
+    <OField
+      :label="t('register.column.date')"
+      :hide-label="columns"
+      class="entry-fields__cell entry-fields__date"
+      data-field="date"
+      :style="at(grid.date, 1)"
+    >
       <ODateInput
         :model-value="form.date"
         :label="t('register.column.date')"
         @update:model-value="(d) => d !== null && update({ date: d }, 'date')"
       />
     </OField>
-    <OField v-if="showNumber" :label="t('register.column.number')" class="entry-fields__number">
+    <OField
+      v-if="showNumber"
+      :label="t('register.column.number')"
+      :hide-label="columns && grid.number !== null"
+      class="entry-fields__cell entry-fields__number"
+      data-field="number"
+      :style="numberPlace"
+    >
       <OTextInput
         :model-value="form.number"
         @update:model-value="(v) => update({ number: v }, 'number')"
@@ -195,6 +223,10 @@ defineExpose({
     <OField
       v-if="register.placeholder"
       :label="t('register.column.account')"
+      :hide-label="columns"
+      class="entry-fields__cell"
+      data-field="account"
+      :style="at(grid.account, 1)"
       v-bind="errorOf('account')"
     >
       <OCombobox
@@ -206,7 +238,10 @@ defineExpose({
     </OField>
     <OField
       :label="t('register.column.description')"
+      :hide-label="columns"
+      class="entry-fields__cell entry-fields__description"
       data-field="description"
+      :style="at(grid.description, 1)"
       v-bind="pausedHint ? { hint: pausedHint } : {}"
     >
       <OCombobox
@@ -227,7 +262,10 @@ defineExpose({
     <OField
       v-if="splitting === null"
       data-field="category"
+      class="entry-fields__cell entry-fields__category"
+      :style="at(grid.category, 1)"
       :label="t(expert ? 'register.column.transfer.expert' : 'register.column.category')"
+      :hide-label="columns"
       v-bind="errorOf('category')"
     >
       <OCombobox
@@ -242,6 +280,7 @@ defineExpose({
     <EntryAmountField
       v-if="splitting !== 'expert'"
       data-field="amount"
+      class="entry-fields__amount"
       :model-value="form.total"
       :commodity="own"
       :register="register"
@@ -249,11 +288,16 @@ defineExpose({
       :label="t('register.entry.field.amount')"
       :error="err('amount')"
       :hint="warning === null ? undefined : t(warning)"
+      :layout="layout"
+      :amount-column="grid.amount"
+      :direction-column="grid.belowAmount"
       @update:model-value="(a) => update({ total: a })"
       @touched="update({}, 'amount')"
     />
     <ConvertedField
       v-if="splitting !== 'expert' && ownConverted && currency && ownCommodity"
+      class="entry-fields__cell"
+      :style="convertedPlace"
       :commodity="currency"
       :other="ownCommodity"
       :date="form.date"
@@ -267,6 +311,8 @@ defineExpose({
     <ConvertedField
       v-else-if="splitting === null && line && lineCommodity && currency"
       :key="lineCommodity.id"
+      class="entry-fields__cell"
+      :style="at(grid.belowAmount, 3)"
       :commodity="lineCommodity"
       :other="currency"
       :date="form.date"
@@ -277,29 +323,65 @@ defineExpose({
       @update:model-value="(v) => updateLine({ converted: v })"
       @update:touched="(v) => updateLine({ convertedTouched: v })"
     />
-    <OButton
+    <div
       v-if="splitting === null"
-      variant="secondary"
-      :title="expert ? undefined : t('register.split.open_description')"
-      @click="emit('split')"
-      >{{ t(expert ? 'register.split.open_expert.expert' : 'register.split.open') }}</OButton
+      class="entry-fields__cell entry-fields__split"
+      :style="at(grid.category, 2)"
     >
+      <OButton
+        variant="secondary"
+        :title="expert ? undefined : t('register.split.open_description')"
+        @click="emit('split')"
+        >{{ t(expert ? 'register.split.open_expert.expert' : 'register.split.open') }}</OButton
+      >
+    </div>
     <template v-if="splitting === 'expert'" />
-    <OField v-else-if="showNote" :label="t('register.entry.field.memo')" data-field="memo">
+    <OField
+      v-else-if="showNote"
+      :label="t('register.entry.field.memo')"
+      :hide-label="columns"
+      class="entry-fields__cell entry-fields__memo"
+      data-field="memo"
+      :style="at(grid.description, 2)"
+    >
       <OTextInput
         :model-value="form.memo"
+        v-bind="columns ? { placeholder: t('register.entry.field.memo') } : {}"
         @update:model-value="(v) => update({ memo: v }, 'memo')"
       />
     </OField>
-    <OButton v-else variant="ghost" @click="openNote">{{ t('register.entry.add_note') }}</OButton>
+    <div v-else class="entry-fields__cell entry-fields__note" :style="at(grid.description, 2)">
+      <OButton variant="ghost" @click="openNote">{{ t('register.entry.add_note') }}</OButton>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.entry-fields {
+/* Wrapping with labels, in groups (FEAT-REGISTER 5.10, narrow widths). */
+.entry-fields--stacked {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--o-space-3) var(--o-space-4);
+}
+.entry-fields--stacked .entry-fields__description,
+.entry-fields--stacked .entry-fields__category {
+  flex: 1 1 calc(var(--o-space-9) * 3);
+}
+/* The note starts the second group on a line of its own. */
+.entry-fields--stacked .entry-fields__memo,
+.entry-fields--stacked .entry-fields__note {
+  flex-basis: 100%;
+}
+/* In the register's columns: the cells' padding, aligned to the top of each line. */
+.entry-fields--columns {
+  display: grid;
+  grid-template-columns: var(--o-table-columns);
+  align-items: start;
+  row-gap: var(--o-space-2);
+}
+.entry-fields--columns .entry-fields__cell {
+  min-inline-size: 0;
+  padding-inline: var(--o-cell-padding-x);
 }
 </style>

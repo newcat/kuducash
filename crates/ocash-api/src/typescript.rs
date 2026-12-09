@@ -55,7 +55,7 @@ pub fn types_ts() -> String {
         HistoryKindDto, EntityRefDto, EntityStateDto, ChangeDto, HistoryEntryDto,
         HistoryQueryDto, PreviewDto, IntegrityProblemDto, RepairDto, IntegrityReportDto,
         CompactionDto,
-        RegisterOrderDto, RegisterEntryDto, RegisterPageDto, RowStatusDto, RegisterScopeDto,
+        RegisterOrderDto, RegisterEntryDto, RegisterLineDto, RegisterPageDto, RowStatusDto, RegisterScopeDto,
         RegisterFilterDto, RegisterQueryDto, SecurityColumnsDto, RegisterSummaryDto,
         EntryAmountDto, EntryLineDto, EntryFormDto, EntryFormViewDto, ConversionDto,
         CategoryPeriodDto, SignModeDto, MoneyDto, ValuationStatusDto, PriceUseDto,

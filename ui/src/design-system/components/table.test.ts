@@ -49,7 +49,7 @@ describe('OTable', () => {
     expect(active()).toMatch(/-r0-c0$/)
     expect(w.emitted('select')?.at(-1)).toEqual(['r0'])
     await grid.trigger('keydown', { key: 'Enter' })
-    expect(w.emitted('activate')?.at(-1)).toEqual([rows[0]])
+    expect(w.emitted('activate')?.at(-1)).toEqual([rows[0], { column: null, line: null }])
   })
 
   it('a click on the first row selects it when nothing is selected yet', async () => {

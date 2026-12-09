@@ -93,6 +93,21 @@ test('FEAT-REGISTER journey: enter with QuickFill, edit, Esc and Undo, a draft a
   await page.keyboard.press('Enter')
   const edit = page.getByRole('group', { name: 'Edit transaction' })
   await expect(edit).toBeVisible()
+  // AC33: each field starts inside its column, in the edit row and in the entry row.
+  for (const row of [edit, entry]) {
+    for (const [header, field] of [
+      ['Date', row.locator('[data-field="date"]')],
+      ['Description', row.getByRole('combobox', { name: 'Description' })],
+      ['Category', row.getByRole('combobox', { name: 'Category' })],
+      ['Amount', row.getByLabel('Amount')],
+    ] as const) {
+      const head = await grid.getByRole('columnheader', { name: header }).boundingBox()
+      const box = await field.boundingBox()
+      if (!head || !box) throw new Error(`no box for ${header}`)
+      expect(box.x, header).toBeGreaterThanOrEqual(head.x)
+      expect(box.x, header).toBeLessThan(head.x + head.width)
+    }
+  }
   await edit.getByLabel('Amount').fill('21.00')
   await page.keyboard.press('Escape')
   await expect(edit).toBeHidden()
