@@ -44,7 +44,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | FEAT-REGISTER | Account register: view, enter, edit, split, void and delete transactions | accepted |
 | FEAT-SEARCH | Find and filter transactions | accepted |
 | FEAT-RECONCILE | Reconcile an account against a statement | accepted |
-| FEAT-REPORTS-BASIC | Balance sheet, income statement, balances over time | planned |
+| FEAT-REPORTS-BASIC | Basic reports: net worth, income and spending, where the money goes, spending over time | accepted |
 | FEAT-IMPORT-GNUCASH | Import a GnuCash book (XML and SQLite) | planned |
 | FEAT-IMPORT-BANK | Import CSV, OFX/QFX, CAMT.053 | planned |
 | FEAT-EXPORT | Export to CSV and open formats | planned |

@@ -70,13 +70,12 @@ Measured with the reference book open (warm), on the reference machine:
 | "Go to date…" or jumping to a transaction in the largest register | ≤ 1 s |
 | First search results across the book | ≤ 1 s |
 | Opening a book, excluding key derivation | ≤ 2 s |
-| Basic reports (FEAT-REPORTS-BASIC) | ≤ 2 s |
 | Desktop app start to start screen | ≤ 2 s |
 
 1. **Key derivation** when unlocking (about 0.5–1.5 s with SQLCipher's parameters,
    ADR 0010) is a deliberate security cost and isn't budgeted.
 2. **Long operations** (imports, migrations, full integrity checks, bulk undo, protection
-   changes) have no time budget. They follow UX-PRINCIPLES P6: a pending indicator after
+   changes, reports (FEAT-REPORTS-BASIC 9.5)) have no time budget. They follow UX-PRINCIPLES P6: a pending indicator after
    300 ms, progress after 2 s, cancellation where possible, and navigation is never
    blocked. As a guide, importing 10,000 bank rows or checking the reference book should
    take seconds, not minutes.

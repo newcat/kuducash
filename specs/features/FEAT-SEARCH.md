@@ -148,13 +148,16 @@ not part of this spec (resolved question 1).
    the loaded pages), computed by the core.
 2. **With an account or category filter:** "Total: {amount}", the sum of that
    account's split amounts (with sub-accounts if included, converted into the chosen
-   account's commodity per DOM-PRICE aggregates as of today), with the sign rules of
+   account's commodity: for an Asset or Liability account per DOM-PRICE aggregates as
+   of today; for a category at each transaction's post date, as in 5.3), with the sign
+   rules of
    its register (FEAT-REGISTER section 4). For "rewe" this year in Groceries:
    "Total: €412.80 spent".
 3. **Without an account filter:** "Spent {amount} · Received {amount}", the sums of the
    matching transactions' split amounts in Expense categories and in Income categories,
-   each converted into the book's default currency per DOM-PRICE aggregates as of
-   today. Transfers between the user's own accounts count in neither. For "rewe" this
+   each converted into the book's default currency at each transaction's post date,
+   with the rules of FEAT-REPORTS-BASIC 3.4, so the total equals the reports' figures
+   for the same transactions. Transfers between the user's own accounts count in neither. For "rewe" this
    year: "Spent €412.80 · Received €0.00". Both are shown even when one is zero.
 4. Splits of voided transactions count as zero (DOM-TRANSACTION rule 13).
 5. An **incomplete** aggregate (DOM-PRICE rule 13) shows the known part with the
