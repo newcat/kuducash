@@ -236,6 +236,9 @@ pub(crate) const SELECT_REDO_TARGET: &str = "SELECT u.target_seq FROM history_en
 
 // --- test helpers ---
 
+pub(crate) const SELECT_HISTORY_ACCOUNTS_FOR_TESTS: &str = "SELECT account_id, reconciled
+    FROM history_entry_account WHERE entry_seq = ?1 ORDER BY account_id";
+
 pub(crate) const DUMP_BOOK_META: &str =
     "SELECT book_id, name, created_at, created_with FROM book_meta ORDER BY id";
 
@@ -419,6 +422,10 @@ pub(crate) const SELECT_CHECKPOINT_ROWS: &str = "SELECT ordinal, txn_id, split_i
     FROM account_checkpoint WHERE account_id = ?1 ORDER BY ordinal";
 
 /// A page of the history, newest first; every filter is optional (NULL means "any").
+/// One account an entry touched (FEAT-HISTORY 8).
+pub(crate) const INSERT_HISTORY_ACCOUNT: &str =
+    "INSERT INTO history_entry_account (entry_seq, account_id, reconciled) VALUES (?1, ?2, ?3)";
+
 pub(crate) const SELECT_HISTORY_PAGE: &str = "SELECT seq, id, recorded_at, kind, command, origin,
     summary_key, summary_params, target_seq FROM history_entry
     WHERE (?1 IS NULL OR seq < ?1)

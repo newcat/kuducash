@@ -10,7 +10,7 @@ use ocash_domain::book::{BookName, BookSettings};
 use ocash_domain::ids::{AccountId, BookId, CommodityId, PriceId, TransactionId};
 use ocash_domain::money::Commodity;
 use ocash_domain::price::Price;
-use ocash_domain::transaction::Transaction;
+use ocash_domain::transaction::{ReconcileState, Transaction};
 use uuid::Uuid;
 
 use crate::Origin;
@@ -184,6 +184,45 @@ pub fn inverse_all(changes: &[Change]) -> Vec<Change> {
     changes.iter().rev().map(Change::inverse).collect()
 }
 
+/// An account that a history entry touched (FEAT-HISTORY 3.2 and 6.2): the account
+/// changed itself, or a transaction had a split in it before or after the change.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct TouchedAccount {
+    pub account: AccountId,
+    /// A split of this account was `Reconciled` before or after a transaction change.
+    pub reconciled: bool,
+}
+
+/// The accounts `changes` touched, one per account, sorted by account. Undoing an entry
+/// touches the same accounts, because its states are the same ones swapped.
+#[must_use]
+pub fn touched_accounts(changes: &[Change]) -> Vec<TouchedAccount> {
+    let mut touched: BTreeMap<AccountId, bool> = BTreeMap::new();
+    for change in changes {
+        for state in change.before.iter().chain(change.after.iter()) {
+            match state {
+                EntityState::Account(a) => {
+                    touched.entry(a.id).or_insert(false);
+                }
+                EntityState::Transaction(t) => {
+                    for s in &t.splits {
+                        let reconciled = matches!(s.reconcile, ReconcileState::Reconciled { .. });
+                        *touched.entry(s.account).or_insert(false) |= reconciled;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    touched
+        .into_iter()
+        .map(|(account, reconciled)| TouchedAccount {
+            account,
+            reconciled,
+        })
+        .collect()
+}
+
 /// The kind of a history entry (DOM-HISTORY rule 2).
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub enum HistoryKind {
@@ -286,4 +325,152 @@ pub struct HistoryQuery {
     pub to: Option<Timestamp>,
     pub origin: Option<Origin>,
     pub command: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ocash_domain::ids::SplitId;
+    use ocash_domain::transaction::Split;
+    use proptest::prelude::*;
+    use rust_decimal::Decimal;
+
+    fn acc(n: u128) -> AccountId {
+        AccountId::from_uuid(Uuid::from_u128(n))
+    }
+
+    fn split(n: u128, account: AccountId, reconcile: ReconcileState) -> Split {
+        Split {
+            id: SplitId::from_uuid(Uuid::from_u128(1000 + n)),
+            account,
+            value: Decimal::ONE,
+            amount: Decimal::ONE,
+            memo: String::new(),
+            action: None,
+            reconcile,
+        }
+    }
+
+    fn txn(splits: Vec<Split>) -> EntityState {
+        EntityState::Transaction(Transaction {
+            id: TransactionId::from_uuid(Uuid::from_u128(77)),
+            currency: CommodityId::from_uuid(Uuid::from_u128(5)),
+            post_date: jiff::civil::date(2026, 11, 28),
+            entered_at: "2026-11-28T10:00:00Z".parse().unwrap(),
+            number: None,
+            description: "REWE Markt".into(),
+            notes: None,
+            splits,
+            void: None,
+        })
+    }
+
+    fn touched(account: AccountId, reconciled: bool) -> TouchedAccount {
+        TouchedAccount {
+            account,
+            reconciled,
+        }
+    }
+
+    const NOT: ReconcileState = ReconcileState::NotReconciled;
+
+    #[test]
+    fn touched_accounts_of_a_transaction_move() {
+        let (checking, savings, groceries) = (acc(1), acc(2), acc(3));
+        let change = Change::update(
+            txn(vec![split(1, checking, NOT), split(2, groceries, NOT)]),
+            txn(vec![split(1, savings, NOT), split(2, groceries, NOT)]),
+        );
+        let mut want = vec![
+            touched(checking, false),
+            touched(savings, false),
+            touched(groceries, false),
+        ];
+        want.sort_by_key(|t| t.account);
+        assert_eq!(touched_accounts(&[change]), want);
+    }
+
+    #[test]
+    fn touched_accounts_marks_reconciled_before_or_after() {
+        let (checking, groceries) = (acc(1), acc(3));
+        let reconciled = ReconcileState::Reconciled {
+            on: jiff::civil::date(2026, 11, 30),
+        };
+        let change = Change::update(
+            txn(vec![
+                split(1, checking, reconciled),
+                split(2, groceries, NOT),
+            ]),
+            txn(vec![split(1, checking, NOT), split(2, groceries, NOT)]),
+        );
+        assert_eq!(
+            touched_accounts(&[change]),
+            vec![touched(checking, true), touched(groceries, false)]
+        );
+    }
+
+    #[test]
+    fn touched_accounts_of_an_account_change() {
+        let state = EntityState::Account(test_account(acc(9)));
+        assert_eq!(
+            touched_accounts(&[Change::create(state)]),
+            vec![touched(acc(9), false)]
+        );
+    }
+
+    #[test]
+    fn touched_accounts_ignore_prices_and_settings() {
+        let eur = Commodity::currency(CommodityId::from_uuid(Uuid::from_u128(5)), "EUR").unwrap();
+        let change = Change::create(EntityState::Commodity(eur));
+        assert!(touched_accounts(&[change]).is_empty());
+    }
+
+    fn test_account(id: AccountId) -> Account {
+        let eur = Commodity::currency(CommodityId::from_uuid(Uuid::from_u128(5)), "EUR").unwrap();
+        Account::new(
+            id,
+            ocash_domain::account::AccountName::parse("Checking").unwrap(),
+            ocash_domain::account::AccountClass::Asset,
+            None,
+            &eur,
+            None,
+        )
+        .unwrap()
+    }
+
+    fn state_strategy() -> impl Strategy<Value = ReconcileState> {
+        prop_oneof![
+            Just(ReconcileState::NotReconciled),
+            Just(ReconcileState::Cleared),
+            Just(ReconcileState::Reconciled {
+                on: jiff::civil::date(2026, 1, 31)
+            }),
+        ]
+    }
+
+    fn splits_strategy() -> impl Strategy<Value = Vec<Split>> {
+        proptest::collection::vec((0u128..5, state_strategy()), 1..5).prop_map(|v| {
+            v.into_iter()
+                .enumerate()
+                .map(|(i, (a, s))| split(i as u128, acc(a), s))
+                .collect()
+        })
+    }
+
+    proptest! {
+        #[test]
+        fn touched_accounts_of_an_undo_equal_the_original(
+            before in proptest::option::of(splits_strategy()),
+            after in proptest::option::of(splits_strategy()),
+        ) {
+            prop_assume!(before.is_some() || after.is_some());
+            let change = Change {
+                entity: EntityRef::Transaction(TransactionId::from_uuid(Uuid::from_u128(77))),
+                before: before.map(txn),
+                after: after.map(txn),
+            };
+            let changes = vec![change];
+            prop_assert_eq!(touched_accounts(&changes), touched_accounts(&inverse_all(&changes)));
+        }
+    }
 }

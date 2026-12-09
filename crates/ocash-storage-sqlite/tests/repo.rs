@@ -750,7 +750,7 @@ fn dom_data_model_ac13_unencrypted_book_is_readable_with_plain_sqlite() {
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    assert_eq!(tables.len(), 10);
+    assert_eq!(tables.len(), 11);
     let mut checked = 0;
     for table in &tables {
         let mut stmt = c.prepare(&format!("SELECT * FROM {table}")).unwrap();

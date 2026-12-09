@@ -4,6 +4,7 @@
 use ocash_app::Origin;
 use ocash_app::history::{
     Change, EntityRef, EntityType, HistoryEntry, HistoryKind, HistoryQuery, NewEntry, Seq, Summary,
+    touched_accounts,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
@@ -59,6 +60,10 @@ pub(crate) fn append(
             before,
             after,
         ])?;
+    }
+    let mut stmt = conn.prepare_cached(queries::INSERT_HISTORY_ACCOUNT)?;
+    for t in touched_accounts(changes) {
+        stmt.execute(params![seq, t.account.to_string(), i64::from(t.reconciled)])?;
     }
     Ok(seq)
 }

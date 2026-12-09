@@ -218,6 +218,23 @@ Indexes: (`recorded_at`), (`target_seq`).
 Primary key: (`entry_seq`, `position`). Index: (`entity_type`, `entity_id`,
 `entry_seq`) for `history_for` (DOM-HISTORY rule 14).
 
+#### 2.10 `history_entry_account`
+
+The accounts each history entry touched, for the Account and reconciled-since filters of
+the book-wide history (FEAT-HISTORY 3.2, 6 and 8). It is written in the same SQL
+transaction as its entry, from that entry's changes, and never changed afterwards.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `entry_seq` | INTEGER | FK `history_entry(seq)` `ON DELETE CASCADE` |
+| `account_id` | TEXT | No FK: a deleted account keeps its history |
+| `reconciled` | INTEGER | 1 when a split of this account was `Reconciled` before or after a transaction change of the entry |
+
+An entry touches an account when it changed the account itself, or a transaction with a
+split in the account before or after the change. Primary key: (`account_id`,
+`entry_seq`), without rowid. Indexes: (`entry_seq`), and (`account_id`, `entry_seq`)
+where `reconciled = 1`.
+
 ### 3. Derived data
 
 1. **Derived data is a cache.** It can be dropped and rebuilt from the tables above at any

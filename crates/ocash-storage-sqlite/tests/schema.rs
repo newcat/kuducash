@@ -122,6 +122,10 @@ const TABLES: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "history_entry_account",
+        &["entry_seq", "account_id", "reconciled"],
+    ),
+    (
         "account_checkpoint",
         &["account_id", "ordinal", "txn_id", "split_id", "balance"],
     ),

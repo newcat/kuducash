@@ -552,6 +552,31 @@ impl Book {
         })
     }
 
+    /// The accounts the entry `seq` touched, with their reconciled flag, by account.
+    #[doc(hidden)]
+    pub fn history_accounts_for_tests(
+        &self,
+        seq: i64,
+    ) -> Result<Vec<(AccountId, bool)>, StorageError> {
+        self.read(|r| {
+            let mut stmt = r
+                .conn()
+                .prepare(queries::SELECT_HISTORY_ACCOUNTS_FOR_TESTS)?;
+            let rows = stmt.query_map([seq], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+            })?;
+            let mut out = Vec::new();
+            for row in rows {
+                let (id, reconciled) = row?;
+                out.push((
+                    AccountId::parse(&id).map_err(|_| StorageError::InvalidInput)?,
+                    reconciled == 1,
+                ));
+            }
+            Ok(out)
+        })
+    }
+
     /// The stored balance checkpoints of an account: (ordinal, balance).
     #[doc(hidden)]
     pub fn checkpoints_for_tests(

@@ -147,6 +147,20 @@ CREATE TABLE history_change (
 
 CREATE INDEX history_change_entity ON history_change (entity_type, entity_id, entry_seq);
 
+-- The accounts each entry touched (FEAT-HISTORY 8): the account itself, or a split of a
+-- transaction before or after the change. `reconciled` is 1 when such a split was
+-- Reconciled. No foreign key to account: deleted accounts keep their history.
+CREATE TABLE history_entry_account (
+    entry_seq INTEGER NOT NULL REFERENCES history_entry (seq) ON DELETE CASCADE,
+    account_id TEXT NOT NULL,
+    reconciled INTEGER NOT NULL CHECK (reconciled IN (0, 1)),
+    PRIMARY KEY (account_id, entry_seq)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX history_entry_account_entry ON history_entry_account (entry_seq);
+CREATE INDEX history_entry_account_reconciled ON history_entry_account (account_id, entry_seq)
+    WHERE reconciled = 1;
+
 -- Derived data (§3): rebuilt on demand, never part of the history.
 CREATE TABLE account_checkpoint (
     account_id TEXT NOT NULL REFERENCES account (id) ON DELETE CASCADE,
