@@ -49,6 +49,22 @@ pub fn choose_book_file<R: Runtime>(
     Ok(to_path(b.blocking_pick_file()))
 }
 
+/// A GnuCash book to import (FEAT-IMPORT-GNUCASH 2.1); `None` when cancelled.
+pub fn choose_import_file<R: Runtime>(
+    app: &AppHandle<R>,
+    label: &str,
+    gnucash_files: &str,
+    all_files: &str,
+) -> Result<Option<String>, ApiError> {
+    let b = builder(app, label)?
+        .add_filter(
+            gnucash_files,
+            &["gnucash", "xml", "gz", "sqlite", "sqlite3"],
+        )
+        .add_filter(all_files, &["*"]);
+    Ok(to_path(b.blocking_pick_file()))
+}
+
 /// Asks for a file name with the save dialog, suggesting `default_name`; `None` when
 /// cancelled.
 pub fn choose_save_path<R: Runtime>(

@@ -392,6 +392,8 @@ pub struct HistoryRow {
     pub change_count: u64,
     /// A `Command` entry that is currently undone and not redone (DOM-HISTORY rule 6).
     pub undone: bool,
+    /// Whether the entry keeps `EntryDetails` (an import's report).
+    pub has_details: bool,
 }
 
 /// How many entities of one type an entry added, changed and removed (FEAT-HISTORY 4.4).

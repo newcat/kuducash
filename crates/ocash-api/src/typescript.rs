@@ -10,6 +10,7 @@ use crate::dto::catalog::*;
 use crate::dto::commodity::*;
 use crate::dto::entry::*;
 use crate::dto::history::*;
+use crate::dto::import::*;
 use crate::dto::lifecycle::*;
 use crate::dto::price::*;
 use crate::dto::protection::*;
@@ -72,6 +73,8 @@ pub fn types_ts() -> String {
         RecoveryKeyText, SetUpAccountRowDto, StartingBalanceLabelsDto, TemplateKeyDto,
         TemplateCategoryDto, TemplateNodeDto, StarterTemplateDto, RewritePhaseDto, ProtectionDto,
         KeyInput, BookInfoDto, FailedAttemptsDto, BookOverviewDto, AccountPageDto, CommodityPageDto, OpenResultDto, BookFileStatusDto, BookFileDto, StrengthDto,
+        ImportTextsDto, ImportListDto, KindCountDto, ItemRefDto, ImportAmountDto, AdjustmentDto,
+        ProblemDto, ImportCountsDto, ImportReportDto, ImportItemDto, ImportPhaseDto,
     ];
     decls.extend(crate::operations::request_declarations(&cfg));
     decls.extend(crate::operations::transport_response_declarations(&cfg));

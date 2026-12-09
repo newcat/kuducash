@@ -12,9 +12,9 @@ use jiff::civil::Date;
 
 use crate::commands::compaction::compaction_cutoff;
 use crate::history::{
-    Change, ChangePage, ChangeView, DeletedRef, EntityRef, EntityState, EntityType, EntryHeader,
-    HistoryEntry, HistoryFilter, HistoryFloor, HistoryQuery, HistoryRow, ItemEntry, ItemHistory,
-    ReconciliationPoint, Seq, ShownLine,
+    Change, ChangePage, ChangeView, DeletedRef, EntityRef, EntityState, EntityType, EntryDetails,
+    EntryHeader, HistoryEntry, HistoryFilter, HistoryFloor, HistoryQuery, HistoryRow, ItemEntry,
+    ItemHistory, ReconciliationPoint, Seq, ShownLine,
 };
 use crate::ports::BookStore;
 use crate::ports::StoreRead;
@@ -182,6 +182,14 @@ impl<S: BookStore> BookSession<S> {
                 target_exists,
                 counts,
             })
+        })
+    }
+
+    /// The details an entry keeps: an import's report (FEAT-IMPORT-GNUCASH 13.2).
+    pub fn history_entry_details(&self, seq: Seq) -> Result<Option<EntryDetails>, AppError> {
+        self.store().read(|r| {
+            r.history_row(seq)?.ok_or(AppError::EntryNotFound)?;
+            r.entry_details(seq)
         })
     }
 

@@ -430,9 +430,11 @@
       "difference_changed": "Die Differenz hat sich geändert, seit dieser Dialog geöffnet wurde. Prüfe den neuen Betrag und buche ihn dann."
     },
     "import": {
+      "busy": "Auf diesem Server laufen zu viele Importe. Warten Sie einen Moment und versuchen Sie es erneut.",
       "cancelled": "Der Import wurde abgebrochen. Es wurde nichts angelegt.",
       "mismatch": "ocash hat beim Import dieses Buchs einen Fehler gemacht und das Ergebnis deshalb nicht behalten. Ihre GnuCash-Datei ist unverändert. Bitte melden Sie dieses Problem.",
       "not_a_gnucash_book": "Das ist kein GnuCash-Buch. Wählen Sie eine Datei, die mit GnuCash gespeichert wurde.",
+      "source_gone": "Diese Datei ist für den Import nicht mehr verfügbar. Wählen Sie die Datei erneut.",
       "too_large": "Diese Datei ist zu groß für den Import. Wählen Sie eine kleinere GnuCash-Datei.",
       "unreadable": "Diese GnuCash-Datei konnte nicht gelesen werden. Sie ist möglicherweise beschädigt."
     }

@@ -4,23 +4,28 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use jiff::Timestamp;
 use ocash_api::dto::lifecycle::{
     BookInfoDto, CreateBookDto, CreateBookRequest, DesktopOpenDto, EmptyResponse, ExistsDto,
-    KeychainAvailableDto, MigrateResultDto, OpenBookRequest, OpenResultDto, PathsRequest,
-    PreviewBookFileDto, PreviewBookFileRequest, ProtectionDto, WindowStartDto,
+    KeychainAvailableDto, MigrateResultDto, OpenBookRequest, OpenResultDto, PathRequest,
+    PathsRequest, PreviewBookFileDto, PreviewBookFileRequest, ProtectionDto, WindowStartDto,
 };
 use ocash_api::dto::protection::{DeviceStatusDto, RememberDeviceRequest};
 use ocash_api::dto::requests::EmptyRequest;
+use ocash_api::import::{
+    ImportCall, ImportOutcome, import_lifecycle_call, imported_response, source_response,
+};
 use ocash_api::wire::RecoveryKeyText;
 use ocash_api::{ApiError, parse_request, to_response};
+use ocash_app::import::{ImportSources, PendingImports};
 use ocash_app::library::{BookHandle, Library, MigrateOutcome};
 use ocash_app::open::OpenOutcome;
 use ocash_app::secret::{BookKey, NewEncryption, RawKey};
 use ocash_app::{AppError, BackupReason, Clock, Origin, RandomIds, SystemClock};
 use ocash_domain::book::BookName;
+use ocash_import_gnucash::GnucashReader;
 use ocash_storage_sqlite::SqliteBookFiles;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -36,6 +41,13 @@ pub struct Desktop {
     migrations: Mutex<HashMap<String, PendingMigration>>,
     next_window: AtomicU64,
     keychain: Box<dyn KeyStore>,
+    /// The import sources of every window, owned by the window's label (ADR 0012).
+    imports: ImportSources,
+    /// The journal of imports being written, in the app data folder; set at start-up.
+    pending: OnceLock<PendingImports>,
+    /// Windows opened for the import, with the dropped file if any; taken by
+    /// `window_start`.
+    pending_imports: Mutex<HashMap<String, Option<PathBuf>>>,
 }
 
 /// A book that needs an upgrade, kept until the user agrees or cancels. The key stays here,
@@ -70,7 +82,24 @@ impl Desktop {
             migrations: Mutex::new(HashMap::new()),
             next_window: AtomicU64::new(1),
             keychain,
+            imports: ImportSources::new(std::sync::Arc::new(GnucashReader)),
+            pending: OnceLock::new(),
+            pending_imports: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// Uses `journal` for imports being written and removes what a crash left behind
+    /// (FEAT-IMPORT-GNUCASH-AC22). Returns how many temporary files were removed.
+    pub fn set_import_journal(&self, journal: PathBuf) -> std::io::Result<u32> {
+        let pending = PendingImports::new(journal);
+        let removed = pending.clean_up()?;
+        let _ = self.pending.set(pending);
+        Ok(removed)
+    }
+
+    /// Window `label` was opened for the import, with `path` at step 2 if given.
+    pub fn set_pending_import(&self, label: &str, path: Option<PathBuf>) {
+        lock(&self.pending_imports).insert(label.to_owned(), path);
     }
 
     /// Window `label` was made to open `path`; `window_start` hands it out once.
@@ -110,6 +139,7 @@ impl Desktop {
         !self.windows().contains_key(label)
             && !lock(&self.migrations).contains_key(label)
             && !lock(&self.pending_paths).contains_key(label)
+            && !lock(&self.pending_imports).contains_key(label)
     }
 
     fn windows(&self) -> MutexGuard<'_, HashMap<String, BookHandle>> {
@@ -125,6 +155,8 @@ impl Desktop {
     /// A window closed: its handle goes back to the library.
     pub fn window_closed(&self, label: &str) {
         lock(&self.pending_paths).remove(label);
+        lock(&self.pending_imports).remove(label);
+        self.imports.discard_owner(label);
         lock(&self.migrations).remove(label);
         let handle = self.windows().remove(label);
         if let Some(h) = handle {
@@ -207,9 +239,24 @@ impl Desktop {
             "window_start" => {
                 parse_request::<EmptyRequest>(request)?;
                 let path = lock(&self.pending_paths).remove(label);
+                let import = lock(&self.pending_imports).remove(label);
                 to_response(&WindowStartDto {
                     pending_path: path.map(|p| p.to_string_lossy().into_owned()),
+                    import: import.is_some(),
+                    import_path: import.flatten().map(|p| p.to_string_lossy().into_owned()),
                 })
+            }
+            "import_source_from_path" => {
+                let req: PathRequest = parse_request(request)?;
+                let path = PathBuf::from(&req.path);
+                let file_name = file_name_of(&path);
+                to_response(&source_response(
+                    &self.imports,
+                    label,
+                    path,
+                    file_name,
+                    false,
+                )?)
             }
             _ => Err(ApiError::unknown_operation()),
         }
@@ -246,6 +293,12 @@ impl Desktop {
                 parse_request::<EmptyRequest>(request)?;
                 self.migrate_book(label)
             }
+            "import_check"
+            | "import_items"
+            | "import_progress"
+            | "cancel_import"
+            | "discard_import_source"
+            | "import_gnucash" => self.import(label, name, request),
             "cancel_migration" => {
                 parse_request::<EmptyRequest>(request)?;
                 // The key leaves memory with the pending migration.
@@ -254,6 +307,49 @@ impl Desktop {
             }
             _ => Err(ApiError::unknown_operation()),
         }
+    }
+
+    /// Runs an import operation for window `label`; a new book is shown in it, as after
+    /// `create_book`.
+    fn import(&self, label: &str, name: &str, request: Value) -> Result<Value, ApiError> {
+        let call = ImportCall {
+            sources: &self.imports,
+            library: &self.library,
+            pending: self.pending.get(),
+            owner: label,
+            books_folder: None,
+            protection_required: false,
+        };
+        let (created, remember, report) = match import_lifecycle_call(&call, name, request)? {
+            ImportOutcome::Response(v) => return Ok(v),
+            ImportOutcome::Imported {
+                created,
+                remember,
+                report,
+            } => (created, remember, report),
+        };
+        let handle = created.handle;
+        let described = book_info(&self.library, &handle).and_then(|info| {
+            let raw = self.library.raw_key_of(&handle)?;
+            Ok((info, raw))
+        });
+        let (info, raw) = match described {
+            Ok(d) => d,
+            Err(e) => {
+                let _ = self.library.release(handle);
+                return Err(e);
+            }
+        };
+        if remember && raw.is_some() {
+            self.remember(&handle);
+        }
+        self.show(label, handle);
+        imported_response(
+            info,
+            created.file_name,
+            raw.as_ref().map(RecoveryKeyText::from_raw),
+            &report,
+        )
     }
 
     /// Puts `handle` in window `label`, releasing the book it showed before.

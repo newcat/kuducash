@@ -19,6 +19,7 @@ export function historyRow(seq: number, o: Partial<HistoryRowDto> = {}): History
     target: null,
     change_count: 1,
     undone: false,
+    has_details: false,
     ...o,
   }
 }

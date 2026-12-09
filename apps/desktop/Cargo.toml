@@ -19,6 +19,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 ocash-api = { path = "../../crates/ocash-api" }
 ocash-app = { path = "../../crates/ocash-app" }
+ocash-import-gnucash = { path = "../../crates/ocash-import-gnucash" }
 ocash-domain = { path = "../../crates/ocash-domain" }
 ocash-storage-sqlite = { path = "../../crates/ocash-storage-sqlite" }
 tauri = { version = "2", features = [] }

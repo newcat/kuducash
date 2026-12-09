@@ -442,7 +442,8 @@ macro_rules! history_row_columns {
     (SELECT count(*) FROM history_change c WHERE c.entry_seq = e.seq),
     e.kind = 'command'
       AND (SELECT count(*) FROM history_entry u WHERE u.target_seq = e.seq AND u.kind = 'undo')
-        > (SELECT count(*) FROM history_entry r WHERE r.target_seq = e.seq AND r.kind = 'redo')"
+        > (SELECT count(*) FROM history_entry r WHERE r.target_seq = e.seq AND r.kind = 'redo'),
+    e.details IS NOT NULL"
     };
 }
 

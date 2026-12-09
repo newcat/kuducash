@@ -20,6 +20,8 @@ export type AccountUsageDto = { transactions: number, children: number, balances
 
 export type AccountUsageRequest = { id: IdText, today: DateText, };
 
+export type AdjustmentDto = { kind: string, item: ItemRefDto, from: string | null, to: string | null, };
+
 export type AggregateValuationDto = { status: ValuationStatusDto, known: MoneyDto, unconverted: Array<MoneyDto>, prices_used: Array<PriceUseDto>, };
 
 export type ApiError = { code: string, params?: { [key in string]: string }, details?: Array<ApiError>, };
@@ -69,6 +71,8 @@ export type ChangedStartDto = { was: DecimalText, now: DecimalText, };
 export type ChooseBookFileRequest = { book_files: string, all_files: string, };
 
 export type ChooseFolderRequest = { current: string, };
+
+export type ChooseImportFileRequest = { gnucash_files: string, all_files: string, };
 
 export type ChosenPathDto = { path: string | null, };
 
@@ -191,7 +195,11 @@ origin: string, summary: SummaryDto, target: number | null, change_count: number
 /**
  * A command entry that is undone and not redone.
  */
-undone: boolean, };
+undone: boolean, 
+/**
+ * The entry keeps details (an import's report): `history_entry_details` reads them.
+ */
+has_details: boolean, };
 
 export type HistoryTypeDto = "transactions" | "accounts" | "prices" | "book";
 
@@ -200,6 +208,42 @@ export type HoldingDto = { quantity: MoneyDto, unit_price: MoneyDto | null, pric
 export type IdRequest = { id: IdText, };
 
 export type IdText = string;
+
+export type ImportAmountDto = { amount: DecimalText, commodity: string, };
+
+export type ImportCheckDto = { ready: boolean, report: ImportReportDto, counts_by_kind: Array<KindCountDto>, };
+
+export type ImportCheckRequest = { source: string, texts: ImportTextsDto, };
+
+export type ImportCountsDto = { accounts: number, categories: number, transactions: number, prices: number, securities: number, first_date: DateText | null, last_date: DateText | null, };
+
+export type ImportGnucashDto = { "kind": "done", book: BookInfoDto, file_name: string, recovery_key: RecoveryKeyText | null, report: ImportReportDto, } | { "kind": "blocked", check: ImportCheckDto, } | { "kind": "mismatch", accounts: Array<Array<string>>, expected_transactions: number, imported_transactions: number, };
+
+export type ImportGnucashRequest = { source: string, folder: string | null, name: string, default_currency: string, protection: ProtectionDto, remember: boolean, texts: ImportTextsDto, };
+
+export type ImportItemDto = { "type": "problem", problem: ProblemDto, } | { "type": "adjustment", adjustment: AdjustmentDto, };
+
+export type ImportItemsDto = { total: number, items: Array<ImportItemDto>, };
+
+export type ImportItemsRequest = { source: string, list: ImportListDto, offset: number, limit: number, };
+
+export type ImportListDto = "problems" | "adjustments";
+
+export type ImportPhaseDto = "reading" | "checking" | "writing" | "checking_balances" | "done";
+
+export type ImportProgressDto = { phase: ImportPhaseDto, done: number, total: number, };
+
+export type ImportReportDto = { file_name: string, format: string, imported_at: TimestampText | null, counts: ImportCountsDto, suggested_name: string, suggested_currency: string | null, adjustments: Array<AdjustmentDto>, not_imported: Array<KindCountDto>, split_action_as_number: boolean, may_be_open: boolean, balances_checked: number | null, };
+
+export type ImportSourceDto = { source: string, file_name: string, 
+/**
+ * `gnucash_xml`, `gnucash_xml_compressed` or `gnucash_sqlite`.
+ */
+format: string, };
+
+export type ImportSourceRequest = { source: string, };
+
+export type ImportTextsDto = { unnamed_account: string, voided_in_gnucash: string, in_gnucash: string, labels: Array<string>, };
 
 export type IntegrityProblemDto = { "kind": "sqlite", message: string, } | { "kind": "foreign_key", table: string, rowid: number, } | { "kind": "missing_book_meta" } | { "kind": "invariant", entity: string, id: string, code: string, };
 
@@ -221,9 +265,13 @@ complete: boolean,
  */
 more: boolean, deleted: Array<DeletedRefDto>, };
 
+export type ItemRefDto = { "type": "account", path: Array<string>, } | { "type": "transaction", date: DateText | null, description: string, } | { "type": "security", namespace: string, symbol: string, } | { "type": "price", commodity: string, currency: string, date: DateText, } | { "type": "commodity", code: string, } | { "type": "book" };
+
 export type KeyInput = { "kind": "passphrase", passphrase: SecretText, } | { "kind": "recovery_key", recovery_key: SecretText, };
 
 export type KeychainAvailableDto = { available: boolean, };
+
+export type KindCountDto = { kind: string, count: number, };
 
 export type LastReconciliationRequest = { account: IdText, };
 
@@ -234,6 +282,8 @@ export type MoneyDto = { amount: DecimalText, commodity: IdText, };
 export type MoveAccountRequest = { id: IdText, parent: IdText | null, };
 
 export type OpenBookRequest = { path: string, key: KeyInput | null, remember: boolean, };
+
+export type OpenImportWindowRequest = { path: string | null, };
 
 export type OpenResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "needs_key" } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, backup_file_name: string, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
 
@@ -260,6 +310,8 @@ export type PricePolicyDto = "nearest_in_time" | "latest_on_or_before";
 export type PriceSourceDto = "user" | "transaction" | "import" | "online";
 
 export type PriceUseDto = { id: IdText, date: DateText, inverse: boolean, };
+
+export type ProblemDto = { kind: string, item: ItemRefDto, account: Array<string> | null, amount: ImportAmountDto | null, codes: Array<string>, off: ImportAmountDto | null, };
 
 export type ProtectBookRequest = { passphrase: SecretText, 
 /**
@@ -484,7 +536,12 @@ export type VoidDto = { reason: string, voided_at: TimestampText, originals: Arr
 
 export type VoidTransactionRequest = { id: IdText, reason: string, };
 
-export type WindowStartDto = { pending_path: string | null, };
+export type WindowStartDto = { pending_path: string | null, 
+/**
+ * The window was opened for the GnuCash import (FEAT-IMPORT-GNUCASH 1.1), with the
+ * file dropped on a window, if any (1.2).
+ */
+import: boolean, import_path: string | null, };
 
 export interface Operations {
   create_transaction: { request: CreateTransactionRequest; response: CommittedDto<TransactionDto> };
@@ -532,6 +589,7 @@ export interface Operations {
   history_newer_count: { request: HistoryNewerCountRequest; response: number };
   history_entry: { request: HistoryEntryRequest; response: EntryHeaderDto };
   history_entry_changes: { request: HistoryEntryChangesRequest; response: ChangePageDto };
+  history_entry_details: { request: HistoryEntryRequest; response: ImportReportDto | null };
   history_item: { request: HistoryItemRequest; response: ItemHistoryDto };
   history_count_before: { request: HistoryCountBeforeRequest; response: number };
   history_floor: { request: EmptyRequest; response: HistoryFloorDto | null };
@@ -562,6 +620,12 @@ export interface Operations {
   create_book: { request: CreateBookRequest; response: CreateBookDto };
   migrate_book: { request: EmptyRequest; response: MigrateResultDto };
   cancel_migration: { request: EmptyRequest; response: EmptyResponse };
+  import_check: { request: ImportCheckRequest; response: ImportCheckDto };
+  import_items: { request: ImportItemsRequest; response: ImportItemsDto };
+  import_progress: { request: ImportSourceRequest; response: ImportProgressDto };
+  cancel_import: { request: ImportSourceRequest; response: EmptyResponse };
+  discard_import_source: { request: ImportSourceRequest; response: EmptyResponse };
+  import_gnucash: { request: ImportGnucashRequest; response: ImportGnucashDto };
   server_info: { request: EmptyRequest; response: ServerInfoDto };
   list_books: { request: EmptyRequest; response: BookListDto };
   unlock: { request: UnlockRequest; response: UnlockResultDto };
@@ -587,4 +651,7 @@ export interface Operations {
   save_recovery_key: { request: SaveRecoveryKeyRequest; response: SavedDto };
   print_window: { request: EmptyRequest; response: EmptyResponse };
   show_in_folder: { request: PathRequest; response: EmptyResponse };
+  import_source_from_path: { request: PathRequest; response: ImportSourceDto };
+  choose_import_file: { request: ChooseImportFileRequest; response: ChosenPathDto };
+  open_import_window: { request: OpenImportWindowRequest; response: EmptyResponse };
 }

@@ -33,6 +33,7 @@ function row(seq: number, recorded_at: string, o: Partial<HistoryRowDto> = {}): 
     target: null,
     change_count: 1,
     undone: false,
+    has_details: false,
     ...o,
   }
 }

@@ -27,6 +27,11 @@ use crate::dto::history::{
     HistoryNewerCountRequest, HistoryQueryDto, HistoryRowDto, IntegrityReportDto, ItemHistoryDto,
     LastReconciliationRequest, PreviewDto, ReconciliationPointDto,
 };
+use crate::dto::import::{
+    ChooseImportFileRequest, ImportCheckDto, ImportCheckRequest, ImportGnucashDto,
+    ImportGnucashRequest, ImportItemsDto, ImportItemsRequest, ImportProgressDto, ImportReportDto,
+    ImportSourceDto, ImportSourceRequest, OpenImportWindowRequest,
+};
 use crate::dto::lifecycle::{
     BookListDto, ChooseBookFileRequest, ChooseFolderRequest, ChosenPathDto, CreateBookDto,
     CreateBookRequest, CreateDefaultsDto, DesktopOpenDto, EmptyResponse, ExistsDto,
@@ -308,6 +313,7 @@ operations! {
         history_newer_count: HistoryNewerCountRequest => u64;
         history_entry: HistoryEntryRequest => EntryHeaderDto;
         history_entry_changes: HistoryEntryChangesRequest => ChangePageDto;
+        history_entry_details: HistoryEntryRequest => Option<ImportReportDto>;
         history_item [list]: HistoryItemRequest => ItemHistoryDto;
         history_count_before: HistoryCountBeforeRequest => u64;
         history_floor: EmptyRequest => Option<HistoryFloorDto>;
@@ -344,6 +350,12 @@ operations! {
         create_book [secret]: CreateBookRequest => CreateBookDto;
         migrate_book: EmptyRequest => MigrateResultDto;
         cancel_migration: EmptyRequest => EmptyResponse;
+        import_check: ImportCheckRequest => ImportCheckDto;
+        import_items [list]: ImportItemsRequest => ImportItemsDto;
+        import_progress: ImportSourceRequest => ImportProgressDto;
+        cancel_import: ImportSourceRequest => EmptyResponse;
+        discard_import_source: ImportSourceRequest => EmptyResponse;
+        import_gnucash [secret]: ImportGnucashRequest => ImportGnucashDto;
     }
     web {
         server_info: EmptyRequest => ServerInfoDto;
@@ -373,5 +385,8 @@ operations! {
         save_recovery_key: SaveRecoveryKeyRequest => SavedDto;
         print_window: EmptyRequest => EmptyResponse;
         show_in_folder: PathRequest => EmptyResponse;
+        import_source_from_path: PathRequest => ImportSourceDto;
+        choose_import_file: ChooseImportFileRequest => ChosenPathDto;
+        open_import_window: OpenImportWindowRequest => EmptyResponse;
     }
 }

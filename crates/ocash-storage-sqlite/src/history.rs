@@ -235,13 +235,18 @@ pub(crate) fn rows(conn: &Connection, q: &HistoryQuery) -> Result<Vec<HistoryRow
     rows.into_iter().map(decode_row).collect()
 }
 
-type RowColumns = (EntryRow, i64, bool);
+type RowColumns = (EntryRow, i64, bool, bool);
 
 fn history_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RowColumns> {
-    Ok((entry_row(r)?, r.get::<_, i64>(9)?, r.get::<_, bool>(10)?))
+    Ok((
+        entry_row(r)?,
+        r.get::<_, i64>(9)?,
+        r.get::<_, bool>(10)?,
+        r.get::<_, bool>(11)?,
+    ))
 }
 
-fn decode_row((row, count, undone): RowColumns) -> Result<HistoryRow, StorageError> {
+fn decode_row((row, count, undone, has_details): RowColumns) -> Result<HistoryRow, StorageError> {
     let e = decode_entry(row)?;
     Ok(HistoryRow {
         seq: e.seq,
@@ -253,6 +258,7 @@ fn decode_row((row, count, undone): RowColumns) -> Result<HistoryRow, StorageErr
         target: e.target,
         change_count: u64::try_from(count).map_err(|_| StorageError::InvalidInput)?,
         undone,
+        has_details,
     })
 }
 

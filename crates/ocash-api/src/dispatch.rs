@@ -1,7 +1,8 @@
 //! The handlers behind `call_book` and `call_any`: each converts its request, calls the
 //! application and converts the result. No logic of their own (ADR 0003).
 
-use ocash_app::history::{EntityRef, HistoryFilter, HistoryQuery};
+use crate::dto::import::ImportReportDto;
+use ocash_app::history::{EntityRef, EntryDetails, HistoryFilter, HistoryQuery};
 use ocash_app::library::{BookHandle, Library};
 use ocash_app::ports::{BookFiles, BookStore};
 use ocash_app::queries::conversion::ConversionRequest;
@@ -546,6 +547,16 @@ pub(crate) fn history_entry<S: BookStore>(
     r: HistoryEntryRequest,
 ) -> Result<EntryHeaderDto, ApiError> {
     Ok(s.history_entry(r.seq)?.into())
+}
+
+pub(crate) fn history_entry_details<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: HistoryEntryRequest,
+) -> Result<Option<ImportReportDto>, ApiError> {
+    Ok(s.history_entry_details(r.seq)?.map(|d| match d {
+        EntryDetails::ImportReport(report) => ImportReportDto::from(&report),
+    }))
 }
 
 pub(crate) fn history_entry_changes<S: BookStore>(

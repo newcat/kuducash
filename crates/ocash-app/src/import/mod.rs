@@ -6,6 +6,7 @@
 mod job;
 mod model;
 mod pending;
+mod sources;
 pub(crate) mod write;
 
 pub use job::{ImportJob, ImportPhase};
@@ -15,6 +16,7 @@ pub use model::{
     ProblemKind, TextField,
 };
 pub use pending::PendingImports;
+pub use sources::{CheckSummary, ImportItem, ImportSourceId, ImportSources, ItemList, ItemPage};
 pub use write::{ImportDone, ImportMismatch, ImportWrite};
 
 /// The format of a foreign book file, detected from its content (FEAT-IMPORT-GNUCASH 3.1).
@@ -59,6 +61,12 @@ pub enum ImportError {
     TooLarge,
     #[error("the import was cancelled")]
     Cancelled,
+    /// The import source is unknown, discarded, or another owner's.
+    #[error("the import source is gone")]
+    SourceGone,
+    /// Too many uploads are waiting (ADR 0012 decision 4).
+    #[error("too many imports at once")]
+    Busy,
 }
 
 impl ImportError {
@@ -70,6 +78,8 @@ impl ImportError {
             ImportError::Unreadable => "import.unreadable",
             ImportError::TooLarge => "import.too_large",
             ImportError::Cancelled => "import.cancelled",
+            ImportError::SourceGone => "import.source_gone",
+            ImportError::Busy => "import.busy",
         }
     }
 

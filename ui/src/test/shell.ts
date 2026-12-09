@@ -153,7 +153,7 @@ export async function mountShell(
   // Typed as the mock: tests that pass a client of their own don't read `calls`.
   // A desktop window asks once whether it was made for a book; by default it wasn't.
   const handlers = {
-    window_start: () => ({ pending_path: null }),
+    window_start: () => ({ pending_path: null, import: false, import_path: null }),
     ...(opts.handlers ?? openBookHandlers()),
   }
   const client = (opts.client ?? createMockClient(handlers, mode)) as ReturnType<

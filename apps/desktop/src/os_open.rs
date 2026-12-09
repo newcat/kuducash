@@ -65,6 +65,22 @@ fn focus<R: Runtime>(app: &AppHandle<R>, label: &str) {
     }
 }
 
+/// A new window that starts the GnuCash import, with `path` at step 2 when given
+/// (FEAT-IMPORT-GNUCASH 1).
+pub fn open_import_window<R: Runtime>(
+    app: &AppHandle<R>,
+    path: Option<PathBuf>,
+) -> Result<(), ocash_api::ApiError> {
+    let desktop = app.state::<Desktop>();
+    let label = desktop.next_window_label();
+    desktop.set_pending_import(&label, path);
+    if build_window(app, &label).is_err() {
+        desktop.window_closed(&label);
+        return Err(ocash_api::ApiError::new("window.open_failed"));
+    }
+    Ok(())
+}
+
 /// A new window that opens `path` when its UI starts.
 fn new_window<R: Runtime>(app: &AppHandle<R>, path: PathBuf) -> Option<String> {
     let desktop = app.state::<Desktop>();

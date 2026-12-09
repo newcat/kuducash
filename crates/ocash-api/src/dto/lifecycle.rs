@@ -386,6 +386,10 @@ pub enum RequestOpenDto {
 #[derive(Serialize, Deserialize, TS)]
 pub struct WindowStartDto {
     pub pending_path: Option<String>,
+    /// The window was opened for the GnuCash import (FEAT-IMPORT-GNUCASH 1.1), with the
+    /// file dropped on a window, if any (1.2).
+    pub import: bool,
+    pub import_path: Option<String>,
 }
 
 /// `choose_book_file`: the open dialog's filter names, in the UI's language.

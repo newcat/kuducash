@@ -10,6 +10,7 @@ pub mod catalog;
 pub mod commodity;
 pub mod entry;
 pub mod history;
+pub mod import;
 pub mod lifecycle;
 pub mod price;
 pub mod protection;

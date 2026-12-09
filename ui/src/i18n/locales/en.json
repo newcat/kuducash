@@ -430,9 +430,11 @@
       "difference_changed": "The difference changed since this dialog opened. Check the new amount, then book it."
     },
     "import": {
+      "busy": "Too many imports are running on this server. Wait a moment and try again.",
       "cancelled": "The import was cancelled. Nothing was created.",
       "mismatch": "ocash made a mistake importing this book, so it didn't keep the result. Your GnuCash file is unchanged. Please report this problem.",
       "not_a_gnucash_book": "This isn't a GnuCash book. Choose a file saved by GnuCash.",
+      "source_gone": "This file is no longer available for the import. Choose the file again.",
       "too_large": "This file is too large to import. Choose a smaller GnuCash file.",
       "unreadable": "This GnuCash file couldn't be read. It may be damaged."
     }

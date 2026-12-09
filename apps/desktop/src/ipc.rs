@@ -4,6 +4,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use ocash_api::dto::import::{ChooseImportFileRequest, OpenImportWindowRequest};
 use ocash_api::dto::lifecycle::{
     ChooseBookFileRequest, ChooseFolderRequest, ChosenPathDto, CreateDefaultsDto, EmptyResponse,
     PathRequest,
@@ -87,6 +88,17 @@ fn with_app<R: Runtime>(
             let path =
                 crate::dialogs::choose_book_file(app, label, &req.book_files, &req.all_files)?;
             to_response(&ChosenPathDto { path })
+        }
+        "choose_import_file" => {
+            let req: ChooseImportFileRequest = parse_request(request)?;
+            let path =
+                crate::dialogs::choose_import_file(app, label, &req.gnucash_files, &req.all_files)?;
+            to_response(&ChosenPathDto { path })
+        }
+        "open_import_window" => {
+            let req: OpenImportWindowRequest = parse_request(request)?;
+            crate::os_open::open_import_window(app, req.path.map(std::path::PathBuf::from))?;
+            to_response(&EmptyResponse {})
         }
         "copy_secret" => {
             let req: CopySecretRequest = parse_request(request)?;

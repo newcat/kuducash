@@ -53,6 +53,20 @@ pub fn run() {
             if let Ok(dir) = app.path().app_log_dir() {
                 logging::init(&dir);
             }
+            // Imports a crash interrupted leave temporary files listed here
+            // (FEAT-IMPORT-GNUCASH 12.2).
+            match app.path().app_data_dir() {
+                Ok(dir) => {
+                    let journal = dir.join("pending-imports");
+                    if app.state::<Desktop>().set_import_journal(journal).is_err() {
+                        tracing::warn!(
+                            code = "import.cleanup_failed",
+                            "cleaning up imports failed"
+                        );
+                    }
+                }
+                Err(_) => tracing::warn!(code = "import.no_data_dir", "no app data folder"),
+            }
             build_window(app, "main")?;
             let args: Vec<String> = std::env::args().collect();
             let cwd = std::env::current_dir().unwrap_or_default();

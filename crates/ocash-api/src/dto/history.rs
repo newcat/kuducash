@@ -281,6 +281,8 @@ pub struct HistoryRowDto {
     pub change_count: u64,
     /// A command entry that is undone and not redone.
     pub undone: bool,
+    /// The entry keeps details (an import's report): `history_entry_details` reads them.
+    pub has_details: bool,
 }
 
 impl From<HistoryRow> for HistoryRowDto {
@@ -295,6 +297,7 @@ impl From<HistoryRow> for HistoryRowDto {
             target: r.target,
             change_count: r.change_count,
             undone: r.undone,
+            has_details: r.has_details,
         }
     }
 }

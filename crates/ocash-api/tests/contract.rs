@@ -5,7 +5,7 @@ mod common;
 use std::collections::HashSet;
 
 use common::Fixture;
-use ocash_api::OPERATIONS;
+use ocash_api::{OPERATIONS, Scope};
 use ocash_app::Origin;
 use serde_json::{Value, json};
 
@@ -44,7 +44,11 @@ fn nfr_performance_ac3_every_list_operation_takes_a_page_size() {
         "start_reconciliation",
         json!({"account": account, "input": {"date": "2026-03-31", "balance": "0", "sign": "plain"}}),
     );
-    for op in OPERATIONS.iter().filter(|o| o.list) {
+    // Lifecycle list operations (import_items) are covered by their own tests.
+    for op in OPERATIONS
+        .iter()
+        .filter(|o| o.list && o.scope == Scope::Book)
+    {
         for limit in [0, 501] {
             let err = f
                 .call(
@@ -62,7 +66,7 @@ fn nfr_performance_ac3_every_list_operation_takes_a_page_size() {
         )
         .unwrap_or_else(|e| panic!("{}: {e:?}", op.name));
     }
-    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 8);
+    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 9);
 }
 
 #[test]
@@ -112,6 +116,7 @@ fn secret_flags() {
         "estimate_passphrase",
         "unlock",
         "open_book",
+        "import_gnucash",
     ];
     expected.sort_unstable();
     assert_eq!(secret, expected);
