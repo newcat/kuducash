@@ -52,6 +52,7 @@ survives restarts.
      id, and the full **before** and **after** state (`None` for creation or deletion).
      A transaction's state includes its splits.
    - `target`: for `Undo` and `Redo`, the `seq` of the entry undone or redone
+   - `details`: for some `Audit` entries, a details document (rule 13)
 3. **Derived changes are part of the same entry.** Transaction prices added, updated or
    removed by a transaction change (DOM-PRICE rule 5) appear in that transaction's
    entry.
@@ -87,9 +88,13 @@ survives restarts.
 
 13. File-level operations are recorded as `Audit` entries **without** before/after data.
     That covers book creation, migration (with from/to `format_version`), encrypting,
-    decrypting, changing the passphrase, and running an integrity check. They are never
+    decrypting, changing the passphrase, running an integrity check, and importing a
+    book from another program into a new book (FEAT-IMPORT-GNUCASH). They are never
     on the undo stack: undo skips them and continues with the previous `Command` entry.
-    Undoing them would require old keys or old formats.
+    Undoing them would require old keys or old formats; an import into a new book is
+    undone by deleting the book.
+    An `Audit` entry may carry a **details** document; for an import, it is the import
+    report. *(Import and details added with the acceptance of FEAT-IMPORT-GNUCASH.)*
 
 ### Querying
 

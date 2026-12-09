@@ -174,9 +174,11 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
    `.ocash` file from the OS opens it in ocash. If it's already open, its window is
    focused (DOM-BOOK rule 13).
 4. **Drag and drop:** dropping a `.ocash` file onto the start screen, or onto any ocash
-   window, opens it (in a new window if one is already open). Dropping any other file
-   shows an inline message: "That's not an ocash book. To bring in data from GnuCash or
-   your bank, use Import."
+   window, opens it (in a new window if one is already open). Dropping a file recognised
+   as a GnuCash book starts the GnuCash import at its check step (FEAT-IMPORT-GNUCASH 1.2).
+   Dropping any other file shows an inline message: "That's not an ocash book. To bring
+   in data from GnuCash or your bank, use Import." *(GnuCash files added with the
+   acceptance of FEAT-IMPORT-GNUCASH.)*
 5. **Outcomes** follow UX-APP-SHELL 1. `NeedsKey` leads to the unlock screen (FEAT-UNLOCK),
    and `NeedsMigration` to the migration screen (section 5). The others are shown inline
    with a next step.

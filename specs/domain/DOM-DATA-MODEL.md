@@ -201,6 +201,7 @@ Index: (`post_date`, `entered_at`, `id`) for the canonical order.
 | `summary_key` | TEXT | Message key (NFR-I18N 7) |
 | `summary_params` | TEXT | JSON object |
 | `target_seq` | INTEGER *null* | For `undo` and `redo` |
+| `details` | TEXT *null* | JSON document of an `audit` entry, e.g. the import report (DOM-HISTORY rule 13; added with the acceptance of FEAT-IMPORT-GNUCASH) |
 
 Indexes: (`recorded_at`), (`target_seq`).
 

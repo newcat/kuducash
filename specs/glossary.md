@@ -72,3 +72,4 @@ missing, add it here before using it in a spec.
 | Void | A state that keeps a transaction for the record but sets its effect to zero, with a reason. | `Transaction.void` | Voided |
 | Register | The list of an account's splits with running balance. | `Register` | Account view |
 | Change history | The record of every change to a book, used for undo/redo and audit. | `ChangeHistory` | History / Undo |
+| Import report | The record of what an import adjusted and left out, kept with the import's history entry (FEAT-IMPORT-GNUCASH). | `ImportReport` | Import report |
