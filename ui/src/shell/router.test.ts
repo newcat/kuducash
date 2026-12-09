@@ -64,4 +64,11 @@ describe('router', () => {
       expect(router.resolve(path).matched[0]?.path).not.toBe('/:pathMatch(.*)*')
     }
   })
+
+  it('/accounts/checking/reconcile resolves to the reconcile view', async () => {
+    const { router } = await mountShell({ path: '/' })
+    const r = router.resolve('/accounts/checking/reconcile')
+    expect(r.meta.view).toBe('reconcile')
+    expect(r.meta.titleKey).toBe('reconcile.title')
+  })
 })

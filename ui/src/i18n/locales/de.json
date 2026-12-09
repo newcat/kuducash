@@ -1516,5 +1516,36 @@
       },
       "speech": "{account}, {amount}"
     }
+  },
+  "reconcile": {
+    "title": "Abgleichen",
+    "heading": "{account} abgleichen",
+    "dialog": {
+      "date": "Datum des Auszugs",
+      "continue": "Weiter",
+      "cancel": "Abbrechen"
+    },
+    "balance": {
+      "asset": "Saldo laut Auszug",
+      "liability": "Offener Betrag laut Auszug",
+      "expert": "Endsaldo (Soll positiv)"
+    },
+    "hint": {
+      "liability": {
+        "expert": "Offener Betrag: {amount}"
+      },
+      "asset": {
+        "expert": "Saldo: {amount}"
+      }
+    },
+    "start": {
+      "from": "Ausgehend von {amount}, abgeglichen am {date}",
+      "none": "Ausgehend von {amount}, noch nie abgeglichen"
+    },
+    "changed": "Seit deinem letzten Abgleich haben sich abgeglichene Buchungen geändert: Der abgeglichene Saldo war {was} und ist jetzt {now}.",
+    "show_changes": "Änderungen anzeigen",
+    "summary": {
+      "ticked_value": "{in} ein · {out} aus"
+    }
   }
 }

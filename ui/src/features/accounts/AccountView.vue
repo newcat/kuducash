@@ -7,9 +7,13 @@ import OButton from '@/design-system/components/OButton.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import NotFoundView from '@/shell/NotFoundView.vue'
+import ReconcileView from '@/features/reconcile/ReconcileView.vue'
 import RegisterView from '@/features/register/RegisterView.vue'
 
-/** An account's view: its register (FEAT-REGISTER 1.1), once the accounts are loaded. */
+/**
+ * An account's view: its register (FEAT-REGISTER 1.1), or its reconcile view (FEAT-RECONCILE
+ * 4.1), once the accounts are loaded.
+ */
 const { t } = useI18n()
 const route = useRoute()
 const accounts = useAllAccounts()
@@ -30,6 +34,11 @@ const transactionId = computed(() => {
       <OButton @click="accounts.refetch()">{{ t('shell.fatal.retry') }}</OButton>
     </template>
   </OInlineMessage>
+  <ReconcileView
+    v-else-if="account && route.meta.view === 'reconcile'"
+    :key="`reconcile-${account.id}`"
+    :account="account"
+  />
   <RegisterView
     v-else-if="account"
     :key="account.id"

@@ -65,6 +65,12 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
       meta: { state: 'open', titleKey: 'shell.account.title', view: 'register' },
     },
     {
+      // FEAT-RECONCILE 4.1: the reconcile view replaces the register.
+      path: '/accounts/:accountId/reconcile',
+      component: () => import('@/features/accounts/AccountView.vue'),
+      meta: { state: 'open', titleKey: 'reconcile.title', view: 'reconcile' },
+    },
+    {
       path: '/history',
       component: () => import('@/features/history/BookHistoryView.vue'),
       meta: { state: 'open', titleKey: 'history.title', view: 'history' },
