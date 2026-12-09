@@ -52,6 +52,11 @@ export function useEntry(opts: {
   commodity: (id: string) => CommodityDto | undefined
   /** The transaction currency of a new entry (§5.6). */
   currency: Ref<CommodityDto | undefined>
+  /**
+   * A new transaction's splits in the register's account are saved as cleared, in the same
+   * command (FEAT-RECONCILE 5.1, M7d decision 8): the reconcile view's entry row.
+   */
+  cleared?: Ref<boolean>
 }) {
   const client = useClient()
   const queryClient = useQueryClient()
@@ -123,7 +128,7 @@ export function useEntry(opts: {
   const mutation = useOcashMutation({
     mutationFn: (f: EntryFormState) =>
       client.call('save_entry', {
-        cleared: false,
+        cleared: opts.cleared?.value ?? false,
         form: toDto(f, { sign: opts.sign.value, ownConverted: ownConverted.value, needsConverted }),
       }),
   })
@@ -224,7 +229,20 @@ export function useEntry(opts: {
       header: EntryFormState
       notes: string | null
     }) => {
-      const draft = expertDraft(v.state, v.header, needsConverted, v.notes)
+      const built = expertDraft(v.state, v.header, needsConverted, v.notes)
+      const tick = v.id === null && (opts.cleared?.value ?? false)
+      const own = opts.register.value.id
+      // The expert editor's own states stay; only open splits of this account are ticked.
+      const draft = tick
+        ? {
+            ...built,
+            splits: built.splits.map((sp) =>
+              sp.account === own && sp.reconcile.kind === 'not_reconciled'
+                ? { ...sp, reconcile: { kind: 'cleared' as const } }
+                : sp,
+            ),
+          }
+        : built
       if (v.id === null) {
         const r = await client.call('create_transaction', { draft })
         return { transaction: r.value, reconciled_split_changed: false }

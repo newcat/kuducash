@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Ellipsis } from '@lucide/vue'
-import { computed, h, nextTick, onBeforeUnmount, ref, watch, type VNode } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, ref, toRef, watch, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import type {
   AccountDto,
+  RegisterQueryDto,
   ReconcileQueryDto,
   ReconcileRowDto,
   RegisterEntryDto,
@@ -13,7 +14,7 @@ import type {
 import { useClient } from '@/api'
 import { OcashError } from '@/api/errors'
 import { presentError } from '@/api/present'
-import { useAllAccounts, useAllCommodities, useOcashMutation } from '@/api/queries'
+import { useAllAccounts, useAllCommodities, useBookOverview, useOcashMutation } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
 import { showUndoToast } from '@/commands/undo'
 import OButton from '@/design-system/components/OButton.vue'
@@ -32,19 +33,31 @@ import OTooltip from '@/design-system/components/OTooltip.vue'
 import type { MenuItem } from '@/design-system/components/menu'
 import type { OColumn } from '@/design-system/components/table'
 import { useToast } from '@/design-system/components/toast'
-import { amountTone, categoryCell, directionsFor } from '@/features/register/present'
+import { fromDto, type EntryFormState, type EntrySnapshot } from '@/features/register/entry-form'
+import { defaultDirection } from '@/features/register/entry-options'
+import EntryRow from '@/features/register/EntryRow.vue'
+import {
+  amountTone,
+  categoryCell,
+  directionsFor,
+  registerColumns,
+} from '@/features/register/present'
+import { useEntry } from '@/features/register/use-entry'
 import RegisterAmount from '@/features/register/RegisterAmount.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
 import { parseAmount } from '@/i18n/parse/amount'
 import ViewHeader from '@/shell/ViewHeader.vue'
+import { useDraftsStore } from '@/stores/drafts'
 import { usePrefsStore } from '@/stores/prefs'
+import { useRegisterSession } from '@/stores/register-session'
 import { useShellStore } from '@/stores/shell'
 import { reconcileCommands, type ReconcileOps } from './commands'
 import { useReconcileDialog } from './dialog'
 import { canReconcile } from './present'
 import { useReconcilePages, useReconcileSummary, useRefreshReconcile } from './queries'
+import AdjustmentDialog from './AdjustmentDialog.vue'
 import ReconcileSummaryBar from './ReconcileSummaryBar.vue'
 import StopDialog from './StopDialog.vue'
 
@@ -277,10 +290,192 @@ async function later() {
   await router.push(registerPath.value)
 }
 const adjusting = ref(false)
+async function adjusted() {
+  adjusting.value = false
+  await refresh()
+}
+
+// --- Adding and editing (§5.1, §5.2) ---
+const tableBox = ref<HTMLElement | null>(null)
+const session = useRegisterSession()
+const drafts = useDraftsStore()
+const overview = useBookOverview()
+const viewPath = computed(() => `${registerPath.value}/reconcile`)
+const commodityById = computed(() => new Map((commodities.data.value ?? []).map((c) => [c.id, c])))
+const commodityOf = (account: string) => {
+  const a = byId.value.get(account)
+  return a === undefined ? undefined : commodityById.value.get(a.commodity)
+}
+const entryCurrency = computed(() => {
+  const c = commodityById.value.get(props.account.commodity)
+  if (c?.is_currency) return c
+  const dc = overview.data.value?.settings.default_currency
+  return dc === undefined ? undefined : commodityById.value.get(dc)
+})
+/** The register's query for this account: the entry row only needs its scope and signs. */
+const entryQuery = computed<RegisterQueryDto>(() => ({
+  scope: { account: id.value, include_subaccounts: false },
+  order: 'oldest_first',
+  sign: sign.value,
+  filter: null,
+}))
+const entryColumns = computed(() =>
+  registerColumns({
+    expert: expert.value,
+    security: false,
+    category: false,
+    numbers: false,
+    subaccounts: false,
+    mixed: true,
+  }),
+)
+// `N` (the shell's transaction.new) starts an entry in this account's view.
+watch(
+  id,
+  (a) => {
+    session.shown(a)
+  },
+  { immediate: true },
+)
+const adding = ref(false)
+const entryRow = ref<{
+  focus: () => Promise<void>
+  dirty: () => boolean
+  snapshot: () => EntrySnapshot
+  restore: (s: EntrySnapshot) => void
+} | null>(null)
+async function add() {
+  if (adding.value) {
+    await entryRow.value?.focus()
+    return
+  }
+  adding.value = true
+  await nextTick()
+  await entryRow.value?.focus()
+}
+watch(
+  () => session.pendingNew,
+  (asked) => {
+    if (asked && session.takeNew()) void add()
+  },
+  { immediate: true },
+)
+/** A new entry left unfinished is kept as a draft, like the register's (UX-APP-SHELL 4.6). */
+const entryDraftRoute = computed(() => `${viewPath.value}?entry=new`)
+interface EntryDraft extends EntrySnapshot {
+  kind: 'new'
+}
+const isEntryDraft = (d: unknown): d is EntryDraft =>
+  typeof d === 'object' && d !== null && (d as { kind?: unknown }).kind === 'new'
+function keepEntryDraft() {
+  const row = entryRow.value
+  if (row === null || !row.dirty()) return
+  const data: EntryDraft = { kind: 'new', ...row.snapshot() }
+  drafts.put({
+    route: entryDraftRoute.value,
+    accountId: id.value,
+    accountName: props.account.name,
+    data,
+  })
+}
+if (isEntryDraft(drafts.get(entryDraftRoute.value)?.data)) adding.value = true
+watch(entryRow, (row) => {
+  const d = drafts.get(entryDraftRoute.value)?.data
+  if (row === null || !isEntryDraft(d)) return
+  row.restore(d)
+  drafts.discard(entryDraftRoute.value)
+})
+
+/** The edit row's state lives here, so the virtualiser may unmount the row without loss. */
+const editEntry = useEntry({
+  register: toRef(props, 'account'),
+  query: entryQuery,
+  sign,
+  commodityOf,
+  commodity: (c) => commodityById.value.get(c),
+  currency: entryCurrency,
+})
+const editing = ref<string | null>(null)
+const editRow = ref<{ focus: () => Promise<void>; hasFocus: () => boolean } | null>(null)
+interface EditDraft {
+  kind: 'edit'
+  transactionId: string
+  initial: EntryFormState
+  form: EntryFormState
+}
+const isEditDraft = (d: unknown): d is EditDraft =>
+  typeof d === 'object' && d !== null && (d as { kind?: unknown }).kind === 'edit'
+function closeEdit() {
+  const back = editRow.value?.hasFocus() ?? false
+  editing.value = null
+  editEntry.start()
+  if (back)
+    void nextTick(() => tableBox.value?.querySelector<HTMLElement>('[role="grid"]')?.focus())
+}
+/** Leaving the edit row (FEAT-REGISTER 10.3): a valid change saves; otherwise it's a draft. */
+async function leaveEdit(): Promise<'closed' | 'draft'> {
+  if (editing.value === null) return 'closed'
+  if (!editEntry.dirty.value) {
+    drafts.discard(viewPath.value)
+    closeEdit()
+    return 'closed'
+  }
+  if ((await editEntry.save()) === 'saved') {
+    drafts.discard(viewPath.value)
+    closeEdit()
+    return 'closed'
+  }
+  const data: EditDraft = {
+    kind: 'edit',
+    transactionId: editing.value,
+    initial: editEntry.initial.value,
+    form: editEntry.form.value,
+  }
+  drafts.put({ route: viewPath.value, accountId: id.value, accountName: props.account.name, data })
+  return 'draft'
+}
+async function startEdit(r: ReconcileRowDto) {
+  const txn = r.entry.transaction.id
+  if (editing.value === txn) return
+  if ((await leaveEdit()) === 'draft') return
+  try {
+    const view = await client.call('entry_form', {
+      transaction: txn,
+      account: id.value,
+      sign: sign.value,
+    })
+    const form = fromDto(view.form, { defaultDirection: defaultDirection(props.account) })
+    editEntry.load(form, { reconciled: view.reconciled, stored: r.entry.transaction })
+    editing.value = txn
+  } catch (e) {
+    report(e)
+    return
+  }
+  await nextTick()
+  await editRow.value?.focus()
+}
+/** Saved or Esc: the edit row closes; the list and summary refetch with the save. */
+function savedEdit() {
+  drafts.discard(viewPath.value)
+  closeEdit()
+}
+function onActivate(d: DisplayRow) {
+  if (d.kind === 'row') void startEdit(d.row)
+}
+// Coming back shows a kept edit again (FEAT-REGISTER 10.3).
+const keptEdit = drafts.get(viewPath.value)?.data
+if (isEditDraft(keptEdit)) {
+  editEntry.load(keptEdit.initial, { form: keptEdit.form, attempted: true })
+  editing.value = keptEdit.transactionId
+}
+// Leaving never waits on the user: it saves, or keeps the draft.
+onBeforeRouteLeave(async () => {
+  keepEntryDraft()
+  await leaveEdit()
+})
 
 // --- Focus and commands (§8) ---
 const selectedKey = ref<string | null>(null)
-const tableBox = ref<HTMLElement | null>(null)
 function focusedRow(): ReconcileRowDto | null {
   const el = document.activeElement
   const onGrid = el instanceof HTMLElement && el.getAttribute('role') === 'grid'
@@ -462,10 +657,31 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
       </OField>
       <OSwitch v-model="includeLater" :label="t('reconcile.later')" />
       <span class="reconcile__tools">
+        <OButton @click="add">{{ t('reconcile.add') }}</OButton>
         <OButton @click="ops.tickAll">{{ t('reconcile.tick_all') }}</OButton>
         <OButton @click="ops.untickAll">{{ t('reconcile.untick_all') }}</OButton>
       </span>
     </div>
+    <EntryRow
+      v-if="adding"
+      ref="entryRow"
+      cleared
+      :columns="entryColumns"
+      layout="stacked"
+      :register="account"
+      :accounts="accounts.data.value ?? []"
+      :scope="scope"
+      :query="entryQuery"
+      :sign="sign"
+      :show-number="expert"
+      :expert="expert"
+      :language="prefs.language"
+      :commodity-of="commodityOf"
+      :currency="entryCurrency"
+      :currencies="commodities.data.value ?? []"
+      :quick-fill="prefs.prefs.quickFill"
+      @discarded="adding = false"
+    />
     <OInlineMessage v-if="rowError" tone="danger">{{ rowError }}</OInlineMessage>
     <OInlineMessage v-if="(list.isError.value || summary.isError.value) && !leaving" tone="danger">
       {{ t('reconcile.error') }}
@@ -488,7 +704,7 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
       :text="t('reconcile.empty.text')"
     >
       <template #actions>
-        <OButton variant="primary">{{ t('register.entry.add') }}</OButton>
+        <OButton variant="primary" @click="add">{{ t('register.entry.add') }}</OButton>
       </template>
     </OEmptyState>
     <OEmptyState
@@ -513,10 +729,45 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
         :label="t('reconcile.label', { account: account.name })"
         :selected="selectedKey"
         :divider="(d: DisplayRow) => (d.kind === 'divider' ? t('reconcile.divider') : null)"
+        :editing="editing"
         @select="(k: string) => (selectedKey = k === DIVIDER ? selectedKey : k)"
+        @activate="onActivate"
         @range="list.setRange"
-      />
+      >
+        <template #editor>
+          <EntryRow
+            ref="editRow"
+            mode="edit"
+            :columns="entryColumns"
+            layout="stacked"
+            :entry="editEntry"
+            :register="account"
+            :accounts="accounts.data.value ?? []"
+            :scope="scope"
+            :query="entryQuery"
+            :sign="sign"
+            :show-number="expert"
+            :expert="expert"
+            :language="prefs.language"
+            :commodity-of="commodityOf"
+            :currency="entryCurrency"
+            :currencies="commodities.data.value ?? []"
+            :quick-fill="prefs.prefs.quickFill"
+            @saved="savedEdit"
+            @cancel="savedEdit"
+          />
+        </template>
+      </OTable>
     </div>
+    <AdjustmentDialog
+      v-if="adjusting && summary.data.value"
+      :account="account"
+      :summary="summary.data.value"
+      :commodity="own"
+      :include-later="includeLater"
+      @close="adjusting = false"
+      @saved="adjusted"
+    />
     <StopDialog v-model:open="stopOpen" :pending="stopM.isPending.value" @stop="stop" />
   </div>
 </template>

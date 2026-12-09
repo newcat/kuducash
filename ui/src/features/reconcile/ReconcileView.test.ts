@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AccountDto, CommittedDto, TransactionDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { resetToasts } from '@/design-system/components/toast'
+import { useDraftsStore } from '@/stores/drafts'
 import { PREFS_KEY } from '@/stores/prefs'
 import { ACCOUNTS, EUR, failWith, mountShell, settle, stubLayout } from '@/test/shell'
 import { AC3_ROWS, reconcileBook, type FakeRow } from './testing'
@@ -346,5 +347,87 @@ describe('ReconcileView', () => {
     expect(callsOf(client, 'set_cleared')).toEqual([
       { account: 'checking', transactions: ['t3'], cleared: true },
     ])
+  })
+
+  it('FEAT-RECONCILE-AC9: a transaction saved from the entry row is sent with cleared: true, and appears ticked and counted', async () => {
+    // The entry is dated today: a statement dated later lists it.
+    const book = reconcileBook({ statement: { date: '2099-12-31', ending_balance: '1407.50' } })
+    const { client } = await openView(book)
+    expect(screen.queryByRole('group', { name: 'New transaction' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+    await settle()
+    const row = screen.getByRole('group', { name: 'New transaction' })
+    expect(document.activeElement).toBe(within(row).getByRole('combobox', { name: 'Description' }))
+    await userEvent.keyboard('Bank fee')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('4.20{Enter}')
+    await settle()
+    const saves = callsOf(client, 'save_entry') as { cleared: boolean; form: { account: string } }[]
+    expect(saves.map((r) => [r.cleared, r.form.account])).toEqual([[true, 'checking']])
+    expect(checked('Bank fee')).toBe('true')
+    expect(within(summaryBar()).getByText('+€2,400.00 in · −€46.70 out')).toBeTruthy()
+  })
+
+  it('Esc in the entry row closes it without saving', async () => {
+    const { client } = await openView(reconcileBook())
+    await userEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+    await settle()
+    await userEvent.keyboard('Half typed')
+    await userEvent.keyboard('{Escape}')
+    await settle()
+    // The first Esc may close a suggestion list; the row closes once its text is discarded.
+    if (screen.queryByRole('group', { name: 'New transaction' })) {
+      await userEvent.keyboard('{Escape}')
+      await settle()
+    }
+    expect(screen.queryByRole('group', { name: 'New transaction' })).toBeNull()
+    expect(callsOf(client, 'save_entry')).toEqual([])
+  })
+
+  it('N opens the entry row', async () => {
+    await openView(reconcileBook())
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.keyboard('n')
+    await settle()
+    expect(screen.getByRole('group', { name: 'New transaction' })).toBeTruthy()
+  })
+
+  it('Enter on a focused row opens the edit row in place; saving refetches the list and the summary', async () => {
+    const { client } = await openView(reconcileBook())
+    grid().focus()
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+    await settle()
+    const edit = screen.getByRole('group', { name: 'Edit transaction' })
+    expect(grid().contains(edit)).toBe(true)
+    const description = within(edit).getByRole('combobox', { name: 'Description' })
+    expect((description as HTMLInputElement).value).toBe('Rent')
+    const summaries = callsOf(client, 'reconcile_summary').length
+    await userEvent.clear(description)
+    await userEvent.type(description, 'Rent December{Enter}')
+    await settle()
+    const saves = callsOf(client, 'save_entry') as { form: { transaction: string | null } }[]
+    expect(saves.map((r) => r.form.transaction)).toEqual(['t3'])
+    expect(screen.queryByRole('group', { name: 'Edit transaction' })).toBeNull()
+    expect(bodyRows().map((r) => within(r).getAllByRole('gridcell')[2]?.textContent)).toContain(
+      'Rent December',
+    )
+    expect(callsOf(client, 'reconcile_summary').length).toBeGreaterThan(summaries)
+  })
+
+  it("a half-typed entry is kept as a draft of the view's path and shown again on return (UX-APP-SHELL 4.6)", async () => {
+    const { router } = await openView(reconcileBook())
+    await userEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+    await settle()
+    await userEvent.keyboard('Half typed')
+    await router.push('/accounts/checking')
+    await settle()
+    expect(useDraftsStore().get('/accounts/checking/reconcile?entry=new')).toBeTruthy()
+    await router.push('/accounts/checking/reconcile')
+    await settle()
+    const row = screen.getByRole('group', { name: 'New transaction' })
+    const description = within(row).getByRole('combobox', { name: 'Description' })
+    expect((description as HTMLInputElement).value).toBe('Half typed')
   })
 })

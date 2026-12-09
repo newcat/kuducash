@@ -189,6 +189,57 @@ export function reconcileBook(
       for (const x of rows) if (r.transactions.includes(x.id)) x.ticked = r.cleared
       return { value: [], seq: 11 }
     },
+    save_entry: (r) => {
+      const f = r.form
+      const id = f.transaction ?? `n${String(rows.length + 1)}`
+      const existing = rows.find((x) => x.id === id)
+      if (existing) existing.desc = f.description
+      else
+        rows.push({
+          id,
+          amount: f.total.value,
+          date: f.post_date,
+          desc: f.description,
+          ticked: r.cleared,
+        })
+      const txn = reconcileRow(id, {
+        amount: f.total.value,
+        date: f.post_date,
+        desc: f.description,
+      })
+      return {
+        value: { transaction: txn.entry.transaction, reconciled_split_changed: false },
+        seq: 14,
+      }
+    },
+    entry_form: (r) => {
+      const x = rows.find((y) => y.id === r.transaction)
+      if (!x) throw new Error(`unknown transaction ${r.transaction}`)
+      return {
+        reconciled: false,
+        form: {
+          transaction: x.id,
+          account,
+          currency: null,
+          sign: r.sign,
+          post_date: x.date,
+          number: null,
+          description: x.desc,
+          total: { value: x.amount, amount: null },
+          memo: '',
+          lines: [
+            {
+              split: null,
+              account: 'groceries',
+              memo: '',
+              portion: { value: x.amount, amount: null },
+            },
+          ],
+        },
+      }
+    },
+    suggest_conversion: () => null,
+    description_suggestions: () => [],
     finish_reconciliation: () => {
       const a = accounts.find((x) => x.id === account) as AccountDto
       return { value: { ...a, pending_statement: null, last_statement: statement }, seq: 12 }

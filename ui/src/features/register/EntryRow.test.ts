@@ -177,6 +177,19 @@ afterEach(() => {
 })
 
 describe('entry row', () => {
+  it('FEAT-RECONCILE-AC9: `cleared` is sent with save_entry only when set (the register sends false)', async () => {
+    const { handlers, saved } = book()
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('Bakery')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('3.20{Enter}')
+    await settle()
+    expect(saved.map((r) => r.cleared)).toEqual([false])
+  })
+
   it('FEAT-REGISTER-AC1: the empty state offers Add transaction, which focuses the entry row', async () => {
     const { handlers } = book()
     await open('/accounts/checking', handlers)

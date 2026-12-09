@@ -55,6 +55,8 @@ const props = defineProps<{
   locked?: boolean
   /** The register's columns, which the fields line up with (§5.10). */
   columns: readonly ColumnId[]
+  /** A new transaction is saved ticked (the reconcile view's entry row, FEAT-RECONCILE 5.1). */
+  cleared?: boolean
   /** In the columns, or wrapping with labels where there are none to align with (§5.10). */
   layout: EntryLayout
 }>()
@@ -67,6 +69,8 @@ const emit = defineEmits<{
   discardDraft: []
   /** A new entry was started while a draft exists. */
   locked: []
+  /** Esc in a new entry row discarded its text (the reconcile view then hides the row). */
+  discarded: []
 }>()
 const i18n = useI18n()
 const { t } = i18n
@@ -81,6 +85,7 @@ const entry =
     commodityOf: (a) => props.commodityOf(a),
     commodity: (id) => props.currencies.find((c) => c.id === id),
     currency: toRef(props, 'currency'),
+    cleared: computed(() => props.cleared),
   })
 const editing = computed(() => props.mode === 'edit')
 const connection = useConnectionStore()
@@ -165,7 +170,10 @@ async function fill(f: EntryFormState) {
 }
 function discard() {
   if (editing.value) emit('cancel')
-  else entry.discard()
+  else {
+    entry.discard()
+    emit('discarded')
+  }
 }
 /** Discard is offered on an edit row, or once something is typed into a new one (§5.10). */
 const showDiscard = computed(() => editing.value || entry.dirty.value)
