@@ -7,12 +7,13 @@ pub(crate) mod account;
 pub mod amount;
 pub(crate) mod commodity;
 pub mod text;
+pub mod transaction;
 
 use std::collections::{HashMap, HashSet};
 
 use jiff::civil::Date;
 use ocash_app::import::{
-    Adjustment, AdjustmentKind, CheckOutcome, ExpectedTotals, ForeignFormat, ImportCounts,
+    Adjustment, AdjustmentKind, CheckOutcome, ForeignFormat, ImportCounts,
     ImportEnv, ImportError, ImportJob, ImportPhase, ImportReport, ImportedBook, ItemRef,
     Problem, ProblemKind,
 };
@@ -195,6 +196,7 @@ pub fn map(
     let mut collect = Collect::default();
     let commodities = commodity::map(book, &scope, env, &mut collect)?;
     let accounts = account::map(book, &scope, &commodities, env, &mut collect)?;
+    let mapped = transaction::map(book, &scope, &commodities, &accounts, env, &mut collect)?;
     job.cancel_flag()
         .is_cancelled()
         .then_some(())
@@ -204,7 +206,10 @@ pub fn map(
         accounts: accounts.accounts.iter().filter(|a| !is_category(a.class)).count() as u64,
         categories: accounts.accounts.iter().filter(|a| is_category(a.class)).count() as u64,
         securities: commodities.list.iter().filter(|c| !c.is_currency()).count() as u64,
-        ..ImportCounts::default()
+        transactions: mapped.expected.transactions,
+        prices: 0,
+        first_date: mapped.first_date,
+        last_date: mapped.last_date,
     };
     let (adjustments, problems) = collect.finish();
     let report = ImportReport {
@@ -229,9 +234,9 @@ pub fn map(
     Ok(CheckOutcome::Ready(Box::new(ImportedBook {
         commodities: commodities.list,
         accounts: accounts.accounts,
-        transactions: Vec::new(),
+        transactions: mapped.transactions,
         prices: Vec::new(),
-        expected: ExpectedTotals::default(),
+        expected: mapped.expected,
         report,
     })))
 }
