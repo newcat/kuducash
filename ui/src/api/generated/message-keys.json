@@ -29,6 +29,7 @@
     "api.serialize",
     "api.unknown_operation",
     "app.already_protected",
+    "app.backup_failed",
     "app.batch",
     "app.book_busy",
     "app.book_closed",

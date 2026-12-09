@@ -25,6 +25,10 @@ pub enum AppError {
     Price(Vec<PriceError>),
     #[error("the {entity:?} doesn't exist")]
     NotFound { entity: EntityType },
+    /// The backup before shortening the history couldn't be written; nothing was removed
+    /// (FEAT-HISTORY 7.6).
+    #[error("the backup couldn't be written")]
+    BackupFailed,
     /// A history entry that was never recorded or was removed by shortening.
     #[error("the history entry doesn't exist")]
     EntryNotFound,
@@ -145,6 +149,7 @@ impl AppError {
             AppError::Transaction(_) => "transaction.invalid",
             AppError::Price(_) => "price.invalid",
             AppError::NotFound { .. } | AppError::EntryNotFound => "app.not_found",
+            AppError::BackupFailed => "app.backup_failed",
             AppError::UnknownSplit => "app.unknown_split",
             AppError::Batch { .. } => "app.batch",
             AppError::NothingToUndo => "app.nothing_to_undo",

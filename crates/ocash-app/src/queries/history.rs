@@ -7,9 +7,13 @@ use ocash_domain::account::{Account, AccountClass};
 use ocash_domain::ids::{AccountId, TransactionId};
 use ocash_domain::price::PriceSource;
 
+use jiff::civil::Date;
+
+use crate::commands::compaction::compaction_cutoff;
 use crate::history::{
-    Change, ChangePage, ChangeView, DeletedRef, EntityRef, EntityState, EntryHeader, HistoryEntry,
-    HistoryFilter, HistoryQuery, HistoryRow, ItemEntry, ItemHistory, Seq, ShownLine,
+    Change, ChangePage, ChangeView, DeletedRef, EntityRef, EntityState, EntityType, EntryHeader,
+    HistoryEntry, HistoryFilter, HistoryFloor, HistoryQuery, HistoryRow, ItemEntry, ItemHistory,
+    ReconciliationPoint, Seq, ShownLine,
 };
 use crate::ports::BookStore;
 use crate::ports::StoreRead;
@@ -79,6 +83,85 @@ impl<S: BookStore> BookSession<S> {
             });
         }
         Ok(out)
+    }
+
+    /// How many entries shortening before `date` would remove (FEAT-HISTORY 7.2, 8.4).
+    pub fn history_count_before(&self, date: Date) -> Result<u64, AppError> {
+        let cutoff = compaction_cutoff(date)?;
+        self.store().read(|r| r.history_count_before(cutoff))
+    }
+
+    /// When the history was last shortened, from the newest `compact_history` entry.
+    pub fn history_floor(&self) -> Result<Option<HistoryFloor>, AppError> {
+        let query = HistoryQuery {
+            before_seq: None,
+            limit: 1,
+            filter: HistoryFilter {
+                command: Some("compact_history".into()),
+                ..HistoryFilter::default()
+            },
+        };
+        let Some(row) = self.store().read(|r| r.history_rows(&query))?.pop() else {
+            return Ok(None);
+        };
+        let before = row
+            .summary
+            .params
+            .get("before")
+            .and_then(|d| d.parse::<Date>().ok())
+            .ok_or(AppError::HistoryMismatch)?;
+        Ok(Some(HistoryFloor {
+            before,
+            removed_at: row.recorded_at,
+        }))
+    }
+
+    /// The entry that finished `account`'s last reconciliation (FEAT-HISTORY 6.1, 8.5):
+    /// the newest one that changed its `last_statement`. `None` without a last statement.
+    pub fn last_reconciliation(
+        &self,
+        account: AccountId,
+    ) -> Result<Option<ReconciliationPoint>, AppError> {
+        self.store().read(|r| {
+            let current = r
+                .accounts_by_id(&[account])?
+                .pop()
+                .ok_or(AppError::NotFound {
+                    entity: EntityType::Account,
+                })?;
+            let Some(statement) = current.last_statement else {
+                return Ok(None);
+            };
+            let entity = EntityRef::Account(account);
+            let mut before_seq = None;
+            loop {
+                let page = r.history_for_page(&entity, before_seq, PAGE)?;
+                for (row, changes) in &page {
+                    let changed = changes.iter().any(|c| match (&c.before, &c.after) {
+                        (Some(EntityState::Account(b)), Some(EntityState::Account(a))) => {
+                            b.last_statement != a.last_statement
+                        }
+                        _ => false,
+                    });
+                    if changed {
+                        return Ok(Some(ReconciliationPoint {
+                            since: row.seq,
+                            statement_date: statement.date,
+                            shortened: false,
+                        }));
+                    }
+                }
+                match page.last() {
+                    Some((row, _)) if page.len() == PAGE as usize => before_seq = Some(row.seq),
+                    _ => break,
+                }
+            }
+            Ok(Some(ReconciliationPoint {
+                since: r.history_lowest_seq()? - 1,
+                statement_date: statement.date,
+                shortened: true,
+            }))
+        })
     }
 
     /// The header of one entry: its row, whether its target still exists, and its
@@ -196,6 +279,9 @@ impl<S: BookStore> BookSession<S> {
         })
     }
 }
+
+/// The page size for scanning an account's own history.
+const PAGE: u32 = 500;
 
 /// The most changes one page of an entry holds (FEAT-HISTORY 4.4, AC11).
 const MAX_CHANGES: u32 = 100;

@@ -244,6 +244,7 @@
     },
     "app": {
       "already_protected": "This book is already protected with a passphrase. To use a different one, choose Change passphrase.",
+      "backup_failed": "The history wasn't shortened, because the backup couldn't be saved. Check that there's enough free space, then try again.",
       "batch": "One of the transactions couldn't be saved, so none were. Check the marked transaction and try again.",
       "book_busy": "The book is being rewritten and can only be read right now. Try again when it's finished.",
       "book_closed": "This book was closed. Open it again to continue.",

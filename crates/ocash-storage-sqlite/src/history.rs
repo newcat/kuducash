@@ -348,6 +348,24 @@ pub(crate) fn newer_count(
     u64::try_from(count).map_err(|_| StorageError::InvalidInput)
 }
 
+/// The number of entries `compact_before(cutoff, ..)` would remove.
+pub(crate) fn count_before(
+    conn: &Connection,
+    cutoff: jiff::Timestamp,
+) -> Result<u64, StorageError> {
+    let n: i64 = conn.query_row(
+        queries::COUNT_HISTORY_BEFORE,
+        [codec::format_timestamp(cutoff)?],
+        |r| r.get(0),
+    )?;
+    u64::try_from(n).map_err(|_| StorageError::InvalidInput)
+}
+
+/// The lowest remaining sequence number, 0 for an empty history.
+pub(crate) fn lowest_seq(conn: &Connection) -> Result<Seq, StorageError> {
+    Ok(conn.query_row(queries::SELECT_LOWEST_SEQ, [], |r| r.get(0))?)
+}
+
 /// Deletes the entries recorded before `cutoff` and moves the history floor.
 pub(crate) fn compact_before(
     conn: &Connection,

@@ -216,6 +216,10 @@ pub trait StoreRead {
     fn history_rows(&self, query: &HistoryQuery) -> Result<Vec<HistoryRow>, AppError>;
     /// The number of entries newer than `after` that match `filter` (FEAT-HISTORY 3.6).
     fn history_newer_count(&self, after: Seq, filter: &HistoryFilter) -> Result<u64, AppError>;
+    /// The number of entries `compact_before(cutoff, ..)` would remove (FEAT-HISTORY 7.2).
+    fn history_count_before(&self, cutoff: Timestamp) -> Result<u64, AppError>;
+    /// The lowest remaining sequence number, 0 for an empty history.
+    fn history_lowest_seq(&self) -> Result<Seq, AppError>;
     /// One entry as a row, without its changes.
     fn history_row(&self, seq: Seq) -> Result<Option<HistoryRow>, AppError>;
     /// A page of one entry's changes in recorded order, and the number of all of them.

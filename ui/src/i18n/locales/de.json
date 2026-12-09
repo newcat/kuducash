@@ -244,6 +244,7 @@
     },
     "app": {
       "already_protected": "Dieses Buch ist bereits mit einer Passphrase geschützt. Um eine andere zu verwenden, wählen Sie „Passphrase ändern“.",
+      "backup_failed": "Der Verlauf wurde nicht gekürzt, weil die Sicherung nicht gespeichert werden konnte. Prüfen Sie, ob genug Speicherplatz frei ist, und versuchen Sie es dann noch einmal.",
       "batch": "Eine der Buchungen konnte nicht gespeichert werden, deshalb wurde keine gespeichert. Prüfen Sie die markierte Buchung und versuchen Sie es noch einmal.",
       "book_busy": "Das Buch wird gerade neu geschrieben und kann im Moment nur gelesen werden. Versuchen Sie es erneut, wenn der Vorgang abgeschlossen ist.",
       "book_closed": "Dieses Buch wurde geschlossen. Öffnen Sie es erneut, um weiterzuarbeiten.",

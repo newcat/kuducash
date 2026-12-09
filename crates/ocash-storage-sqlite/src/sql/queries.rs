@@ -528,6 +528,10 @@ pub(crate) const DELETE_HISTORY_BEFORE: &str = "DELETE FROM history_entry
     WHERE seq < ?2
       AND seq <= coalesce((SELECT max(seq) FROM history_entry WHERE recorded_at < ?1), 0)";
 
+/// The number of entries `DELETE_HISTORY_BEFORE` would remove with cutoff ?1.
+pub(crate) const COUNT_HISTORY_BEFORE: &str = "SELECT count(*) FROM history_entry
+    WHERE seq <= coalesce((SELECT max(seq) FROM history_entry WHERE recorded_at < ?1), 0)";
+
 pub(crate) const SELECT_LOWEST_SEQ: &str = "SELECT coalesce(min(seq), 0) FROM history_entry";
 
 pub(crate) const SET_HISTORY_FLOOR: &str =

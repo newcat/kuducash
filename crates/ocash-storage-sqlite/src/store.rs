@@ -260,6 +260,12 @@ macro_rules! store_read {
             ) -> Result<u64, AppError> {
                 Ok(history::newer_count(self.r().conn(), after, filter)?)
             }
+            fn history_count_before(&self, cutoff: jiff::Timestamp) -> Result<u64, AppError> {
+                Ok(history::count_before(self.r().conn(), cutoff)?)
+            }
+            fn history_lowest_seq(&self) -> Result<Seq, AppError> {
+                Ok(history::lowest_seq(self.r().conn())?)
+            }
             fn history_row(&self, seq: Seq) -> Result<Option<HistoryRow>, AppError> {
                 Ok(history::row(self.r().conn(), seq)?)
             }

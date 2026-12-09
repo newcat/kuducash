@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use jiff::Timestamp;
 use jiff::civil::Date;
 
 use crate::history::{HistoryKind, Summary};
@@ -16,6 +17,14 @@ pub struct Compaction {
     pub removed: u64,
 }
 
+/// Midnight UTC at the start of `date`: compaction removes what was recorded before it,
+/// and the shorten dialog counts the same entries (FEAT-HISTORY 7.2).
+pub(crate) fn compaction_cutoff(date: Date) -> Result<Timestamp, AppError> {
+    format!("{date}T00:00:00Z")
+        .parse()
+        .map_err(|_| AppError::CompactionInFuture)
+}
+
 impl<S: BookStore> BookSession<S> {
     /// Removes every history entry recorded before `before` (UTC), after writing a
     /// backup; nothing before that point can be undone afterwards, and the file is
@@ -26,17 +35,14 @@ impl<S: BookStore> BookSession<S> {
         before: Date,
     ) -> Result<Committed<Compaction>, AppError> {
         let _serial = self.serial()?;
-        // Midnight UTC at the start of `before`; after now exactly when `before` is after
-        // today (UTC).
-        let cutoff: jiff::Timestamp = format!("{before}T00:00:00Z")
-            .parse()
-            .map_err(|_| AppError::CompactionInFuture)?;
+        let cutoff = compaction_cutoff(before)?;
         if cutoff > self.clock().now() {
             return Err(AppError::CompactionInFuture);
         }
         let backup = self
             .store()
-            .backup(BackupReason::Compaction, self.clock())?;
+            .backup(BackupReason::Compaction, self.clock())
+            .map_err(|_| AppError::BackupFailed)?;
         let committed = self.store().write(|w| {
             let entry = self.entry(
                 HistoryKind::Audit,

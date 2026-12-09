@@ -478,6 +478,24 @@ pub struct ItemHistory {
     pub deleted: Vec<DeletedRef>,
 }
 
+/// When the history was last shortened, and before which date (FEAT-HISTORY 3.7).
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct HistoryFloor {
+    pub before: jiff::civil::Date,
+    pub removed_at: Timestamp,
+}
+
+/// Where the changes since an account's last reconciliation start (FEAT-HISTORY 6.1).
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct ReconciliationPoint {
+    /// The entry that finished the last reconciliation; with `shortened`, the one before
+    /// the oldest remaining entry.
+    pub since: Seq,
+    pub statement_date: jiff::civil::Date,
+    /// The entry was removed by shortening (FEAT-HISTORY 6.4).
+    pub shortened: bool,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
