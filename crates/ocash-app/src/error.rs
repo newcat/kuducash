@@ -25,6 +25,9 @@ pub enum AppError {
     Price(Vec<PriceError>),
     #[error("the {entity:?} doesn't exist")]
     NotFound { entity: EntityType },
+    /// A history entry that was never recorded or was removed by shortening.
+    #[error("the history entry doesn't exist")]
+    EntryNotFound,
     /// An edited split names an id that isn't one of the transaction's splits.
     #[error("the split doesn't belong to this transaction")]
     UnknownSplit,
@@ -141,7 +144,7 @@ impl AppError {
             AppError::RandomSource => "app.random_source",
             AppError::Transaction(_) => "transaction.invalid",
             AppError::Price(_) => "price.invalid",
-            AppError::NotFound { .. } => "app.not_found",
+            AppError::NotFound { .. } | AppError::EntryNotFound => "app.not_found",
             AppError::UnknownSplit => "app.unknown_split",
             AppError::Batch { .. } => "app.batch",
             AppError::NothingToUndo => "app.nothing_to_undo",

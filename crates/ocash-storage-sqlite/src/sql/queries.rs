@@ -426,6 +426,18 @@ pub(crate) const SELECT_CHECKPOINT_ROWS: &str = "SELECT ordinal, txn_id, split_i
 pub(crate) const INSERT_HISTORY_ACCOUNT: &str =
     "INSERT INTO history_entry_account (entry_seq, account_id, reconciled) VALUES (?1, ?2, ?3)";
 
+/// The row columns of an entry (as in `SELECT_HISTORY_ROWS`), for the entry `e`.
+macro_rules! history_row_columns {
+    () => {
+        "e.seq, e.id, e.recorded_at, e.kind, e.command, e.origin, e.summary_key,
+    e.summary_params, e.target_seq,
+    (SELECT count(*) FROM history_change c WHERE c.entry_seq = e.seq),
+    e.kind = 'command'
+      AND (SELECT count(*) FROM history_entry u WHERE u.target_seq = e.seq AND u.kind = 'undo')
+        > (SELECT count(*) FROM history_entry r WHERE r.target_seq = e.seq AND r.kind = 'redo')"
+    };
+}
+
 /// The filters of the book-wide history (FEAT-HISTORY 3.2 and 6), shared by the page and
 /// the newer count. Parameters: ?2 from, ?3 to, ?4 origin, ?5 command, ?6 whether the
 /// Type filter is set, ?7–?9 its entity types, ?10 whether it includes audit entries,
@@ -451,13 +463,9 @@ macro_rules! history_filters {
 /// A page of the book-wide history, newest first, with each entry's number of changes
 /// and whether it is undone (more undo than redo entries target a command entry).
 pub(crate) const SELECT_HISTORY_ROWS: &str = concat!(
-    "SELECT e.seq, e.id, e.recorded_at, e.kind, e.command, e.origin, e.summary_key,
-    e.summary_params, e.target_seq,
-    (SELECT count(*) FROM history_change c WHERE c.entry_seq = e.seq),
-    e.kind = 'command'
-      AND (SELECT count(*) FROM history_entry u WHERE u.target_seq = e.seq AND u.kind = 'undo')
-        > (SELECT count(*) FROM history_entry r WHERE r.target_seq = e.seq AND r.kind = 'redo')
-    FROM history_entry e
+    "SELECT ",
+    history_row_columns!(),
+    " FROM history_entry e
     WHERE (?1 IS NULL OR e.seq < ?1)",
     history_filters!(),
     "
@@ -470,11 +478,47 @@ pub(crate) const COUNT_HISTORY_NEWER: &str = concat!(
     history_filters!()
 );
 
-/// The entries that touched one entity, oldest first.
-pub(crate) const SELECT_HISTORY_FOR_ENTITY: &str = "SELECT DISTINCT e.seq, e.id, e.recorded_at,
-    e.kind, e.command, e.origin, e.summary_key, e.summary_params, e.target_seq
-    FROM history_change c JOIN history_entry e ON e.seq = c.entry_seq
-    WHERE c.entity_type = ?1 AND c.entity_id = ?2 ORDER BY e.seq";
+/// One entry as a row.
+pub(crate) const SELECT_HISTORY_ROW: &str = concat!(
+    "SELECT ",
+    history_row_columns!(),
+    " FROM history_entry e WHERE e.seq = ?1"
+);
+
+/// The entries that touched one entity, newest first, older than ?3 (FEAT-HISTORY 5.2).
+pub(crate) const SELECT_HISTORY_FOR_ENTITY_PAGE: &str = concat!(
+    "SELECT ",
+    history_row_columns!(),
+    " FROM history_entry e
+    WHERE e.seq IN (SELECT c.entry_seq FROM history_change c
+                    WHERE c.entity_type = ?1 AND c.entity_id = ?2)
+      AND (?3 IS NULL OR e.seq < ?3)
+    ORDER BY e.seq DESC LIMIT ?4"
+);
+
+/// The changes of one entity within one entry, in recorded order.
+pub(crate) const SELECT_HISTORY_CHANGES_OF_ENTITY: &str = "SELECT entity_type, entity_id, before,
+    after FROM history_change WHERE entry_seq = ?1 AND entity_type = ?2 AND entity_id = ?3
+    ORDER BY position";
+
+/// A page of one entry's changes, in recorded order (FEAT-HISTORY 4.4).
+pub(crate) const SELECT_HISTORY_CHANGES_PAGE: &str = "SELECT entity_type, entity_id, before, after
+    FROM history_change WHERE entry_seq = ?1 ORDER BY position LIMIT ?2 OFFSET ?3";
+
+/// The number of changes of one entry.
+pub(crate) const COUNT_HISTORY_CHANGES: &str =
+    "SELECT count(*) FROM history_change WHERE entry_seq = ?1";
+
+/// One entry's changes by entity type: added (no before), changed, removed (no after).
+pub(crate) const SELECT_HISTORY_CHANGE_COUNTS: &str = "SELECT entity_type,
+    count(*) FILTER (WHERE before IS NULL),
+    count(*) FILTER (WHERE before IS NOT NULL AND after IS NOT NULL),
+    count(*) FILTER (WHERE after IS NULL)
+    FROM history_change WHERE entry_seq = ?1 GROUP BY entity_type ORDER BY entity_type";
+
+/// Whether one entry changed one entity.
+pub(crate) const SELECT_HISTORY_ENTRY_TOUCHES: &str = "SELECT EXISTS (SELECT 1 FROM history_change
+    WHERE entry_seq = ?1 AND entity_type = ?2 AND entity_id = ?3)";
 
 /// Removes a prefix of the history: every entry up to the newest one recorded before ?1,
 /// but never entry ?2 or later. By `seq`, not by time: after the clock went backwards an

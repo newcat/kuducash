@@ -7,10 +7,11 @@ use std::fmt;
 use jiff::Timestamp;
 use ocash_domain::account::Account;
 use ocash_domain::book::{BookName, BookSettings};
-use ocash_domain::ids::{AccountId, BookId, CommodityId, PriceId, TransactionId};
+use ocash_domain::ids::{AccountId, BookId, CommodityId, PriceId, SplitId, TransactionId};
 use ocash_domain::money::Commodity;
 use ocash_domain::price::Price;
 use ocash_domain::transaction::{ReconcileState, Transaction};
+use rust_decimal::Decimal;
 use uuid::Uuid;
 
 use crate::Origin;
@@ -382,13 +383,106 @@ pub struct HistoryRow {
     pub undone: bool,
 }
 
+/// How many entities of one type an entry added, changed and removed (FEAT-HISTORY 4.4).
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct ChangeCount {
+    pub entity: EntityType,
+    pub added: u64,
+    pub changed: u64,
+    pub removed: u64,
+}
+
+/// The header of one entry's view (FEAT-HISTORY 4.1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EntryHeader {
+    pub row: HistoryRow,
+    /// For undo and redo entries: whether the entry they target still exists.
+    pub target_exists: bool,
+    pub counts: Vec<ChangeCount>,
+}
+
+/// A split's amount with the sign of its account's register (FEAT-REGISTER 4.2) under
+/// the requested sign mode.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ShownLine {
+    pub split: SplitId,
+    pub amount: Decimal,
+}
+
+// Amounts are financial data (NFR-SECURITY 9).
+impl fmt::Debug for ShownLine {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ShownLine")
+            .field("split", &self.split)
+            .finish_non_exhaustive()
+    }
+}
+
+/// One change as the history views show it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangeView {
+    pub change: Change,
+    /// A transaction price saved from a transaction that the same entry changed
+    /// (FEAT-HISTORY 4.3).
+    pub derived_from: Option<TransactionId>,
+    /// For transaction states: each split's shown amount. Empty otherwise.
+    pub before_shown: Vec<ShownLine>,
+    pub after_shown: Vec<ShownLine>,
+}
+
+/// An item referenced by a state that no longer exists, with its name in its most recent
+/// recorded state (FEAT-HISTORY 5.4).
+#[derive(Clone, PartialEq, Eq)]
+pub struct DeletedRef {
+    pub entity: EntityRef,
+    pub name: String,
+}
+
+impl fmt::Debug for DeletedRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DeletedRef")
+            .field("entity", &self.entity)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A page of one entry's changes (FEAT-HISTORY 4.4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangePage {
+    pub total: u64,
+    pub offset: u64,
+    pub changes: Vec<ChangeView>,
+    pub deleted: Vec<DeletedRef>,
+}
+
+/// One entry in the history of one item, with only that item's changes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ItemEntry {
+    pub row: HistoryRow,
+    pub changes: Vec<ChangeView>,
+}
+
+/// The history of one transaction, account or price (FEAT-HISTORY 5).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ItemHistory {
+    /// The current state, or the last recorded one if the item was deleted.
+    pub state: EntityState,
+    /// When the item was deleted, if it doesn't exist now.
+    pub deleted_at: Option<Timestamp>,
+    /// Newest first.
+    pub entries: Vec<ItemEntry>,
+    /// The page reaches the item's creation.
+    pub complete: bool,
+    /// Older entries exist beyond this page.
+    pub more: bool,
+    pub deleted: Vec<DeletedRef>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ocash_domain::ids::SplitId;
     use ocash_domain::transaction::Split;
     use proptest::prelude::*;
-    use rust_decimal::Decimal;
 
     fn acc(n: u128) -> AccountId {
         AccountId::from_uuid(Uuid::from_u128(n))

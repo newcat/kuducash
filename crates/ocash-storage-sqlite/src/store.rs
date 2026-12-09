@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 use jiff::civil::Date;
 use ocash_app::history::{
-    BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryFilter, HistoryQuery,
-    HistoryRow, NewEntry, Seq,
+    BookMetaState, Change, ChangeCount, EntityRef, EntityState, HistoryEntry, HistoryFilter,
+    HistoryQuery, HistoryRow, NewEntry, Seq,
 };
 use ocash_app::integrity::IntegrityReport;
 use ocash_app::ports::{
@@ -260,8 +260,39 @@ macro_rules! store_read {
             ) -> Result<u64, AppError> {
                 Ok(history::newer_count(self.r().conn(), after, filter)?)
             }
-            fn history_for(&self, entity: &EntityRef) -> Result<Vec<HistoryEntry>, AppError> {
-                Ok(history::for_entity(self.r().conn(), entity)?)
+            fn history_row(&self, seq: Seq) -> Result<Option<HistoryRow>, AppError> {
+                Ok(history::row(self.r().conn(), seq)?)
+            }
+            fn history_changes_page(
+                &self,
+                seq: Seq,
+                offset: u64,
+                limit: u32,
+            ) -> Result<(u64, Vec<Change>), AppError> {
+                Ok(history::changes_page(self.r().conn(), seq, offset, limit)?)
+            }
+            fn history_change_counts(&self, seq: Seq) -> Result<Vec<ChangeCount>, AppError> {
+                Ok(history::change_counts(self.r().conn(), seq)?)
+            }
+            fn history_entry_touches(
+                &self,
+                seq: Seq,
+                entity: &EntityRef,
+            ) -> Result<bool, AppError> {
+                Ok(history::entry_touches(self.r().conn(), seq, entity)?)
+            }
+            fn history_for_page(
+                &self,
+                entity: &EntityRef,
+                before_seq: Option<Seq>,
+                limit: u32,
+            ) -> Result<Vec<(HistoryRow, Vec<Change>)>, AppError> {
+                Ok(history::for_entity_page(
+                    self.r().conn(),
+                    entity,
+                    before_seq,
+                    limit,
+                )?)
             }
             fn undo_target(&self) -> Result<Option<Seq>, AppError> {
                 Ok(history::undo_target(self.r().conn())?)

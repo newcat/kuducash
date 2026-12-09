@@ -3,8 +3,8 @@
 
 use ocash_app::Origin;
 use ocash_app::history::{
-    Change, EntityRef, EntityType, HistoryEntry, HistoryFilter, HistoryKind, HistoryQuery,
-    HistoryRow, HistoryType, NewEntry, Seq, Summary, touched_accounts,
+    Change, ChangeCount, EntityRef, EntityType, HistoryEntry, HistoryFilter, HistoryKind,
+    HistoryQuery, HistoryRow, HistoryType, NewEntry, Seq, Summary, touched_accounts,
 };
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
@@ -118,8 +118,17 @@ pub(crate) fn decode_entry(
 
 /// The changes of one entry, decoded.
 pub(crate) fn changes_of(conn: &Connection, seq: Seq) -> Result<Vec<Change>, StorageError> {
-    let mut stmt = conn.prepare_cached(queries::SELECT_HISTORY_CHANGES)?;
-    let rows = stmt.query_map([seq], |r| {
+    decode_changes(conn, queries::SELECT_HISTORY_CHANGES, params![seq])
+}
+
+/// Change rows (`entity_type, entity_id, before, after`) of `sql`, decoded.
+fn decode_changes(
+    conn: &Connection,
+    sql: &str,
+    params: impl rusqlite::Params,
+) -> Result<Vec<Change>, StorageError> {
+    let mut stmt = conn.prepare_cached(sql)?;
+    let rows = stmt.query_map(params, |r| {
         Ok((
             r.get::<_, String>(0)?,
             r.get::<_, Option<String>>(2)?,
@@ -202,26 +211,125 @@ pub(crate) fn rows(conn: &Connection, q: &HistoryQuery) -> Result<Vec<HistoryRow
     params.push(Value::Integer(i64::from(q.limit)));
     let mut stmt = conn.prepare_cached(queries::SELECT_HISTORY_ROWS)?;
     let rows = stmt
-        .query_map(params_from_iter(params), |r| {
-            Ok((entry_row(r)?, r.get::<_, i64>(9)?, r.get::<_, bool>(10)?))
+        .query_map(params_from_iter(params), history_row)?
+        .collect::<Result<Vec<_>, _>>()?;
+    rows.into_iter().map(decode_row).collect()
+}
+
+type RowColumns = (EntryRow, i64, bool);
+
+fn history_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RowColumns> {
+    Ok((entry_row(r)?, r.get::<_, i64>(9)?, r.get::<_, bool>(10)?))
+}
+
+fn decode_row((row, count, undone): RowColumns) -> Result<HistoryRow, StorageError> {
+    let e = decode_entry(row)?;
+    Ok(HistoryRow {
+        seq: e.seq,
+        recorded_at: e.recorded_at,
+        kind: e.kind,
+        command: e.command,
+        origin: e.origin,
+        summary: e.summary,
+        target: e.target,
+        change_count: u64::try_from(count).map_err(|_| StorageError::InvalidInput)?,
+        undone,
+    })
+}
+
+/// One entry as a row, without its changes.
+pub(crate) fn row(conn: &Connection, seq: Seq) -> Result<Option<HistoryRow>, StorageError> {
+    conn.query_row(queries::SELECT_HISTORY_ROW, [seq], history_row)
+        .optional()?
+        .map(decode_row)
+        .transpose()
+}
+
+/// A page of one entry's changes and the number of all its changes.
+pub(crate) fn changes_page(
+    conn: &Connection,
+    seq: Seq,
+    offset: u64,
+    limit: u32,
+) -> Result<(u64, Vec<Change>), StorageError> {
+    let total: i64 = conn.query_row(queries::COUNT_HISTORY_CHANGES, [seq], |r| r.get(0))?;
+    let offset = i64::try_from(offset).map_err(|_| StorageError::InvalidInput)?;
+    let changes = decode_changes(
+        conn,
+        queries::SELECT_HISTORY_CHANGES_PAGE,
+        params![seq, limit, offset],
+    )?;
+    Ok((
+        u64::try_from(total).map_err(|_| StorageError::InvalidInput)?,
+        changes,
+    ))
+}
+
+/// One entry's changes counted by entity type and kind.
+pub(crate) fn change_counts(conn: &Connection, seq: Seq) -> Result<Vec<ChangeCount>, StorageError> {
+    let mut stmt = conn.prepare_cached(queries::SELECT_HISTORY_CHANGE_COUNTS)?;
+    let rows = stmt
+        .query_map([seq], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, i64>(3)?,
+            ))
         })?
         .collect::<Result<Vec<_>, _>>()?;
+    let count = |n: i64| u64::try_from(n).map_err(|_| StorageError::InvalidInput);
     rows.into_iter()
-        .map(|(row, count, undone)| {
-            let e = decode_entry(row)?;
-            Ok(HistoryRow {
-                seq: e.seq,
-                recorded_at: e.recorded_at,
-                kind: e.kind,
-                command: e.command,
-                origin: e.origin,
-                summary: e.summary,
-                target: e.target,
-                change_count: u64::try_from(count).map_err(|_| StorageError::InvalidInput)?,
-                undone,
+        .map(|(t, added, changed, removed)| {
+            Ok(ChangeCount {
+                entity: EntityType::from_text(&t)
+                    .ok_or_else(|| corrupt("history_change", "entity_type"))?,
+                added: count(added)?,
+                changed: count(changed)?,
+                removed: count(removed)?,
             })
         })
         .collect()
+}
+
+/// Whether the entry `seq` changed `entity`.
+pub(crate) fn entry_touches(
+    conn: &Connection,
+    seq: Seq,
+    entity: &EntityRef,
+) -> Result<bool, StorageError> {
+    Ok(conn.query_row(
+        queries::SELECT_HISTORY_ENTRY_TOUCHES,
+        params![seq, entity.entity_type().as_text(), entity.id_text()],
+        |r| r.get(0),
+    )?)
+}
+
+/// The newest `limit` entries that touched `entity`, older than `before_seq`, each with
+/// only that entity's changes (FEAT-HISTORY 5.2).
+pub(crate) fn for_entity_page(
+    conn: &Connection,
+    entity: &EntityRef,
+    before_seq: Option<Seq>,
+    limit: u32,
+) -> Result<Vec<(HistoryRow, Vec<Change>)>, StorageError> {
+    let ty = entity.entity_type().as_text();
+    let id = entity.id_text();
+    let mut stmt = conn.prepare_cached(queries::SELECT_HISTORY_FOR_ENTITY_PAGE)?;
+    let rows = stmt
+        .query_map(params![ty, id, before_seq, limit], history_row)?
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut out = Vec::with_capacity(rows.len());
+    for row in rows {
+        let row = decode_row(row)?;
+        let changes = decode_changes(
+            conn,
+            queries::SELECT_HISTORY_CHANGES_OF_ENTITY,
+            params![row.seq, ty, id],
+        )?;
+        out.push((row, changes));
+    }
+    Ok(out)
 }
 
 /// The number of entries newer than `after` that match `filter`.
@@ -238,27 +346,6 @@ pub(crate) fn newer_count(
         |r| r.get(0),
     )?;
     u64::try_from(count).map_err(|_| StorageError::InvalidInput)
-}
-
-/// Every entry that touched the entity, oldest first, with all their changes.
-pub(crate) fn for_entity(
-    conn: &Connection,
-    entity: &EntityRef,
-) -> Result<Vec<HistoryEntry>, StorageError> {
-    let mut stmt = conn.prepare_cached(queries::SELECT_HISTORY_FOR_ENTITY)?;
-    let rows = stmt
-        .query_map(
-            params![entity.entity_type().as_text(), entity.id_text()],
-            entry_row,
-        )?
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut out = Vec::with_capacity(rows.len());
-    for row in rows {
-        let mut entry = decode_entry(row)?;
-        entry.changes = changes_of(conn, entry.seq)?;
-        out.push(entry);
-    }
-    Ok(out)
 }
 
 /// Deletes the entries recorded before `cutoff` and moves the history floor.

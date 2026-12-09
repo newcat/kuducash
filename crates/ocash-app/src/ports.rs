@@ -16,8 +16,8 @@ use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 
 use crate::history::{
-    BookMetaState, Change, EntityRef, EntityState, HistoryEntry, HistoryFilter, HistoryQuery,
-    HistoryRow, NewEntry, Seq,
+    BookMetaState, Change, ChangeCount, EntityRef, EntityState, HistoryEntry, HistoryFilter,
+    HistoryQuery, HistoryRow, NewEntry, Seq,
 };
 use crate::integrity::IntegrityReport;
 use crate::library::MigrateOutcome;
@@ -216,8 +216,27 @@ pub trait StoreRead {
     fn history_rows(&self, query: &HistoryQuery) -> Result<Vec<HistoryRow>, AppError>;
     /// The number of entries newer than `after` that match `filter` (FEAT-HISTORY 3.6).
     fn history_newer_count(&self, after: Seq, filter: &HistoryFilter) -> Result<u64, AppError>;
-    /// Every entry that touched the entity, oldest first, with all their changes.
-    fn history_for(&self, entity: &EntityRef) -> Result<Vec<HistoryEntry>, AppError>;
+    /// One entry as a row, without its changes.
+    fn history_row(&self, seq: Seq) -> Result<Option<HistoryRow>, AppError>;
+    /// A page of one entry's changes in recorded order, and the number of all of them.
+    fn history_changes_page(
+        &self,
+        seq: Seq,
+        offset: u64,
+        limit: u32,
+    ) -> Result<(u64, Vec<Change>), AppError>;
+    /// One entry's changes counted by entity type and kind.
+    fn history_change_counts(&self, seq: Seq) -> Result<Vec<ChangeCount>, AppError>;
+    /// Whether the entry `seq` changed `entity`.
+    fn history_entry_touches(&self, seq: Seq, entity: &EntityRef) -> Result<bool, AppError>;
+    /// The newest `limit` entries that touched `entity`, older than `before_seq`, newest
+    /// first, each with only that entity's changes.
+    fn history_for_page(
+        &self,
+        entity: &EntityRef,
+        before_seq: Option<Seq>,
+        limit: u32,
+    ) -> Result<Vec<(HistoryRow, Vec<Change>)>, AppError>;
     /// The command entry that undo would target (DOM-HISTORY rule 6): the newest command
     /// entry that isn't undone. A command is undone when more undo entries than redo
     /// entries target it.
