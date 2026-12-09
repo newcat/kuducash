@@ -85,3 +85,71 @@ impl std::fmt::Debug for ReconcileStart {
             .finish_non_exhaustive()
     }
 }
+
+/// A request for the reconcile list (FEAT-RECONCILE 4.4; M7d plan decision 6). The text
+/// filter never changes the sums; `include_later` does (decision 5).
+#[derive(Clone, PartialEq, Eq)]
+pub struct ReconcileQuery {
+    pub account: ocash_domain::ids::AccountId,
+    pub sign: SignMode,
+    pub include_later: bool,
+    pub text: Option<String>,
+    /// The filter text read as an amount, when it is one, as in the register's filter
+    /// (FEAT-REGISTER 9): the UI parses it with the user's locale.
+    pub amount: Option<Decimal>,
+}
+
+impl std::fmt::Debug for ReconcileQuery {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReconcileQuery")
+            .field("account", &self.account)
+            .field("include_later", &self.include_later)
+            .field("text", &self.text.as_ref().map(|_| "[redacted]"))
+            .field("amount", &self.amount.map(|_| "[redacted]"))
+            .finish_non_exhaustive()
+    }
+}
+
+/// One row of the reconcile list: the register's row, with `amounts` holding only the
+/// splits that aren't reconciled yet, and no running balance.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReconcileRow {
+    pub entry: crate::queries::register::RegisterEntry,
+    /// All of this account's open splits in it are Cleared.
+    pub ticked: bool,
+    /// Its post date is after the statement date.
+    pub later: bool,
+}
+
+/// A page of the reconcile list: `total` rows shown without the text filter, `matched`
+/// with it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReconcilePage {
+    pub total: u64,
+    pub matched: u64,
+    pub offset: u64,
+    pub rows: Vec<ReconcileRow>,
+}
+
+/// The summary bar (FEAT-RECONCILE 4.3), stored sign, in the account's commodity.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ReconcileSummary {
+    pub statement: Statement,
+    pub commodity: ocash_domain::ids::CommodityId,
+    /// The reconciled balance.
+    pub starting: Decimal,
+    pub ticked_in: Decimal,
+    pub ticked_out: Decimal,
+    pub ending: Decimal,
+    /// `ending − (starting + ticked_in + ticked_out)`.
+    pub difference: Decimal,
+    pub balanced: bool,
+}
+
+impl std::fmt::Debug for ReconcileSummary {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReconcileSummary")
+            .field("balanced", &self.balanced)
+            .finish_non_exhaustive()
+    }
+}

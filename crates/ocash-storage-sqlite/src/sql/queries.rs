@@ -373,6 +373,12 @@ pub(crate) const SET_REGISTER_KEY_AT: &str = "SELECT DISTINCT ord_post_date, ord
 pub(crate) const STATE_AMOUNTS: &str = "SELECT amount, reconcile_state FROM split
     WHERE account_id = ?1 AND reconcile_state <> 'not_reconciled' AND void_amount IS NULL";
 
+/// The account's open splits for reconciling (FEAT-RECONCILE 4.4): not reconciled, not
+/// voided, in register order.
+pub(crate) const RECONCILE_ROWS: &str = "SELECT txn_id, ord_post_date, amount, reconcile_state
+    FROM split WHERE account_id = ?1 AND reconcile_state <> 'reconciled' AND void_amount IS NULL
+    ORDER BY ord_post_date, ord_entered_at, txn_id, position";
+
 pub(crate) const SET_HAS_ROWS_AFTER: &str = "SELECT EXISTS (SELECT 1 FROM split
     WHERE account_id IN (SELECT value FROM json_each(?1)) AND ord_post_date > ?2)";
 

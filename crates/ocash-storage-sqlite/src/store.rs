@@ -206,6 +206,12 @@ macro_rules! store_read {
                     reconciled,
                 })
             }
+            fn reconcile_rows(
+                &self,
+                account: AccountId,
+            ) -> Result<Vec<ocash_app::ports::ReconcileSplitRow>, AppError> {
+                Ok(checkpoint::reconcile_rows(self.r().conn(), account)?)
+            }
             fn has_rows_after(&self, accounts: &[AccountId], date: Date) -> Result<bool, AppError> {
                 Ok(checkpoint::has_rows_after(self.r().conn(), accounts, date)?)
             }

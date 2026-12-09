@@ -400,7 +400,7 @@ fn status_of(states: &[ReconcileState]) -> RowStatus {
 /// What a filter matches (decision 4 of the M7a plan): the text against description,
 /// number, memos and the other accounts' names, case- and accent-insensitively; or the
 /// amount against the row's amounts and every split value; and the status exactly.
-struct Matcher {
+pub(crate) struct Matcher {
     needle: Option<String>,
     amount: Option<Decimal>,
     status: Option<RowStatus>,
@@ -409,7 +409,7 @@ struct Matcher {
 }
 
 impl Matcher {
-    fn new(r: &dyn StoreRead, filter: &RegisterFilter) -> Result<Matcher, AppError> {
+    pub(crate) fn new(r: &dyn StoreRead, filter: &RegisterFilter) -> Result<Matcher, AppError> {
         let needle = filter
             .text
             .as_deref()
@@ -457,7 +457,7 @@ impl Matcher {
         sums.values().any(|s| s.abs() == amount) || row.values.iter().any(|v| v.abs() == amount)
     }
 
-    fn matches(&self, row: &SearchRow) -> bool {
+    pub(crate) fn matches(&self, row: &SearchRow) -> bool {
         if self.status.is_some_and(|s| s != status_of(&row.states)) {
             return false;
         }

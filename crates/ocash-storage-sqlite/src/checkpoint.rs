@@ -740,6 +740,33 @@ pub(crate) fn state_balances(
     Ok((cleared, reconciled))
 }
 
+/// The account's open splits for reconciling (FEAT-RECONCILE 4.4).
+pub(crate) fn reconcile_rows(
+    conn: &Connection,
+    account: AccountId,
+) -> Result<Vec<ocash_app::ports::ReconcileSplitRow>, StorageError> {
+    let id = account.to_string();
+    let scale = account_scale(conn, &id)?;
+    let mut stmt = conn.prepare_cached(queries::RECONCILE_ROWS)?;
+    let mut rows = stmt.query([&id])?;
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        let txn: String = r.get(0)?;
+        let date: String = r.get(1)?;
+        out.push(ocash_app::ports::ReconcileSplitRow {
+            transaction: parse_id(&txn, TransactionId::parse, "split", "txn_id")?,
+            post_date: codec::parse_date(&date).ok_or_else(|| corrupt("split", "ord_post_date"))?,
+            amount: codec::parse_amount_column(&r.get::<_, String>(2)?, scale, "split", "amount")?,
+            cleared: match r.get::<_, String>(3)?.as_str() {
+                "cleared" => true,
+                "not_reconciled" => false,
+                _ => return Err(corrupt("split", "reconcile_state")),
+            },
+        });
+    }
+    Ok(out)
+}
+
 pub(crate) fn has_rows_after(
     conn: &Connection,
     accounts: &[AccountId],

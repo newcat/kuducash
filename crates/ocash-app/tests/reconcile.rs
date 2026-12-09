@@ -375,3 +375,319 @@ fn start_records_one_history_entry() {
     assert!(params.contains(&("date", "2026-11-30")));
     assert_eq!(entry.changes.len(), 1);
 }
+
+// --- Task 2: the list and the summary ---
+
+use ocash_app::reconcile::{ReconcilePage, ReconcileQuery};
+
+fn query(
+    f: &Fixture,
+    account: AccountId,
+    include_later: bool,
+    text: Option<&str>,
+) -> ReconcileQuery {
+    let _ = f;
+    ReconcileQuery {
+        account,
+        sign: SignMode::Plain,
+        include_later,
+        text: text.map(str::to_owned),
+        amount: text.and_then(|t| t.parse().ok()),
+    }
+}
+
+fn list(f: &Fixture, q: &ReconcileQuery) -> ReconcilePage {
+    f.session.reconcile_page(q, 0, 500).unwrap()
+}
+
+fn start(f: &Fixture, account: AccountId, date: jiff::civil::Date, balance: Decimal) {
+    f.session
+        .start_reconciliation(
+            Origin::Desktop,
+            account,
+            input(date, balance, SignMode::Plain),
+        )
+        .unwrap();
+}
+
+/// The book of AC3: Cleared +2,400.00, Cleared −42.50, and a non-cleared −950.00, all in
+/// November; a statement of 30 Nov 2026 ending at `ending`.
+fn ac3_book(f: &Fixture, ending: Decimal) -> [TransactionId; 3] {
+    let salary = checking_txn(
+        f,
+        d(2026, 11, 3),
+        "Salary",
+        dec!(2400.00),
+        ReconcileState::Cleared,
+    );
+    let rent = checking_txn(
+        f,
+        d(2026, 11, 10),
+        "Rent",
+        dec!(-950.00),
+        ReconcileState::NotReconciled,
+    );
+    let rewe = checking_txn(
+        f,
+        d(2026, 11, 5),
+        "REWE Markt",
+        dec!(-42.50),
+        ReconcileState::Cleared,
+    );
+    start(f, f.checking, d(2026, 11, 30), ending);
+    [salary, rewe, rent]
+}
+
+fn amounts(page: &ReconcilePage) -> Vec<Decimal> {
+    page.rows
+        .iter()
+        .map(|r| r.entry.amounts[0].amount())
+        .collect()
+}
+
+#[test]
+fn feat_reconcile_ac3_rows_in_date_order_with_ticks() {
+    let f = Fixture::new();
+    let ids = ac3_book(&f, dec!(1407.50));
+    let page = list(&f, &query(&f, f.checking, false, None));
+    assert_eq!(
+        page.rows
+            .iter()
+            .map(|r| r.entry.transaction.id)
+            .collect::<Vec<_>>(),
+        ids
+    );
+    assert_eq!(amounts(&page), [dec!(2400.00), dec!(-42.50), dec!(-950.00)]);
+    assert_eq!(
+        page.rows.iter().map(|r| r.ticked).collect::<Vec<_>>(),
+        [true, true, false]
+    );
+    assert!(
+        page.rows
+            .iter()
+            .all(|r| !r.later && r.entry.balance.is_none())
+    );
+    assert_eq!((page.total, page.matched), (3, 3));
+    let s = f.session.reconcile_summary(f.checking, false).unwrap();
+    assert_eq!(s.ticked_in, dec!(2400.00));
+    assert_eq!(s.ticked_out, dec!(-42.50));
+    assert_eq!(s.starting, Decimal::ZERO);
+    assert_eq!(s.ending, dec!(1407.50));
+    assert_eq!(s.commodity, f.eur);
+}
+
+#[test]
+fn feat_reconcile_ac4_balanced_after_tick() {
+    let f = Fixture::new();
+    let [_, _, rent] = ac3_book(&f, dec!(1407.50));
+    let s = f.session.reconcile_summary(f.checking, false).unwrap();
+    assert_eq!(s.difference, dec!(-950.00));
+    assert!(!s.balanced);
+    f.session
+        .set_cleared(Origin::Desktop, f.checking, &[rent], true)
+        .unwrap();
+    let s = f.session.reconcile_summary(f.checking, false).unwrap();
+    assert_eq!(s.difference, Decimal::ZERO);
+    assert!(s.balanced);
+}
+
+#[test]
+fn feat_reconcile_ac11_later_rows() {
+    let f = Fixture::new();
+    ac3_book(&f, dec!(1407.50));
+    let later = checking_txn(
+        &f,
+        d(2026, 12, 2),
+        "Bakery",
+        dec!(-3.20),
+        ReconcileState::NotReconciled,
+    );
+    let page = list(&f, &query(&f, f.checking, false, None));
+    assert!(page.rows.iter().all(|r| r.entry.transaction.id != later));
+    let page = list(&f, &query(&f, f.checking, true, None));
+    let last = page.rows.last().unwrap();
+    assert_eq!(last.entry.transaction.id, later);
+    assert!(last.later);
+    assert_eq!(page.rows.iter().filter(|r| r.later).count(), 1);
+}
+
+#[test]
+fn ticked_after_statement_date_counts_only_when_shown() {
+    let f = Fixture::new();
+    ac3_book(&f, dec!(1407.50));
+    checking_txn(
+        &f,
+        d(2026, 12, 2),
+        "Bakery",
+        dec!(-3.20),
+        ReconcileState::Cleared,
+    );
+    let hidden = f.session.reconcile_summary(f.checking, false).unwrap();
+    assert_eq!(hidden.ticked_out, dec!(-42.50));
+    let shown = f.session.reconcile_summary(f.checking, true).unwrap();
+    assert_eq!(shown.ticked_out, dec!(-45.70));
+    assert_eq!(shown.difference, hidden.difference + dec!(3.20));
+}
+
+#[test]
+fn earlier_statement_date_moves_rows_to_later() {
+    let f = Fixture::new();
+    ac3_book(&f, dec!(1407.50));
+    start(&f, f.checking, d(2026, 11, 4), dec!(2400.00));
+    let page = list(&f, &query(&f, f.checking, false, None));
+    assert_eq!(amounts(&page), [dec!(2400.00)]);
+    let s = f.session.reconcile_summary(f.checking, false).unwrap();
+    assert_eq!((s.ticked_in, s.ticked_out), (dec!(2400.00), Decimal::ZERO));
+    assert!(s.balanced);
+    let all = list(&f, &query(&f, f.checking, true, None));
+    assert_eq!(
+        all.rows.iter().map(|r| r.later).collect::<Vec<_>>(),
+        [false, true, true]
+    );
+}
+
+#[test]
+fn mixed_row_counts_only_its_open_split() {
+    let f = Fixture::new();
+    let mut t = draft(
+        f.eur,
+        d(2026, 11, 7),
+        "Two parts",
+        &[
+            (f.checking, dec!(-10.00), dec!(-10.00)),
+            (f.checking, dec!(-5.00), dec!(-5.00)),
+            (f.groceries, dec!(15.00), dec!(15.00)),
+        ],
+    );
+    t.splits[0].reconcile = reconciled();
+    t.splits[1].reconcile = ReconcileState::Cleared;
+    f.session.create_transaction(Origin::Desktop, t).unwrap();
+    start(&f, f.checking, d(2026, 11, 30), dec!(-15.00));
+    let page = list(&f, &query(&f, f.checking, false, None));
+    assert_eq!(page.rows.len(), 1);
+    assert!(page.rows[0].ticked);
+    assert_eq!(amounts(&page), [dec!(-5.00)]);
+    let s = f.session.reconcile_summary(f.checking, false).unwrap();
+    assert_eq!(s.starting, dec!(-10.00));
+    assert_eq!(s.ticked_out, dec!(-5.00));
+    assert!(s.balanced);
+}
+
+#[test]
+fn reconciled_and_voided_are_not_listed() {
+    let f = Fixture::new();
+    checking_txn(&f, d(2026, 11, 2), "Old", dec!(-1.00), reconciled());
+    let voided = checking_txn(
+        &f,
+        d(2026, 11, 3),
+        "Typo",
+        dec!(-2.00),
+        ReconcileState::Cleared,
+    );
+    f.session
+        .void_transaction(Origin::Desktop, voided, "Duplicate")
+        .unwrap();
+    let open = checking_txn(
+        &f,
+        d(2026, 11, 4),
+        "Open",
+        dec!(-3.00),
+        ReconcileState::NotReconciled,
+    );
+    start(&f, f.checking, d(2026, 11, 30), Decimal::ZERO);
+    let page = list(&f, &query(&f, f.checking, true, None));
+    assert_eq!(
+        page.rows
+            .iter()
+            .map(|r| r.entry.transaction.id)
+            .collect::<Vec<_>>(),
+        [open]
+    );
+    let s = f.session.reconcile_summary(f.checking, false).unwrap();
+    assert_eq!(s.ticked_out, Decimal::ZERO);
+}
+
+#[test]
+fn feat_reconcile_ac12_text_filter_keeps_sums() {
+    let f = Fixture::new();
+    ac3_book(&f, dec!(1407.50));
+    let before = f.session.reconcile_summary(f.checking, false).unwrap();
+    let page = list(&f, &query(&f, f.checking, false, Some("rewe")));
+    assert_eq!((page.total, page.matched), (3, 1));
+    assert_eq!(amounts(&page), [dec!(-42.50)]);
+    let by_amount = list(&f, &query(&f, f.checking, false, Some("950")));
+    assert_eq!(amounts(&by_amount), [dec!(-950.00)]);
+    assert_eq!(
+        f.session.reconcile_summary(f.checking, false).unwrap(),
+        before
+    );
+}
+
+#[test]
+fn feat_reconcile_ac14_usd_account() {
+    let f = Fixture::new();
+    let mut t = draft(
+        f.usd,
+        d(2026, 11, 3),
+        "Transfer",
+        &[
+            (f.savings_us, dec!(-25.00), dec!(-25.00)),
+            (f.groceries, dec!(25.00), dec!(23.00)),
+        ],
+    );
+    t.splits[0].reconcile = ReconcileState::Cleared;
+    f.session.create_transaction(Origin::Desktop, t).unwrap();
+    start(&f, f.savings_us, d(2026, 11, 30), dec!(-25.00));
+    let s = f.session.reconcile_summary(f.savings_us, false).unwrap();
+    assert_eq!(s.commodity, f.usd);
+    assert!(s.balanced);
+    let page = list(&f, &query(&f, f.savings_us, false, None));
+    assert_eq!(page.rows[0].entry.amounts[0].commodity(), f.usd);
+    assert_eq!(amounts(&page), [dec!(-25.00)]);
+}
+
+#[test]
+fn page_limit_501_is_refused() {
+    let f = Fixture::new();
+    ac3_book(&f, Decimal::ZERO);
+    assert!(matches!(
+        f.session
+            .reconcile_page(&query(&f, f.checking, false, None), 0, 501),
+        Err(AppError::PageSize)
+    ));
+}
+
+#[test]
+fn no_pending_is_refused() {
+    let f = Fixture::new();
+    assert!(matches!(
+        f.session
+            .reconcile_page(&query(&f, f.checking, false, None), 0, 100),
+        Err(AppError::NoPendingStatement)
+    ));
+    assert!(matches!(
+        f.session.reconcile_summary(f.checking, false),
+        Err(AppError::NoPendingStatement)
+    ));
+}
+
+#[test]
+fn pages_cover_the_list_in_order() {
+    let f = Fixture::new();
+    for i in 0..7 {
+        checking_txn(
+            &f,
+            d(2026, 11, 1 + i),
+            "Row",
+            Decimal::from(-(i64::from(i) + 1)),
+            ReconcileState::NotReconciled,
+        );
+    }
+    start(&f, f.checking, d(2026, 11, 30), Decimal::ZERO);
+    let q = query(&f, f.checking, false, None);
+    let a = f.session.reconcile_page(&q, 0, 4).unwrap();
+    let b = f.session.reconcile_page(&q, 4, 4).unwrap();
+    assert_eq!((a.offset, b.offset, a.total), (0, 4, 7));
+    let all: Vec<Decimal> = amounts(&a).into_iter().chain(amounts(&b)).collect();
+    assert_eq!(all, (1..=7).map(|i| Decimal::from(-i)).collect::<Vec<_>>());
+}

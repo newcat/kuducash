@@ -113,6 +113,25 @@ impl std::fmt::Debug for StateBalances {
     }
 }
 
+/// One split of an account that isn't reconciled yet, in a transaction that isn't voided
+/// (FEAT-RECONCILE 4.4), in register order. The core groups and sums them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ReconcileSplitRow {
+    pub transaction: TransactionId,
+    pub post_date: Date,
+    pub amount: Decimal,
+    pub cleared: bool,
+}
+
+impl std::fmt::Debug for ReconcileSplitRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReconcileSplitRow")
+            .field("transaction", &self.transaction)
+            .field("cleared", &self.cleared)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Read access to one book.
 pub trait StoreRead {
     fn settings(&self) -> Result<BookSettings, AppError>;
@@ -194,6 +213,9 @@ pub trait StoreRead {
     /// The account's amounts summed by reconcile state.
     fn state_balances(&self, account: AccountId) -> Result<StateBalances, AppError>;
     /// Whether any row of the set's register is dated after `date`.
+    /// The account's splits that aren't reconciled, of transactions that aren't voided,
+    /// oldest first in register order (FEAT-RECONCILE 4.4).
+    fn reconcile_rows(&self, account: AccountId) -> Result<Vec<ReconcileSplitRow>, AppError>;
     fn has_rows_after(&self, accounts: &[AccountId], date: Date) -> Result<bool, AppError>;
     /// Whether any transaction of the set's register has a number.
     fn has_numbers(&self, accounts: &[AccountId]) -> Result<bool, AppError>;
