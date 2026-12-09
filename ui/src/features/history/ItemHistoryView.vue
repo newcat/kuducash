@@ -152,7 +152,7 @@ const when = (r: HistoryRowDto) => formatTimestamp(r.recorded_at, ctx.value)
         <p class="item-entry__head">
           <span class="item-entry__time">{{ when(e.row) }}</span>
           <OLink :to="`/history/entries/${String(e.row.seq)}`">{{
-            summaryText(e.row.summary, tr)
+            summaryText(e.row.summary, tr, ctx)
           }}</OLink>
           <OBadge v-if="e.row.kind === 'command' && e.row.undone">{{
             t('history.list.undone')

@@ -1,7 +1,9 @@
 import type { DateText, HistoryRowDto, SummaryDto, TimestampText } from '@/api/generated/types'
 import type { FormatContext, Translate } from '@/i18n/context'
+import { numberFormat } from '@/i18n/format/cache'
 import { formatDate } from '@/i18n/format/date'
 import { msg } from '@/i18n/msg'
+import { parseCount } from '@/i18n/parse/count'
 import { addDays, localDate } from './filters'
 
 /** A day heading in the history list (FEAT-HISTORY 3.3). */
@@ -60,12 +62,23 @@ export function timeLabel(ts: TimestampText, now: Date, ctx: FormatContext, tz?:
 }
 
 /** The summary; undo and redo read "Undid: …" and "Redid: …" with their target's summary. */
-export function summaryText(summary: SummaryDto, t: Translate): string {
-  const target = summary.params.target_key
-  if ((summary.key === 'history.undo' || summary.key === 'history.redo') && target) {
-    return t(summary.key, { ...summary.params, target: t(target, summary.params) })
+/** Summary params that are counts, written in the locale's digits (NFR-I18N). */
+const COUNT_PARAMS = new Set(['count', 'accounts', 'transactions', 'prices', 'problems', 'repairs'])
+
+export function summaryText(summary: SummaryDto, t: Translate, format?: FormatContext): string {
+  const params: Record<string, string> = { ...summary.params }
+  if (format) {
+    const n = numberFormat(format.formats, { maximumFractionDigits: 0 })
+    for (const [k, v] of Object.entries(params)) {
+      const count = COUNT_PARAMS.has(k) ? parseCount(v, -1) : -1
+      if (count >= 0) params[k] = n.format(count)
+    }
   }
-  return t(summary.key, summary.params)
+  const target = params.target_key
+  if ((summary.key === 'history.undo' || summary.key === 'history.redo') && target) {
+    return t(summary.key, { ...params, target: t(target, params) })
+  }
+  return t(summary.key, params)
 }
 
 function originText(origin: string, t: Translate): string {

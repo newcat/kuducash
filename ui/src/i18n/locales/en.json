@@ -520,7 +520,8 @@
       "error": "This change couldn't be loaded. Check the connection and try again.",
       "more": "Show more changes",
       "original": "Show the original change",
-      "title": "History entry"
+      "title": "History entry",
+      "save_import_report": "Save import report…"
     },
     "field": {
       "amount": "Amount",
@@ -1836,6 +1837,25 @@
       "none": "None",
       "file_problems": "{name}-problems.txt",
       "file_report": "{name}-import-report.txt"
+    },
+    "protection": {
+      "import": "Import"
+    },
+    "result": {
+      "finished": "Import finished: {n} transactions added. All {m} account balances match GnuCash.",
+      "open": "Open book",
+      "save_report": "Save report…",
+      "plaintext_note": "The saved report contains names and descriptions from your book and isn't protected.",
+      "opened": "Your book is ready."
+    },
+    "failure": {
+      "save_details": "Save details…",
+      "close": "Close",
+      "details_title": "ocash import check: the result did not match the GnuCash file",
+      "expected": "Transactions expected: {n}",
+      "imported": "Transactions imported: {n}",
+      "accounts": "Accounts whose balance differs: {n}",
+      "file": "{name}-import-problem.txt"
     }
   }
 }

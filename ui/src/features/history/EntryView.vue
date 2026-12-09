@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import type { ChangeViewDto, SignModeDto } from '@/api/generated/types'
+import { useClient } from '@/api'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
 import OButton from '@/design-system/components/OButton.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
@@ -15,6 +16,9 @@ import type { MessageKey } from '@/i18n/msg'
 import { parseCount } from '@/i18n/parse/count'
 import NotFoundView from '@/shell/NotFoundView.vue'
 import ViewHeader from '@/shell/ViewHeader.vue'
+import { renderReport } from '@/features/import-gnucash/report'
+import { usePlatform } from '@/platform/platform'
+import { useFailureReport } from '@/shell/session'
 import { usePrefsStore } from '@/stores/prefs'
 import ChangeBlock from './ChangeBlock.vue'
 import type { DiffContext } from './diff'
@@ -31,6 +35,10 @@ const expert = computed(() => prefs.prefs.expert)
 const seq = computed(() => parseCount(String(route.params.seq), 0))
 const sign = computed<SignModeDto>(() => (expert.value ? 'expert' : 'plain'))
 
+const client = useClient()
+const platform = usePlatform()
+const failure = useFailureReport()
+
 const entry = useHistoryEntry(seq)
 const changes = useEntryChanges(seq, sign)
 const accounts = useAllAccounts()
@@ -39,7 +47,7 @@ const commodities = useAllCommodities()
 const notFound = computed(() => entry.error.value?.code === 'app.not_found')
 const row = computed(() => entry.data.value?.row ?? null)
 const title = computed(() =>
-  row.value ? summaryText(row.value.summary, tr) : t('history.entry.title'),
+  row.value ? summaryText(row.value.summary, tr, ctx.value) : t('history.entry.title'),
 )
 const when = computed(() => (row.value ? formatTimestamp(row.value.recorded_at, ctx.value) : ''))
 const KINDS = {
@@ -97,6 +105,21 @@ const blocks = computed(() => {
   }))
 })
 
+/** An import's report, kept with its audit entry (FEAT-IMPORT-GNUCASH 12.5, 13). */
+async function saveReport(): Promise<void> {
+  try {
+    const report = await client.call('history_entry_details', { seq: seq.value })
+    if (report === null) return
+    const c = { t: tr, format: ctx.value, expert: expert.value }
+    await platform.saveTextFile(
+      t('import.report.file_report', { name: report.suggested_name }),
+      renderReport(report, c),
+    )
+  } catch (e) {
+    failure(e)
+  }
+}
+
 // More blocks load as the end of the list scrolls into view; the button does it by keyboard.
 const sentinel = ref<HTMLElement | null>(null)
 let observer: IntersectionObserver | null = null
@@ -144,6 +167,10 @@ onBeforeUnmount(() => {
         </ul>
       </div>
       <p v-if="row.kind === 'audit'" class="entry-view__audit">{{ t('history.entry.audit') }}</p>
+      <div v-if="row.has_details" class="entry-view__details">
+        <OButton @click="saveReport">{{ t('history.entry.save_import_report') }}</OButton>
+        <p class="entry-view__note">{{ t('import.result.plaintext_note') }}</p>
+      </div>
       <OSkeleton v-else-if="changes.isPending.value" :rows="4" />
       <div v-else class="entry-view__blocks">
         <ChangeBlock
@@ -177,6 +204,18 @@ onBeforeUnmount(() => {
 }
 .entry-view__audit {
   margin: 0;
+}
+.entry-view__details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--o-space-2);
+  margin-block-start: var(--o-space-4);
+}
+.entry-view__note {
+  margin: 0;
+  font-size: var(--o-text-sm);
+  color: var(--o-color-text-muted);
 }
 .entry-view__more {
   padding-block: var(--o-space-4);

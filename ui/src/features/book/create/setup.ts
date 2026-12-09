@@ -2,6 +2,12 @@
  * The setup flow's steps (FEAT-BOOK-CREATE 2). The book is created at the end of
  * `protection`; `recovery` follows only for a protected book and has no number of its own.
  */
+/** `file` in the folder `dir`, with the folder's own separator. */
+export function joinPath(dir: string, file: string): string {
+  const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/'
+  return dir.endsWith(sep) ? dir + file : dir + sep + file
+}
+
 export type Step = 'book' | 'protection' | 'recovery' | 'accounts' | 'categories'
 
 export interface SetupContext {

@@ -162,7 +162,7 @@ const columns = computed<OColumn<Row>[]>(() => [
     cell: (r) => {
       if (!isEntry(r)) return ''
       return h('span', { class: 'history-list__summary' }, [
-        h('span', summaryText(r.summary, tr)),
+        h('span', summaryText(r.summary, tr, ctx.value)),
         r.kind === 'command' && r.undone ? h(OBadge, null, () => t('history.list.undone')) : null,
         r.kind === 'audit'
           ? h('span', { class: 'history-list__muted' }, t('history.list.cant_undo'))

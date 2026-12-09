@@ -10,6 +10,7 @@ import type {
 import type { MockHandlers } from '@/api/mock'
 import { PREFS_KEY } from '@/stores/prefs'
 import { EUR, mountShell, settle, stubLayout } from '@/test/shell'
+import { aReport } from '@/features/import-gnucash/testing'
 import { createdTransaction, creation, entryHandlers, historyRow } from './testing'
 
 const USD: CommodityDto = {
@@ -233,5 +234,59 @@ describe('EntryView', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       "Created the book 'Household'",
     )
+  })
+
+  it("FEAT-IMPORT-GNUCASH-AC26: the import audit entry offers the import report with the result screen's content", async () => {
+    const saved: { name: string; contents: string }[] = []
+    const report = aReport({
+      counts: { ...aReport().counts, accounts: 87, transactions: 12412, prices: 3210 },
+      balances_checked: 87,
+      imported_at: '2026-12-09T10:00:00Z',
+    })
+    const h = entryHandlers(
+      header(
+        2,
+        { counts: [] },
+        {
+          kind: 'audit',
+          command: 'import_gnucash',
+          change_count: 0,
+          has_details: true,
+          summary: {
+            key: 'history.import_gnucash',
+            params: { accounts: '87', transactions: '12412', prices: '3210' },
+          },
+        },
+      ),
+      [],
+      { history_entry_details: () => report },
+    )
+    await mountShell({
+      path: '/history/entries/2',
+      handlers: h,
+      platform: {
+        saveTextFile: (name, contents) => {
+          saved.push({ name, contents })
+          return Promise.resolve(true)
+        },
+      },
+    })
+    await settle()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Imported from GnuCash: 87 accounts, 12,412 transactions, 3,210 prices',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Save import report…' }))
+    await settle()
+    expect(saved).toHaveLength(1)
+    expect(saved[0]?.contents).toContain('All 87 account balances match GnuCash.')
+    expect(saved[0]?.contents).toContain('12,412')
+  })
+
+  it('an entry without details offers no import report', async () => {
+    await open(
+      '/history/entries/4',
+      entryHandlers(header(4), [], { history_entry_details: () => null }),
+    )
+    expect(screen.queryByRole('button', { name: 'Save import report…' })).toBeNull()
   })
 })

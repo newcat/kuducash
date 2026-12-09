@@ -13,7 +13,7 @@ import { usePrefsStore } from '@/stores/prefs'
 import { useRecentBooks } from '@/stores/recent'
 import { useToast } from '@/design-system/components/toast'
 import { rememberWebFile, useShellStore, type BookTarget } from '@/stores/shell'
-import { beforeCreation, canGoBack, next, previous, stepNumber, type Step } from './setup'
+import { beforeCreation, canGoBack, joinPath, next, previous, stepNumber, type Step } from './setup'
 import { newRow, type AccountRow } from './rows'
 import StepAccounts from './StepAccounts.vue'
 import StepBook from './StepBook.vue'
@@ -70,11 +70,6 @@ const indicator = computed(() =>
   t('setup.step', { n: String(number.value), step: t(STEP_TITLE[step.value]) }),
 )
 const fileName = computed(() => previewName.value ?? `${name.value.trim()}.ocash`)
-
-function joinPath(dir: string, file: string): string {
-  const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/'
-  return dir.endsWith(sep) ? dir + file : dir + sep + file
-}
 
 function advance(): void {
   const to = next(step.value, ctx.value)

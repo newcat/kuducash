@@ -3,7 +3,7 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import { OcashError } from '@/api/errors'
-import type { CreateBookDto } from '@/api/generated/types'
+import type { CreateBookDto, ProtectionDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import OCheckbox from '@/design-system/components/OCheckbox.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
@@ -21,6 +21,13 @@ const props = defineProps<{
   /** Desktop: the chosen folder. */
   folder: string
   fileName: string
+  /**
+   * Hands the choice over instead of creating the book (the GnuCash import, which runs
+   * it in its own progress view). The passphrase is cleared from the inputs first.
+   */
+  submit?: (protection: ProtectionDto, remember: boolean) => void
+  /** A message from the caller's last attempt (e.g. a cancelled import). */
+  error?: string | null
 }>()
 const emit = defineEmits<{ created: [book: CreateBookDto, remembered: boolean] }>()
 
@@ -53,7 +60,7 @@ const valid = ref(false)
 const remember = ref(false)
 const keychainAvailable = ref(true)
 const pending = ref(false)
-const error = ref<string | null>(null)
+const error = ref<string | null>(props.error ?? null)
 /** The passphrase fields' exposed methods. */
 interface PassphraseFields {
   ready(): Promise<boolean>
@@ -78,6 +85,11 @@ async function create(): Promise<void> {
   const passphrase = protect ? (fields.value?.value() ?? '') : ''
   fields.value?.clear()
   const remembered = desktop && protect && remember.value
+  if (props.submit) {
+    pending.value = false
+    props.submit(protect ? { kind: 'passphrase', passphrase } : { kind: 'none' }, remembered)
+    return
+  }
   try {
     const book = await client.call('create_book', {
       folder: desktop ? props.folder : null,

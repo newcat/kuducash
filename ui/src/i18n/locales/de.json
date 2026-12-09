@@ -520,7 +520,8 @@
       "error": "Diese Änderung konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
       "more": "Weitere Änderungen anzeigen",
       "original": "Ursprüngliche Änderung anzeigen",
-      "title": "Verlaufseintrag"
+      "title": "Verlaufseintrag",
+      "save_import_report": "Importbericht speichern…"
     },
     "field": {
       "amount": "Betrag",
@@ -1836,6 +1837,25 @@
       "none": "Keine",
       "file_problems": "{name}-Probleme.txt",
       "file_report": "{name}-Importbericht.txt"
+    },
+    "protection": {
+      "import": "Importieren"
+    },
+    "result": {
+      "finished": "Import abgeschlossen: {n} Buchungen hinzugefügt. Alle {m} Kontostände stimmen mit GnuCash überein.",
+      "open": "Buch öffnen",
+      "save_report": "Bericht speichern…",
+      "plaintext_note": "Der gespeicherte Bericht enthält Namen und Beschreibungen aus Ihrem Buch und ist nicht geschützt.",
+      "opened": "Ihr Buch ist bereit."
+    },
+    "failure": {
+      "save_details": "Details speichern…",
+      "close": "Schließen",
+      "details_title": "ocash-Importprüfung: Das Ergebnis stimmte nicht mit der GnuCash-Datei überein",
+      "expected": "Erwartete Buchungen: {n}",
+      "imported": "Importierte Buchungen: {n}",
+      "accounts": "Konten mit abweichendem Stand: {n}",
+      "file": "{name}-importproblem.txt"
     }
   }
 }

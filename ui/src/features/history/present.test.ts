@@ -82,6 +82,18 @@ describe('history row presentation', () => {
     )
   })
 
+  it('FEAT-IMPORT-GNUCASH-AC26: counts in a summary follow the locale; other params stay as they are', () => {
+    const imported = {
+      key: 'history.import_gnucash',
+      params: { accounts: '87', transactions: '12412', prices: '3210' },
+    }
+    expect(summaryText(imported, t, ctx)).toBe(
+      'Imported from GnuCash: 87 accounts, 12,412 transactions, 3,210 prices',
+    )
+    const described = { key: 'history.create_transaction', params: { description: '12345' } }
+    expect(summaryText(described, t, ctx)).toBe("Added transaction '12345'")
+  })
+
   it('FEAT-HISTORY-AC18: plain mode hides non-import origins, and expert mode shows #seq and the command', () => {
     const desktop = row(1234, '2026-12-09T09:00:00Z')
     const imported = row(7, '2026-12-09T09:00:00Z', { origin: 'import:gnucash' })

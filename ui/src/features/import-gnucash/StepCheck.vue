@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, useId, watch } from 'vue'
+import { computed, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import type { ImportCheckDto, ProblemDto } from '@/api/generated/types'
@@ -11,13 +11,10 @@ import { usePlatform } from '@/platform/platform'
 import { useFailureReport } from '@/shell/session'
 import { usePrefsStore } from '@/stores/prefs'
 import ImportItemsList, { type ItemGroup } from './ImportItemsList.vue'
+import ReportLists from './ReportLists.vue'
 import {
-  COUNTED_ADJUSTMENTS,
-  adjustmentKindLabel,
-  adjustmentLine,
   formatCount,
   groupByKind,
-  notImportedLine,
   problemKindLabel,
   problemLine,
   type PresentContext,
@@ -61,17 +58,6 @@ const range = computed(() => {
     to: formatDate(last, format.value, 'medium'),
   })
 })
-
-const showAdjusted = ref(false)
-const showNotImported = ref(false)
-const adjustmentGroups = computed<ItemGroup[]>(() =>
-  groupByKind(r.value.adjustments).map((g) => ({
-    kind: g.kind,
-    label: adjustmentKindLabel(g.kind, ctx.value),
-    count: n(g.items.length),
-    lines: COUNTED_ADJUSTMENTS.has(g.kind) ? [] : g.items.map((a) => adjustmentLine(a, ctx.value)),
-  })),
-)
 
 // Blocked: the counts per kind come with the check; the problems are fetched page by page.
 const problems = shallowRef<ProblemDto[]>([])
@@ -144,38 +130,7 @@ function onKeydown(e: KeyboardEvent): void {
       <OInlineMessage v-if="r.may_be_open" tone="warning">{{
         t('import.check.may_be_open')
       }}</OInlineMessage>
-      <section class="check__list">
-        <h3 class="check__heading">
-          <OButton
-            variant="ghost"
-            :aria-expanded="showAdjusted"
-            @click="showAdjusted = !showAdjusted"
-          >
-            {{ t('import.check.adjusted') }} ({{ n(r.adjustments.length) }})
-          </OButton>
-        </h3>
-        <template v-if="showAdjusted">
-          <p v-if="r.adjustments.length === 0">{{ t('import.check.nothing_adjusted') }}</p>
-          <ImportItemsList v-else :label="t('import.check.adjusted')" :groups="adjustmentGroups" />
-        </template>
-      </section>
-      <section class="check__list">
-        <h3 class="check__heading">
-          <OButton
-            variant="ghost"
-            :aria-expanded="showNotImported"
-            @click="showNotImported = !showNotImported"
-          >
-            {{ t('import.check.not_imported') }}
-          </OButton>
-        </h3>
-        <template v-if="showNotImported">
-          <p v-if="r.not_imported.length === 0">{{ t('import.check.nothing_left_out') }}</p>
-          <ul v-else class="check__plain">
-            <li v-for="k in r.not_imported" :key="k.kind">{{ notImportedLine(k, ctx) }}</li>
-          </ul>
-        </template>
-      </section>
+      <ReportLists :report="r" :ctx="ctx" />
       <div class="check__actions">
         <OButton variant="primary" @click="emit('continue')">{{ t('setup.continue') }}</OButton>
         <OButton @click="emit('chooseAnother')">{{ t('import.check.choose_another') }}</OButton>
