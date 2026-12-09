@@ -37,3 +37,32 @@ pub fn read_book(
     };
     Ok((book, format))
 }
+
+pub mod map;
+
+use ocash_app::import::{CheckOutcome, ForeignBookReader, ImportEnv};
+
+/// The GnuCash importer, as `ocash-app` sees it.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct GnucashReader;
+
+impl ForeignBookReader for GnucashReader {
+    fn identify(&self, path: &Path) -> Result<Option<ForeignFormat>, ImportError> {
+        match detect(path, Limits::DEFAULT) {
+            Ok((_, format)) => Ok(Some(format)),
+            Err(ImportError::NotAGnucashBook) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    fn check(
+        &self,
+        path: &Path,
+        file_name: &str,
+        env: &ImportEnv<'_>,
+        job: &ImportJob,
+    ) -> Result<CheckOutcome, ImportError> {
+        let (book, format) = read_book(path, Limits::DEFAULT, job)?;
+        map::map(&book, file_name, format, env, job)
+    }
+}

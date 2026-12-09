@@ -1162,3 +1162,90 @@ CREATE TABLE taxtables (guid text(32) PRIMARY KEY NOT NULL, name text(50) NOT NU
 CREATE TABLE lots (guid text(32) PRIMARY KEY NOT NULL, account_guid text(32), is_closed integer NOT NULL);
 CREATE TABLE recurrences (id integer PRIMARY KEY AUTOINCREMENT NOT NULL, obj_guid text(32) NOT NULL, recurrence_mult integer NOT NULL, recurrence_period_type text(2048) NOT NULL, recurrence_period_start text(8) NOT NULL, recurrence_weekend_adjust text(2048) NOT NULL);
 ";
+
+// ---------------------------------------------------------------- checking helpers
+
+#[allow(unused_imports)]
+pub use check_helpers::*;
+
+mod check_helpers {
+    use super::GncFixture;
+    use jiff::Timestamp;
+    use ocash_app::import::{
+        Adjustment, AdjustmentKind, CheckOutcome, ForeignBookReader, ImportEnv, ImportJob,
+        ImportReport, ImportTexts, ImportedBook, Problem,
+    };
+    use ocash_app::{Clock, RandomIds};
+    use ocash_domain::account::Account;
+    use ocash_domain::money::Commodity;
+    use ocash_import_gnucash::GnucashReader;
+
+    /// The import's clock: 2026-12-01 12:00:00 UTC.
+    pub struct FixedClock;
+
+    pub const NOW: Timestamp = Timestamp::constant(1_796_126_400, 0);
+
+    impl Clock for FixedClock {
+        fn now(&self) -> Timestamp {
+            NOW
+        }
+    }
+
+    pub fn env() -> ImportEnv<'static> {
+        ImportEnv {
+            clock: &FixedClock,
+            ids: &RandomIds,
+            texts: ImportTexts::english(),
+        }
+    }
+
+    /// Writes the fixture as uncompressed XML and checks it.
+    pub fn check(f: &GncFixture) -> CheckOutcome {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Household.gnucash");
+        f.write_xml(&path, false);
+        GnucashReader
+            .check(&path, "Household.gnucash", &env(), &ImportJob::new())
+            .unwrap()
+    }
+
+    pub fn ready(f: &GncFixture) -> Box<ImportedBook> {
+        match check(f) {
+            CheckOutcome::Ready(book) => book,
+            CheckOutcome::Blocked { problems, .. } => panic!(
+                "expected ready, got problems {:?}",
+                problems.iter().map(|p| p.kind.code()).collect::<Vec<_>>()
+            ),
+        }
+    }
+
+    pub fn blocked(f: &GncFixture) -> (Vec<Problem>, ImportReport) {
+        match check(f) {
+            CheckOutcome::Ready(_) => panic!("expected blocked"),
+            CheckOutcome::Blocked { problems, report } => (problems, *report),
+        }
+    }
+
+    /// The imported account with this (unique) name.
+    pub fn acct<'a>(b: &'a ImportedBook, name: &str) -> &'a Account {
+        let found: Vec<&Account> = b
+            .accounts
+            .iter()
+            .filter(|a| a.name.as_str() == name)
+            .collect();
+        assert_eq!(found.len(), 1, "accounts named {name}");
+        found[0]
+    }
+
+    pub fn commodity_of<'a>(b: &'a ImportedBook, a: &Account) -> &'a Commodity {
+        b.commodities.iter().find(|c| c.id() == a.commodity).unwrap()
+    }
+
+    pub fn adjustments(b: &ImportReport, kind: AdjustmentKind) -> Vec<&Adjustment> {
+        b.adjustments.iter().filter(|a| a.kind == kind).collect()
+    }
+
+    pub fn path(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| (*s).to_owned()).collect()
+    }
+}

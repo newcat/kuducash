@@ -262,7 +262,7 @@ impl SqlReader<'_> {
             .conn
             .prepare(
                 "SELECT guid, namespace, mnemonic, fullname, fraction, quote_flag, \
-                 quote_source, quote_tz FROM commodities",
+                 quote_source, quote_tz FROM commodities ORDER BY rowid",
             )
             .map_err(sql)?;
         let mut rows = stmt.query([]).map_err(sql)?;

@@ -133,9 +133,10 @@ pub struct NotImportedCounts {
     pub report_settings: u64,
 }
 
-/// A whole GnuCash book. Both readers sort commodities by (namespace, mnemonic),
-/// accounts and transactions by GUID, and prices by (commodity, currency, time, value),
-/// so the order never depends on the format. Split order follows the file.
+/// A whole GnuCash book. Both readers sort accounts and transactions by GUID, and prices
+/// by (commodity, currency, time, value), so their order never depends on the format.
+/// Commodities and splits keep the file's order: "the later" of two securities whose
+/// symbols clash is the later one in the file (FEAT-IMPORT-GNUCASH 4.3).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct GncBook {
     pub commodities: Vec<GncCommodity>,
@@ -156,8 +157,6 @@ pub struct GncBook {
 impl GncBook {
     /// Puts the lists into the format-independent order.
     pub(crate) fn sort(&mut self) {
-        self.commodities
-            .sort_by(|a, b| (&a.namespace, &a.mnemonic).cmp(&(&b.namespace, &b.mnemonic)));
         self.accounts.sort_by(|a, b| a.guid.cmp(&b.guid));
         self.transactions.sort_by(|a, b| a.guid.cmp(&b.guid));
         self.prices.sort_by(|a, b| {

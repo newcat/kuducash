@@ -4,8 +4,14 @@
 //! writes, proves and records the result.
 
 mod job;
+mod model;
 
 pub use job::{ImportJob, ImportPhase};
+pub use model::{
+    Adjustment, AdjustmentKind, CheckOutcome, ExpectedTotals, ForeignBookReader, ImportCounts,
+    ImportEnv, ImportReport, ImportTexts, ImportedBook, ItemRef, NotImportedKind, Problem,
+    ProblemKind, TextField,
+};
 
 /// The format of a foreign book file, detected from its content (FEAT-IMPORT-GNUCASH 3.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
