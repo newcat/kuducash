@@ -134,6 +134,18 @@ pub enum AppError {
     /// The entry form's account has no split in the transaction.
     #[error("the account has no split in the transaction")]
     NotInTransaction,
+    /// The account can't be reconciled (FEAT-RECONCILE 1.1).
+    #[error("this account can't be reconciled")]
+    NotReconcilable,
+    /// The account has no reconciliation in progress (FEAT-RECONCILE 6).
+    #[error("the account has no pending statement")]
+    NoPendingStatement,
+    /// An adjustment with no difference to book (FEAT-RECONCILE 5.3).
+    #[error("the reconciliation is already balanced")]
+    ReconcileBalanced,
+    /// Finish with a difference that isn't zero (FEAT-RECONCILE 6.1).
+    #[error("the difference must be zero to finish")]
+    ReconcileNotBalanced,
     /// A request that names neither or both of two alternatives.
     #[error("the request is invalid")]
     InvalidRequest { code: &'static str },
@@ -185,6 +197,10 @@ impl AppError {
             AppError::ChildNameTaken { .. } => "account.duplicate_name",
             AppError::Unassigned => "entry.unassigned",
             AppError::NotInTransaction => "entry.account_not_in_transaction",
+            AppError::NotReconcilable => "reconcile.not_available",
+            AppError::NoPendingStatement => "reconcile.no_pending",
+            AppError::ReconcileBalanced => "reconcile.balanced",
+            AppError::ReconcileNotBalanced => "reconcile.not_balanced",
             AppError::InvalidRequest { code } => code,
         }
     }

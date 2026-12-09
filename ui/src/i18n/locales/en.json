@@ -408,6 +408,12 @@
       "unassigned": "The lines don't add up to the total. Assign the rest, or change the total.",
       "account_not_in_transaction": "This transaction isn't in this account any more. Reload the register and try again.",
       "conversion_request": "ocash couldn't suggest a converted amount. Enter it yourself."
+    },
+    "reconcile": {
+      "not_available": "This account can't be reconciled. Only bank, cash, card and loan accounts in a currency can.",
+      "no_pending": "This reconciliation was finished or stopped, perhaps on another device. Choose Reconcile… to start a new one.",
+      "not_balanced": "The difference isn't zero any more. Tick the missing transactions or add an adjustment, then finish.",
+      "balanced": "There's no difference to book. You can finish now."
     }
   },
   "history": {
@@ -680,7 +686,10 @@
       "top_level": "(top level)",
       "yes": "Yes"
     },
-    "void_transaction": "Voided transaction '{description}'"
+    "void_transaction": "Voided transaction '{description}'",
+    "start_reconciliation": "Started reconciling '{name}' to {date}",
+    "stop_reconciliation": "Stopped reconciling '{name}'",
+    "finish_reconciliation": "Reconciled '{name}' to {date}"
   },
   "palette": {
     "empty": "No results for '{query}'. Try another word, or search all transactions.",

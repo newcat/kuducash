@@ -6,5 +6,6 @@ pub mod conversion;
 pub mod entry;
 pub mod history;
 pub mod quickfill;
+pub mod reconcile;
 pub mod register;
 pub mod sidebar;

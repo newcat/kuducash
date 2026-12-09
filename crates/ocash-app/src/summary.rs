@@ -30,6 +30,12 @@ pub const MERGE_ACCOUNT: &str = "history.merge_account";
 pub const MOVE_ACCOUNT: &str = "history.move_account";
 pub const HIDE_ACCOUNT: &str = "history.hide_account";
 pub const UNHIDE_ACCOUNT: &str = "history.unhide_account";
+/// `{name, date}`: the statement date (FEAT-RECONCILE 3.3).
+pub const START_RECONCILIATION: &str = "history.start_reconciliation";
+/// `{name}`
+pub const STOP_RECONCILIATION: &str = "history.stop_reconciliation";
+/// `{name, date}`: the statement date (FEAT-RECONCILE 6.1).
+pub const FINISH_RECONCILIATION: &str = "history.finish_reconciliation";
 /// `{symbol}`
 pub const CREATE_SECURITY: &str = "history.create_security";
 pub const DELETE_COMMODITY: &str = "history.delete_commodity";

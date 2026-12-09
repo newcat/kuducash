@@ -7,6 +7,7 @@ pub(crate) mod commodity;
 pub(crate) mod compaction;
 pub(crate) mod entry;
 pub(crate) mod price;
+pub(crate) mod reconcile;
 pub(crate) mod setup;
 pub(crate) mod starting_balance;
 pub(crate) mod transaction;
