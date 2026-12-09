@@ -1058,6 +1058,7 @@ struct SlotWriter {
 }
 
 impl SlotWriter {
+    #[allow(clippy::too_many_arguments)]
     fn insert(
         &mut self,
         tx: &rusqlite::Connection,
