@@ -272,6 +272,7 @@ describe('account tree interactions', () => {
       'Open',
       'Add sub-account…',
       'Edit account…',
+      'Show account history',
       'Rename',
       'Move to…',
       'Merge into…',

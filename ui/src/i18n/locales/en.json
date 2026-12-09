@@ -63,6 +63,9 @@
       "view": "Current view"
     },
     "history": {
+      "clear_filters": "Clear history filters",
+      "compact": "Shorten history…",
+      "open": "Show book history",
       "redo": "Redo",
       "redo_summary": "Redo: {summary}",
       "undo": "Undo",
@@ -117,6 +120,8 @@
       "edit": "Edit account…",
       "hide": "Hide",
       "hide_hidden": "Hide hidden accounts",
+      "history": "Show account history",
+      "history_category": "Show category history",
       "merge": "Merge into…",
       "move": "Move to…",
       "new": "Add account…",
@@ -141,29 +146,30 @@
     },
     "transaction": {
       "delete": "Delete transaction",
+      "discard_changes": "Discard changes",
+      "duplicate": "Duplicate transaction",
+      "edit": "Edit transaction",
       "go_to_other": "Go to other account",
+      "hide_lines": "Hide categories",
+      "hide_lines_expert": {
+        "expert": "Hide splits"
+      },
+      "history": "Show history",
       "mark_cleared": "Mark as cleared",
       "mark_not_cleared": "Mark as not cleared",
-      "unvoid": "Unvoid transaction",
-      "void": "Void transaction…",
       "new": "Add transaction",
+      "remove_split_line": "Remove line",
       "save": "Save transaction",
-      "discard_changes": "Discard changes",
+      "show_lines": "Show categories",
+      "show_lines_expert": {
+        "expert": "Show splits"
+      },
       "split": "Split across several categories",
       "split_expert": {
         "expert": "Edit splits"
       },
-      "remove_split_line": "Remove line",
-      "edit": "Edit transaction",
-      "duplicate": "Duplicate transaction",
-      "show_lines": "Show categories",
-      "hide_lines": "Hide categories",
-      "show_lines_expert": {
-        "expert": "Show splits"
-      },
-      "hide_lines_expert": {
-        "expert": "Hide splits"
-      }
+      "unvoid": "Unvoid transaction",
+      "void": "Void transaction…"
     }
   },
   "drafts": {

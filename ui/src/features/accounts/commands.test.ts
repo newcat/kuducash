@@ -18,6 +18,7 @@ const fakeOps = () =>
     remove: vi.fn(),
     toggleShowHidden: vi.fn(),
     startingBalances: vi.fn(),
+    history: vi.fn(),
   }) satisfies AccountOps
 
 describe('account commands', () => {
@@ -31,7 +32,7 @@ describe('account commands', () => {
     restore()
   })
 
-  it('context menu items are Open, Add sub-account…, Edit account…, Rename, Move to…, Merge into…, Hide, Delete account… in order', async () => {
+  it('context menu items are Open, Add sub-account…, Edit account…, Show account history, Rename, Move to…, Merge into…, Hide, Delete account… in order', async () => {
     const { i18n } = await mountShell({ path: '/overview' })
     const t = (k: string) => i18n.global.t(k)
     const ops = fakeOps()
@@ -43,6 +44,7 @@ describe('account commands', () => {
       'Open',
       'Add sub-account…',
       'Edit account…',
+      'Show account history',
       'Rename',
       'Move to…',
       'Merge into…',
@@ -50,6 +52,13 @@ describe('account commands', () => {
       'Delete account…',
     ])
     expect(labels('groceries')[1]).toBe('Add sub-category…')
+    // FEAT-HISTORY-AC8: account.history on a category reads Show category history.
+    expect(labels('groceries')[3]).toBe('Show category history')
+    const history = treeMenuItems(byId('groceries'), ops, t).find(
+      (i) => 'id' in i && i.id === 'account.history',
+    )
+    if (history && 'run' in history) history.run()
+    expect(ops.history).toHaveBeenCalledWith('groceries')
     expect(labels('old')).toContain('Unhide')
     const merge = treeMenuItems(byId('checking'), ops, t).find(
       (i) => 'id' in i && i.id === 'account.merge',

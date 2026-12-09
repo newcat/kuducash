@@ -1,4 +1,5 @@
 import { cleanup, screen, within } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AccountDto, SidebarBalancesDto, SidebarValueDto } from '@/api/generated/types'
 import { usePrefsStore } from '@/stores/prefs'
@@ -209,5 +210,19 @@ describe('sidebar values', () => {
     expect(within(missing).getByRole('img').getAttribute('aria-label')).toBe(
       'No price for VWCE. Add a price.',
     )
+  })
+
+  it('the book menu lists Show book history after Settings', async () => {
+    const { router } = await mountShell({ path: '/overview' })
+    await userEvent.click(screen.getByRole('button', { name: /Household/ }))
+    await settle()
+    // A menu item's text ends with its shortcut, if it has one.
+    const labels = screen.getAllByRole('menuitem').map((m) => m.textContent.trim())
+    const at = (label: string) => labels.findIndex((l) => l.startsWith(label))
+    expect(at('Settings')).toBeGreaterThanOrEqual(0)
+    expect(at('Show book history')).toBe(at('Settings') + 1)
+    await userEvent.click(screen.getByRole('menuitem', { name: /^Show book history/ }))
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/history')
   })
 })

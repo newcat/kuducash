@@ -73,6 +73,37 @@ export const SHELL_VIEWS: ShellView[] = [
     },
   },
   {
+    name: 'history',
+    open: async (page) => {
+      await unlock(page)
+      await page.goto('/history')
+      await page.getByRole('grid').getByRole('row').nth(1).waitFor()
+      await settle(page)
+    },
+  },
+  {
+    name: 'history entry',
+    open: async (page) => {
+      await unlock(page)
+      await page.goto('/history')
+      await page.getByRole('grid').getByRole('row').nth(1).waitFor()
+      // The newest entry, whatever its number (the first row is its day's divider).
+      await page.getByRole('grid').getByRole('gridcell').nth(1).dblclick()
+      await page.waitForURL(/\/history\/entries\/\d+$/)
+      await page.getByRole('heading', { level: 1 }).waitFor()
+      await settle(page)
+    },
+  },
+  {
+    name: 'account history',
+    open: async (page) => {
+      await unlock(page)
+      await page.goto(`/history/accounts/${IDS.checking}`)
+      await page.locator('.item-entry').first().waitFor()
+      await settle(page)
+    },
+  },
+  {
     name: 'settings',
     open: async (page) => {
       await unlock(page)

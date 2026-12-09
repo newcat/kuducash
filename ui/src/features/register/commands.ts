@@ -48,6 +48,8 @@ export interface RegisterOps {
   /** Expert mode's Show all splits (§2.7). */
   showAllSplits: () => boolean
   toggleShowAllSplits: () => void
+  /** Opens the transaction's history (FEAT-HISTORY 1.2). */
+  showHistory: (entry: RegisterEntryDto) => void
 }
 
 export interface RegisterContext {
@@ -265,6 +267,16 @@ export function registerCommands(ctx: RegisterContext): Command[] {
       run: () => {
         const e = selected()
         if (e) ops.goToOther(e, otherAccounts(e, ctx.scope()))
+      },
+    }),
+    defineCommand({
+      id: 'transaction.history',
+      label: 'command.transaction.history',
+      context: view,
+      available: () => selected() !== null,
+      run: () => {
+        const e = selected()
+        if (e) ops.showHistory(e)
       },
     }),
     defineCommand({

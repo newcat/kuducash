@@ -15,11 +15,15 @@ export interface AccountOps {
   remove(id: string): void
   toggleShowHidden(): void
   startingBalances(): void
+  /** Opens the account's history (FEAT-HISTORY 1.3). */
+  history(id: string): void
 }
 
 const isCategory = (a: AccountDto) => a.class === 'income' || a.class === 'expense'
 const childLabel = (a: AccountDto | null): MessageKey =>
   a && isCategory(a) ? 'command.account.new_sub_category' : 'command.account.new_child'
+const historyLabel = (a: AccountDto | null): MessageKey =>
+  a && isCategory(a) ? 'command.account.history_category' : 'command.account.history'
 
 /**
  * The commands of FEAT-ACCOUNTS 8. `current` is the account they act on: the open account's
@@ -77,6 +81,16 @@ export function accountCommands(
       context: 'open',
       ...on((a) => {
         ops.edit(a.id)
+      })(),
+    }),
+    defineCommand({
+      id: 'account.history',
+      get label() {
+        return historyLabel(current())
+      },
+      context: 'open',
+      ...on((a) => {
+        ops.history(a.id)
       })(),
     }),
     defineCommand({
@@ -177,6 +191,10 @@ export function treeMenuItems(
     }),
     item('account.edit', 'command.account.edit', () => {
       ops.edit(a.id)
+    }),
+    // After Edit account… (FEAT-HISTORY 1.3, amending FEAT-ACCOUNTS' UX notes).
+    item('account.history', historyLabel(a), () => {
+      ops.history(a.id)
     }),
     item('account.rename', 'command.account.rename', () => {
       ops.rename(a.id)

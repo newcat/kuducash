@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterView, START_LOCATION, useRoute, useRouter } from 'vue-router'
 import { useClient } from '@/api'
 import { globalCommands } from '@/commands/global'
+import { historyCommands } from '@/features/history/commands'
 import { cycleRegion, installKeyboard } from '@/commands/keyboard'
 import { useCommandRegistry } from '@/commands/registry'
 import CommandPalette from '@/commands/palette/CommandPalette.vue'
@@ -135,6 +136,7 @@ const unregister = registry.register(
   }),
 )
 const unregisterPrefs = registry.register(prefsCommands(prefs))
+const unregisterHistory = registry.register(historyCommands({ router, shell }))
 const unregisterProtection = registry.register(
   protectionCommands({
     client,
@@ -245,6 +247,7 @@ onBeforeUnmount(() => {
   stopKeyboard()
   unregister()
   unregisterPrefs()
+  unregisterHistory()
   unregisterProtection()
   installUndo(null)
   stopListening()

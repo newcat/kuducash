@@ -438,7 +438,29 @@ Go to transaction
 
 ## Open questions
 
-None.
+Raised while implementing M7c. None blocks the accepted criteria; each has a proposal.
+
+1. **Fields of book settings, book meta and commodities.** Section 4 lists the fields
+   shown for transactions, accounts and prices only. (Proposal: as built in M7c: the
+   book's name; the book settings' default currency, fiscal year start, price policy and
+   the two staleness limits; a commodity's symbol and smallest unit.)
+2. **Reconcile chip without a reconciliation.** When the account has never been
+   reconciled and no shortened history hides one, section 6 doesn't say what the chip
+   reads. (Proposal: as built, "Reconciled transactions in {account} changed since an
+   earlier reconciliation", and in expert mode "… changed since entry #{seq}".)
+3. **Period after a reload on another day.** The URL keeps the dates of a preset, so
+   "Last 7 days" opened from a link on a later day shows the same dates as Custom.
+   (Proposal: keep this: a shared or reloaded link shows the same changes. A preset
+   could be stored by name instead if users expect it to move with the day.)
+4. **AC19 is measured, not asserted.** NFR-PERFORMANCE section 4 limits the timed tests
+   to its hot paths, so `just perf` prints AC19's timings on the reference book and
+   asserts only page sizes. (Proposal: keep it so, or add the history list as a hot path
+   to NFR-PERFORMANCE.)
+5. **The book menu's label.** Section 1.1 names the book menu item "History", but the
+   UX notes' command table labels `history.open` "Show book history", and
+   UX-APP-SHELL-AC12 requires a command to have the same label in every menu. (Proposal:
+   as built, the book menu reads "Show book history"; or label the command "History"
+   everywhere.)
 
 ## Resolved questions
 

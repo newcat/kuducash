@@ -1112,6 +1112,7 @@ const ops: RegisterOps = {
     expandedByHand.value = new Map()
   },
   duplicate: (e) => void duplicate(e),
+  showHistory: (e) => void router.push(`/history/transactions/${e.transaction.id}`),
 }
 /** The edit row is open and has focus (or the palette acts on it), not on one of its buttons. */
 function editActive(): boolean {
@@ -1152,6 +1153,7 @@ const rowMenuItems = computed<MenuItem[]>(() =>
     'transaction.unvoid',
     'transaction.toggleCleared',
     'transaction.goToOther',
+    'transaction.history',
   ]
     .map((cid) => registry.byId(cid))
     .filter((c) => c !== undefined && c.available())
@@ -1179,8 +1181,10 @@ const menuItems = computed<MenuItem[]>(() => {
     const c = registry.byId(cid)
     if (c?.available()) items.push(toMenuItem(c, platform, tr))
   }
-  const edit = registry.byId('account.edit')
-  if (edit) items.push(toMenuItem(edit, platform, tr))
+  for (const cid of ['account.edit', 'account.history']) {
+    const c = registry.byId(cid)
+    if (c) items.push(toMenuItem(c, platform, tr))
+  }
   if (children.value.length > 0) {
     items.push({
       id: 'register.includeSubaccounts',

@@ -15,6 +15,7 @@ import OPending from '@/design-system/components/OPending.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OTable from '@/design-system/components/OTable.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
+import { useCommandRegistry } from '@/commands/registry'
 import type { MenuItem } from '@/design-system/components/menu'
 import type { OColumn } from '@/design-system/components/table'
 import { fullName } from '@/features/register/present'
@@ -41,6 +42,7 @@ import {
   type HistoryListRow,
 } from './present'
 import { useHistoryFloor, useHistoryPages, useLastReconciliation } from './queries'
+import { historyViewCommands } from './commands'
 import { useHistorySession } from './session'
 import ShortenHistoryDialog from './ShortenHistoryDialog.vue'
 import { useShortenHistory } from './shorten'
@@ -78,6 +80,17 @@ const dto = computed(() => toFilterDto(filter.value))
 function setFilter(f: HistoryUrlFilter): void {
   void router.replace({ path: '/history', query: historyQueryOf(f) })
 }
+
+const registry = useCommandRegistry()
+const unregister = registry.register(
+  historyViewCommands({
+    filterActive: () => filterActive.value,
+    clearFilters: () => {
+      setFilter({})
+    },
+  }),
+)
+onBeforeUnmount(unregister)
 
 const pages = useHistoryPages(dto)
 const floor = useHistoryFloor()

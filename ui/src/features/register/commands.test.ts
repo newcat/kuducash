@@ -75,6 +75,7 @@ function ops(): RegisterOps {
     toggleLines: vi.fn(),
     showAllSplits: () => true,
     toggleShowAllSplits: vi.fn(),
+    showHistory: vi.fn(),
   }
 }
 
@@ -150,6 +151,79 @@ describe('register commands', () => {
     })
     void c.get('transaction.goToOther')?.run()
     expect(o.goToOther).toHaveBeenCalledWith(expect.anything(), ['groceries', 'salary'])
+  })
+})
+
+describe('history entry points of the register', () => {
+  let restore: () => void = () => undefined
+  beforeEach(() => {
+    localStorage.clear()
+    restore = stubLayout()
+  })
+  afterEach(() => {
+    cleanup()
+    restore()
+  })
+
+  it('transaction.history needs a selected row and passes it on', () => {
+    const o = ops()
+    expect(commands({ selected: null, ops: o }).get('transaction.history')?.available()).toBe(false)
+    const row = entry()
+    const c = commands({ selected: row, ops: o }).get('transaction.history')
+    expect(c?.available()).toBe(true)
+    void c?.run()
+    expect(o.showHistory).toHaveBeenCalledWith(row)
+  })
+
+  async function openRegister() {
+    const row = entry()
+    const mounted = await mountShell({
+      path: '/accounts/checking/transactions/t1',
+      handlers: openBookHandlers({
+        register_page: (r) => ({
+          total: 1,
+          matched: 1,
+          offset: r.offset,
+          rows: r.offset === 0 ? [row] : [],
+        }),
+        register_position_of: () => 0,
+        history_item: () => ({
+          state: { entity: 'transaction', state: row.transaction },
+          deleted_at: null,
+          entries: [],
+          complete: true,
+          more: false,
+          deleted: [],
+        }),
+        history_floor: () => null,
+      }),
+    })
+    await settle()
+    return mounted
+  }
+
+  it('FEAT-HISTORY-AC2: Show history on a register row opens /history/transactions/<id>', async () => {
+    const { router } = await openRegister()
+    const row = within(screen.getByRole('grid')).getAllByRole('row')[1] as HTMLElement
+    const cell = within(row).getAllByRole('gridcell')[1] as HTMLElement
+    cell.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }),
+    )
+    await settle()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Show history' }))
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/history/transactions/t1')
+  })
+
+  it("FEAT-HISTORY-AC8: Show account history is in the register's overflow menu, after Edit account…", async () => {
+    const { router } = await openRegister()
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await settle()
+    const labels = screen.getAllByRole('menuitem').map((m) => m.textContent.trim())
+    expect(labels.indexOf('Show account history')).toBe(labels.indexOf('Edit account…') + 1)
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Show account history' }))
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/history/accounts/checking')
   })
 })
 

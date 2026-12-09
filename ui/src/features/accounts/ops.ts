@@ -89,5 +89,6 @@ export function useAccountOps(): AccountOps & { actions: ReturnType<typeof useAc
       prefs.set('showHidden', !prefs.prefs.showHidden)
     },
     startingBalances: () => void router.push('/settings/book#starting-balances'),
+    history: (id) => void router.push(`/history/accounts/${id}`),
   }
 }
