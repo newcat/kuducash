@@ -4,8 +4,9 @@ use ocash_app::Compaction;
 use ocash_app::Origin;
 use ocash_app::Preview;
 use ocash_app::history::{
-    Change, EntityRef, EntityState, HistoryEntry, HistoryFilter, HistoryKind, HistoryQuery,
-    HistoryRow, HistoryType,
+    Change, ChangeCount, ChangePage, ChangeView, DeletedRef, EntityRef, EntityState, EntryHeader,
+    HistoryEntry, HistoryFilter, HistoryFloor, HistoryKind, HistoryQuery, HistoryRow, HistoryType,
+    ItemHistory, ReconciliationPoint, ShownLine,
 };
 use ocash_app::integrity::{IntegrityProblem, IntegrityReport, Repair};
 use ocash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
@@ -16,10 +17,11 @@ use super::account::AccountDto;
 use super::book::{BookMetaDto, BookSettingsDto};
 use super::commodity::CommodityDto;
 use super::price::PriceDto;
+use super::sidebar::SignModeDto;
 use super::transaction::TransactionDto;
 use super::{SummaryDto, id};
 use crate::error::ApiError;
-use crate::wire::{IdText, TimestampText};
+use crate::wire::{DateText, DecimalText, IdText, TimestampText};
 
 #[derive(Serialize, Deserialize, TS, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
@@ -295,6 +297,234 @@ impl From<HistoryRow> for HistoryRowDto {
             undone: r.undone,
         }
     }
+}
+
+/// How many entities of one type an entry added, changed and removed.
+#[derive(Serialize, Deserialize, TS)]
+pub struct ChangeCountDto {
+    /// `account`, `commodity`, `transaction`, `price`, `book_settings` or `book_meta`.
+    pub entity: String,
+    pub added: u64,
+    pub changed: u64,
+    pub removed: u64,
+}
+
+impl From<&ChangeCount> for ChangeCountDto {
+    fn from(c: &ChangeCount) -> Self {
+        ChangeCountDto {
+            entity: c.entity.as_text().to_owned(),
+            added: c.added,
+            changed: c.changed,
+            removed: c.removed,
+        }
+    }
+}
+
+/// The header of one entry's view (FEAT-HISTORY 4.1).
+#[derive(Serialize, Deserialize, TS)]
+pub struct EntryHeaderDto {
+    pub row: HistoryRowDto,
+    pub target_exists: bool,
+    pub counts: Vec<ChangeCountDto>,
+}
+
+impl From<EntryHeader> for EntryHeaderDto {
+    fn from(h: EntryHeader) -> Self {
+        EntryHeaderDto {
+            counts: h.counts.iter().map(Into::into).collect(),
+            row: h.row.into(),
+            target_exists: h.target_exists,
+        }
+    }
+}
+
+/// A split's amount with the sign of its account's register in the asked sign mode.
+#[derive(Serialize, Deserialize, TS)]
+pub struct ShownLineDto {
+    pub split: IdText,
+    pub amount: DecimalText,
+}
+
+impl From<&ShownLine> for ShownLineDto {
+    fn from(l: &ShownLine) -> Self {
+        ShownLineDto {
+            split: l.split.as_uuid().into(),
+            amount: l.amount.into(),
+        }
+    }
+}
+
+/// One change as the history views show it.
+#[derive(Serialize, Deserialize, TS)]
+pub struct ChangeViewDto {
+    pub entity: EntityRefDto,
+    pub before: Option<EntityStateDto>,
+    pub after: Option<EntityStateDto>,
+    /// A transaction price saved from this transaction, changed in the same entry.
+    pub derived_from: Option<IdText>,
+    pub before_shown: Vec<ShownLineDto>,
+    pub after_shown: Vec<ShownLineDto>,
+}
+
+impl From<&ChangeView> for ChangeViewDto {
+    fn from(v: &ChangeView) -> Self {
+        ChangeViewDto {
+            entity: (&v.change.entity).into(),
+            before: v.change.before.as_ref().map(EntityStateDto::from),
+            after: v.change.after.as_ref().map(EntityStateDto::from),
+            derived_from: v.derived_from.map(|t| t.as_uuid().into()),
+            before_shown: v.before_shown.iter().map(Into::into).collect(),
+            after_shown: v.after_shown.iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// An item that no longer exists, by its last recorded name.
+#[derive(Serialize, Deserialize, TS)]
+pub struct DeletedRefDto {
+    pub entity: EntityRefDto,
+    pub name: String,
+}
+
+impl From<&DeletedRef> for DeletedRefDto {
+    fn from(d: &DeletedRef) -> Self {
+        DeletedRefDto {
+            entity: (&d.entity).into(),
+            name: d.name.clone(),
+        }
+    }
+}
+
+/// A page of one entry's changes (at most 100).
+#[derive(Serialize, Deserialize, TS)]
+pub struct ChangePageDto {
+    pub total: u64,
+    pub offset: u64,
+    pub changes: Vec<ChangeViewDto>,
+    pub deleted: Vec<DeletedRefDto>,
+}
+
+impl From<ChangePage> for ChangePageDto {
+    fn from(p: ChangePage) -> Self {
+        ChangePageDto {
+            total: p.total,
+            offset: p.offset,
+            changes: p.changes.iter().map(Into::into).collect(),
+            deleted: p.deleted.iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// One entry of an item's history, with only that item's changes.
+#[derive(Serialize, Deserialize, TS)]
+pub struct ItemEntryDto {
+    pub row: HistoryRowDto,
+    pub changes: Vec<ChangeViewDto>,
+}
+
+/// The history of one transaction, account or price, newest first (FEAT-HISTORY 5).
+#[derive(Serialize, Deserialize, TS)]
+pub struct ItemHistoryDto {
+    /// The current state, or the last recorded one if the item was deleted.
+    pub state: EntityStateDto,
+    pub deleted_at: Option<TimestampText>,
+    pub entries: Vec<ItemEntryDto>,
+    /// The page reaches the item's creation.
+    pub complete: bool,
+    /// Older entries exist beyond this page.
+    pub more: bool,
+    pub deleted: Vec<DeletedRefDto>,
+}
+
+impl From<ItemHistory> for ItemHistoryDto {
+    fn from(h: ItemHistory) -> Self {
+        ItemHistoryDto {
+            state: (&h.state).into(),
+            deleted_at: h.deleted_at.map(Into::into),
+            entries: h
+                .entries
+                .into_iter()
+                .map(|e| ItemEntryDto {
+                    changes: e.changes.iter().map(Into::into).collect(),
+                    row: e.row.into(),
+                })
+                .collect(),
+            complete: h.complete,
+            more: h.more,
+            deleted: h.deleted.iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// When the history was last shortened, and before which date.
+#[derive(Serialize, Deserialize, TS)]
+pub struct HistoryFloorDto {
+    pub before: DateText,
+    pub removed_at: TimestampText,
+}
+
+impl From<HistoryFloor> for HistoryFloorDto {
+    fn from(f: HistoryFloor) -> Self {
+        HistoryFloorDto {
+            before: f.before.into(),
+            removed_at: f.removed_at.into(),
+        }
+    }
+}
+
+/// Where the changes since an account's last reconciliation start (FEAT-HISTORY 6).
+#[derive(Serialize, Deserialize, TS)]
+pub struct ReconciliationPointDto {
+    pub since: i64,
+    pub statement_date: DateText,
+    /// The entry that finished it was removed by shortening.
+    pub shortened: bool,
+}
+
+impl From<ReconciliationPoint> for ReconciliationPointDto {
+    fn from(p: ReconciliationPoint) -> Self {
+        ReconciliationPointDto {
+            since: p.since,
+            statement_date: p.statement_date.into(),
+            shortened: p.shortened,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HistoryEntryRequest {
+    pub seq: i64,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HistoryEntryChangesRequest {
+    pub seq: i64,
+    pub offset: u64,
+    pub limit: u32,
+    pub sign: SignModeDto,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HistoryItemRequest {
+    pub entity: EntityRefDto,
+    pub before_seq: Option<i64>,
+    pub limit: u32,
+    pub sign: SignModeDto,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HistoryCountBeforeRequest {
+    pub before: DateText,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct LastReconciliationRequest {
+    pub account: IdText,
 }
 
 /// What undo or redo would do.

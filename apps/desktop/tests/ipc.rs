@@ -211,8 +211,8 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
             json!({"before_seq": null, "limit": 501, "filter": {}}),
         ),
         (
-            "history_for",
-            json!({"entity": {"kind": "account", "id": checking}, "before_seq": null, "limit": 501}),
+            "history_item",
+            json!({"entity": {"kind": "account", "id": checking}, "before_seq": null, "limit": 501, "sign": "plain"}),
         ),
         (
             "sidebar_balances",

@@ -9,7 +9,6 @@ use super::account::{
 };
 use super::book::BookSettingsDto;
 use super::commodity::SecurityDraftDto;
-use super::history::EntityRefDto;
 use super::price::PriceDraftDto;
 use super::register::{RegisterQueryDto, RegisterScopeDto};
 use super::setup::StartingBalanceLabelsDto;
@@ -209,14 +208,6 @@ pub struct SetClearedRequest {
     pub account: IdText,
     pub transactions: Vec<IdText>,
     pub cleared: bool,
-}
-
-#[derive(Serialize, Deserialize, TS)]
-#[serde(deny_unknown_fields)]
-pub struct HistoryForRequest {
-    pub entity: EntityRefDto,
-    pub before_seq: Option<i64>,
-    pub limit: u32,
 }
 
 /// `today` is the device's local date.

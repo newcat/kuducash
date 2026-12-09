@@ -24,8 +24,10 @@ use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, Pag
 use crate::dto::commodity::CommodityDto;
 use crate::dto::entry::{ConversionDto, EntryFormDto, EntryFormViewDto};
 use crate::dto::history::{
-    CompactionDto, HistoryEntryDto, HistoryNewerCountRequest, HistoryQueryDto, HistoryRowDto,
-    IntegrityReportDto, PreviewDto,
+    ChangePageDto, CompactionDto, EntryHeaderDto, HistoryCountBeforeRequest,
+    HistoryEntryChangesRequest, HistoryEntryRequest, HistoryFloorDto, HistoryItemRequest,
+    HistoryNewerCountRequest, HistoryQueryDto, HistoryRowDto, IntegrityReportDto, ItemHistoryDto,
+    LastReconciliationRequest, PreviewDto, ReconciliationPointDto,
 };
 use crate::dto::lifecycle::{EmptyResponse, StrengthDto};
 use crate::dto::price::PriceDto;
@@ -525,16 +527,60 @@ pub(crate) fn history_newer_count<S: BookStore>(
     Ok(s.history_newer_count(r.after_seq, &filter)?)
 }
 
-pub(crate) fn history_for<S: BookStore>(
+pub(crate) fn history_entry<S: BookStore>(
     s: &Session<S>,
     _: Origin,
-    r: HistoryForRequest,
-) -> Result<Vec<HistoryEntryDto>, ApiError> {
+    r: HistoryEntryRequest,
+) -> Result<EntryHeaderDto, ApiError> {
+    Ok(s.history_entry(r.seq)?.into())
+}
+
+pub(crate) fn history_entry_changes<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: HistoryEntryChangesRequest,
+) -> Result<ChangePageDto, ApiError> {
+    Ok(
+        s.history_entry_changes(r.seq, r.offset, r.limit, r.sign.into())?
+            .into(),
+    )
+}
+
+pub(crate) fn history_item<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: HistoryItemRequest,
+) -> Result<ItemHistoryDto, ApiError> {
     let entity = EntityRef::try_from(&r.entity)?;
-    Ok(s.history_for(&entity, r.before_seq, r.limit)?
-        .into_iter()
-        .map(Into::into)
-        .collect())
+    Ok(
+        s.history_item(&entity, r.before_seq, r.limit, r.sign.into())?
+            .into(),
+    )
+}
+
+pub(crate) fn history_count_before<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: HistoryCountBeforeRequest,
+) -> Result<u64, ApiError> {
+    Ok(s.history_count_before(r.before.parse("before")?)?)
+}
+
+pub(crate) fn history_floor<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    _: EmptyRequest,
+) -> Result<Option<HistoryFloorDto>, ApiError> {
+    Ok(s.history_floor()?.map(Into::into))
+}
+
+pub(crate) fn last_reconciliation<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: LastReconciliationRequest,
+) -> Result<Option<ReconciliationPointDto>, ApiError> {
+    let account = r.account.parse("account").map(AccountId::from_uuid)?;
+    Ok(s.last_reconciliation(account)?.map(Into::into))
 }
 
 pub(crate) fn sidebar_balances<S: BookStore>(

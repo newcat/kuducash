@@ -44,9 +44,23 @@ fiscal_year_start: string, price_policy: PricePolicyDto, stale_securities_days: 
 
 export type CategoryPeriodDto = "this_month" | "this_year" | "none";
 
+export type ChangeCountDto = { 
+/**
+ * `account`, `commodity`, `transaction`, `price`, `book_settings` or `book_meta`.
+ */
+entity: string, added: number, changed: number, removed: number, };
+
 export type ChangeDto = { entity: EntityRefDto, before: EntityStateDto | null, after: EntityStateDto | null, };
 
+export type ChangePageDto = { total: number, offset: number, changes: Array<ChangeViewDto>, deleted: Array<DeletedRefDto>, };
+
 export type ChangePassphraseRequest = { current: KeyInput, passphrase: SecretText, };
+
+export type ChangeViewDto = { entity: EntityRefDto, before: EntityStateDto | null, after: EntityStateDto | null, 
+/**
+ * A transaction price saved from this transaction, changed in the same entry.
+ */
+derived_from: IdText | null, before_shown: Array<ShownLineDto>, after_shown: Array<ShownLineDto>, };
 
 export type ChooseBookFileRequest = { book_files: string, all_files: string, };
 
@@ -94,6 +108,8 @@ export type DecimalText = string;
 
 export type DeleteAccountMovingRequest = { id: IdText, transactions_to: IdText | null, children_to: ParentChoiceDto | null, };
 
+export type DeletedRefDto = { entity: EntityRefDto, name: string, };
+
 export type DescriptionSuggestionsRequest = { account: IdText, query: string, limit: number, };
 
 export type DesktopOpenDto = { result: OpenResultDto, remembered_key_failed: boolean, };
@@ -121,6 +137,8 @@ export type EntryFormRequest = { transaction: IdText, account: IdText, sign: Sig
 
 export type EntryFormViewDto = { form: EntryFormDto, reconciled: boolean, };
 
+export type EntryHeaderDto = { row: HistoryRowDto, target_exists: boolean, counts: Array<ChangeCountDto>, };
+
 export type EntryLineDto = { split: IdText | null, account: IdText, portion: EntryAmountDto, memo: string, };
 
 export type EstimatePassphraseRequest = { passphrase: SecretText, book_name: string, file_name: string, };
@@ -129,15 +147,23 @@ export type ExistsDto = { exists: Array<boolean>, };
 
 export type FailedAttemptsDto = { count: number, latest_at: TimestampText, latest_address: string, };
 
+export type HistoryCountBeforeRequest = { before: DateText, };
+
+export type HistoryEntryChangesRequest = { seq: number, offset: number, limit: number, sign: SignModeDto, };
+
 export type HistoryEntryDto = { seq: number, id: IdText, recorded_at: TimestampText, kind: HistoryKindDto, command: string, 
 /**
  * `desktop`, `web`, `import:<name>` or `system`.
  */
 origin: string, summary: SummaryDto, target: number | null, changes: Array<ChangeDto>, };
 
+export type HistoryEntryRequest = { seq: number, };
+
 export type HistoryFilterDto = { from: TimestampText | null, to: TimestampText | null, origin: string | null, command: string | null, entity_type: HistoryTypeDto | null, account: IdText | null, reconciled_since: number | null, };
 
-export type HistoryForRequest = { entity: EntityRefDto, before_seq: number | null, limit: number, };
+export type HistoryFloorDto = { before: DateText, removed_at: TimestampText, };
+
+export type HistoryItemRequest = { entity: EntityRefDto, before_seq: number | null, limit: number, sign: SignModeDto, };
 
 export type HistoryKindDto = "command" | "undo" | "redo" | "audit";
 
@@ -167,9 +193,27 @@ export type IntegrityProblemDto = { "kind": "sqlite", message: string, } | { "ki
 
 export type IntegrityReportDto = { problems: Array<IntegrityProblemDto>, repairs: Array<RepairDto>, };
 
+export type ItemEntryDto = { row: HistoryRowDto, changes: Array<ChangeViewDto>, };
+
+export type ItemHistoryDto = { 
+/**
+ * The current state, or the last recorded one if the item was deleted.
+ */
+state: EntityStateDto, deleted_at: TimestampText | null, entries: Array<ItemEntryDto>, 
+/**
+ * The page reaches the item's creation.
+ */
+complete: boolean, 
+/**
+ * Older entries exist beyond this page.
+ */
+more: boolean, deleted: Array<DeletedRefDto>, };
+
 export type KeyInput = { "kind": "passphrase", passphrase: SecretText, } | { "kind": "recovery_key", recovery_key: SecretText, };
 
 export type KeychainAvailableDto = { available: boolean, };
+
+export type LastReconciliationRequest = { account: IdText, };
 
 export type MigrateResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "failed", backup: string, } | { "kind": "other", result: OpenResultDto, };
 
@@ -216,6 +260,12 @@ export type ProtectionDto = { "kind": "none" } | { "kind": "passphrase", passphr
 export type QuickfillRequest = { account: IdText, sign: SignModeDto, description: string, };
 
 export type ReconcileDto = { "kind": "not_reconciled" } | { "kind": "cleared" } | { "kind": "reconciled", on: DateText, };
+
+export type ReconciliationPointDto = { since: number, statement_date: DateText, 
+/**
+ * The entry that finished it was removed by shortening.
+ */
+shortened: boolean, };
 
 export type RecoveryKeyDto = { recovery_key: RecoveryKeyText, };
 
@@ -306,6 +356,8 @@ export type SetUpAccountsRequest = { rows: Array<SetUpAccountRowDto>, as_of: Dat
 export type SetUpCategoriesRequest = { template: TemplateKeyDto, categories: Array<TemplateCategoryDto>, };
 
 export type ShowRecoveryKeyRequest = { passphrase: SecretText, };
+
+export type ShownLineDto = { split: IdText, amount: DecimalText, };
 
 export type SidebarBalancesDto = { total: number, offset: number, rows: Array<SidebarRowDto>, net_worth: AggregateValuationDto, };
 
@@ -427,7 +479,12 @@ export interface Operations {
   quickfill: { request: QuickfillRequest; response: EntryFormDto | null };
   history: { request: HistoryQueryDto; response: Array<HistoryRowDto> };
   history_newer_count: { request: HistoryNewerCountRequest; response: number };
-  history_for: { request: HistoryForRequest; response: Array<HistoryEntryDto> };
+  history_entry: { request: HistoryEntryRequest; response: EntryHeaderDto };
+  history_entry_changes: { request: HistoryEntryChangesRequest; response: ChangePageDto };
+  history_item: { request: HistoryItemRequest; response: ItemHistoryDto };
+  history_count_before: { request: HistoryCountBeforeRequest; response: number };
+  history_floor: { request: EmptyRequest; response: HistoryFloorDto | null };
+  last_reconciliation: { request: LastReconciliationRequest; response: ReconciliationPointDto | null };
   sidebar_balances: { request: SidebarBalancesRequest; response: SidebarBalancesDto };
   book_overview: { request: EmptyRequest; response: BookOverviewDto };
   list_accounts: { request: PageRequest; response: AccountPageDto };

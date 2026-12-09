@@ -18,8 +18,8 @@ fn list_request(name: &str, account: &str, limit: u32) -> Value {
         "history" => {
             json!({"before_seq": null, "limit": limit, "filter": {}})
         }
-        "history_for" => {
-            json!({"entity": {"kind": "account", "id": account}, "before_seq": null, "limit": limit})
+        "history_item" => {
+            json!({"entity": {"kind": "account", "id": account}, "before_seq": null, "limit": limit, "sign": "plain"})
         }
         "sidebar_balances" => {
             json!({"today": "2026-03-01", "period": "this_month", "sign_mode": "plain", "offset": 0, "limit": limit})

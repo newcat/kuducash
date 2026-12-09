@@ -205,3 +205,34 @@ async fn unlocking_again_ends_the_previous_session_of_this_browser() {
     assert_eq!(wrong.json()["kind"], "wrong_key");
     assert_eq!(app.call(&b, "peek_undo", json!({})).await.status, 200);
 }
+
+#[tokio::test]
+async fn feat_history_item_history_over_http() {
+    let books = tempfile::tempdir().unwrap();
+    let key = encrypted_book(books.path(), "enc.ocash", "A");
+    let app = TestApp::new(config(books.path()));
+    let cookie = app.unlock("enc.ocash", &key).await;
+    let (from, to, eur) = app.accounts(&cookie).await;
+    let created = app
+        .call(
+            &cookie,
+            "create_transaction",
+            json!({"draft": transaction(&from, &to, &eur, "REWE Markt", "42.50")}),
+        )
+        .await;
+    assert_eq!(created.status, 200, "{}", created.text());
+    let id = created.json()["value"]["id"].as_str().unwrap().to_owned();
+    let item = app
+        .call(
+            &cookie,
+            "history_item",
+            json!({"entity": {"kind": "transaction", "id": id}, "before_seq": null, "limit": 100, "sign": "plain"}),
+        )
+        .await;
+    assert_eq!(item.status, 200, "{}", item.text());
+    assert_eq!(item.json()["entries"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        item.json()["entries"][0]["changes"][0]["after_shown"][1]["amount"],
+        "42.50"
+    );
+}

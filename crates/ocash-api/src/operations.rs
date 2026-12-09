@@ -22,8 +22,10 @@ use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, Pag
 use crate::dto::commodity::CommodityDto;
 use crate::dto::entry::{ConversionDto, EntryFormDto, EntryFormViewDto};
 use crate::dto::history::{
-    CompactionDto, HistoryEntryDto, HistoryNewerCountRequest, HistoryQueryDto, HistoryRowDto,
-    IntegrityReportDto, PreviewDto,
+    ChangePageDto, CompactionDto, EntryHeaderDto, HistoryCountBeforeRequest,
+    HistoryEntryChangesRequest, HistoryEntryRequest, HistoryFloorDto, HistoryItemRequest,
+    HistoryNewerCountRequest, HistoryQueryDto, HistoryRowDto, IntegrityReportDto, ItemHistoryDto,
+    LastReconciliationRequest, PreviewDto, ReconciliationPointDto,
 };
 use crate::dto::lifecycle::{
     BookListDto, ChooseBookFileRequest, ChooseFolderRequest, ChosenPathDto, CreateBookDto,
@@ -299,7 +301,12 @@ operations! {
         quickfill: QuickfillRequest => Option<EntryFormDto>;
         history [list]: HistoryQueryDto => Vec<HistoryRowDto>;
         history_newer_count: HistoryNewerCountRequest => u64;
-        history_for [list]: HistoryForRequest => Vec<HistoryEntryDto>;
+        history_entry: HistoryEntryRequest => EntryHeaderDto;
+        history_entry_changes: HistoryEntryChangesRequest => ChangePageDto;
+        history_item [list]: HistoryItemRequest => ItemHistoryDto;
+        history_count_before: HistoryCountBeforeRequest => u64;
+        history_floor: EmptyRequest => Option<HistoryFloorDto>;
+        last_reconciliation: LastReconciliationRequest => Option<ReconciliationPointDto>;
         sidebar_balances [list]: SidebarBalancesRequest => SidebarBalancesDto;
         book_overview: EmptyRequest => BookOverviewDto;
         list_accounts [list]: PageRequest => AccountPageDto;
