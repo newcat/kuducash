@@ -76,7 +76,7 @@ fn form(account: AccountId, total: Decimal, lines: Vec<EntryLine>) -> EntryForm 
 
 fn save(f: &Fixture, form: EntryForm) -> Transaction {
     f.session
-        .save_entry(Origin::Desktop, form)
+        .save_entry(Origin::Desktop, form, false)
         .unwrap()
         .value
         .transaction
@@ -230,7 +230,7 @@ fn feat_register_ac8_unassigned_remainder_is_refused_then_saved() {
     let before = f.history_count();
     let err = f
         .session
-        .save_entry(Origin::Desktop, fm.clone())
+        .save_entry(Origin::Desktop, fm.clone(), false)
         .unwrap_err();
     assert_eq!(err.code(), "entry.unassigned");
     assert_eq!(f.history_count(), before);
@@ -258,7 +258,10 @@ fn over_assigned_remainder_is_refused_too() {
             line(f.salary, dec!(-40.00)),
         ],
     );
-    let err = f.session.save_entry(Origin::Desktop, fm).unwrap_err();
+    let err = f
+        .session
+        .save_entry(Origin::Desktop, fm, false)
+        .unwrap_err();
     assert_eq!(err.code(), "entry.unassigned");
 }
 
@@ -325,6 +328,7 @@ fn feat_register_ac21_placeholder_account_is_refused() {
         .save_entry(
             Origin::Desktop,
             form(f.food, dec!(10.00), vec![line(f.checking, dec!(10.00))]),
+            false,
         )
         .unwrap_err();
     match err {
@@ -376,7 +380,11 @@ fn edit_keeps_split_ids_states_actions_and_notes() {
     assert_eq!(fm.total.value, dec!(-42.50));
     fm.total.value = dec!(-50.00);
     fm.lines[0].portion.value = dec!(-50.00);
-    let edited = f.session.save_entry(Origin::Desktop, fm).unwrap().value;
+    let edited = f
+        .session
+        .save_entry(Origin::Desktop, fm, false)
+        .unwrap()
+        .value;
     assert!(!edited.reconciled_split_changed);
     let new = stored(&f, t.id);
     assert_eq!(
@@ -452,7 +460,11 @@ fn feat_register_ac16_edit_of_a_reconciled_split_flags_it() {
     let mut fm = view.form;
     fm.total.value = dec!(-40.00);
     fm.lines[0].portion.value = dec!(-40.00);
-    let edited = f.session.save_entry(Origin::Desktop, fm).unwrap().value;
+    let edited = f
+        .session
+        .save_entry(Origin::Desktop, fm, false)
+        .unwrap()
+        .value;
     assert!(edited.reconciled_split_changed);
 }
 
@@ -597,7 +609,7 @@ fn a_new_entry_currency_must_be_a_currency() {
         vec![line(f.savings_us, dec!(-10.00))],
     );
     fm.currency = Some(f.acme);
-    assert!(f.session.save_entry(Origin::Desktop, fm).is_err());
+    assert!(f.session.save_entry(Origin::Desktop, fm, false).is_err());
 }
 
 #[test]
@@ -694,7 +706,7 @@ proptest! {
         let sign = if expert { SignMode::Expert } else { SignMode::Plain };
         for account in [rows[0].0, f.savings_us] {
             let fm = f.session.entry_form(t.id, account, sign).unwrap().form;
-            let saved = f.session.save_entry(Origin::Desktop, fm).unwrap().value.transaction;
+            let saved = f.session.save_entry(Origin::Desktop, fm, false).unwrap().value.transaction;
             let mut want = t.clone();
             let mut got = saved.clone();
             // This account's split moves to the front; the order is all that may change.
@@ -723,7 +735,7 @@ proptest! {
             lines.iter().map(|(a, v)| line(pool[*a], cents(*v))).collect(),
         );
         let before = f.history_count();
-        match f.session.save_entry(Origin::Desktop, fm) {
+        match f.session.save_entry(Origin::Desktop, fm, false) {
             Ok(c) => {
                 let t = stored(&f, c.value.transaction.id);
                 let sum: Decimal = t.splits.iter().map(|s| s.value).sum();

@@ -2,12 +2,15 @@
 
 use ocash_domain::account::{Account, Statement};
 use ocash_domain::ids::AccountId;
+use ocash_domain::transaction::{ReconcileState, Transaction};
 
+use super::transaction::{not_found, transaction_summary};
 use crate::history::{Change, EntityState, Summary};
 use crate::ports::BookStore;
-use crate::queries::reconcile::{pending, reconcilable_account};
+use crate::queries::accounts::{TargetPurpose, targets};
+use crate::queries::reconcile::{pending, reconcilable_account, summary_of};
 use crate::reconcile::{StatementInput, field_to_stored};
-use crate::session::{BookSession, Committed, Outcome};
+use crate::session::{BookSession, Committed, Outcome, SplitDraft, TransactionDraft};
 use crate::{AppError, Origin, summary};
 
 fn account_change(before: Account, after: &Account) -> Change {
@@ -57,6 +60,101 @@ impl<S: BookStore> BookSession<S> {
                 summary: Summary::new(summary::STOP_RECONCILIATION)
                     .with("name", after.name.as_str()),
                 changes: vec![account_change(before, &after)],
+                value: after,
+            })
+        })
+    }
+}
+
+impl<S: BookStore> BookSession<S> {
+    /// Books the remaining difference as a ticked transaction on the statement date
+    /// (FEAT-RECONCILE 5.3; M7d plan decision 9). The core computes the difference.
+    pub fn add_reconcile_adjustment(
+        &self,
+        origin: Origin,
+        account: AccountId,
+        category: AccountId,
+        description: String,
+        include_later: bool,
+    ) -> Result<Committed<Transaction>, AppError> {
+        self.command(origin, "add_reconcile_adjustment", |w| {
+            let (summary, _) = summary_of(w, account, include_later)?;
+            if summary.balanced {
+                return Err(AppError::ReconcileBalanced);
+            }
+            if !targets(&w.accounts()?, account, TargetPurpose::ReconcileAdjustment)?
+                .contains(&category)
+            {
+                return Err(AppError::InvalidTarget);
+            }
+            let d = summary.difference;
+            let split = |account, amount, reconcile| SplitDraft {
+                id: None,
+                account,
+                value: amount,
+                amount,
+                memo: String::new(),
+                action: None,
+                reconcile,
+            };
+            let draft = TransactionDraft {
+                currency: summary.commodity,
+                post_date: summary.statement.date,
+                number: None,
+                description,
+                notes: None,
+                splits: vec![
+                    split(account, d, ReconcileState::Cleared),
+                    split(category, -d, ReconcileState::NotReconciled),
+                ],
+            };
+            let (txn, changes, ctx) = self.new_transaction(w, draft)?;
+            Ok(Outcome {
+                summary: transaction_summary(summary::CREATE_TRANSACTION, &txn, &ctx)?,
+                value: txn,
+                changes,
+            })
+        })
+    }
+
+    /// Finishes a balanced reconciliation as one command (FEAT-RECONCILE 6.1): the
+    /// counted Cleared splits become Reconciled on the statement date, the statement
+    /// becomes the last one, and the pending one is cleared.
+    pub fn finish_reconciliation(
+        &self,
+        origin: Origin,
+        account: AccountId,
+        include_later: bool,
+    ) -> Result<Committed<Account>, AppError> {
+        self.command(origin, "finish_reconciliation", |w| {
+            let (summary, counted) = summary_of(w, account, include_later)?;
+            if !summary.balanced {
+                return Err(AppError::ReconcileNotBalanced);
+            }
+            let on = summary.statement.date;
+            let mut changes = Vec::new();
+            for id in counted.ticked {
+                let old = w.transaction(id)?.ok_or_else(not_found)?;
+                let mut new = old.clone();
+                for s in new
+                    .splits
+                    .iter_mut()
+                    .filter(|s| s.account == account && s.reconcile == ReconcileState::Cleared)
+                {
+                    s.reconcile = ReconcileState::Reconciled { on };
+                }
+                changes.extend(self.replace(w, old, &new)?.0);
+            }
+            let (before, statement) = pending(w, account)?;
+            let mut after = before.clone();
+            after.last_statement = Some(statement);
+            after.pending_statement = None;
+            changes.push(account_change(before, &after));
+            Ok(Outcome {
+                summary: Summary::new(summary::FINISH_RECONCILIATION)
+                    .with("name", after.name.as_str())
+                    .with("date", on.to_string()),
+                changes,
                 value: after,
             })
         })

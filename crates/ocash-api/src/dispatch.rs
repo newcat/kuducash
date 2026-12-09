@@ -463,7 +463,7 @@ pub(crate) fn save_entry<S: BookStore>(
     r: SaveEntryRequest,
 ) -> Out<TransactionEditDto> {
     let form = EntryForm::try_from(&r.form)?;
-    Ok(CommittedDto::map(s.save_entry(o, form)?, Into::into))
+    Ok(CommittedDto::map(s.save_entry(o, form, false)?, Into::into))
 }
 
 pub(crate) fn entry_form<S: BookStore>(

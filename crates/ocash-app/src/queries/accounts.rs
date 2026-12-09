@@ -5,7 +5,9 @@
 use std::collections::HashSet;
 
 use jiff::civil::Date;
-use ocash_domain::account::{Account, AccountName, AccountTree, plain_display, total_balance};
+use ocash_domain::account::{
+    Account, AccountClass, AccountName, AccountTree, plain_display, total_balance,
+};
 use ocash_domain::ids::AccountId;
 use ocash_domain::money::Money;
 
@@ -35,6 +37,9 @@ pub enum TargetPurpose {
     Transactions,
     /// New parents of its sub-accounts when it is deleted (7.2).
     Children,
+    /// Categories that can take a reconciliation adjustment (FEAT-RECONCILE 5.3): Income
+    /// and Expense, not groups, in the account's commodity.
+    ReconcileAdjustment,
 }
 
 fn not_found() -> AppError {
@@ -70,6 +75,11 @@ pub(crate) fn targets(
         .filter(|a| match purpose {
             TargetPurpose::Parent | TargetPurpose::Children => a.class == me.class,
             TargetPurpose::Transactions => a.commodity == me.commodity && !a.placeholder,
+            TargetPurpose::ReconcileAdjustment => {
+                a.commodity == me.commodity
+                    && !a.placeholder
+                    && matches!(a.class, AccountClass::Income | AccountClass::Expense)
+            }
         })
         .map(|a| a.id)
         .collect())

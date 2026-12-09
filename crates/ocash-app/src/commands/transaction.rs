@@ -369,10 +369,18 @@ impl<S: BookStore> BookSession<S> {
             for id in transactions {
                 let old = w.transaction(*id)?.ok_or_else(not_found)?;
                 let mut new = old.clone();
-                for s in new.splits.iter_mut().filter(|s| s.account == account) {
-                    if matches!(s.reconcile, ReconcileState::Reconciled { .. }) {
-                        return Err(AppError::ReconciledNotToggled);
-                    }
+                // Reconciled splits are skipped; a row with only reconciled splits in the
+                // account is refused (M7d plan decision 7).
+                let mut open = new
+                    .splits
+                    .iter_mut()
+                    .filter(|s| s.account == account)
+                    .filter(|s| !matches!(s.reconcile, ReconcileState::Reconciled { .. }))
+                    .peekable();
+                if open.peek().is_none() && old.splits.iter().any(|s| s.account == account) {
+                    return Err(AppError::ReconciledNotToggled);
+                }
+                for s in open {
                     s.reconcile = state;
                 }
                 let (c, _) = self.replace(w, old, &new)?;
