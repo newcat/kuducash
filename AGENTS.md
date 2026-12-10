@@ -157,9 +157,10 @@ For every task:
    Use unit, component or integration tests for this (§4.2), never end-to-end tests.
 5. **Implement** the smallest change that satisfies the spec. No speculative features,
    no "while I'm here" refactors outside the spec's scope.
-6. **Verify.** Run `just check` (formatting, lints, type checks, all tests except
-   end-to-end, generated types up to date). It must pass. Run end-to-end tests only as
-   §4.2 says. Never claim something works without having run it.
+6. **Verify** the files you created or changed with the targeted checks of §4.3: format,
+   lint and test only those files (and the tests that exercise them). They must pass.
+   Don't run `just check`, `just perf` or `just e2e` per task; they run once at the end
+   of a feature branch (§4.3). Never claim something works without having run it.
 7. **Describe the change**: spec IDs implemented, criteria covered (with test names),
    deviations or open questions, and anything a reviewer should look at closely.
 
@@ -195,11 +196,39 @@ layer that can fail** for the behaviour it checks.
 - When you change an end-to-end test, or behaviour one of them covers, run **only the
   affected spec files**, once, when the change is otherwise done:
   `just e2e tests/<name>.spec.ts` (or `just e2e -g <criterion>`).
-- Run the full `just e2e` before merging a feature branch, before a release, and in a
-  full review of a branch. CI runs it too.
+- Run the full `just e2e` once at the end of a feature branch, before a release, and in
+  a full review of a branch (§4.3). CI runs it too.
 - A new end-to-end test needs a reason a lower layer can't give. A check that applies to
   every view is one test that visits all views (`tour` in `e2e/helpers/views.ts`), not
   one test per view.
+
+### 4.3 Targeted checks while working, full gates at the end
+
+`just check` takes several minutes, and `just perf` and `just e2e` longer. While working,
+check **only the files you created or modified**, plus the tests that exercise them
+(file paths after `pnpm -C ui exec` are relative to `ui/`):
+
+| Changed | Run |
+|---------|-----|
+| Rust files | `cargo fmt --all -- --check` (or `rustfmt --edition 2024 --check <files>`); `cargo clippy -p <crate> --all-targets -- -D warnings` and `cargo test -p <crate> [<filter>]` for each touched crate |
+| UI `.ts` / `.vue` files | `pnpm -C ui exec eslint <files>`; `pnpm -C ui exec prettier --check <files>`; `pnpm -C ui exec vitest related --run <files>` (the tests that import them); `pnpm -C ui typecheck` once before committing, as vue-tsc can't check single files |
+| Other UI files (Markdown, JSON, CSS) | `pnpm -C ui exec prettier --check <files>` |
+| Message catalogs or user-visible text | `pnpm -C ui check:i18n` |
+| Styles | `pnpm -C ui check:styles` |
+| API DTOs | `just gen`, then `just gen-check` |
+| Dependencies | `cargo deny check` |
+| An end-to-end test, or behaviour one covers | only that spec, once, when the change is otherwise done (§4.2) |
+
+The full gates run **once, at the end of a feature branch's implementation**, to confirm
+everything still builds and passes together:
+
+- `just check`, `just perf` and the full `just e2e` run before a feature branch is merged
+  or presented as finished, before a release, and in a full review of a branch. CI runs
+  them too.
+- Don't run them after each task, each commit, or while doing test-first work. A commit
+  in the middle of a branch needs its targeted checks green, not the full gates.
+- If a full gate fails at the end, fix the cause, rerun the targeted checks of what you
+  changed, and then rerun that gate once.
 
 ## 5. Engineering rules
 
@@ -326,9 +355,10 @@ A task is done when all of these hold:
 
 - [ ] The spec is `accepted` (or the task is a bug fix against an `implemented` spec).
 - [ ] Every acceptance criterion in scope has at least one passing test that names it.
-- [ ] `just check` passes locally. Affected end-to-end specs pass if you changed them or
-      the behaviour they cover; the full `just e2e` passes before a feature branch is
-      merged (§4.2).
+- [ ] The targeted checks of §4.3 pass for every file you created or changed. Affected
+      end-to-end specs pass if you changed them or the behaviour they cover. At the end
+      of a feature branch, `just check`, `just perf` and the full `just e2e` pass
+      (§4.3).
 - [ ] API changes are exposed via both transports, and generated TS types are
       regenerated and committed.
 - [ ] The feature works in both desktop and web mode.

@@ -15,7 +15,9 @@ fmt:
 test:
     cargo test --workspace
 
-# The quality gate: the UI gate, then formatting, lints, tests, dependency policy.
+# The quality gate: the UI gate, then formatting, lints, tests, dependency policy. Slow: run
+# it once at the end of a feature branch; while working, check only the files you changed
+# (AGENTS.md 4.3).
 check: ui-check
     cargo fmt --all --check
     cargo clippy --workspace --all-targets -- -D warnings
@@ -42,7 +44,7 @@ dev-ui:
     pnpm -C ui dev
 
 # End-to-end tests (Playwright) against the built UI and the gallery build. Slow: run them
-# before merging a feature branch or a release, not while working (AGENTS.md 4.2). Arguments
+# once at the end of a feature branch or before a release, not while working (AGENTS.md 4.3). Arguments
 # go to Playwright, e.g. `just e2e tests/session.spec.ts` or `just e2e -g AC21`.
 e2e *args: ui-install
     pnpm -C ui build
@@ -72,7 +74,8 @@ gen-reference-book *ARGS:
     cargo run --release -p ocash-devtools --bin gen-reference-book -- {{ARGS}}
 
 # The hot-path tests P1-P4, the reference-book check (NFR-PERFORMANCE 4) and the
-# GnuCash import check (FEAT-IMPORT-GNUCASH), in release mode.
+# GnuCash import check (FEAT-IMPORT-GNUCASH), in release mode. Run it once at the end of a
+# feature branch (AGENTS.md 4.3).
 perf:
     cargo test --release -p ocash-devtools --test hot_paths --test refbook -- --ignored --nocapture --test-threads=1
     cargo test --release -p ocash-import-gnucash --test perf -- --ignored --nocapture

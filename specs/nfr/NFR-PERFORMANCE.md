@@ -105,7 +105,8 @@ tests are needed.
 ### 4. Hot-path tests
 
 Exactly these five tests exist. They run against the reference book via `just perf`, not
-in `just check` (which stays fast). CI runs them nightly and on release branches. CI
+in `just check`. `just perf` runs once at the end of each feature branch (AGENTS.md §4.3),
+and CI runs it nightly and on release branches. CI
 hardware is noisy, so a test fails only above **twice** its budget. Results are printed,
 so trends are visible.
 

@@ -21,7 +21,10 @@ Run them with `pnpm -C ui <script>`, or through the `justfile` at the repository
 
 `just check` runs all of the above except `test:perf`. `just e2e` builds the app and the
 gallery and runs the Playwright tests in `e2e/` (axe, focus, zoom, layout, CSP, network,
-real sessions). They are slow: run them as AGENTS.md §4.2 says, not while working. Most
+real sessions). Both are slow: while working, lint and test only the files you changed
+(`pnpm -C ui exec eslint <files>`, `pnpm -C ui exec vitest related --run <files>`), and
+run `just check`, `just perf` and `just e2e` once at the end of a feature branch
+(AGENTS.md §4.3). Most
 behaviour is tested here with Vitest: pure logic as unit tests, single components with
 Testing Library, and the whole shell against a mock client through `mountShell`
 (`src/test/shell.ts`).
