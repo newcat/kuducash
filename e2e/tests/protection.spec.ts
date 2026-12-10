@@ -10,7 +10,7 @@ const NEW = 'harbor lantern pebble orchid'
 const BOOK = 'Protection.ocash'
 
 // Two real sessions on the server: a passphrase change in one ends the other.
-test('FEAT-BOOK-ENCRYPTION-AC7 / AC10: change passphrase ends the other context\'s session; the new passphrase unlocks after lock', async ({
+test("FEAT-BOOK-ENCRYPTION-AC7 / AC10: change passphrase ends the other context's session; the new passphrase unlocks after lock", async ({
   browser,
 }) => {
   test.slow()
@@ -33,7 +33,8 @@ test('FEAT-BOOK-ENCRYPTION-AC7 / AC10: change passphrase ends the other context\
   })
   await a.getByRole('checkbox', { name: "I've saved my recovery key" }).click()
   await a.getByRole('button', { name: 'Continue' }).click()
-  await expect(a.getByText('Passphrase changed.')).toBeVisible()
+  // Exact: the toast library also announces the text, after "Notifications", for a moment.
+  await expect(a.getByText('Passphrase changed.', { exact: true })).toBeVisible()
 
   // Session A goes on; session B was ended (NFR-SECURITY 4).
   await a.goto('/overview')

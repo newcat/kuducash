@@ -72,7 +72,10 @@ test('FEAT-RECONCILE journey: Reconcile… from the menu, tick with Space, add a
   await expect(entry).toBeHidden()
   await page.keyboard.press(`${mod}+Enter`)
   await expect(page).toHaveURL(new RegExp(`/accounts/${IDS.checking}$`))
-  await expect(page.getByText('Reconciled Checking to Nov 30, 2026.')).toBeVisible()
+  // Exact: the toast library also announces the text, after "Notifications", for a moment.
+  await expect(
+    page.getByText('Reconciled Checking to Nov 30, 2026.', { exact: true }),
+  ).toBeVisible()
   await expect(page.getByText('Reconciliation in progress')).toBeHidden()
 
   // Undo brings the statement back as pending.
