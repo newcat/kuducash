@@ -4,6 +4,7 @@
 //! only ever read. No file content appears in errors or logs (NFR-SECURITY 9).
 #![forbid(unsafe_code)]
 
+mod camt;
 mod detect;
 mod encoding;
 mod ofx;
@@ -37,8 +38,10 @@ impl StatementReader for BankStatementReader {
                 let text = encoding::decode(&bytes, encoding::xml_charset(&bytes)?)?;
                 ofx::read_ofx(&text, true, job)
             }
-            // The CAMT.053 reader arrives with its own task.
-            StatementFormat::Camt053 { .. } => Err(ImportError::Unreadable),
+            StatementFormat::Camt053 { .. } => {
+                let text = encoding::decode(&bytes, encoding::xml_charset(&bytes)?)?;
+                camt::read_camt(&text, job)
+            }
         }
     }
 }

@@ -74,7 +74,7 @@ fn statement(node: &Node, job: &ImportJob) -> Result<RawStatement, ImportError> 
         node.text_at("LEDGERBAL/DTASOF"),
         node.text_at("LEDGERBAL/BALAMT"),
     ) {
-        (Some(on), Some(amount)) => Some((ofx_date(on)?, ofx_amount(amount)?)),
+        (Some(on), Some(amount)) => Some((ofx_date(on)?, parse_amount(amount)?)),
         _ => None,
     };
     let mut lines = Vec::new();
@@ -107,7 +107,7 @@ fn statement(node: &Node, job: &ImportJob) -> Result<RawStatement, ImportError> 
 
 fn line(txn: &Node) -> Result<RawLine, ImportError> {
     let date = ofx_date(txn.text_at("DTPOSTED").ok_or(ImportError::Unreadable)?)?;
-    let amount = ofx_amount(txn.text_at("TRNAMT").ok_or(ImportError::Unreadable)?)?;
+    let amount = parse_amount(txn.text_at("TRNAMT").ok_or(ImportError::Unreadable)?)?;
     let mut fields = Vec::new();
     leaves(txn, "", &mut fields);
     let text = |path: &str| txn.text_at(path).map(str::to_owned);
@@ -158,7 +158,7 @@ fn ofx_date(text: &str) -> Result<Date, ImportError> {
 
 /// An amount with `.` as the decimal separator and an optional sign. A comma, a
 /// thousands separator or anything else is refused: guessing would risk a wrong balance.
-fn ofx_amount(text: &str) -> Result<Decimal, ImportError> {
+pub(crate) fn parse_amount(text: &str) -> Result<Decimal, ImportError> {
     let text = text.trim();
     let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
     let valid = !unsigned.is_empty()
