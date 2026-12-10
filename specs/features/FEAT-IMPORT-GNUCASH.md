@@ -1,7 +1,7 @@
 ---
 id: FEAT-IMPORT-GNUCASH
 title: Import a GnuCash book (XML and SQLite)
-status: implemented
+status: accepted
 depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-BOOK, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-HISTORY, DOM-DATA-MODEL, NFR-SECURITY, NFR-PERFORMANCE, NFR-I18N, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, FEAT-BOOK-CREATE, FEAT-BOOK-ENCRYPTION, FEAT-HISTORY]
 ---
 
@@ -219,6 +219,11 @@ those features arrive, importing the same GnuCash file again carries more of it 
    the GnuCash book option "Use split action field for number" is on (GnuCash then
    shows a split's action as the number); the report notes that the option was on
    (section 13.1).
+   A split's GnuCash `online_id` (the bank id of an imported statement line), or else
+   its transaction's `online_id` when the transaction has exactly one split in an
+   account eligible for statement import (FEAT-IMPORT-BANK 1.3), becomes that split's
+   `bank_ref`, shortened to 255 characters (adjustment). *(Added with the acceptance of
+   FEAT-IMPORT-BANK.)*
 3. **Post date:** the GnuCash post date is a timestamp. The ocash post date is the
    **UTC calendar date of that timestamp plus 12 hours**. This yields the intended date
    both for GnuCash's current "neutral time" (10:59:00 UTC) and for older books that
@@ -318,7 +323,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
      payments are ordinary transactions and **are** imported;
    - lots (the splits themselves are imported);
    - linked documents (attachment links of transactions and accounts);
-   - online banking data (online ids and import matching data);
+   - online banking import matching data (online ids are imported, section 6.2);
    - account colours, tax settings and other account options;
    - security quote settings;
    - book options and saved report settings.
@@ -537,6 +542,9 @@ those features arrive, importing the same GnuCash file again carries more of it 
 - **FEAT-IMPORT-GNUCASH-AC31**: Given the flow, then every step, the blocked list and the
   result can be completed with the keyboard only, the progress view announces the phase
   to screen readers, and no plain-mode forbidden term appears (UX-PRINCIPLES).
+- **FEAT-IMPORT-GNUCASH-AC32**: Given a split with `online_id` `20261103-0042`, when
+  imported, then its `bank_ref` is `20261103-0042`, and importing an OFX file with that
+  `FITID` into the account shows the line as Already imported (FEAT-IMPORT-BANK).
 
 ## UX notes
 

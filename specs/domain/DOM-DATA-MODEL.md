@@ -122,6 +122,8 @@ rule 2).
 | `last_statement_balance` | TEXT *null* | Decimal; present exactly when the date is present |
 | `pending_statement_date` | TEXT *null* | |
 | `pending_statement_balance` | TEXT *null* | Decimal; present exactly when the date is present |
+| `statement_ref` | TEXT *null* | FEAT-IMPORT-BANK 1.5 (added with its acceptance) |
+| `csv_layout` | TEXT *null* | JSON document with a `version` field, FEAT-IMPORT-CSV 5.3 (added with its acceptance) |
 
 - Unique: (`parent_id`, `name_key`) for children, plus a partial unique index on
   `name_key WHERE parent_id IS NULL` for top-level accounts, because `NULL`s don't
@@ -161,12 +163,15 @@ Index: (`post_date`, `entered_at`, `id`) for the canonical order.
 | `action` | TEXT *null* | |
 | `reconcile_state` | TEXT | `not_reconciled` \| `cleared` \| `reconciled` |
 | `reconciled_on` | TEXT *null* | Date; present exactly when `reconciled` |
+| `bank_ref` | TEXT *null* | FEAT-IMPORT-BANK 6.1 (added with its acceptance) |
 | `void_value` | TEXT *null* | Original value while voided |
 | `void_amount` | TEXT *null* | Original amount while voided |
 | `ord_post_date` | TEXT | **Derived:** copy of `txn.post_date` (section 3) |
 | `ord_entered_at` | TEXT | **Derived:** copy of `txn.entered_at` |
 
 - Unique: (`txn_id`, `position`).
+- Index: (`account_id`, `bank_ref`) `WHERE bank_ref IS NOT NULL`, not unique
+  (FEAT-IMPORT-BANK 10.2).
 - Index: (`account_id`, `ord_post_date`, `ord_entered_at`, `txn_id`). This lets a register
   page in canonical order read one index range without a sort.
 

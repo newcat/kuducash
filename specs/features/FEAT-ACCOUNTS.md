@@ -79,6 +79,8 @@ merge undoable single actions.
    | Description | Description | Optional; under "More" |
    | Notes | Notes | Optional; under "More" |
    | Hidden | Hide from lists | Edit only (section 6) |
+   | Statement account number | Statement account number | Expert mode, edit only; editable and clearable (FEAT-IMPORT-BANK 10.3) |
+   | CSV layout | CSV layout | Expert mode, edit only, when saved: "Saved" with **Forget layout** (undoable, FEAT-IMPORT-CSV 5.4) |
 
 2. **Choosing a type limits the parent list** to accounts of the matching class.
    Choosing a parent first makes a type of the parent's class the default, but every type

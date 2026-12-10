@@ -49,6 +49,12 @@ that can grow without touching the core. Income and Expense accounts appear as
    - `pending_statement`: optional; the date and ending balance of a reconciliation in
      progress (FEAT-RECONCILE)
    *(The two statement attributes were added with the acceptance of FEAT-RECONCILE.)*
+   - `statement_ref`: optional, up to 64 characters; the account identifier (e.g. IBAN)
+     last seen in a statement imported into this account (FEAT-IMPORT-BANK)
+   - `csv_layout`: optional; how this account's bank CSV files are read
+     (FEAT-IMPORT-CSV)
+   *(`statement_ref` and `csv_layout` were added with the acceptance of FEAT-IMPORT-BANK
+   and FEAT-IMPORT-CSV.)*
 2. **Kinds per class:**
 
    | Class     | Allowed kinds                                       | Default    |

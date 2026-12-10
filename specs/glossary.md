@@ -72,4 +72,8 @@ missing, add it here before using it in a spec.
 | Void | A state that keeps a transaction for the record but sets its effect to zero, with a reason. | `Transaction.void` | Voided |
 | Register | The list of an account's splits with running balance. | `Register` | Account view |
 | Change history | The record of every change to a book, used for undo/redo and audit. | `ChangeHistory` | History / Undo |
+| Import candidate | A statement line being reviewed before import (FEAT-IMPORT-BANK). | `ImportCandidate` | Line |
+| Bank reference | The bank's id of a statement line, kept on the split it was imported into or matched with (FEAT-IMPORT-BANK). | `Split.bank_ref` | Bank reference (expert mode only) |
+| Match | An existing transaction proposed as the same as an import candidate (FEAT-IMPORT-BANK). | `ImportMatch` | Match |
+| CSV layout | How a bank's CSV file is read, saved per account (FEAT-IMPORT-CSV). | `CsvLayout` | CSV layout |
 | Import report | The record of what an import adjusted and left out, kept with the import's history entry (FEAT-IMPORT-GNUCASH). | `ImportReport` | Import report |

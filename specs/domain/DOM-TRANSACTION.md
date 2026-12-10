@@ -54,6 +54,10 @@ an unbalanced transaction and never creates "Imbalance" accounts on its own.
    - `action`: optional, 0–32 characters (e.g. "Buy", "Sell", "Dividend")
    - `reconcile_state`: `NotReconciled | Cleared | Reconciled` (default `NotReconciled`)
    - `reconciled_on`: a date, present exactly when the state is `Reconciled`
+   - `bank_ref`: optional, 1–255 characters; the bank's reference of the statement line
+     the split was imported from or matched with (FEAT-IMPORT-BANK). It has no effect on
+     balances. Editing keeps it; duplicating a transaction and QuickFill don't copy it.
+     *(Added with the acceptance of FEAT-IMPORT-BANK.)*
 
 ### Invariants (enforced by the domain on every save)
 
