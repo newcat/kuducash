@@ -35,6 +35,7 @@ describe('afterOpen', () => {
       kind: 'review',
       source: 's',
       summary,
+      csv: null,
     })
   })
 

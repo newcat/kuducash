@@ -13,7 +13,8 @@ import { showUndoToast } from '@/commands/undo'
 import { useFormat } from '@/i18n/context'
 import { formatDecimal } from '@/i18n/format/number'
 import DiscardImportDialog from './DiscardImportDialog.vue'
-import { useStatementFlow } from './flow'
+import StepColumns from './csv/StepColumns.vue'
+import { sourceOf, useStatementFlow } from './flow'
 import { confirmDiscardImport, importGuard } from './guard'
 import ImportResult from './ImportResult.vue'
 import ReviewTable from './ReviewTable.vue'
@@ -48,12 +49,14 @@ watch(querySource, (source) => {
 
 // --- Importing and leaving (FEAT-IMPORT-BANK 2.5, 8) ---
 /** Decisions are only kept in the review and its result; other states have nothing to lose. */
-watch(
-  () => state.value.kind,
-  (kind) => {
-    if (kind !== 'review' && kind !== 'result') importGuard.dirty.value = false
-  },
-)
+watch(state, (s, before) => {
+  if (s.kind === 'review' || s.kind === 'result') return
+  // The Columns step of a file that was being reviewed keeps the review's decisions (a CSV
+  // file read again with another layout carries them over).
+  const sameFile = sourceOf(before) !== null && sourceOf(before) === sourceOf(s)
+  if ((s.kind === 'columns' || s.kind === 'reading') && sameFile) return
+  importGuard.dirty.value = false
+})
 onBeforeRouteLeave(() => confirmDiscardImport())
 onBeforeUnmount(() => {
   importGuard.dirty.value = false
@@ -76,7 +79,17 @@ function imported(source: string, done: Extract<ImportBankFileDto, { kind: 'done
 /** Back to the lines that are left, with the summary the import answered. */
 function keepReviewing(): void {
   const s = state.value
-  if (s.kind === 'result') flow.go({ kind: 'review', source: s.source, summary: s.done.summary })
+  if (s.kind === 'result') {
+    flow.go({ kind: 'review', source: s.source, summary: s.done.summary, csv: null })
+  }
+}
+
+/** Leaving the Columns step for another file asks first when a review had decisions. */
+async function leaveColumns(): Promise<void> {
+  if (await confirmDiscardImport()) {
+    importGuard.dirty.value = false
+    flow.chooseAnother()
+  }
 }
 
 const choosingAccount = ref(false)
@@ -171,15 +184,36 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
         }}</OButton>
       </template>
     </OEmptyState>
-    <ReviewTable
-      v-else-if="state.kind === 'review'"
+    <StepColumns
+      v-else-if="state.kind === 'columns'"
       :key="state.source"
       :source="state.source"
-      :target="target"
-      :seed="state.summary"
-      @decisions="(n) => (importGuard.dirty.value = n > 0)"
-      @imported="(done) => imported(state.kind === 'review' ? state.source : '', done)"
+      :initial="state.columns"
+      :account-name="target.name"
+      @continue="(layout) => flow.continueWithLayout(layout)"
+      @back="leaveColumns()"
     />
+    <div v-else-if="state.kind === 'review'" class="import-bank__stack">
+      <div v-if="state.csv !== null" class="import-bank__actions import-bank__csv">
+        <OButton @click="flow.changeColumns()">{{ t('import_bank.csv.back') }}</OButton>
+        <template v-if="state.csv.saved">
+          <OInlineMessage tone="info">
+            {{ t('import_bank.csv.saved_layout', { account: target.name }) }}
+          </OInlineMessage>
+          <OButton variant="ghost" @click="flow.changeColumns()">{{
+            t('import_bank.csv.change_columns')
+          }}</OButton>
+        </template>
+      </div>
+      <ReviewTable
+        :key="state.source"
+        :source="state.source"
+        :target="target"
+        :seed="state.summary"
+        @decisions="(n) => (importGuard.dirty.value = n > 0)"
+        @imported="(done) => imported(state.kind === 'review' ? state.source : '', done)"
+      />
+    </div>
     <ImportResult
       v-else-if="state.kind === 'result'"
       :done="state.done"
@@ -203,6 +237,9 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
 }
 .import-bank__text {
   margin: 0;
+}
+.import-bank__csv {
+  align-items: center;
 }
 .import-bank__actions {
   display: flex;

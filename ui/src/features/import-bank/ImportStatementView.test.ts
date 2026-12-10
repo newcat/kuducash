@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OcashError } from '@/api/errors'
 import { resetToasts } from '@/design-system/components/toast'
 import { mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
-import type { ImportBankFileDto } from '@/api/generated/types'
+import type {
+  CsvColumnsDto,
+  CsvLayoutDto,
+  CsvPreviewDto,
+  ImportBankFileDto,
+} from '@/api/generated/types'
 import { aLine, aSummary, anInfo, fakeStatement, review, statementHandlers } from './testing'
 
 const PATH = '/home/me/Kontoauszug.xml'
@@ -421,5 +426,183 @@ describe('the statement import view', () => {
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Import ready lines' }).disabled,
     ).toBe(true)
+  })
+
+  describe('CSV files (FEAT-IMPORT-CSV)', () => {
+    const layout = (over: Partial<CsvLayoutDto> = {}): CsvLayoutDto => ({
+      encoding: 'windows1252',
+      separator: 'semicolon',
+      skip_top: 4,
+      skip_bottom: 0,
+      header: true,
+      roles: ['date', 'description', 'memo', 'amount', 'balance'],
+      header_texts: ['Buchungstag', 'Empfänger', 'Verwendungszweck', 'Betrag', 'Saldo'],
+      reverse_signs: false,
+      direction_in: '',
+      direction_out: '',
+      date_format: 'dmy_dot',
+      decimal: 'comma',
+      ...over,
+    })
+    const preview = (over: Partial<CsvPreviewDto> = {}): CsvPreviewDto => ({
+      columns: ['Buchungstag', 'Empfänger', 'Verwendungszweck', 'Betrag', 'Saldo'],
+      rows: [['03.11.2026', 'REWE', 'REWE SAGT DANKE 4711', '-42,50', '1.234,56']],
+      results: [],
+      total: 8,
+      problems: 0,
+      missing: null,
+      ...over,
+    })
+    const columns = (over: Partial<CsvColumnsDto> = {}): CsvColumnsDto => ({
+      layout: layout({ roles: ['ignore', 'ignore', 'ignore', 'ignore', 'ignore'] }),
+      looks_different: false,
+      date_ambiguous: false,
+      preview: preview({ missing: 'date' }),
+      ...over,
+    })
+    const csvOf = (request: unknown) =>
+      (request as { csv: { layout: CsvLayoutDto | null; hints: { decimal: string } } }).csv
+
+    it('FEAT-IMPORT-CSV-AC3: Continue reads the file with the layout and the review follows', async () => {
+      const opens: unknown[] = []
+      const { client } = await desktop({
+        statement_open: (r) => {
+          opens.push(r)
+          return csvOf(r).layout === null
+            ? { kind: 'csv_columns', columns: columns() }
+            : {
+                kind: 'review',
+                summary: aSummary({
+                  lines: 8,
+                  new: 8,
+                  closing: { date: '2026-11-30', statement: '1234.56', after_import: '1234.56' },
+                }),
+                csv: { layout: csvOf(r).layout as CsvLayoutDto, saved: false },
+              }
+        },
+        statement_csv_preview: () => preview(),
+        statement_lines: () => ({
+          total: 0,
+          offset: 0,
+          counts: {
+            all: 0,
+            needs_category: 0,
+            matches: 0,
+            already_imported: 0,
+            skipped: 0,
+            problems: 0,
+          },
+          rows: [],
+        }),
+      })
+      await choose()
+      expect(screen.getByRole('region', { name: 'Columns' })).toBeTruthy()
+      // The first read goes without a layout, with the hints of the user's formats.
+      expect(csvOf(opens[0]).layout).toBeNull()
+      expect(csvOf(opens[0]).hints.decimal).toBe('point')
+
+      await userEvent.click(screen.getByRole('combobox', { name: 'Role of Buchungstag' }))
+      await userEvent.click(await screen.findByRole('option', { name: 'Date' }))
+      await settle()
+      await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+      await settle()
+      expect(opens).toHaveLength(2)
+      expect(csvOf(opens[1]).layout?.roles[0]).toBe('date')
+      expect(screen.getByText(/The statement says €1,234\.56 on Nov 30, 2026\./)).toBeTruthy()
+      expect(client.calls.some((c) => c.name === 'statement_csv_preview')).toBe(true)
+    })
+
+    const savedReview = () => ({
+      kind: 'review' as const,
+      summary: aSummary({ lines: 8, new: 8 }),
+      csv: { layout: layout(), saved: true },
+    })
+
+    it('FEAT-IMPORT-CSV-AC13: a saved layout goes to the review, and Change columns opens the step with it', async () => {
+      await desktop({
+        statement_open: savedReview,
+        statement_csv_preview: () => preview(),
+        statement_lines: () => ({
+          total: 0,
+          offset: 0,
+          counts: {
+            all: 0,
+            needs_category: 0,
+            matches: 0,
+            already_imported: 0,
+            skipped: 0,
+            problems: 0,
+          },
+          rows: [],
+        }),
+      })
+      await choose()
+      expect(screen.getByText('Read with the saved layout for Checking.')).toBeTruthy()
+      await userEvent.click(screen.getByRole('button', { name: 'Change columns…' }))
+      await settle()
+      expect(screen.getByRole('combobox', { name: 'Role of Betrag' }).textContent).toContain(
+        'Amount',
+      )
+      // Not the "looks different" notice: nothing changed in the file.
+      expect(screen.queryByText(/looks different/)).toBeNull()
+    })
+
+    it('FEAT-IMPORT-CSV-AC14: a file that looks different says so in the Columns step', async () => {
+      await desktop({
+        statement_open: () => ({
+          kind: 'csv_columns',
+          columns: columns({ looks_different: true, layout: layout() }),
+        }),
+      })
+      await choose()
+      expect(
+        screen.getByText('This file looks different from the last one for Checking.'),
+      ).toBeTruthy()
+    })
+
+    it('back_returns_to_columns_with_layout: Back from a CSV review shows the layout it was read with', async () => {
+      const used = layout({ roles: ['date', 'ignore', 'ignore', 'amount', 'ignore'] })
+      let previewed: unknown = null
+      await desktop({
+        statement_open: () => ({
+          kind: 'review',
+          summary: aSummary({ lines: 8, new: 8 }),
+          csv: { layout: used, saved: false },
+        }),
+        statement_csv_preview: (r) => {
+          previewed = r
+          return preview()
+        },
+        statement_lines: () => ({
+          total: 0,
+          offset: 0,
+          counts: {
+            all: 0,
+            needs_category: 0,
+            matches: 0,
+            already_imported: 0,
+            skipped: 0,
+            problems: 0,
+          },
+          rows: [],
+        }),
+      })
+      await choose()
+      expect(screen.queryByText(/Read with the saved layout/)).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+      await settle()
+      expect(previewed).toMatchObject({ source: 's1', layout: used })
+      expect(screen.getByRole('combobox', { name: 'Role of Betrag' }).textContent).toContain(
+        'Amount',
+      )
+    })
+
+    it('ofx_flow_unchanged: an OFX review shows neither Back nor a layout banner', async () => {
+      await desktop({ statement_open: () => review({ ready: 2 }) })
+      await choose()
+      expect(screen.getByText('Ready to import: 2')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+      expect(screen.queryByText(/saved layout/)).toBeNull()
+    })
   })
 })

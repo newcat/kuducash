@@ -1984,7 +1984,9 @@
       "missing_amount": "Wählen Sie die Spalte mit dem Betrag oder die Spalten für Einnahmen und Ausgaben.",
       "continue": "Weiter",
       "back": "Zurück",
-      "preview_failed": "ocash konnte die Datei mit diesen Einstellungen nicht lesen. Ändern Sie eine Einstellung und versuchen Sie es erneut."
+      "preview_failed": "ocash konnte die Datei mit diesen Einstellungen nicht lesen. Ändern Sie eine Einstellung und versuchen Sie es erneut.",
+      "saved_layout": "Mit dem gespeicherten Layout für {account} gelesen.",
+      "change_columns": "Spalten ändern…"
     },
     "choose": {
       "text": "Wählen Sie den Kontoauszug Ihrer Bank (OFX, QFX oder CAMT.053). ocash liest ihn und zeigt, was er enthält; gespeichert wird erst beim Import.",

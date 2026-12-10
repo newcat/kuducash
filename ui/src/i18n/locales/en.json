@@ -1984,7 +1984,9 @@
       "missing_amount": "Choose the column with the amount, or the columns for money in and money out.",
       "continue": "Continue",
       "back": "Back",
-      "preview_failed": "ocash couldn't read the file with these settings. Change a setting and try again."
+      "preview_failed": "ocash couldn't read the file with these settings. Change a setting and try again.",
+      "saved_layout": "Read with the saved layout for {account}.",
+      "change_columns": "Change columns…"
     },
     "choose": {
       "text": "Choose the statement from your bank (OFX, QFX or CAMT.053). ocash reads it and shows what it finds; nothing is saved until you import.",

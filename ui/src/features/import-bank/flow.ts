@@ -5,13 +5,18 @@ import { OcashError } from '@/api/errors'
 import type {
   ImportBankFileDto,
   CsvColumnsDto,
+  CsvLayoutDto,
+  CsvReviewedDto,
   ReviewSummaryDto,
   StatementInfoDto,
   StatementOpenDto,
 } from '@/api/generated/types'
 import type { ImportJob } from '@/features/import-gnucash/queries'
+import { localToday } from '@/api/queries'
+import { useFormat } from '@/i18n/context'
 import { usePlatform } from '@/platform/platform'
 import { useFailureReport } from '@/shell/session'
+import { csvHints } from './csv/layout'
 import { statementError } from './present'
 import { PROGRESS_AFTER_MS, runStatementJob, statementTexts } from './queries'
 
@@ -30,9 +35,10 @@ export type ImportFlowState =
   | { kind: 'error'; code: string; message: string }
   /** Nothing to review: no lines at all, or every line is already in the book. */
   | { kind: 'empty'; source: string; why: 'no_lines' | 'all_imported' }
-  | { kind: 'review'; source: string; summary: ReviewSummaryDto }
+  /** `csv` is how a CSV file was read: the layout, and whether it is the account's saved one. */
+  | { kind: 'review'; source: string; summary: ReviewSummaryDto; csv: CsvReviewedDto | null }
   /** A CSV file needs its columns chosen or checked (FEAT-IMPORT-CSV 1.3). */
-  | { kind: 'csv_columns'; source: string; columns: CsvColumnsDto }
+  | { kind: 'columns'; source: string; columns: CsvColumnsDto }
   | { kind: 'result'; source: string; done: Extract<ImportBankFileDto, { kind: 'done' }> }
 
 /** The source a state holds, if any. */
@@ -53,10 +59,10 @@ export function afterOpen(source: string, dto: StatementOpenDto): ImportFlowStat
       const s = dto.summary
       if (s.lines === 0) return { kind: 'empty', source, why: 'no_lines' }
       if (s.already_imported === s.lines) return { kind: 'empty', source, why: 'all_imported' }
-      return { kind: 'review', source, summary: s }
+      return { kind: 'review', source, summary: s, csv: dto.csv }
     }
     case 'csv_columns':
-      return { kind: 'csv_columns', source, columns: dto.columns }
+      return { kind: 'columns', source, columns: dto.columns }
   }
 }
 
@@ -71,6 +77,7 @@ export function useStatementFlow(accountId: string, initialSource: string | null
   const client = useClient()
   const platform = usePlatform()
   const report = useFailureReport()
+  const format = useFormat()
 
   const state = shallowRef<ImportFlowState>({ kind: 'choose', problem: null })
   /** The account the statement goes into; "Use {account}" changes it. */
@@ -118,7 +125,13 @@ export function useStatementFlow(accountId: string, initialSource: string | null
 
   async function open(
     source: string,
-    opts: { statement?: number | null; keepAccount?: boolean; account?: string } = {},
+    opts: {
+      statement?: number | null
+      keepAccount?: boolean
+      account?: string
+      /** The layout chosen in the Columns step (FEAT-IMPORT-CSV 1). */
+      layout?: CsvLayoutDto
+    } = {},
   ): Promise<void> {
     if (opts.account !== undefined) target.value = opts.account
     go({ kind: 'reading', source })
@@ -133,7 +146,8 @@ export function useStatementFlow(accountId: string, initialSource: string | null
         statement: opts.statement ?? null,
         keep_account: opts.keepAccount ?? false,
         texts: statementTexts((k, p) => t(k, p)),
-        csv: null,
+        // The core ignores this for OFX and CAMT files.
+        csv: { layout: opts.layout ?? null, hints: csvHints(format.value, localToday()) },
       }),
     )
     job.value = j
@@ -199,6 +213,37 @@ export function useStatementFlow(accountId: string, initialSource: string | null
     const source = held()
     if (source !== null) await open(source, { account })
   }
+  /** Continue in the Columns step: the file is read with the chosen layout. */
+  async function continueWithLayout(layout: CsvLayoutDto): Promise<void> {
+    const s = state.value
+    if (s.kind === 'columns') await open(s.source, { layout })
+  }
+  /**
+   * From a CSV review back to the Columns step with the layout it was read with
+   * (FEAT-IMPORT-CSV 1.3, 5.2). The core keeps the decisions for lines read the same way.
+   */
+  async function changeColumns(): Promise<void> {
+    const s = state.value
+    if (s.kind !== 'review' || s.csv === null) return
+    const { source } = s
+    const layout = s.csv.layout
+    try {
+      const preview = await client.call('statement_csv_preview', {
+        source,
+        layout,
+        today: localToday(),
+      })
+      if (state.value === s) {
+        go({
+          kind: 'columns',
+          source,
+          columns: { layout, looks_different: false, date_ambiguous: false, preview },
+        })
+      }
+    } catch (e) {
+      fail(e)
+    }
+  }
   /** Back to choosing a file (the source is discarded). */
   function chooseAnother(): void {
     go({ kind: 'choose', problem: null })
@@ -230,6 +275,8 @@ export function useStatementFlow(accountId: string, initialSource: string | null
     keepAccount,
     chooseAccount,
     chooseAnother,
+    continueWithLayout,
+    changeColumns,
     cancel,
     discard,
     /** Replaces the file with a newer source (another drop on the same view). */
