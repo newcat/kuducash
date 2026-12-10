@@ -441,6 +441,26 @@ fn the_text_filter_matches_description_and_memo() {
 }
 
 #[test]
+fn a_row_carries_the_bank_reference_for_the_line_details() {
+    let s = setup(file(vec![statement(
+        None,
+        Some("EUR"),
+        None,
+        vec![
+            line(d(2026, 11, 3), dec!(-1.00), "With reference", Some("REF-1")),
+            line(d(2026, 11, 4), dec!(-2.00), "Without", None),
+        ],
+    )]));
+    s.review(s.f.checking);
+    let page = s
+        .sources
+        .lines(OWNER, &s.id, LineFilter::All, "", 0, 10)
+        .unwrap();
+    let refs: Vec<_> = page.rows.iter().map(|r| r.bank_ref.as_deref()).collect();
+    assert_eq!(refs, [Some("REF-1"), None]);
+}
+
+#[test]
 fn third_source_is_busy() {
     let s = setup(file(vec![statement(None, None, None, five_lines())]));
     let book = book_id(&s.f);

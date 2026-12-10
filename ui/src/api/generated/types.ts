@@ -299,7 +299,7 @@ export type LineRowDto = { id: number, status: LineStatusDto,
 /**
  * A problem's code, or `duplicate:<date of the first line>`.
  */
-reason: string | null, date: DateText, description: string, memo: string, number: string | null, amount: DecimalText, category: IdText | null, choice: MatchChoiceDto | null, score: ScoreDto | null, ready: boolean, reconciled_match: boolean, };
+reason: string | null, date: DateText, description: string, memo: string, number: string | null, bank_ref: string | null, amount: DecimalText, category: IdText | null, choice: MatchChoiceDto | null, score: ScoreDto | null, ready: boolean, reconciled_match: boolean, };
 
 export type LineStatusDto = "new" | "match" | "already_imported" | "skipped" | "problem";
 

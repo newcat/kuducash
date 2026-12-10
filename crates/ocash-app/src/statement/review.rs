@@ -58,6 +58,8 @@ pub struct LineRow {
     pub description: String,
     pub memo: String,
     pub number: Option<String>,
+    /// The bank's reference of the line (`FITID`, `AcctSvcrRef`), for the line details.
+    pub bank_ref: Option<String>,
     pub amount: Decimal,
     pub category: Option<AccountId>,
     /// The choice, for a line that has a proposed match.
@@ -415,6 +417,7 @@ impl StatementReview {
             description: line.description.clone(),
             memo: line.memo.clone(),
             number: line.number.clone(),
+            bank_ref: line.bank_ref.clone(),
             amount: line.amount,
             category: match status {
                 LineStatus::New | LineStatus::Skipped => st.category,
