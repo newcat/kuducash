@@ -5,8 +5,9 @@
 #![forbid(unsafe_code)]
 
 mod detect;
-#[cfg_attr(not(test), expect(dead_code, reason = "the OFX 1.x reader uses it"))]
 mod encoding;
+mod ofx;
+mod sgml;
 
 use std::path::Path;
 
@@ -25,12 +26,19 @@ impl StatementReader for BankStatementReader {
         Ok(detect::detect(&head))
     }
 
-    fn read(&self, path: &Path, _job: &ImportJob) -> Result<RawStatementFile, ImportError> {
+    fn read(&self, path: &Path, job: &ImportJob) -> Result<RawStatementFile, ImportError> {
         let bytes = detect::load(path, MAX_STATEMENT_BYTES)?;
-        match detect::detect(&bytes) {
-            None => Err(ImportError::NotAStatement),
-            // The format readers arrive with their own tasks.
-            Some(_) => Err(ImportError::Unreadable),
+        match detect::detect(&bytes).ok_or(ImportError::NotAStatement)? {
+            StatementFormat::Ofx1 => {
+                let text = encoding::decode(&bytes, encoding::sgml_charset(&bytes))?;
+                ofx::read_ofx(&text, false, job)
+            }
+            StatementFormat::Ofx2 => {
+                let text = encoding::decode(&bytes, encoding::xml_charset(&bytes)?)?;
+                ofx::read_ofx(&text, true, job)
+            }
+            // The CAMT.053 reader arrives with its own task.
+            StatementFormat::Camt053 { .. } => Err(ImportError::Unreadable),
         }
     }
 }

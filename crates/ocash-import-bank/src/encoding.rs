@@ -78,6 +78,58 @@ pub(crate) fn decode(bytes: &[u8], charset: Charset) -> Result<String, ImportErr
     }
 }
 
+/// The character set an OFX 1.x header names (FEAT-IMPORT-BANK 3.3): `ENCODING:UTF-8`, or
+/// `USASCII` with `CHARSET` 1252, 8859-1 or none.
+pub(crate) fn sgml_charset(bytes: &[u8]) -> Charset {
+    let header_end = bytes.iter().position(|&b| b == b'<').unwrap_or(bytes.len());
+    let header = String::from_utf8_lossy(&bytes[..header_end]).to_ascii_uppercase();
+    let value = |key: &str| {
+        header
+            .lines()
+            .filter_map(|l| l.split_once(':'))
+            .find(|(k, _)| k.trim() == key)
+            .map(|(_, v)| v.trim().to_owned())
+    };
+    if value("ENCODING").as_deref() == Some("UTF-8") {
+        return Charset::Utf8;
+    }
+    match value("CHARSET").as_deref() {
+        Some("1252") => Charset::Windows1252,
+        Some("8859-1" | "ISO-8859-1") => Charset::Latin1,
+        _ => Charset::Ascii,
+    }
+}
+
+/// The character set an XML declaration names; UTF-8 without one.
+pub(crate) fn xml_charset(bytes: &[u8]) -> Result<Charset, ImportError> {
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(200)]).to_ascii_lowercase();
+    let Some(decl) = head
+        .strip_prefix('\u{feff}')
+        .unwrap_or(&head)
+        .trim_start()
+        .strip_prefix("<?xml")
+    else {
+        return Ok(Charset::Utf8);
+    };
+    let decl = &decl[..decl.find("?>").unwrap_or(decl.len())];
+    let Some(at) = decl.find("encoding") else {
+        return Ok(Charset::Utf8);
+    };
+    let value: String = decl[at + 8..]
+        .trim_start_matches([' ', '='])
+        .trim_start_matches(['"', '\''])
+        .chars()
+        .take_while(|c| *c != '"' && *c != '\'')
+        .collect();
+    match value.as_str() {
+        "utf-8" | "utf8" => Ok(Charset::Utf8),
+        "us-ascii" | "ascii" => Ok(Charset::Ascii),
+        "iso-8859-1" | "latin1" => Ok(Charset::Latin1),
+        "windows-1252" | "cp1252" => Ok(Charset::Windows1252),
+        _ => Err(ImportError::Unreadable),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,6 +159,36 @@ mod tests {
             Err(ImportError::Unreadable)
         );
         assert_eq!(decode(b"\xEF\xBB\xBFab", Charset::Utf8).unwrap(), "ab");
+    }
+
+    #[test]
+    fn the_ofx_1_header_names_the_charset() {
+        let cp = |h: &str| sgml_charset(format!("OFXHEADER:100\r\n{h}\r\n\r\n<OFX>").as_bytes());
+        assert_eq!(cp("ENCODING:UTF-8\r\nCHARSET:NONE"), Charset::Utf8);
+        assert_eq!(cp("ENCODING:USASCII\r\nCHARSET:1252"), Charset::Windows1252);
+        assert_eq!(cp("ENCODING:USASCII\r\nCHARSET:8859-1"), Charset::Latin1);
+        assert_eq!(cp("ENCODING:USASCII\r\nCHARSET:NONE"), Charset::Ascii);
+        assert_eq!(cp("DATA:OFXSGML"), Charset::Ascii);
+    }
+
+    #[test]
+    fn the_xml_declaration_names_the_charset() {
+        assert_eq!(
+            xml_charset(b"<?xml version=\"1.0\"?><a/>"),
+            Ok(Charset::Utf8)
+        );
+        assert_eq!(
+            xml_charset(b"<?xml version='1.0' encoding='ISO-8859-1'?>"),
+            Ok(Charset::Latin1)
+        );
+        assert_eq!(
+            xml_charset(b"<?xml version=\"1.0\" encoding=\"windows-1252\"?>"),
+            Ok(Charset::Windows1252)
+        );
+        assert_eq!(
+            xml_charset(b"<?xml version=\"1.0\" encoding=\"shift_jis\"?>"),
+            Err(ImportError::Unreadable)
+        );
     }
 
     #[test]
