@@ -312,6 +312,9 @@
       "failed": "ocash konnte nicht in die Zwischenablage kopieren. Schreiben Sie den Schlüssel auf oder speichern Sie ihn als Datei."
     },
     "details": "Code: {code}",
+    "csv": {
+      "layout_invalid": "Die CSV-Spalteneinstellungen sind ungültig. Prüfen Sie die Zahl der übersprungenen Zeilen und die Spalten."
+    },
     "dialog": {
       "unavailable": "ocash konnte den Dateidialog nicht anzeigen. Starten Sie ocash neu und versuchen Sie es noch einmal."
     },
@@ -446,6 +449,7 @@
       "account_not_eligible": "In dieses Konto können keine Kontoauszüge importiert werden. Wählen Sie ein Bank-, Bargeld-, Kreditkarten- oder Darlehenskonto.",
       "busy": "Auf diesem Server laufen zu viele Importe. Warten Sie einen Moment und versuchen Sie es erneut.",
       "cancelled": "Der Import wurde abgebrochen. Es wurde nichts angelegt.",
+      "csv_hints_required": "Diese CSV-Datei braucht ihre Spalteneinstellungen. Öffnen Sie sie zuerst im Schritt „Spalten“.",
       "line": {
         "csv_amount": "„{text}“ ist kein Betrag, den ocash mit diesen Einstellungen lesen kann.",
         "csv_both_amounts": "Diese Zeile hat einen Betrag sowohl für Einnahmen als auch für Ausgaben.",

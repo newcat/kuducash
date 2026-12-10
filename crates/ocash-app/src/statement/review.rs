@@ -1,7 +1,7 @@
 //! The review of one statement: every line with its status, category, skip flag and match
 //! choice (FEAT-IMPORT-BANK 5, 6). The state lives in the core, per window or session.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use jiff::Span;
 use jiff::civil::Date;
@@ -11,6 +11,7 @@ use ocash_domain::text::search_key;
 use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 
+use super::CsvReviewed;
 use super::candidate::{Candidates, ImportCandidate, LineId, LineProblem};
 use super::matching::{Comparison, ExistingSplit, LineMatch, MatchStatus, Score, match_lines};
 use super::{MATCH_WINDOW_DAYS, StatementFormat};
@@ -152,8 +153,19 @@ pub(crate) struct ReadyImport {
     pub(crate) matched_splits: Vec<SplitId>,
 }
 
-#[derive(Debug, Clone, Default)]
-struct LineState {
+/// What identifies a line when a statement is read again with another layout: the values
+/// the user saw (6.1 of FEAT-IMPORT-CSV, Back from the review).
+pub(crate) type LineKey = (
+    Option<Date>,
+    Option<Decimal>,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+);
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct LineState {
     category: Option<AccountId>,
     skipped: bool,
     choice: Option<MatchChoice>,
@@ -172,6 +184,10 @@ pub(crate) struct StatementReview {
     account_name: String,
     /// The bank's name for the account, as the file gives it.
     pub(crate) statement_ref: Option<String>,
+    /// How a CSV file was read: the layout the import saves.
+    pub(crate) csv: Option<CsvReviewed>,
+    /// The first and last date of a CSV file's readable lines (match candidates, 6.4).
+    csv_range: Option<(Date, Date)>,
     pub(crate) lines: Vec<ImportCandidate>,
     skipped_zero: u32,
     skipped_pending: u32,
@@ -220,8 +236,18 @@ impl StatementReview {
         statement_ref: Option<String>,
         candidates: Candidates,
         closing: Option<(Date, Decimal)>,
+        csv: Option<CsvReviewed>,
     ) -> Result<StatementReview, AppError> {
         let lines = candidates.lines;
+        let csv_range = csv.as_ref().and_then(|_| {
+            lines
+                .iter()
+                .filter(|l| l.problem.is_none())
+                .filter_map(|l| l.date)
+                .fold(None, |range: Option<(Date, Date)>, d| {
+                    Some(range.map_or((d, d), |(a, b)| (a.min(d), b.max(d))))
+                })
+        });
         let account_name = session
             .store()
             .read(|r| r.accounts_by_id(&[account]))?
@@ -241,6 +267,8 @@ impl StatementReview {
             class,
             account_name,
             statement_ref,
+            csv,
+            csv_range,
             skipped_zero: candidates.skipped_zero,
             skipped_pending: candidates.skipped_pending,
             closing,
@@ -263,6 +291,55 @@ impl StatementReview {
             }
         }
         Ok(review)
+    }
+
+    fn key(line: &ImportCandidate) -> LineKey {
+        (
+            line.date,
+            line.amount,
+            line.description.clone(),
+            line.memo.clone(),
+            line.number.clone(),
+            line.bank_ref.clone(),
+        )
+    }
+
+    /// The decisions of the user so far, by what identifies each line.
+    pub(crate) fn decisions(&self) -> Vec<(LineKey, LineState)> {
+        self.lines
+            .iter()
+            .zip(&self.state)
+            .filter(|(_, s)| {
+                (s.category.is_some() || s.skipped || s.choice.is_some() || s.chosen.is_some())
+                    && !s.imported
+            })
+            .map(|(l, s)| (Self::key(l), s.clone()))
+            .collect()
+    }
+
+    /// Takes over the decisions of an earlier review of the same file, for every line that
+    /// is read the same way, and matches again so that picks stay valid.
+    pub(crate) fn carry<S: BookStore>(
+        &mut self,
+        session: &BookSession<S>,
+        decisions: Vec<(LineKey, LineState)>,
+    ) -> Result<(), AppError> {
+        let mut by_key: HashMap<LineKey, VecDeque<LineState>> = HashMap::new();
+        for (key, state) in decisions {
+            by_key.entry(key).or_default().push_back(state);
+        }
+        for (line, state) in self.lines.iter().zip(&mut self.state) {
+            if let Some(old) = by_key
+                .get_mut(&Self::key(line))
+                .and_then(VecDeque::pop_front)
+            {
+                state.category = old.category;
+                state.skipped = old.skipped;
+                state.choice = old.choice;
+                state.chosen = old.chosen;
+            }
+        }
+        self.rematch(session)
     }
 
     fn index(&self, id: LineId) -> Option<usize> {
@@ -324,7 +401,13 @@ impl StatementReview {
             .filter(|r| !own_refs.contains(r.as_str()))
             .collect();
         let cands: Vec<ImportCandidate> = active.iter().map(|&i| self.lines[i].clone()).collect();
-        let found = match_lines(&cands, &refs, &existing, &self.created_splits);
+        let found = match_lines(
+            &cands,
+            &refs,
+            &existing,
+            &self.created_splits,
+            self.csv_range,
+        );
         let mut matches: Vec<LineMatch> = self
             .lines
             .iter()
@@ -794,6 +877,7 @@ impl StatementReview {
         let mut plan = BankImportPlan {
             account: self.account,
             statement_ref: self.statement_ref.clone(),
+            csv_layout: self.csv.as_ref().map(|c| c.layout.clone()),
             new_lines: Vec::new(),
             matches: Vec::new(),
         };

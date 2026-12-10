@@ -125,13 +125,14 @@ fn feat_import_bank_ac29_10000_lines_on_the_reference_book() {
         account,
         statement: None,
         keep_account: false,
+        csv: None,
     };
     let summary = timed("open 10,000 lines", OPEN_BUDGET_MS, || {
         match sources
             .open("window", &id, &session, request, &StatementTexts::english())
             .unwrap()
         {
-            OpenOutcome::Review(summary) => summary,
+            OpenOutcome::Review { summary, .. } => summary,
             _ => panic!("expected a review"),
         }
     });

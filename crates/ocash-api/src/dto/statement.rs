@@ -271,7 +271,12 @@ impl From<&OpenOutcome> for StatementOpenDto {
                 statement: statement.clone(),
                 account: account.clone(),
             },
-            OpenOutcome::Review(s) => StatementOpenDto::Review { summary: s.into() },
+            OpenOutcome::Review { summary, .. } => StatementOpenDto::Review {
+                summary: summary.into(),
+            },
+            // Task 8 gives the Columns step its own variant; the API sends no CSV hints
+            // yet, so `open` refuses CSV sources before this can happen.
+            OpenOutcome::CsvColumns(_) => StatementOpenDto::Choose { statements: vec![] },
         }
     }
 }

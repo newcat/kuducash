@@ -275,13 +275,29 @@ fn compare_at(
 /// Matches every line, indexed like `lines` (6.1–6.5). `refs_in_book` are the bank
 /// references already in the account; `ignore` are splits that must not be proposed
 /// (the ones this review created).
+///
+/// With `csv_range`, the first and last date of a CSV file's lines, a split whose
+/// reference starts with `csv:` is a candidate too, if it lies within that range and its
+/// reference is not one this file's lines bring (FEAT-IMPORT-CSV 6.4): a line whose text
+/// the bank changed gets a new derived reference, but a line of an overlapping export
+/// that is simply the same again has the same one.
 #[must_use]
 pub fn match_lines(
     lines: &[ImportCandidate],
     refs_in_book: &HashSet<String>,
     existing: &[ExistingSplit],
     ignore: &HashSet<SplitId>,
+    csv_range: Option<(Date, Date)>,
 ) -> Vec<LineMatch> {
+    let file_refs: HashSet<&str> = lines.iter().filter_map(|l| l.bank_ref.as_deref()).collect();
+    let csv_candidate = |s: &ExistingSplit| {
+        csv_range.is_some_and(|(first, last)| {
+            s.bank_ref
+                .as_deref()
+                .is_some_and(|r| r.starts_with("csv:") && !file_refs.contains(r))
+                && (first..=last).contains(&s.post_date)
+        })
+    };
     let mut out: Vec<LineMatch> = lines
         .iter()
         .map(|_| LineMatch {
@@ -312,7 +328,7 @@ pub fn match_lines(
             .filter(|s| {
                 s.amount == line_amount
                     && !s.voided
-                    && s.bank_ref.is_none()
+                    && (s.bank_ref.is_none() || csv_candidate(s))
                     && !ignore.contains(&s.split)
                     && (line_date - s.post_date).get_days().abs() <= MATCH_WINDOW_DAYS
             })
@@ -395,7 +411,7 @@ mod tests {
     }
 
     fn run(lines: &[ImportCandidate], existing: &[ExistingSplit]) -> Vec<LineMatch> {
-        match_lines(lines, &HashSet::new(), existing, &HashSet::new())
+        match_lines(lines, &HashSet::new(), existing, &HashSet::new(), None)
     }
 
     #[test]
@@ -515,7 +531,7 @@ mod tests {
         let mut l = line(0, date(2026, 11, 3), dec!(-1.00), "A");
         l.bank_ref = Some("F-1".into());
         let refs: HashSet<String> = ["F-1".to_owned()].into();
-        let m = match_lines(&[l], &refs, &[], &HashSet::new());
+        let m = match_lines(&[l], &refs, &[], &HashSet::new(), None);
         assert_eq!(m[0].status, MatchStatus::AlreadyImported);
         assert!(m[0].ranked.is_empty());
     }
@@ -612,7 +628,7 @@ mod tests {
         let l = line(0, date(2026, 11, 3), dec!(-5.00), "Shop");
         let existing = [split(1, date(2026, 11, 3), dec!(-5.00), "Shop")];
         let ignore: HashSet<SplitId> = [sid(1)].into();
-        let m = match_lines(&[l], &HashSet::new(), &existing, &ignore);
+        let m = match_lines(&[l], &HashSet::new(), &existing, &ignore, None);
         assert_eq!(m[0].status, MatchStatus::New);
         assert!(m[0].ranked.is_empty());
     }

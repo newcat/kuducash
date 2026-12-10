@@ -312,6 +312,9 @@
       "failed": "ocash couldn't copy to the clipboard. Write the key down or save it as a file instead."
     },
     "details": "Code: {code}",
+    "csv": {
+      "layout_invalid": "The CSV column settings are not valid. Check the number of skipped lines and the columns."
+    },
     "dialog": {
       "unavailable": "ocash couldn't show the file dialog. Restart ocash and try again."
     },
@@ -446,6 +449,7 @@
       "account_not_eligible": "Statements can't be imported into this account. Choose a bank, cash, credit card or loan account.",
       "busy": "Too many imports are running on this server. Wait a moment and try again.",
       "cancelled": "The import was cancelled. Nothing was created.",
+      "csv_hints_required": "This CSV file needs its column settings. Open it in the Columns step first.",
       "line": {
         "csv_amount": "'{text}' isn't an amount ocash can read with these settings.",
         "csv_both_amounts": "This line has an amount for both money in and money out.",

@@ -9,7 +9,9 @@ mod values;
 use std::fmt;
 
 use jiff::civil::Date;
-use ocash_domain::account::{CsvDateFormat, CsvFileSettings, DecimalSeparator};
+use ocash_domain::account::{
+    CsvDateFormat, CsvFileSettings, CsvLayout, CsvMissing, CsvRole, DecimalSeparator,
+};
 
 pub use apply::{CsvContext, CsvRead, CsvResultRow, apply_layout, result_rows};
 pub use fit::layout_fits;
@@ -56,6 +58,98 @@ pub struct CsvGuess {
     pub decimal: DecimalSeparator,
     /// The number of columns of the first row after the skipped lines.
     pub columns: usize,
+}
+
+/// What the CSV part of a statement `open` brings (FEAT-IMPORT-CSV 1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CsvOpen {
+    /// The layout the user chose in the Columns step; without one the account's saved
+    /// layout is tried, then the guesses.
+    pub layout: Option<CsvLayout>,
+    pub hints: CsvHints,
+}
+
+/// The preview of the Columns step: the file's first rows and how they read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CsvPreview {
+    /// The header texts, or empty texts for a file without a header.
+    pub columns: Vec<String>,
+    /// The first rows of the table (`CSV_PREVIEW_ROWS`).
+    pub rows: Vec<Vec<String>>,
+    /// The first lines as the review would show them.
+    pub results: Vec<CsvResultRow>,
+    /// The data rows of the whole file.
+    pub total: u64,
+    /// Rows that can't be read with the layout; none while the layout is incomplete.
+    pub problems: u64,
+    /// What the layout still lacks.
+    pub missing: Option<CsvMissing>,
+}
+
+/// The Columns step: a layout to show with the preview it gives.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CsvColumns {
+    pub layout: CsvLayout,
+    /// A saved layout was pre-filled, but the file doesn't fit it (1.3).
+    pub looks_different: bool,
+    /// Several date formats fit the file (4.4).
+    pub date_ambiguous: bool,
+    pub preview: CsvPreview,
+}
+
+/// The layout a CSV review reads its lines with, and whether it was the saved one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CsvReviewed {
+    pub layout: CsvLayout,
+    pub saved: bool,
+}
+
+/// How many data rows the preview shows (FEAT-IMPORT-CSV 3.1).
+pub const CSV_PREVIEW_ROWS: usize = 50;
+
+/// `layout` made to fit `table`: one role per column (new columns are Ignore) and the
+/// table's header texts. An empty table leaves the layout as it is.
+#[must_use]
+pub fn fit_layout(mut layout: CsvLayout, table: &CsvTable) -> CsvLayout {
+    if table.columns == 0 {
+        return layout;
+    }
+    layout.roles.resize(table.columns, CsvRole::Ignore);
+    layout.header_texts = layout
+        .settings
+        .header
+        .then(|| table.header.clone())
+        .flatten();
+    layout
+}
+
+/// The preview of `table` read with `layout`, which has been fitted to the table.
+#[must_use]
+pub fn preview(table: &CsvTable, layout: &CsvLayout, ctx: &CsvContext<'_>) -> CsvPreview {
+    let read = apply_layout(table, layout, ctx);
+    let missing = layout.missing();
+    let mut results = result_rows(&read, CSV_PREVIEW_ROWS);
+    let problems = if missing.is_some() {
+        // Nothing is wrong with the lines yet: the layout isn't finished.
+        for r in &mut results {
+            r.problem = None;
+            r.problem_column = None;
+        }
+        0
+    } else {
+        read.problems
+    };
+    CsvPreview {
+        columns: table
+            .header
+            .clone()
+            .unwrap_or_else(|| vec![String::new(); table.columns]),
+        rows: table.rows.iter().take(CSV_PREVIEW_ROWS).cloned().collect(),
+        results,
+        total: table.rows.len() as u64,
+        problems,
+        missing,
+    }
 }
 
 #[cfg(test)]

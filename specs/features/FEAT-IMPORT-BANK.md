@@ -240,7 +240,8 @@ Matching runs in the core when the file is read, against the target account's sp
    - have a post date within **7 days** before or after the candidate's date (constant),
    - belong to a transaction that isn't voided, and
    - carry no `bank_ref` yet (for CSV lines, a `bank_ref` starting with `csv:` doesn't
-     count; FEAT-IMPORT-CSV 6.4).
+     count if the file doesn't bring that reference itself and the split lies within the first
+     and last date of the file's readable lines; FEAT-IMPORT-CSV 6.4).
 3. **Criteria and score.** Each candidate split is compared on these criteria:
 
    | Criterion   | Matches when                                                                                                                            | Detail shown                                                                                  |

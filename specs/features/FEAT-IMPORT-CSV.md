@@ -210,7 +210,9 @@ file. The user can change every one.
 4. If the bank later changes a line's text, its derived reference changes too. The line
    is then matched by score against the earlier one (FEAT-IMPORT-BANK 6.2 requires a
    candidate split without `bank_ref`, so FEAT-IMPORT-BANK 6.2 is amended: a split whose
-   `bank_ref` starts with `csv:` remains a match candidate for CSV lines).
+   `bank_ref` starts with `csv:` remains a match candidate for CSV lines, provided its
+   reference is not one of this file's own lines' references and its post date lies
+   between the first and last date of the file's readable lines).
 
 ### 7. Statement balance
 
@@ -370,7 +372,10 @@ None.
   review. (Proposal: as written, so one malformed total line doesn't block the file.)
   _Proposal accepted_
 - **Amended FEAT-IMPORT-BANK 6.2** (section 6.4): splits with a derived `csv:` reference
-  stay match candidates for CSV lines. (Proposal: as written.)
+  stay match candidates for CSV lines, but only if the file doesn't bring that reference
+  itself (then the line is Already imported, not a match) and the split lies within the
+  first and last date of the file's readable lines (so an older export's lines are not
+  proposed for a newer file). (Proposal: as written, with these two limits.)
   _Proposal accepted_
 - Are GnuCash's CSV presets imported? (Decision: no, see FEAT-IMPORT-BANK.)
   _Decided_

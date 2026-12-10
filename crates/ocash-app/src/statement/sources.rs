@@ -11,12 +11,17 @@ use ocash_domain::account::Account;
 use ocash_domain::ids::{AccountId, BookId, SplitId};
 use ocash_domain::money::Commodity;
 
+use ocash_domain::account::{CsvFileSettings, CsvLayout, CsvRole};
+
+use super::csv::{CsvContext, apply_layout, fit_layout, layout_fits, preview};
 use super::review::{
-    LineFilter, LinePage, MatchChoice, MatchDetails, ReviewSummary, StatementReview,
+    LineFilter, LineKey, LinePage, LineState, MatchChoice, MatchDetails, ReviewSummary,
+    StatementReview,
 };
 use super::{
-    LineId, MAX_STATEMENT_LINES, RawStatementFile, StatementFormat, StatementReader,
-    StatementTexts, statement_eligible, to_candidates,
+    CsvColumns, CsvOpen, CsvPreview, CsvReviewed, CsvTable, LineId, MAX_STATEMENT_LINES,
+    RawStatementFile, StatementFormat, StatementReader, StatementTexts, statement_eligible,
+    to_candidates,
 };
 use crate::import::{ImportError, ImportJob, ImportPhase, ImportSourceId};
 use crate::ports::BookStore;
@@ -39,13 +44,15 @@ pub enum CommitOutcome {
 }
 
 /// What `open` is asked to do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenRequest {
     pub account: AccountId,
     /// Which statement of a file with several (by `StatementInfo::index`).
     pub statement: Option<u32>,
     /// Review into `account` even though another account remembers the file's number.
     pub keep_account: bool,
+    /// The layout and hints of a CSV file; ignored for the other formats, required for CSV.
+    pub csv: Option<CsvOpen>,
 }
 
 /// One statement of a file, as the picker lists it (1.4).
@@ -69,7 +76,20 @@ pub enum OpenOutcome {
         statement: String,
         account: String,
     },
-    Review(ReviewSummary),
+    Review {
+        summary: ReviewSummary,
+        /// How a CSV file was read.
+        csv: Option<CsvReviewed>,
+    },
+    /// A CSV file needs its columns chosen or checked (FEAT-IMPORT-CSV 1.3).
+    CsvColumns(CsvColumns),
+}
+
+/// The account a CSV source was last opened for: what its preview needs.
+#[derive(Clone)]
+struct CsvTarget {
+    currency: String,
+    scale: u32,
 }
 
 struct StatementSource {
@@ -83,6 +103,11 @@ struct StatementSource {
     /// The file as read; kept so choosing a statement or account doesn't read it again.
     raw: Option<Arc<RawStatementFile>>,
     review: Option<StatementReview>,
+    /// A CSV file's bytes, kept because the encoding is a setting the user can change.
+    bytes: Option<Arc<Vec<u8>>>,
+    /// The file split with `.0`, so a preview splits again only when those settings change.
+    table: Option<(CsvFileSettings, Arc<CsvTable>)>,
+    csv_target: Option<CsvTarget>,
 }
 
 impl Drop for StatementSource {
@@ -100,6 +125,24 @@ pub struct StatementSources {
 
 fn gone() -> AppError {
     AppError::Import(ImportError::SourceGone)
+}
+
+/// What opening a CSV source works with.
+struct CsvSource<'a> {
+    request: &'a OpenRequest,
+    account: &'a Account,
+    commodity: &'a Commodity,
+    path: &'a std::path::Path,
+    job: &'a Arc<ImportJob>,
+    texts: &'a StatementTexts,
+    /// The decisions of the review this source had before, to carry over.
+    decisions: Option<Vec<(LineKey, LineState)>>,
+}
+
+fn layout_invalid(_: ocash_domain::account::CsvLayoutError) -> AppError {
+    AppError::InvalidRequest {
+        code: "csv.layout_invalid",
+    }
 }
 
 fn eligible_account(
@@ -198,6 +241,9 @@ impl StatementSources {
                 job: ImportJob::new(),
                 raw: None,
                 review: None,
+                bytes: None,
+                table: None,
+                csv_target: None,
             },
         );
         Ok((id, format))
@@ -217,15 +263,43 @@ impl StatementSources {
             .store()
             .read(|r| Ok((r.accounts()?, r.commodities()?)))?;
         // Reading and matching run outside the lock.
-        let (path, raw, job, format) = self.with(owner, id, |s| {
+        let (path, raw, job, format, decisions) = self.with(owner, id, |s| {
             if s.book != book {
                 return Err(gone());
             }
             s.job = ImportJob::new();
-            Ok((s.path.clone(), s.raw.clone(), s.job.clone(), s.format))
+            let decisions = s.review.as_ref().map(StatementReview::decisions);
+            Ok((
+                s.path.clone(),
+                s.raw.clone(),
+                s.job.clone(),
+                s.format,
+                decisions,
+            ))
         })?;
         let target = eligible_account(&accounts, &commodities, req.account)
             .ok_or(AppError::NotEligibleForStatement)?;
+        if format == StatementFormat::Csv {
+            let account = &accounts[target];
+            let commodity = commodities
+                .iter()
+                .find(|c| c.id() == account.commodity)
+                .ok_or(AppError::NotEligibleForStatement)?;
+            return self.open_csv(
+                owner,
+                id,
+                session,
+                &CsvSource {
+                    request: &req,
+                    account,
+                    commodity,
+                    path: &path,
+                    job: &job,
+                    texts,
+                    decisions,
+                },
+            );
+        }
         let raw = match raw {
             Some(raw) => raw,
             None => {
@@ -294,6 +368,7 @@ impl StatementSources {
             statement.account_ref.clone(),
             candidates,
             statement.closing,
+            None,
         )?;
         job.check()?;
         let summary = review.summary(session)?;
@@ -301,7 +376,219 @@ impl StatementSources {
             s.review = Some(review);
             Ok(())
         })?;
-        Ok(OpenOutcome::Review(summary))
+        Ok(OpenOutcome::Review { summary, csv: None })
+    }
+
+    /// The file's bytes, loaded once.
+    fn csv_bytes(
+        &self,
+        owner: &str,
+        id: &ImportSourceId,
+        path: &std::path::Path,
+    ) -> Result<Arc<Vec<u8>>, AppError> {
+        if let Some(bytes) = self.with(owner, id, |s| Ok(s.bytes.clone()))? {
+            return Ok(bytes);
+        }
+        let bytes = Arc::new(self.reader.load(path)?);
+        self.with(owner, id, |s| {
+            s.bytes = Some(bytes.clone());
+            Ok(())
+        })?;
+        Ok(bytes)
+    }
+
+    /// The file split with `settings`: the cached table, or a new one (outside the lock).
+    fn csv_table(
+        &self,
+        owner: &str,
+        id: &ImportSourceId,
+        bytes: &[u8],
+        settings: &CsvFileSettings,
+        job: &ImportJob,
+    ) -> Result<Arc<CsvTable>, AppError> {
+        let cached = self.with(owner, id, |s| Ok(s.table.clone()))?;
+        if let Some((cached_settings, table)) = cached
+            && cached_settings == *settings
+        {
+            return Ok(table);
+        }
+        let table = Arc::new(self.reader.csv_table(bytes, settings, job)?);
+        self.with(owner, id, |s| {
+            s.table = Some((*settings, table.clone()));
+            Ok(())
+        })?;
+        Ok(table)
+    }
+
+    /// Opens a CSV file (FEAT-IMPORT-CSV 1): the review if a layout is given or the
+    /// account's saved one fits, else the Columns step.
+    fn open_csv<S: BookStore>(
+        &self,
+        owner: &str,
+        id: &ImportSourceId,
+        session: &BookSession<S>,
+        src: &CsvSource<'_>,
+    ) -> Result<OpenOutcome, AppError> {
+        let csv = src.request.csv.as_ref().ok_or(AppError::InvalidRequest {
+            code: "import.csv_hints_required",
+        })?;
+        let bytes = self.csv_bytes(owner, id, src.path)?;
+        let scale = u32::from(src.commodity.scale().get());
+        let currency = src.commodity.symbol().to_owned();
+        self.with(owner, id, |s| {
+            s.csv_target = Some(CsvTarget {
+                currency: currency.clone(),
+                scale,
+            });
+            Ok(())
+        })?;
+        let ctx = CsvContext {
+            currency: &currency,
+            scale,
+            today: csv.hints.today,
+        };
+        let job = src.job;
+        // The layout the user chose.
+        if let Some(chosen) = &csv.layout {
+            let table = self.csv_table(owner, id, &bytes, &chosen.settings, job)?;
+            let layout = fit_layout(chosen.clone(), &table);
+            layout.validate().map_err(layout_invalid)?;
+            return self.csv_review(owner, id, session, src, &table, layout, false, &ctx);
+        }
+        // The account's saved layout, if the file fits it.
+        let mut looks_different = false;
+        if let Some(saved) = &src.account.csv_layout {
+            looks_different = true;
+            match self.csv_table(owner, id, &bytes, &saved.settings, job) {
+                Ok(table) if layout_fits(&table, saved) => {
+                    return self.csv_review(
+                        owner,
+                        id,
+                        session,
+                        src,
+                        &table,
+                        saved.clone(),
+                        true,
+                        &ctx,
+                    );
+                }
+                Ok(table) => {
+                    let layout = fit_layout(saved.clone(), &table);
+                    return Ok(OpenOutcome::CsvColumns(CsvColumns {
+                        preview: preview(&table, &layout, &ctx),
+                        layout,
+                        looks_different,
+                        date_ambiguous: false,
+                    }));
+                }
+                // Another file than the layout's: a cancelled read stops, anything else
+                // falls back to the guesses.
+                Err(AppError::Import(ImportError::Cancelled)) => {
+                    return Err(AppError::Import(ImportError::Cancelled));
+                }
+                Err(_) => {}
+            }
+        }
+        // The guesses of section 4, with every column Ignore (4.6).
+        let guess = self.reader.csv_guess(&bytes, &csv.hints, job)?;
+        let table = self.csv_table(owner, id, &bytes, &guess.settings, job)?;
+        let layout = CsvLayout {
+            settings: guess.settings,
+            roles: vec![CsvRole::Ignore; table.columns],
+            header_texts: guess
+                .settings
+                .header
+                .then(|| table.header.clone())
+                .flatten(),
+            reverse_signs: false,
+            direction_in: String::new(),
+            direction_out: String::new(),
+            date_format: guess.date_format,
+            decimal: guess.decimal,
+        };
+        Ok(OpenOutcome::CsvColumns(CsvColumns {
+            preview: preview(&table, &layout, &ctx),
+            layout,
+            looks_different,
+            date_ambiguous: guess.date_ambiguous,
+        }))
+    }
+
+    /// Reads `table` with `layout` and starts the review. Decisions of an earlier review
+    /// of this source carry over to lines read the same way (Back from the review).
+    #[allow(clippy::too_many_arguments)]
+    fn csv_review<S: BookStore>(
+        &self,
+        owner: &str,
+        id: &ImportSourceId,
+        session: &BookSession<S>,
+        src: &CsvSource<'_>,
+        table: &CsvTable,
+        layout: CsvLayout,
+        saved: bool,
+        ctx: &CsvContext<'_>,
+    ) -> Result<OpenOutcome, AppError> {
+        let read = apply_layout(table, &layout, ctx);
+        if read.statement.lines.len() > MAX_STATEMENT_LINES {
+            return Err(AppError::Import(ImportError::TooLarge));
+        }
+        src.job.set_phase(ImportPhase::Checking)?;
+        let candidates = to_candidates(&read.statement, ctx.scale, src.texts);
+        src.job.check()?;
+        let mut review = StatementReview::new(
+            session,
+            StatementFormat::Csv,
+            src.account.id,
+            src.account.class,
+            None,
+            candidates,
+            read.statement.closing,
+            Some(CsvReviewed { layout, saved }),
+        )?;
+        if let Some(decisions) = src.decisions.clone() {
+            review.carry(session, decisions)?;
+        }
+        src.job.check()?;
+        let summary = review.summary(session)?;
+        let csv = review.csv.clone();
+        self.with(owner, id, |s| {
+            s.review = Some(review);
+            Ok(())
+        })?;
+        Ok(OpenOutcome::Review { summary, csv })
+    }
+
+    /// The preview of the Columns step for `layout` (FEAT-IMPORT-CSV 3.1). The file is
+    /// split again only when the file settings changed since the last call.
+    pub fn csv_preview<S: BookStore>(
+        &self,
+        owner: &str,
+        id: &ImportSourceId,
+        session: &BookSession<S>,
+        layout: &CsvLayout,
+        today: Date,
+    ) -> Result<CsvPreview, AppError> {
+        let book = session.store().read(|r| r.book_meta())?.book_id;
+        let (bytes, target) = self.with(owner, id, |s| {
+            if s.book != book {
+                return Err(gone());
+            }
+            Ok((s.bytes.clone(), s.csv_target.clone()))
+        })?;
+        let (Some(bytes), Some(target)) = (bytes, target) else {
+            return Err(gone());
+        };
+        // Previews are quick and have no progress of their own.
+        let job = ImportJob::new();
+        let table = self.csv_table(owner, id, &bytes, &layout.settings, &job)?;
+        let layout = fit_layout(layout.clone(), &table);
+        layout.validate().map_err(layout_invalid)?;
+        let ctx = CsvContext {
+            currency: &target.currency,
+            scale: target.scale,
+            today,
+        };
+        Ok(preview(&table, &layout, &ctx))
     }
 
     /// A page of the review's lines.

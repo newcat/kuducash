@@ -21,7 +21,9 @@ pub use crate::commands::bank_import::{
 pub use candidate::{
     Candidates, ImportCandidate, LineId, LineProblem, StatementTexts, to_candidates,
 };
-pub use csv::{CsvGuess, CsvHints, CsvTable};
+pub use csv::{
+    CSV_PREVIEW_ROWS, CsvColumns, CsvGuess, CsvHints, CsvOpen, CsvPreview, CsvReviewed, CsvTable,
+};
 pub use matching::{
     Comparison, Criterion, ExistingSplit, LineMatch, MatchStatus, Score, Verdict, compare,
     match_lines,

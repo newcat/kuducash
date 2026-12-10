@@ -4,6 +4,7 @@
 use std::fmt;
 
 use jiff::civil::Date;
+use ocash_domain::account::CsvLayout;
 use ocash_domain::ids::{AccountId, SplitId};
 use ocash_domain::text::char_len;
 use ocash_domain::transaction::{self, ReconcileState, Transaction};
@@ -63,6 +64,8 @@ pub struct BankImportPlan {
     pub account: AccountId,
     /// The account number the file names, stored on the account (1.5).
     pub statement_ref: Option<String>,
+    /// The CSV layout the lines were read with, stored on the account (FEAT-IMPORT-CSV 5.1).
+    pub csv_layout: Option<CsvLayout>,
     pub new_lines: Vec<NewLine>,
     pub matches: Vec<MatchLine>,
 }
@@ -241,13 +244,21 @@ impl<S: crate::ports::BookStore> BookSession<S> {
                 transaction::validate(&new, &ctx).map_err(AppError::Transaction)?;
                 changes.extend(c);
             }
+            // The account number and the CSV layout are remembered in one account change.
+            let mut updated = account.clone();
             if let Some(r) = plan.statement_ref.as_deref()
                 && !r.is_empty()
                 && char_len(r) <= MAX_STATEMENT_REF
-                && account.statement_ref.as_deref() != Some(r)
             {
-                let mut updated = account.clone();
                 updated.statement_ref = Some(r.to_owned());
+            }
+            if let Some(layout) = &plan.csv_layout {
+                layout.validate().map_err(|_| AppError::InvalidRequest {
+                    code: "csv.layout_invalid",
+                })?;
+                updated.csv_layout = Some(layout.clone());
+            }
+            if updated != account {
                 changes.push(Change::update(
                     EntityState::Account(account.clone()),
                     EntityState::Account(updated),

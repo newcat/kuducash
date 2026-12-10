@@ -380,7 +380,7 @@ mod statement_matching {
                     reconciled: false,
                 })
                 .collect();
-            let matches = match_lines(&candidates, &HashSet::new(), &existing, &HashSet::new());
+            let matches = match_lines(&candidates, &HashSet::new(), &existing, &HashSet::new(), None);
             prop_assert_eq!(matches.len(), candidates.len());
             let mut seen = HashSet::new();
             for (line, m) in candidates.iter().zip(&matches) {

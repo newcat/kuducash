@@ -48,9 +48,10 @@ fn feat_import_bank_ac10_choose_one_statement() {
         account: s.f.checking,
         statement: Some(1),
         keep_account: false,
+        csv: None,
     });
     match out {
-        OpenOutcome::Review(summary) => assert_eq!(summary.lines, 4),
+        OpenOutcome::Review { summary, .. } => assert_eq!(summary.lines, 4),
         other => panic!("{other:?}"),
     }
 }
@@ -88,8 +89,9 @@ fn feat_import_bank_ac11_remembered_account() {
         account: savings,
         statement: None,
         keep_account: true,
+        csv: None,
     });
-    assert!(matches!(out, OpenOutcome::Review(_)), "{out:?}");
+    assert!(matches!(out, OpenOutcome::Review { .. }), "{out:?}");
 }
 
 #[test]
@@ -106,6 +108,7 @@ fn an_account_that_cannot_take_statements_is_refused() {
                     account,
                     statement: None,
                     keep_account: false,
+                    csv: None,
                 },
                 &StatementTexts::english(),
             )
@@ -494,6 +497,7 @@ fn source_of_another_book_is_gone() {
                 account: other.checking,
                 statement: None,
                 keep_account: false,
+                csv: None,
             },
             &StatementTexts::english(),
         )

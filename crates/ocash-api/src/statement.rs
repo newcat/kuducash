@@ -82,6 +82,7 @@ pub fn statement_call<F: BookFiles>(
                         account,
                         statement: req.statement,
                         keep_account: req.keep_account,
+                        csv: None,
                     },
                     &texts,
                 )?;

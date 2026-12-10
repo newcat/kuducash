@@ -114,6 +114,7 @@ impl Setup {
             account,
             statement: None,
             keep_account: false,
+            csv: None,
         })
     }
 
@@ -131,7 +132,7 @@ impl Setup {
 
     pub fn review(&self, account: AccountId) -> ocash_app::statement::ReviewSummary {
         match self.open(account) {
-            OpenOutcome::Review(s) => s,
+            OpenOutcome::Review { summary, .. } => summary,
             other => panic!("expected a review, got {other:?}"),
         }
     }

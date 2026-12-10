@@ -20,6 +20,7 @@ zxcvbn.workspace = true
 
 [dev-dependencies]
 ocash-storage-sqlite = { path = "../ocash-storage-sqlite" }
+ocash-import-bank = { path = "../ocash-import-bank" }
 tempfile.workspace = true
 rust_decimal_macros.workspace = true
 proptest.workspace = true

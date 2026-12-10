@@ -421,12 +421,13 @@ fn feat_import_gnucash_ac32_imported_online_id_is_already_imported() {
                 account,
                 statement: None,
                 keep_account: false,
+                csv: None,
             };
             match sources
                 .open("window", &id, session, req, &StatementTexts::english())
                 .unwrap()
             {
-                Opened::Review(summary) => {
+                Opened::Review { summary, .. } => {
                     assert_eq!((summary.already_imported, summary.new), (1, 1))
                 }
                 other => panic!("{other:?}"),
