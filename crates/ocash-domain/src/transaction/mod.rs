@@ -45,6 +45,8 @@ pub enum TransactionError {
     PostDateOutOfRange,
     #[error("field too long: {field}")]
     FieldTooLong { field: &'static str },
+    #[error("the bank reference must have 1 to 255 characters")]
+    BankRefLength,
     #[error("a void needs a reason")]
     EmptyVoidReason,
     #[error("the transaction is already voided")]
@@ -84,6 +86,7 @@ impl TransactionError {
             TransactionError::Overflow => "transaction.overflow",
             TransactionError::PostDateOutOfRange => "transaction.post_date_out_of_range",
             TransactionError::FieldTooLong { .. } => "transaction.field_too_long",
+            TransactionError::BankRefLength => "transaction.bank_ref_length",
             TransactionError::EmptyVoidReason => "transaction.empty_void_reason",
             TransactionError::AlreadyVoided => "transaction.already_voided",
             TransactionError::NotVoided => "transaction.not_voided",

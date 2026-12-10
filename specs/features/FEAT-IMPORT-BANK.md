@@ -85,8 +85,8 @@ FEAT-IMPORT-RULES can later pre-fill that column without changing the flow.
    the **target account**.
 2. From the palette without a register, and from Overview's empty state (FEAT-OVERVIEW
    5.1), the flow asks for the target account first.
-3. **Eligible target accounts** are the ones that can be reconciled: non-placeholder
-   accounts of kind `bank`, `cash`, `credit_card` or `loan`, in a currency (FEAT-RECONCILE).
+3. **Eligible target accounts** are non-placeholder accounts of kind `bank`, `cash`,
+   `credit_card` or `loan`, in a currency.
    The command is unavailable elsewhere, with the explanation "Statements can be
    imported only into bank, cash, card and loan accounts in a currency."
 4. **Drag and drop:** a file dropped on a window with an open book that is recognised as a
@@ -558,6 +558,10 @@ None.
   the bank references make starting again cheap. (Proposal: as written.)
   _Proposal accepted_
 - **Eligible accounts** are the reconcilable ones (section 1.3). (Proposal: as written.)
+  _Proposal accepted_ — refined by the next entry.
+- **Eligible accounts are a kind list, not the reconcilable accounts.** FEAT-RECONCILE 1.1
+  also allows `investment`, `receivable`, `payable` and `other` accounts in a currency,
+  which AC1 refuses. (Proposal: drop the reference to FEAT-RECONCILE from section 1.3.)
   _Proposal accepted_
 - **`statement_ref` stored in plain text in the book.** Account numbers are financial
   data, but the book is encrypted by default (ADR 0010) and the identifier is needed to

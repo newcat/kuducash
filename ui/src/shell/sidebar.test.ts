@@ -24,6 +24,7 @@ function acct(id: string, name: string, extra: Partial<AccountDto>): AccountDto 
     notes: null,
     last_statement: null,
     pending_statement: null,
+    statement_ref: null,
     ...extra,
   }
 }

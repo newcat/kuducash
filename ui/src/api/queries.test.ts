@@ -23,6 +23,7 @@ function account(n: number): AccountDto {
     notes: null,
     last_statement: null,
     pending_statement: null,
+    statement_ref: null,
   }
 }
 

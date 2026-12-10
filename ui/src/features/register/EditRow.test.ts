@@ -76,6 +76,7 @@ function entryOf(t: Txn): RegisterEntryDto {
           value: amount,
           amount,
           reconcile: { kind: t.status === 'reconciled' ? 'reconciled' : 'not_reconciled' },
+          bank_ref: null,
         },
         {
           id: `${t.id}-b`,
@@ -85,6 +86,7 @@ function entryOf(t: Txn): RegisterEntryDto {
           value: amount.startsWith('-') ? amount.slice(1) : `-${amount}`,
           amount: amount.startsWith('-') ? amount.slice(1) : `-${amount}`,
           reconcile: { kind: 'not_reconciled' },
+          bank_ref: null,
         },
       ],
       void: t.voided ? { reason: 'mistake', voided_at: '2026-03-01T10:00:00Z' } : null,
@@ -483,6 +485,7 @@ describe('edit rows', () => {
               value: '100.00',
               amount: '110.00',
               reconcile: { kind: 'not_reconciled' },
+              bank_ref: null,
             },
             {
               id: 't9-b',
@@ -492,6 +495,7 @@ describe('edit rows', () => {
               value: '-100.00',
               amount: '-100.00',
               reconcile: { kind: 'not_reconciled' },
+              bank_ref: null,
             },
           ],
         },

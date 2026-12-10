@@ -2,9 +2,9 @@
 
 export type AccountClassDto = "asset" | "liability" | "equity" | "income" | "expense";
 
-export type AccountDraftDto = { name: string, class: AccountClassDto, kind: AccountKindDto | null, commodity: CommodityChoiceDto, parent: IdText | null, placeholder: boolean, hidden: boolean, code: string | null, description: string | null, notes: string | null, };
+export type AccountDraftDto = { name: string, class: AccountClassDto, kind: AccountKindDto | null, commodity: CommodityChoiceDto, parent: IdText | null, placeholder: boolean, hidden: boolean, code: string | null, description: string | null, notes: string | null, statement_ref: string | null, };
 
-export type AccountDto = { id: IdText, name: string, class: AccountClassDto, kind: AccountKindDto, commodity: IdText, parent: IdText | null, placeholder: boolean, hidden: boolean, code: string | null, description: string | null, notes: string | null, last_statement: StatementDto | null, pending_statement: StatementDto | null, };
+export type AccountDto = { id: IdText, name: string, class: AccountClassDto, kind: AccountKindDto, commodity: IdText, parent: IdText | null, placeholder: boolean, hidden: boolean, code: string | null, description: string | null, notes: string | null, last_statement: StatementDto | null, pending_statement: StatementDto | null, statement_ref: string | null, };
 
 export type AccountKindDto = "bank" | "cash" | "investment" | "receivable" | "credit_card" | "loan" | "payable" | "opening_balance" | "category" | "other";
 
@@ -470,7 +470,11 @@ export type SignModeDto = "plain" | "expert";
 
 export type SplitDraftDto = { id: IdText | null, account: IdText, value: DecimalText, amount: DecimalText, memo: string, action: string | null, reconcile: ReconcileDto, };
 
-export type SplitDto = { id: IdText, account: IdText, value: DecimalText, amount: DecimalText, memo: string, action: string | null, reconcile: ReconcileDto, };
+export type SplitDto = { id: IdText, account: IdText, value: DecimalText, amount: DecimalText, memo: string, action: string | null, reconcile: ReconcileDto, 
+/**
+ * Read-only: the bank's id of the statement line behind this split.
+ */
+bank_ref: string | null, };
 
 export type SplitOriginalDto = { split: IdText, value: DecimalText, amount: DecimalText, };
 

@@ -44,6 +44,7 @@ struct AccountJson {
     last_statement_balance: Option<String>,
     pending_statement_date: Option<String>,
     pending_statement_balance: Option<String>,
+    statement_ref: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -87,6 +88,7 @@ struct SplitJson {
     reconciled_on: Option<String>,
     void_value: Option<String>,
     void_amount: Option<String>,
+    bank_ref: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -181,6 +183,7 @@ pub(crate) fn encode(state: &EntityState, scales: &Scales) -> Result<String, Sto
                 last_statement_balance: last_balance,
                 pending_statement_date: pending_date,
                 pending_statement_balance: pending_balance,
+                statement_ref: a.statement_ref.clone(),
             })
         }
         EntityState::Commodity(c) => to_text(&CommodityJson {
@@ -254,6 +257,7 @@ fn encode_txn(t: &Transaction, scales: &Scales) -> Result<TxnJson, StorageError>
             reconciled_on,
             void_value,
             void_amount,
+            bank_ref: s.bank_ref.clone(),
         });
     }
     let (void_reason, voided_at) = match &t.void {
@@ -335,6 +339,7 @@ pub(crate) fn decode(entity: EntityType, text: &str) -> Result<EntityState, Stor
                 code: j.code,
                 description: j.description,
                 notes: j.notes,
+                statement_ref: j.statement_ref,
                 last_statement: read_statement(j.last_statement_date, j.last_statement_balance)?,
                 pending_statement: read_statement(
                     j.pending_statement_date,
@@ -415,6 +420,7 @@ fn decode_txn(j: TxnJson) -> Result<Transaction, StorageError> {
             action: s.action,
             reconcile: codec::reconcile_state_from_text(&s.reconcile_state, reconciled_on)
                 .ok_or_else(|| bad("state"))?,
+            bank_ref: s.bank_ref,
         });
         match (s.void_value, s.void_amount) {
             (None, None) => {}
@@ -510,6 +516,7 @@ mod tests {
             memo: String::new(),
             action: None,
             reconcile: ReconcileState::NotReconciled,
+            bank_ref: None,
         }
     }
     fn rewe() -> Transaction {
@@ -538,12 +545,12 @@ mod tests {
             r#""txn_id":"00000000-0000-0000-0000-000000000007","position":0,"#,
             r#""account_id":"00000000-0000-0000-0000-000000000001","value":"42.50","amount":"42.50","#,
             r#""memo":"","action":null,"reconcile_state":"not_reconciled","reconciled_on":null,"#,
-            r#""void_value":null,"void_amount":null},"#,
+            r#""void_value":null,"void_amount":null,"bank_ref":null},"#,
             r#"{"id":"00000000-0000-0000-0000-00000000000c","#,
             r#""txn_id":"00000000-0000-0000-0000-000000000007","position":1,"#,
             r#""account_id":"00000000-0000-0000-0000-000000000002","value":"-42.50","amount":"-42.50","#,
             r#""memo":"","action":null,"reconcile_state":"not_reconciled","reconciled_on":null,"#,
-            r#""void_value":null,"void_amount":null}]}"#,
+            r#""void_value":null,"void_amount":null,"bank_ref":null}]}"#,
         );
         assert_eq!(json, expected);
     }
@@ -561,6 +568,7 @@ mod tests {
         checking.code = Some("1000".into());
         checking.notes = Some("main".into());
         checking.hidden = true;
+        checking.statement_ref = Some("DE89370400440532013000".into());
         checking.last_statement = Some(Statement {
             date: date(2026, 2, 28),
             ending_balance: dec!(10.5),
@@ -606,6 +614,11 @@ mod tests {
             EntityState::Commodity(eur()),
             EntityState::Commodity(acme()),
             EntityState::Transaction(rewe()),
+            EntityState::Transaction({
+                let mut with_ref = rewe();
+                with_ref.splits[0].bank_ref = Some("FITID-0042".into());
+                with_ref
+            }),
             EntityState::Transaction(voided),
             EntityState::Price(price),
             EntityState::BookSettings(settings),
@@ -638,7 +651,7 @@ mod tests {
         assert!(
             json.contains(r#""last_statement_date":"2026-02-28","last_statement_balance":"10.50""#)
         );
-        let settings = encode(&all_states()[6], &scales()).unwrap();
+        let settings = encode(&all_states()[7], &scales()).unwrap();
         assert!(settings.starts_with(r#"{"id":1,"default_currency_id":"#));
     }
 

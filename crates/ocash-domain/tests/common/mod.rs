@@ -80,6 +80,7 @@ pub fn split(id: u128, account: u128, value: Decimal, amount: Decimal) -> Split 
         memo: String::new(),
         action: None,
         reconcile: ReconcileState::NotReconciled,
+        bank_ref: None,
     }
 }
 

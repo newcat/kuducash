@@ -300,6 +300,7 @@ fn map_one(
             memo,
             action: (!action.is_empty()).then_some(action),
             reconcile,
+            bank_ref: None,
         });
     }
     if account_out || !found.is_empty() {

@@ -48,6 +48,7 @@ const TABLES: &[(&str, &[&str])] = &[
             "last_statement_balance",
             "pending_statement_date",
             "pending_statement_balance",
+            "statement_ref",
         ],
     ),
     (
@@ -81,6 +82,7 @@ const TABLES: &[(&str, &[&str])] = &[
             "void_amount",
             "ord_post_date",
             "ord_entered_at",
+            "bank_ref",
         ],
     ),
     (

@@ -125,6 +125,8 @@ pub struct Account {
     pub notes: Option<String>,
     pub last_statement: Option<Statement>,
     pub pending_statement: Option<Statement>,
+    /// The account number the bank's statements name (an IBAN, say); 1–64 chars when set.
+    pub statement_ref: Option<String>,
 }
 
 impl Account {
@@ -151,6 +153,7 @@ impl Account {
             notes: None,
             last_statement: None,
             pending_statement: None,
+            statement_ref: None,
         };
         account.validate_fields(commodity)?;
         Ok(account)
@@ -175,6 +178,15 @@ impl Account {
         {
             return Err(AccountError::FieldTooLong {
                 field: "description",
+            });
+        }
+        if self
+            .statement_ref
+            .as_deref()
+            .is_some_and(|r| char_len(r) > 64)
+        {
+            return Err(AccountError::FieldTooLong {
+                field: "statement_ref",
             });
         }
         Ok(())

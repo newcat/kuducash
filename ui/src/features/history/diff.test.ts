@@ -46,6 +46,7 @@ function account(id: string, name: string, o: Partial<AccountDto> = {}): Account
     notes: null,
     last_statement: null,
     pending_statement: null,
+    statement_ref: null,
     ...o,
   }
 }
@@ -74,6 +75,7 @@ function split(id: string, acc: string, amount: string, o: Partial<SplitDto> = {
     memo: '',
     action: null,
     reconcile: { kind: 'not_reconciled' },
+    bank_ref: null,
     ...o,
   }
 }

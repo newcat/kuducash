@@ -957,6 +957,7 @@ describe('entry row', () => {
           code: null,
           description: null,
           notes: null,
+          statement_ref: null,
         },
         starting_balance: null,
       })

@@ -18,6 +18,7 @@ const split = (account: string, amount: string): SplitDto => ({
   memo: '',
   action: null,
   reconcile: { kind: 'not_reconciled' },
+  bank_ref: null,
 })
 function entry(
   o: { status?: RowStatusDto; voided?: boolean; splits?: SplitDto[] } = {},

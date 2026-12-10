@@ -445,3 +445,38 @@ fn set_cleared_on_many_transactions_is_one_entry() {
     assert!(!e.summary.params.contains_key("description"));
     assert_eq!(c.value.len(), 3);
 }
+
+#[test]
+fn feat_import_bank_ac31_edit_keeps_the_bank_reference() {
+    let f = Fixture::new();
+    let mut t = f
+        .session
+        .create_transaction(Origin::Desktop, rewe(&f))
+        .unwrap()
+        .value;
+    let checking = t
+        .splits
+        .iter()
+        .position(|s| s.account == f.checking)
+        .unwrap();
+    t.splits[checking].bank_ref = Some("F-1".into());
+    f.book().write(|w| w.replace_transaction(&t)).unwrap();
+    let mut edit = rewe(&f);
+    edit.description = "REWE Markt".into();
+    for (draft_split, stored) in edit.splits.iter_mut().zip(&t.splits) {
+        draft_split.id = Some(stored.id);
+    }
+    let edited = f
+        .session
+        .update_transaction(Origin::Desktop, t.id, edit)
+        .unwrap()
+        .value
+        .transaction;
+    let kept = edited
+        .splits
+        .iter()
+        .find(|s| s.account == f.checking)
+        .unwrap();
+    assert_eq!(kept.bank_ref.as_deref(), Some("F-1"));
+    assert_eq!(edited.description, "REWE Markt");
+}

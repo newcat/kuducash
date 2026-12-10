@@ -27,6 +27,7 @@ fn nfr_security_ac19_debug_of_money_transaction_and_account_is_redacted() {
         memo: "Brötchen Memo".into(),
         action: None,
         reconcile: ReconcileState::NotReconciled,
+        bank_ref: Some("FITID-secret-1".into()),
     };
     let transaction = format!(
         "{:?}",
@@ -65,6 +66,7 @@ fn nfr_security_ac19_debug_of_money_transaction_and_account_is_redacted() {
             "Girokonto",
             "Brötchen",
             "Secret note",
+            "FITID-secret-1",
         ] {
             assert!(!out.contains(secret), "{secret} in {out}");
         }

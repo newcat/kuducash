@@ -84,6 +84,7 @@ fn split(id: u128, account: u128, amount: Decimal) -> Split {
         memo: String::new(),
         action: None,
         reconcile: ReconcileState::NotReconciled,
+        bank_ref: None,
     }
 }
 

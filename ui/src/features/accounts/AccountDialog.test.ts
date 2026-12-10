@@ -44,6 +44,7 @@ function created(over: Partial<AccountDto>): AccountDto {
     notes: null,
     last_statement: null,
     pending_statement: null,
+    statement_ref: null,
     ...over,
   }
 }
@@ -166,6 +167,7 @@ describe('Add / Edit account dialog', () => {
         code: null,
         description: null,
         notes: null,
+        statement_ref: null,
       },
       starting_balance: {
         amount: '1250.00',

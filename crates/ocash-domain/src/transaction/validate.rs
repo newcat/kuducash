@@ -79,6 +79,13 @@ pub fn validate(
         if too_long(Some(&split.memo), 500) {
             errors.push(TransactionError::FieldTooLong { field: "memo" });
         }
+        if split
+            .bank_ref
+            .as_deref()
+            .is_some_and(|r| r.is_empty() || char_len(r) > 255)
+        {
+            errors.push(TransactionError::BankRefLength);
+        }
         if too_long(split.action.as_deref(), 32) {
             errors.push(TransactionError::FieldTooLong { field: "action" });
         }

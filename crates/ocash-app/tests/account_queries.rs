@@ -30,6 +30,7 @@ fn add(
         code: None,
         description: None,
         notes: None,
+        statement_ref: None,
     };
     f.session
         .create_account(Origin::Desktop, draft)
@@ -140,6 +141,7 @@ fn feat_accounts_ac18_transaction_targets_have_the_same_commodity_and_no_placeho
         code: None,
         description: None,
         notes: None,
+        statement_ref: None,
     };
     group.placeholder = true;
     f.session.create_account(Origin::Desktop, group).unwrap();

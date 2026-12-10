@@ -531,6 +531,7 @@ mod tests {
             memo: String::new(),
             action: None,
             reconcile,
+            bank_ref: None,
         }
     }
 

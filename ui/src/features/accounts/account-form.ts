@@ -168,6 +168,7 @@ export function toDraft(f: AccountForm): AccountDraftDto {
     code: text(f.code),
     description: text(f.description),
     notes: text(f.notes),
+    statement_ref: null,
   }
 }
 

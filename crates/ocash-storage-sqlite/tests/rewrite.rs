@@ -55,6 +55,7 @@ fn book_with_data(dir: &Path, passphrase: Option<&str>) -> Book {
                 code: None,
                 description: None,
                 notes: None,
+                statement_ref: None,
             },
         )
         .unwrap();

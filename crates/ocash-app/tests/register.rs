@@ -73,6 +73,7 @@ fn new_account(
                 code: None,
                 description: None,
                 notes: None,
+                statement_ref: None,
             },
         )
         .unwrap()
@@ -249,6 +250,7 @@ fn moving_a_split_to_another_account_and_undoing_keeps_both_registers_right() {
                 code: None,
                 description: None,
                 notes: None,
+                statement_ref: None,
             },
         )
         .unwrap()

@@ -104,6 +104,7 @@ pub struct AccountDraft {
     pub code: Option<String>,
     pub description: Option<String>,
     pub notes: Option<String>,
+    pub statement_ref: Option<String>,
 }
 
 impl fmt::Debug for AccountDraft {

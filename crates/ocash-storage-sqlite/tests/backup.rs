@@ -37,6 +37,7 @@ fn backup_is_a_complete_copy_with_the_same_book_id() {
         memo: String::new(),
         action: None,
         reconcile: ReconcileState::NotReconciled,
+        bank_ref: None,
     };
     let t = Transaction {
         id: ocash_domain::ids::TransactionId::from_uuid(Uuid::from_u128(7)),

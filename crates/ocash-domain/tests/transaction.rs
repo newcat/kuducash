@@ -237,3 +237,23 @@ fn voided_transactions_must_have_zero_values_and_balanced_originals() {
         "{codes:?}"
     );
 }
+
+fn with_bank_ref(bank_ref: Option<String>) -> Transaction {
+    let mut s1 = split(1, 1, dec!(-42.50), dec!(-42.50));
+    s1.bank_ref = bank_ref;
+    txn(1, &eur(), vec![s1, split(2, 2, dec!(42.50), dec!(42.50))])
+}
+
+#[test]
+fn bank_ref_length_is_checked() {
+    let too_short = check(&with_bank_ref(Some(String::new()))).unwrap_err();
+    assert!(too_short.contains(&TransactionError::BankRefLength));
+    let too_long = check(&with_bank_ref(Some("a".repeat(256)))).unwrap_err();
+    assert!(too_long.contains(&TransactionError::BankRefLength));
+    assert_eq!(
+        TransactionError::BankRefLength.code(),
+        "transaction.bank_ref_length"
+    );
+    assert!(check(&with_bank_ref(Some("a".repeat(255)))).is_ok());
+    assert!(check(&with_bank_ref(None)).is_ok());
+}

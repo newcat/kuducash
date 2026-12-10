@@ -19,6 +19,7 @@ fn draft_account(name: &str, commodity: CommodityChoice) -> AccountDraft {
         code: None,
         description: None,
         notes: None,
+        statement_ref: None,
     }
 }
 
@@ -499,4 +500,34 @@ fn feat_accounts_ac15_hidden_account_still_counts_in_net_worth() {
         .set_account_hidden(Origin::Desktop, old.id, false)
         .unwrap();
     assert_eq!(f.entry(c.seq).summary.key, "history.unhide_account");
+}
+
+#[test]
+fn statement_ref_is_stored_and_empty_means_none() {
+    let f = Fixture::new();
+    let read = |f: &Fixture| {
+        f.book()
+            .read(|r| r.accounts())
+            .unwrap()
+            .into_iter()
+            .find(|a| a.id == f.checking)
+            .unwrap()
+    };
+    let mut a = read(&f);
+    a.statement_ref = Some("DE89370400440532013000".into());
+    f.session
+        .update_account(Origin::Desktop, a.clone())
+        .unwrap();
+    assert_eq!(
+        read(&f).statement_ref.as_deref(),
+        Some("DE89370400440532013000")
+    );
+    a.statement_ref = Some(String::new());
+    f.session
+        .update_account(Origin::Desktop, a.clone())
+        .unwrap();
+    assert_eq!(read(&f).statement_ref, None);
+    a.statement_ref = Some("D".repeat(65));
+    let err = f.session.update_account(Origin::Desktop, a).unwrap_err();
+    assert_eq!(err.code(), "account.field_too_long");
 }

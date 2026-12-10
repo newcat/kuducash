@@ -104,6 +104,11 @@ impl<S: BookStore> BookSession<S> {
                 Some(sid) if old.is_some_and(|o| o.splits.iter().any(|x| x.id == sid)) => sid,
                 Some(_) => return Err(AppError::UnknownSplit),
             };
+            // The bank reference belongs to the stored split: edits keep it, new and
+            // duplicated splits start without one (FEAT-IMPORT-BANK-AC31).
+            let bank_ref = old
+                .and_then(|o| o.splits.iter().find(|x| x.id == split_id))
+                .and_then(|x| x.bank_ref.clone());
             splits.push(Split {
                 id: split_id,
                 account,
@@ -112,6 +117,7 @@ impl<S: BookStore> BookSession<S> {
                 memo,
                 action,
                 reconcile,
+                bank_ref,
             });
         }
         Ok(Transaction {

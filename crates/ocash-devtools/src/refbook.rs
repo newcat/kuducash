@@ -214,6 +214,7 @@ impl Generator<'_> {
                     code: None,
                     description: None,
                     notes: None,
+                    statement_ref: None,
                 },
             )?
             .value;

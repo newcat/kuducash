@@ -93,3 +93,25 @@ fn statement_debug_is_redacted() {
         "{text}"
     );
 }
+
+#[test]
+fn statement_ref_up_to_64() {
+    let mut a = Account::new(
+        aid(1),
+        name("Checking"),
+        AccountClass::Asset,
+        Some(AccountKind::Bank),
+        &eur(),
+        None,
+    )
+    .unwrap();
+    a.statement_ref = Some("D".repeat(64));
+    assert!(a.validate_fields(&eur()).is_ok());
+    a.statement_ref = Some("D".repeat(65));
+    assert_eq!(
+        a.validate_fields(&eur()),
+        Err(AccountError::FieldTooLong {
+            field: "statement_ref"
+        })
+    );
+}

@@ -51,6 +51,7 @@ CREATE TABLE account (
     last_statement_balance TEXT,
     pending_statement_date TEXT,
     pending_statement_balance TEXT,
+    statement_ref TEXT,
     UNIQUE (parent_id, name_key),
     CHECK ((last_statement_date IS NULL) = (last_statement_balance IS NULL)),
     CHECK ((pending_statement_date IS NULL) = (pending_statement_balance IS NULL))
@@ -92,12 +93,14 @@ CREATE TABLE split (
     void_amount TEXT,
     ord_post_date TEXT NOT NULL,
     ord_entered_at TEXT NOT NULL,
+    bank_ref TEXT,
     UNIQUE (txn_id, position),
     CHECK ((reconcile_state = 'reconciled') = (reconciled_on IS NOT NULL)),
     CHECK ((void_value IS NULL) = (void_amount IS NULL))
 ) STRICT;
 
 CREATE INDEX split_register_order ON split (account_id, ord_post_date, ord_entered_at, txn_id);
+CREATE INDEX split_bank_ref_idx ON split (account_id, bank_ref) WHERE bank_ref IS NOT NULL;
 
 CREATE TABLE price (
     id TEXT NOT NULL PRIMARY KEY,

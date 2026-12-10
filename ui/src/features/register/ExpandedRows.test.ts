@@ -28,6 +28,7 @@ function split(id: string, account: string, value: string, memo = ''): SplitDto 
     memo,
     action: null,
     reconcile: { kind: 'not_reconciled' },
+    bank_ref: null,
   }
 }
 

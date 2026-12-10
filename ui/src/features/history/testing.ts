@@ -78,6 +78,7 @@ export function createdTransaction(
           memo: '',
           action: null,
           reconcile: { kind: 'not_reconciled' },
+          bank_ref: null,
         })),
         void: null,
       },

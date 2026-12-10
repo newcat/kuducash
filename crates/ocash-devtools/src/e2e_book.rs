@@ -137,6 +137,7 @@ pub fn build(path: &Path, passphrase: Passphrase) -> Result<(), AppError> {
             code: None,
             description: None,
             notes: None,
+            statement_ref: None,
         };
         created.push(s.create_account(Origin::Web, draft)?.value.id);
     }

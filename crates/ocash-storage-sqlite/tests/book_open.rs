@@ -431,6 +431,7 @@ fn dom_book_ac10_an_unbalanced_transaction_makes_the_book_damaged() {
         memo: String::new(),
         action: None,
         reconcile: ReconcileState::NotReconciled,
+        bank_ref: None,
     };
     let id = TransactionId::from_uuid(uuid::Uuid::from_u128(7));
     book.write(|w| {

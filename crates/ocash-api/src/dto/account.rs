@@ -141,6 +141,7 @@ pub struct AccountDto {
     pub notes: Option<String>,
     pub last_statement: Option<StatementDto>,
     pub pending_statement: Option<StatementDto>,
+    pub statement_ref: Option<String>,
 }
 
 impl From<&Account> for AccountDto {
@@ -159,6 +160,7 @@ impl From<&Account> for AccountDto {
             notes: a.notes.clone(),
             last_statement: a.last_statement.as_ref().map(StatementDto::from),
             pending_statement: a.pending_statement.as_ref().map(StatementDto::from),
+            statement_ref: a.statement_ref.clone(),
         }
     }
 }
@@ -199,6 +201,7 @@ impl TryFrom<AccountDto> for Account {
                 .as_ref()
                 .map(|s| s.parse("pending_statement"))
                 .transpose()?,
+            statement_ref: a.statement_ref,
         })
     }
 }
@@ -226,6 +229,7 @@ pub struct AccountDraftDto {
     pub code: Option<String>,
     pub description: Option<String>,
     pub notes: Option<String>,
+    pub statement_ref: Option<String>,
 }
 
 impl TryFrom<AccountDraftDto> for AccountDraft {
@@ -252,6 +256,7 @@ impl TryFrom<AccountDraftDto> for AccountDraft {
             code: a.code,
             description: a.description,
             notes: a.notes,
+            statement_ref: a.statement_ref,
         })
     }
 }

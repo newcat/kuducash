@@ -29,6 +29,7 @@ fn add(
         code: None,
         description: None,
         notes: None,
+        statement_ref: None,
     };
     f.session
         .create_account(Origin::Desktop, draft)
@@ -269,6 +270,7 @@ fn opening_balance_account_with_transactions_cannot_be_deleted() {
                 code: None,
                 description: None,
                 notes: None,
+                statement_ref: None,
             },
             Some(ocash_app::session::StartingBalance {
                 amount: dec!(5),

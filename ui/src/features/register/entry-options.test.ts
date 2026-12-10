@@ -22,6 +22,7 @@ function acct(id: string, over: Partial<AccountDto> = {}): AccountDto {
     notes: null,
     last_statement: null,
     pending_statement: null,
+    statement_ref: null,
     ...over,
   }
 }

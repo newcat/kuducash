@@ -110,6 +110,8 @@ impl<S: BookStore> BookSession<S> {
             account.code = draft.code;
             account.description = draft.description;
             account.notes = draft.notes;
+            // An empty reference means none.
+            account.statement_ref = draft.statement_ref.filter(|r| !r.is_empty());
             let account = wk.add_account(account)?;
             if let Some(s) = starting.filter(|s| !s.amount.is_zero()) {
                 check_can_have_starting_balance(&account, &commodity)?;
@@ -127,8 +129,10 @@ impl<S: BookStore> BookSession<S> {
     pub fn update_account(
         &self,
         origin: Origin,
-        account: Account,
+        mut account: Account,
     ) -> Result<Committed<Account>, AppError> {
+        // An empty statement account number means none.
+        account.statement_ref = account.statement_ref.take().filter(|r| !r.is_empty());
         self.command(origin, "update_account", |w| {
             let tree = tree(w)?;
             let existing = tree

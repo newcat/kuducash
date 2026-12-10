@@ -65,6 +65,7 @@ struct AccountRow {
     pending_date: Option<String>,
     pending_balance: Option<String>,
     scale: u8,
+    statement_ref: Option<String>,
 }
 
 fn account_row(r: &Row<'_>) -> rusqlite::Result<AccountRow> {
@@ -85,6 +86,7 @@ fn account_row(r: &Row<'_>) -> rusqlite::Result<AccountRow> {
         pending_date: r.get(13)?,
         pending_balance: r.get(14)?,
         scale: r.get(15)?,
+        statement_ref: r.get(16)?,
     })
 }
 
@@ -110,6 +112,7 @@ fn decode(row: AccountRow) -> Result<Account, StorageError> {
         code: row.code,
         description: row.description,
         notes: row.notes,
+        statement_ref: row.statement_ref,
         last_statement: read_statement(
             row.last_date,
             row.last_balance,
@@ -203,6 +206,7 @@ impl BookWriter<'_> {
                 last_balance,
                 pending_date,
                 pending_balance,
+                a.statement_ref,
             ],
         )?)
     }

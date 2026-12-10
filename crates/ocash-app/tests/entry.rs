@@ -36,6 +36,7 @@ fn new_account(
                 code: None,
                 description: None,
                 notes: None,
+                statement_ref: None,
             },
         )
         .unwrap()
@@ -1130,4 +1131,57 @@ fn an_exactly_typed_description_is_suggested_first() {
     );
     assert_eq!(suggest(&f, f.checking, "rent"), vec!["Rent", "Rent garage"]);
     assert_eq!(suggest(&f, f.checking, "ren"), vec!["Rent garage", "Rent"]);
+}
+
+/// A checking-account transaction whose Checking split carries a bank reference.
+fn with_bank_ref(f: &Fixture) -> Transaction {
+    let mut dr = draft(
+        f.eur,
+        d(2026, 3, 1),
+        "REWE Markt",
+        &[
+            (f.checking, dec!(-42.50), dec!(-42.50)),
+            (f.groceries, dec!(42.50), dec!(42.50)),
+        ],
+    );
+    dr.number = Some("17".into());
+    let mut t = f
+        .session
+        .create_transaction(Origin::Desktop, dr)
+        .unwrap()
+        .value;
+    t.splits[0].bank_ref = Some("F-1".into());
+    f.book().write(|w| w.replace_transaction(&t)).unwrap();
+    t
+}
+
+#[test]
+fn feat_import_bank_ac31_quickfill_and_duplicate_dont_copy_the_bank_reference() {
+    let f = Fixture::new();
+    with_bank_ref(&f);
+    let fm = f
+        .session
+        .quickfill(f.checking, SignMode::Plain, "REWE Markt")
+        .unwrap()
+        .unwrap();
+    let created = save(&f, fm);
+    assert!(created.splits.iter().all(|s| s.bank_ref.is_none()));
+    // The duplicate path creates from a draft without split ids.
+    let dup = f
+        .session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.eur,
+                d(2026, 3, 2),
+                "REWE Markt",
+                &[
+                    (f.checking, dec!(-42.50), dec!(-42.50)),
+                    (f.groceries, dec!(42.50), dec!(42.50)),
+                ],
+            ),
+        )
+        .unwrap()
+        .value;
+    assert!(dup.splits.iter().all(|s| s.bank_ref.is_none()));
 }

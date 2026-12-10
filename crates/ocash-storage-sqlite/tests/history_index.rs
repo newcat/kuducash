@@ -59,6 +59,7 @@ fn transaction(book: &Book, from: AccountId, to: AccountId, state: ReconcileStat
         memo: String::new(),
         action: None,
         reconcile: state,
+        bank_ref: None,
     };
     Transaction {
         id: TransactionId::from_uuid(Uuid::from_u128(900)),

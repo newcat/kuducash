@@ -98,6 +98,7 @@ describe('account form', () => {
       code: null,
       description: 'Main account',
       notes: null,
+      statement_ref: null,
     })
     const edit = initialForm({ mode: 'edit', account: checking, defaultCurrency: 'c-eur' })
     const cash = chooseType(edit, accountType('cash'), ACCOUNTS).form

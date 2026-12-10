@@ -42,6 +42,7 @@ function acct(
     notes: null,
     last_statement: null,
     pending_statement: null,
+    statement_ref: null,
     ...extra,
   }
 }

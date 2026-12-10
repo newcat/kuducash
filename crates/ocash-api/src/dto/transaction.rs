@@ -50,6 +50,8 @@ pub struct SplitDto {
     pub memo: String,
     pub action: Option<String>,
     pub reconcile: ReconcileDto,
+    /// Read-only: the bank's id of the statement line behind this split.
+    pub bank_ref: Option<String>,
 }
 
 impl From<&Split> for SplitDto {
@@ -62,6 +64,7 @@ impl From<&Split> for SplitDto {
             memo: s.memo.clone(),
             action: s.action.clone(),
             reconcile: (&s.reconcile).into(),
+            bank_ref: s.bank_ref.clone(),
         }
     }
 }

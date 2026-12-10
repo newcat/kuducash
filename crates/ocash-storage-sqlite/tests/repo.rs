@@ -71,6 +71,7 @@ fn split(id: u128, account: u128, value: Decimal, amount: Decimal) -> Split {
         memo: String::new(),
         action: None,
         reconcile: ReconcileState::NotReconciled,
+        bank_ref: None,
     }
 }
 
@@ -121,6 +122,7 @@ fn round_trips_preserve_every_field() {
     parent.code = Some("1000".into());
     parent.description = Some("All assets".into());
     parent.notes = Some("Top level".into());
+    parent.statement_ref = Some("DE89370400440532013000".into());
     parent.last_statement = Some(Statement {
         date: date(2026, 2, 28),
         ending_balance: dec!(12.30),
@@ -145,6 +147,7 @@ fn round_trips_preserve_every_field() {
     shop.notes = Some("with receipt".into());
     shop.splits[0].memo = "card".into();
     shop.splits[0].action = Some("ATM".into());
+    shop.splits[0].bank_ref = Some("20261103-0042".into());
     shop.splits[0].reconcile = ReconcileState::Cleared;
     shop.splits[1].reconcile = ReconcileState::Reconciled {
         on: date(2026, 3, 31),
@@ -784,4 +787,48 @@ fn dom_data_model_ac13_unencrypted_book_is_readable_with_plain_sqlite() {
 
 fn regex_lite(pattern: &str) -> regex::Regex {
     regex::Regex::new(pattern).unwrap()
+}
+
+#[test]
+fn split_bank_ref_round_trips() {
+    let (_dir, book, eur, _usd, _acme) = seeded();
+    let mut t = txn(
+        1,
+        &eur,
+        date(2026, 3, 2),
+        vec![
+            split(1, 1, dec!(-5.00), dec!(-5.00)),
+            split(2, 2, dec!(5.00), dec!(5.00)),
+        ],
+    );
+    t.splits[0].bank_ref = Some("F-1".into());
+    book.write(|w| w.insert_transaction(&t)).unwrap();
+    let stored = book.read(|r| r.transaction(tid(1))).unwrap().unwrap();
+    assert_eq!(stored.splits[0].bank_ref.as_deref(), Some("F-1"));
+    assert_eq!(stored.splits[1].bank_ref, None);
+    // A replacement without the reference clears it.
+    t.splits[0].bank_ref = None;
+    book.write(|w| w.replace_transaction(&t)).unwrap();
+    let stored = book.read(|r| r.transaction(tid(1))).unwrap().unwrap();
+    assert_eq!(stored.splits[0].bank_ref, None);
+}
+
+#[test]
+fn account_statement_ref_round_trips() {
+    use AccountClass::*;
+    use AccountKind::*;
+    let (_dir, book, eur, _usd, _acme) = seeded();
+    let mut a = account(7, "Giro", Asset, Bank, &eur, None);
+    a.statement_ref = Some("DE89370400440532013000".into());
+    book.write(|w| w.insert_account(&a)).unwrap();
+    let read = |book: &Book| {
+        book.read(|r| r.account(aid(7)))
+            .unwrap()
+            .unwrap()
+            .statement_ref
+    };
+    assert_eq!(read(&book).as_deref(), Some("DE89370400440532013000"));
+    a.statement_ref = None;
+    book.write(|w| w.update_account(&a)).unwrap();
+    assert_eq!(read(&book), None);
 }

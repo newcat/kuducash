@@ -20,6 +20,7 @@ fn split() -> SplitDto {
         reconcile: ReconcileDto::Reconciled {
             on: DateText("2026-03-01".into()),
         },
+        bank_ref: None,
     }
 }
 

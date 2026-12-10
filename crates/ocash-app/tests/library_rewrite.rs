@@ -244,6 +244,7 @@ impl Setup {
                         code: None,
                         description: None,
                         notes: None,
+                        statement_ref: None,
                     },
                 )
                 .map(|_| ())

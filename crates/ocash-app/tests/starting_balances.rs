@@ -37,6 +37,7 @@ fn add(
         code: None,
         description: None,
         notes: None,
+        statement_ref: None,
     };
     let starting = bal.map(|amount| StartingBalance {
         amount,

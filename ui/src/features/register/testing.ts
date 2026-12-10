@@ -22,6 +22,7 @@ export function split(account: string, amount: string): SplitDto {
     memo: '',
     action: null,
     reconcile: { kind: 'not_reconciled' },
+    bank_ref: null,
   }
 }
 

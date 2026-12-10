@@ -62,6 +62,7 @@ impl BookReader<'_> {
                 r.get::<_, Option<String>>(8)?,
                 r.get::<_, Option<String>>(9)?,
                 r.get::<_, u8>(10)?,
+                r.get::<_, Option<String>>(11)?,
             ))
         })?;
         let mut splits = Vec::new();
@@ -79,6 +80,7 @@ impl BookReader<'_> {
                 void_value,
                 void_amount,
                 scale,
+                bank_ref,
             ) = row?;
             let amount_scale = scale_from_column(scale, "commodity")?;
             let split_id = parse_id(&split_id, SplitId::parse, "split", "id")?;
@@ -94,6 +96,7 @@ impl BookReader<'_> {
                 action,
                 reconcile: codec::reconcile_state_from_text(&state, reconciled_on)
                     .ok_or_else(|| corrupt("split", "reconcile_state"))?,
+                bank_ref,
             });
             match (void_value, void_amount) {
                 (None, None) => {}
@@ -285,6 +288,7 @@ impl BookWriter<'_> {
                     void_amount,
                     post_date,
                     entered_at,
+                    s.bank_ref,
                 ],
             )?;
         }

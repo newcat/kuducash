@@ -86,14 +86,14 @@ pub(crate) const DELETE_CHECKPOINTS_IN_COMMODITY: &str = "DELETE FROM account_ch
 pub(crate) const INSERT_ACCOUNT: &str = "INSERT INTO account
     (id, parent_id, name, name_key, class, kind, commodity_id, placeholder, hidden, code,
      description, notes, last_statement_date, last_statement_balance, pending_statement_date,
-     pending_statement_balance)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)";
+     pending_statement_balance, statement_ref)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)";
 
 pub(crate) const UPDATE_ACCOUNT: &str = "UPDATE account SET
     parent_id = ?2, name = ?3, name_key = ?4, class = ?5, kind = ?6, commodity_id = ?7,
     placeholder = ?8, hidden = ?9, code = ?10, description = ?11, notes = ?12,
     last_statement_date = ?13, last_statement_balance = ?14, pending_statement_date = ?15,
-    pending_statement_balance = ?16
+    pending_statement_balance = ?16, statement_ref = ?17
     WHERE id = ?1";
 
 pub(crate) const DELETE_ACCOUNT: &str = "DELETE FROM account WHERE id = ?1";
@@ -101,13 +101,13 @@ pub(crate) const DELETE_ACCOUNT: &str = "DELETE FROM account WHERE id = ?1";
 pub(crate) const SELECT_ACCOUNTS: &str = "SELECT a.id, a.parent_id, a.name, a.class, a.kind,
     a.commodity_id, a.placeholder, a.hidden, a.code, a.description, a.notes,
     a.last_statement_date, a.last_statement_balance, a.pending_statement_date,
-    a.pending_statement_balance, c.scale
+    a.pending_statement_balance, c.scale, a.statement_ref
     FROM account a JOIN commodity c ON c.id = a.commodity_id ORDER BY a.id";
 
 pub(crate) const SELECT_ACCOUNT: &str = "SELECT a.id, a.parent_id, a.name, a.class, a.kind,
     a.commodity_id, a.placeholder, a.hidden, a.code, a.description, a.notes,
     a.last_statement_date, a.last_statement_balance, a.pending_statement_date,
-    a.pending_statement_balance, c.scale
+    a.pending_statement_balance, c.scale, a.statement_ref
     FROM account a JOIN commodity c ON c.id = a.commodity_id WHERE a.id = ?1";
 
 pub(crate) const SELECT_ACCOUNTS_WITH_SPLITS: &str =
@@ -136,13 +136,14 @@ pub(crate) const SELECT_TXN: &str = "SELECT t.currency_id, t.post_date, t.entere
 /// The ordering copies are written with every split (DOM-DATA-MODEL 3.2).
 pub(crate) const INSERT_SPLIT: &str = "INSERT INTO split
     (id, txn_id, position, account_id, value, amount, memo, action, reconcile_state,
-     reconciled_on, void_value, void_amount, ord_post_date, ord_entered_at)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)";
+     reconciled_on, void_value, void_amount, ord_post_date, ord_entered_at, bank_ref)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)";
 
 pub(crate) const DELETE_SPLITS_OF_TXN: &str = "DELETE FROM split WHERE txn_id = ?1";
 
 pub(crate) const SELECT_SPLITS_OF_TXN: &str = "SELECT s.id, s.account_id, s.value, s.amount,
-    s.memo, s.action, s.reconcile_state, s.reconciled_on, s.void_value, s.void_amount, c.scale
+    s.memo, s.action, s.reconcile_state, s.reconciled_on, s.void_value, s.void_amount, c.scale,
+    s.bank_ref
     FROM split s JOIN account a ON a.id = s.account_id JOIN commodity c ON c.id = a.commodity_id
     WHERE s.txn_id = ?1 ORDER BY s.position";
 

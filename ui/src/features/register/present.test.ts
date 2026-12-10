@@ -33,6 +33,7 @@ function account(
     notes: null,
     last_statement: null,
     pending_statement: null,
+    statement_ref: null,
   }
 }
 
@@ -58,6 +59,7 @@ function split(acc: string, amount: string): SplitDto {
     memo: '',
     action: null,
     reconcile: { kind: 'not_reconciled' },
+    bank_ref: null,
   }
 }
 

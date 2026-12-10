@@ -31,6 +31,9 @@ pub struct Split {
     pub memo: String,
     pub action: Option<String>,
     pub reconcile: ReconcileState,
+    /// The bank's own id of the statement line this split was imported or matched from
+    /// (DOM-TRANSACTION rule 2). 1–255 chars; never copied by QuickFill or duplicate.
+    pub bank_ref: Option<String>,
 }
 
 /// A split's value and amount before voiding.
@@ -75,6 +78,7 @@ impl fmt::Debug for Split {
             .field("memo", &REDACTED)
             .field("action", &REDACTED)
             .field("reconcile", &self.reconcile)
+            .field("bank_ref", &REDACTED)
             .finish()
     }
 }

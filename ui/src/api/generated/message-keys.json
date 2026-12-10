@@ -129,6 +129,7 @@
     "transaction.already_voided",
     "transaction.amount_not_equal_value",
     "transaction.amount_precision",
+    "transaction.bank_ref_length",
     "transaction.currency_not_a_currency",
     "transaction.duplicate_split_id",
     "transaction.empty_void_reason",
