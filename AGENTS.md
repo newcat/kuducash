@@ -14,21 +14,21 @@ These decisions are fixed. Each is backed by an accepted ADR in `docs/adr/`. Don
 around them, and don't reopen them in passing. Changing one requires a new ADR that a
 human accepts, and then an update to this section and the README.
 
-| Area | Decision | ADR |
-|------|----------|-----|
-| Platforms | Desktop app (Windows, macOS, Linux) **and** self-hosted web server, one codebase and one UI. Mobile is a possible later extension. | [0001](docs/adr/0001-target-platforms.md) |
-| Core | **Rust** (stable, edition 2024): domain, application, storage, server | [0002](docs/adr/0002-tech-stack.md) |
-| Desktop shell | **Tauri 2** | [0002](docs/adr/0002-tech-stack.md) |
-| Web server | **axum** binary `ocash-server` | [0002](docs/adr/0002-tech-stack.md) |
-| UI | **Vue 3 + TypeScript (strict)**, Vite, pnpm | [0002](docs/adr/0002-tech-stack.md) |
-| Architecture | Layers `ui → transport → app → domain ← storage`; **one API contract** (`ocash-api`) exposed over Tauri IPC and `POST /api/v1/<name>`; UI uses the `OcashClient` interface only; TS types are generated from Rust | [0003](docs/adr/0003-architecture-and-api.md) |
-| Storage | **One SQLite file per book** (`.ocash`), rusqlite with bundled SQLCipher, WAL, versioned forward-only migrations, single writer | [0004](docs/adr/0004-storage-sqlite.md), [0010](docs/adr/0010-encryption-at-rest.md) |
-| Encryption | **SQLCipher 4 encryption at rest**, optional and **on by default**; optional recovery key (the raw DB key; can be shown again after re-entering the passphrase, ADR 0011); desktop may remember the key in the OS keychain (opt-in per book); keys only in memory (`zeroize`), never logged | [0010](docs/adr/0010-encryption-at-rest.md) |
-| Money | **`rust_decimal`** with per-commodity smallest unit; `Money = amount + commodity`; decimals are **strings** in JSON and storage; no floats, and no JS `number` for money | [0005](docs/adr/0005-money-representation.md) |
-| UI components | **Reka UI** headless primitives + our own design system (CSS-variable tokens, `O*` components); TanStack Table/Virtual/Query, Pinia, vue-i18n, Vue Router | [0006](docs/adr/0006-ui-components-design-system.md) |
-| Web mode | **Single-user** server, **encrypted books only**; **login = unlocking the book** (no stored password or hash); key held in memory for the session only; binds to localhost by default, TLS via reverse proxy | [0007](docs/adr/0007-web-mode-single-user.md), [0010](docs/adr/0010-encryption-at-rest.md) |
-| License | **GNU AGPL-3.0-or-later** | [0008](docs/adr/0008-license.md) |
-| Tooling | `justfile` entry point (`just check` is the quality gate); clippy, rustfmt, proptest, insta, cargo-deny; ESLint, Prettier, vue-tsc, Vitest, Playwright + axe | [0009](docs/adr/0009-tooling-and-quality-gates.md) |
+| Area          | Decision                                                                                                                                                                                                                                                                                    | ADR                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Platforms     | Desktop app (Windows, macOS, Linux) **and** self-hosted web server, one codebase and one UI. Mobile is a possible later extension.                                                                                                                                                          | [0001](docs/adr/0001-target-platforms.md)                                                  |
+| Core          | **Rust** (stable, edition 2024): domain, application, storage, server                                                                                                                                                                                                                       | [0002](docs/adr/0002-tech-stack.md)                                                        |
+| Desktop shell | **Tauri 2**                                                                                                                                                                                                                                                                                 | [0002](docs/adr/0002-tech-stack.md)                                                        |
+| Web server    | **axum** binary `ocash-server`                                                                                                                                                                                                                                                              | [0002](docs/adr/0002-tech-stack.md)                                                        |
+| UI            | **Vue 3 + TypeScript (strict)**, Vite, pnpm                                                                                                                                                                                                                                                 | [0002](docs/adr/0002-tech-stack.md)                                                        |
+| Architecture  | Layers `ui → transport → app → domain ← storage`; **one API contract** (`ocash-api`) exposed over Tauri IPC and `POST /api/v1/<name>`; UI uses the `OcashClient` interface only; TS types are generated from Rust                                                                           | [0003](docs/adr/0003-architecture-and-api.md)                                              |
+| Storage       | **One SQLite file per book** (`.ocash`), rusqlite with bundled SQLCipher, WAL, versioned forward-only migrations, single writer                                                                                                                                                             | [0004](docs/adr/0004-storage-sqlite.md), [0010](docs/adr/0010-encryption-at-rest.md)       |
+| Encryption    | **SQLCipher 4 encryption at rest**, optional and **on by default**; optional recovery key (the raw DB key; can be shown again after re-entering the passphrase, ADR 0011); desktop may remember the key in the OS keychain (opt-in per book); keys only in memory (`zeroize`), never logged | [0010](docs/adr/0010-encryption-at-rest.md)                                                |
+| Money         | **`rust_decimal`** with per-commodity smallest unit; `Money = amount + commodity`; decimals are **strings** in JSON and storage; no floats, and no JS `number` for money                                                                                                                    | [0005](docs/adr/0005-money-representation.md)                                              |
+| UI components | **Reka UI** headless primitives + our own design system (CSS-variable tokens, `O*` components); TanStack Table/Virtual/Query, Pinia, vue-i18n, Vue Router                                                                                                                                   | [0006](docs/adr/0006-ui-components-design-system.md)                                       |
+| Web mode      | **Single-user** server, **encrypted books only**; **login = unlocking the book** (no stored password or hash); key held in memory for the session only; binds to localhost by default, TLS via reverse proxy                                                                                | [0007](docs/adr/0007-web-mode-single-user.md), [0010](docs/adr/0010-encryption-at-rest.md) |
+| License       | **GNU AGPL-3.0-or-later**                                                                                                                                                                                                                                                                   | [0008](docs/adr/0008-license.md)                                                           |
+| Tooling       | `justfile` entry point (`just check` is the quality gate); clippy, rustfmt, proptest, insta, cargo-deny; ESLint, Prettier, vue-tsc, Vitest, Playwright + axe                                                                                                                                | [0009](docs/adr/0009-tooling-and-quality-gates.md)                                         |
 
 See [`docs/architecture.md`](docs/architecture.md) for the repository layout and
 dependency rules between crates.
@@ -48,24 +48,24 @@ dependency rules between crates.
 
 ## 2. Where things live
 
-| Path                 | Purpose                                                  |
-|----------------------|----------------------------------------------------------|
-| `specs/_template.md` | Template for every new spec                              |
-| `specs/glossary.md`  | Canonical domain terms. Use these names in code.         |
-| `specs/domain/`      | Accounting model, invariants, data rules                 |
-| `specs/features/`    | User-facing features and their behaviour                 |
-| `specs/ux/`          | UX principles, interaction patterns, design system       |
-| `specs/nfr/`         | Non-functional requirements (security, performance, a11y, i18n) |
-| `specs/index.md`     | List of all specs with status, in dependency order       |
-| `docs/adr/`          | Architecture decision records (numbered, immutable once accepted) |
-| `docs/architecture.md` | Repository layout, module boundaries, dependency rules |
-| `crates/`            | Rust libraries: `ocash-domain`, `ocash-app`, `ocash-storage-sqlite`, `ocash-api`, importers |
-| `apps/desktop/`      | Tauri desktop shell                                      |
-| `apps/server/`       | axum web server (`ocash-server`)                         |
-| `ui/`                | Vue + TypeScript UI, shared by desktop and web           |
-| `e2e/`               | Playwright end-to-end tests                              |
-| `tests/fixtures/`    | Shared synthetic sample books and import files           |
-| `justfile`           | The single entry point for building, testing and checking |
+| Path                   | Purpose                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `specs/_template.md`   | Template for every new spec                                                                 |
+| `specs/glossary.md`    | Canonical domain terms. Use these names in code.                                            |
+| `specs/domain/`        | Accounting model, invariants, data rules                                                    |
+| `specs/features/`      | User-facing features and their behaviour                                                    |
+| `specs/ux/`            | UX principles, interaction patterns, design system                                          |
+| `specs/nfr/`           | Non-functional requirements (security, performance, a11y, i18n)                             |
+| `specs/index.md`       | List of all specs with status, in dependency order                                          |
+| `docs/adr/`            | Architecture decision records (numbered, immutable once accepted)                           |
+| `docs/architecture.md` | Repository layout, module boundaries, dependency rules                                      |
+| `crates/`              | Rust libraries: `ocash-domain`, `ocash-app`, `ocash-storage-sqlite`, `ocash-api`, importers |
+| `apps/desktop/`        | Tauri desktop shell                                                                         |
+| `apps/server/`         | axum web server (`ocash-server`)                                                            |
+| `ui/`                  | Vue + TypeScript UI, shared by desktop and web                                              |
+| `e2e/`                 | Playwright end-to-end tests                                                                 |
+| `tests/fixtures/`      | Shared synthetic sample books and import files                                              |
+| `justfile`             | The single entry point for building, testing and checking                                   |
 
 If a path doesn't exist yet and your task needs it, create it in line with this table.
 
@@ -75,13 +75,13 @@ If a path doesn't exist yet and your task needs it, create it in line with this 
 
 Each spec has a `status` in its front matter:
 
-| Status       | Meaning                                       | Agents may…                         |
-|--------------|-----------------------------------------------|-------------------------------------|
-| `draft`      | Being written, not agreed                     | Edit and propose changes; **not implement** |
-| `review`     | Ready for human review                        | Comment, point out gaps; **not implement** |
-| `accepted`   | Agreed, ready to build                        | Implement                           |
-| `implemented`| All acceptance criteria covered by passing tests | Maintain, fix bugs              |
-| `deprecated` | Superseded (front matter names the successor) | Remove code when the spec says so   |
+| Status        | Meaning                                          | Agents may…                                 |
+| ------------- | ------------------------------------------------ | ------------------------------------------- |
+| `draft`       | Being written, not agreed                        | Edit and propose changes; **not implement** |
+| `review`      | Ready for human review                           | Comment, point out gaps; **not implement**  |
+| `accepted`    | Agreed, ready to build                           | Implement                                   |
+| `implemented` | All acceptance criteria covered by passing tests | Maintain, fix bugs                          |
+| `deprecated`  | Superseded (front matter names the successor)    | Remove code when the spec says so           |
 
 Only a human moves a spec to `accepted`. An agent may move a spec to `implemented`
 when every acceptance criterion has passing tests, and must say so in the change
@@ -93,38 +93,47 @@ Every spec is a Markdown file built from `specs/_template.md`:
 
 ```markdown
 ---
-id: FEAT-RECONCILE            # stable, unique, never reused
+id: FEAT-RECONCILE # stable, unique, never reused
 title: Reconcile an account against a statement
 status: draft
 depends_on: [DOM-ACCOUNT, DOM-TRANSACTION]
 ---
 
 ## Summary
+
 One paragraph: what this is and why the user cares.
 
 ## Context & motivation
+
 Problem being solved; how GnuCash does it and what we improve.
 
 ## User stories
+
 - As a <user>, I want <goal>, so that <benefit>.
 
 ## Behaviour
+
 Precise description of rules, states and flows. Use the glossary's terms.
 
 ## Acceptance criteria
+
 - **FEAT-RECONCILE-AC1**: Given …, when …, then …
 - **FEAT-RECONCILE-AC2**: …
 
 ## UX notes
+
 Layout, interactions, keyboard shortcuts, empty/error/loading states, copy text.
 
 ## Out of scope
+
 What this spec deliberately does not cover.
 
 ## Open questions
+
 Unresolved items. A spec with open questions that affect behaviour cannot be accepted.
 
 ## Resolved questions
+
 Answered questions with their decision; moved here from Open questions during review.
 ```
 
@@ -143,6 +152,8 @@ through, not deleted.
   rounding, currencies or dates.
 - Keep specs technology-neutral unless an ADR already fixes the technology.
 - Link, don't duplicate. Reference `DOM-` specs instead of restating invariants.
+- Format every Markdown file you create or change with Prettier before committing
+  (`pnpm -C ui exec prettier --write <files>`, §4.3).
 
 ## 4. Implementation workflow
 
@@ -182,12 +193,12 @@ covered at any layer of §4.2.
 Many fast tests at the bottom, few slow ones at the top. Put each test at the **lowest
 layer that can fail** for the behaviour it checks.
 
-| Layer | What it covers | Where | Runs in |
-|-------|----------------|-------|---------|
-| Unit | Pure logic: domain rules, parsing, formatting, matching, stores | `#[test]` in the crate; `*.test.ts` without mounting | `just check` |
-| Component | One Vue component: rendering, props, events, keyboard, ARIA | `*.test.ts` with Vue Test Utils or Testing Library (jsdom) | `just check` |
-| Integration | Several parts together: a crate against real SQLite, the API through its transports, the whole UI shell against a mock `OcashClient` (`mountShell`) | `crates/*/tests`, `apps/*/tests`, `ui/src/**/*.test.ts` | `just check` |
-| End-to-end | Only what needs a real browser and the real server: layout, zoom and clipping, contrast (axe), visible focus, motion, CSP and network requests, sessions with cookies and reload, and a few critical journeys | `e2e/tests` (Playwright) | `just e2e` |
+| Layer       | What it covers                                                                                                                                                                                                | Where                                                      | Runs in      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------ |
+| Unit        | Pure logic: domain rules, parsing, formatting, matching, stores                                                                                                                                               | `#[test]` in the crate; `*.test.ts` without mounting       | `just check` |
+| Component   | One Vue component: rendering, props, events, keyboard, ARIA                                                                                                                                                   | `*.test.ts` with Vue Test Utils or Testing Library (jsdom) | `just check` |
+| Integration | Several parts together: a crate against real SQLite, the API through its transports, the whole UI shell against a mock `OcashClient` (`mountShell`)                                                           | `crates/*/tests`, `apps/*/tests`, `ui/src/**/*.test.ts`    | `just check` |
+| End-to-end  | Only what needs a real browser and the real server: layout, zoom and clipping, contrast (axe), visible focus, motion, CSP and network requests, sessions with cookies and reload, and a few critical journeys | `e2e/tests` (Playwright)                                   | `just e2e`   |
 
 **End-to-end tests are slow and run seldom.**
 
@@ -208,16 +219,17 @@ layer that can fail** for the behaviour it checks.
 check **only the files you created or modified**, plus the tests that exercise them
 (file paths after `pnpm -C ui exec` are relative to `ui/`):
 
-| Changed | Run |
-|---------|-----|
-| Rust files | `cargo fmt --all -- --check` (or `rustfmt --edition 2024 --check <files>`); `cargo clippy -p <crate> --all-targets -- -D warnings` and `cargo test -p <crate> [<filter>]` for each touched crate |
-| UI `.ts` / `.vue` files | `pnpm -C ui exec eslint <files>`; `pnpm -C ui exec prettier --check <files>`; `pnpm -C ui exec vitest related --run <files>` (the tests that import them); `pnpm -C ui typecheck` once before committing, as vue-tsc can't check single files |
-| Other UI files (Markdown, JSON, CSS) | `pnpm -C ui exec prettier --check <files>` |
-| Message catalogs or user-visible text | `pnpm -C ui check:i18n` |
-| Styles | `pnpm -C ui check:styles` |
-| API DTOs | `just gen`, then `just gen-check` |
-| Dependencies | `cargo deny check` |
-| An end-to-end test, or behaviour one covers | only that spec, once, when the change is otherwise done (§4.2) |
+| Changed                                                                    | Run                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rust files                                                                 | `cargo fmt --all -- --check` (or `rustfmt --edition 2024 --check <files>`); `cargo clippy -p <crate> --all-targets -- -D warnings` and `cargo test -p <crate> [<filter>]` for each touched crate                                              |
+| UI `.ts` / `.vue` files                                                    | `pnpm -C ui exec eslint <files>`; `pnpm -C ui exec prettier --check <files>`; `pnpm -C ui exec vitest related --run <files>` (the tests that import them); `pnpm -C ui typecheck` once before committing, as vue-tsc can't check single files |
+| Markdown files anywhere (specs, ADRs, docs, plans, `README.md`, this file) | `pnpm -C ui exec prettier --write <files>` (paths relative to `ui/`, e.g. `../specs/features/FEAT-X.md`), then `--check`. Required for every Markdown file you create or change                                                               |
+| Other UI files (JSON, CSS)                                                 | `pnpm -C ui exec prettier --check <files>`                                                                                                                                                                                                    |
+| Message catalogs or user-visible text                                      | `pnpm -C ui check:i18n`                                                                                                                                                                                                                       |
+| Styles                                                                     | `pnpm -C ui check:styles`                                                                                                                                                                                                                     |
+| API DTOs                                                                   | `just gen`, then `just gen-check`                                                                                                                                                                                                             |
+| Dependencies                                                               | `cargo deny check`                                                                                                                                                                                                                            |
+| An end-to-end test, or behaviour one covers                                | only that spec, once, when the change is otherwise done (§4.2)                                                                                                                                                                                |
 
 The full gates run **once, at the end of a feature branch's implementation**, to confirm
 everything still builds and passes together:
@@ -275,7 +287,7 @@ everything still builds and passes together:
 - Use glossary terms for names. If the spec says "split", the code says `Split`, not
   `Entry` or `Line`.
 - Strong typing; make illegal states unrepresentable where practical.
-- Readable over clever. Small functions, clear names, comments that explain *why*.
+- Readable over clever. Small functions, clear names, comments that explain _why_.
 - No new dependency without justification in the change description; a significant
   dependency (framework, database, UI toolkit) requires an ADR.
 - Handle errors explicitly. User-facing errors are actionable and in plain language;
