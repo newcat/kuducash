@@ -50,7 +50,11 @@ pub(crate) fn split_table(
 }
 
 /// The non-empty records of `text`. A quote left open at the end is `Unreadable`.
-fn records(text: &str, separator: char, job: &ImportJob) -> Result<Vec<Vec<String>>, ImportError> {
+pub(crate) fn records(
+    text: &str,
+    separator: char,
+    job: &ImportJob,
+) -> Result<Vec<Vec<String>>, ImportError> {
     let mut out: Vec<Vec<String>> = Vec::new();
     let mut record: Vec<String> = Vec::new();
     let mut field = String::new();

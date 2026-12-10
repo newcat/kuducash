@@ -1,8 +1,10 @@
 //! The file half of CSV statements (FEAT-IMPORT-CSV 2, 4): recognising, decoding and
 //! splitting a file into cells. No accounting and no roles; those are the application's.
 
+mod guess;
 mod split;
 
+pub(crate) use guess::guess;
 pub(crate) use split::split_table;
 
 use ocash_domain::account::CsvEncoding;

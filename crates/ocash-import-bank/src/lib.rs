@@ -15,7 +15,8 @@ use std::path::Path;
 
 use ocash_app::import::{ImportError, ImportJob};
 use ocash_app::statement::{
-    CsvTable, MAX_STATEMENT_BYTES, RawStatementFile, StatementFormat, StatementReader,
+    CsvGuess, CsvHints, CsvTable, MAX_STATEMENT_BYTES, RawStatementFile, StatementFormat,
+    StatementReader,
 };
 use ocash_domain::account::CsvFileSettings;
 
@@ -40,6 +41,15 @@ impl StatementReader for BankStatementReader {
         job: &ImportJob,
     ) -> Result<CsvTable, ImportError> {
         csv::split_table(bytes, settings, job)
+    }
+
+    fn csv_guess(
+        &self,
+        bytes: &[u8],
+        hints: &CsvHints,
+        job: &ImportJob,
+    ) -> Result<CsvGuess, ImportError> {
+        csv::guess(bytes, hints, job)
     }
 
     fn read(&self, path: &Path, job: &ImportJob) -> Result<RawStatementFile, ImportError> {

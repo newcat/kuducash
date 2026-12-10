@@ -1,0 +1,10 @@
+Umsatzanzeige;Girokonto
+Zeitraum;27.10.2026 - 03.11.2026
+Buchungstag;Empfaenger;Verwendungszweck;Betrag;Saldo
+03.11.2026;REWE Markt GmbH;REWE SAGT DANKE 4711;-42,50;1.234,56
+02.11.2026;Stadtwerke Beispielstadt;Abschlag Strom;-89,00;1.277,06
+01.11.2026;Beispiel Vermieter GmbH;Miete November;-650,00;1.366,06
+31.10.2026;Muster AG;Gehalt Oktober;1.800,00;2.016,06
+30.10.2026;Cafe Sonnenschein;Kartenzahlung;-3,20;216,06
+29.10.2026;Baeckerei Mueller;Kartenzahlung;-5,80;219,26
+Kontostand;1.234,56
