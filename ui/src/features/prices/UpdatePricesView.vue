@@ -81,9 +81,29 @@ const sections = computed<Section[]>(() => {
 })
 
 // What a save told us, per commodity: "Saved" and "Replaced …" (3.6). A new date starts over.
-const feedback = ref<Record<string, { replaced: PriceDto | null }>>({})
+const saves = ref<Record<string, PriceSetDto>>({})
 watch(date, () => {
-  feedback.value = {}
+  saves.value = {}
+})
+/**
+ * The feedback a row shows: only while the saved price is the one its Last price uses. Undo
+ * takes the price away (or, for a replaced one, brings back the old value and entry time under
+ * the same id), and the row is back to its previous state (AC2, AC3).
+ */
+const feedback = computed<Record<string, { replaced: PriceDto | null }>>(() => {
+  const out: Record<string, { replaced: PriceDto | null }> = {}
+  for (const row of rows.value) {
+    const saved = saves.value[row.commodity]
+    if (!saved) continue
+    const shown = (row.last?.used ?? []).some(
+      (u) =>
+        u.price.id === saved.price.id &&
+        u.price.entered_at === saved.price.entered_at &&
+        u.price.value === saved.price.value,
+    )
+    if (shown) out[row.commodity] = { replaced: saved.replaced }
+  }
+  return out
 })
 
 function commodityOf(id: string): CommodityDto | undefined {
@@ -91,7 +111,7 @@ function commodityOf(id: string): CommodityDto | undefined {
 }
 
 async function onSaved(commodity: string, result: PriceSetDto): Promise<void> {
-  feedback.value = { ...feedback.value, [commodity]: { replaced: result.replaced } }
+  saves.value = { ...saves.value, [commodity]: result }
   announce(t('prices.saved'))
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: pricesKeys.all }),
@@ -101,13 +121,19 @@ async function onSaved(commodity: string, result: PriceSetDto): Promise<void> {
 }
 
 const root = ref<HTMLElement | null>(null)
-function inputs(): HTMLInputElement[] {
-  return [...(root.value?.querySelectorAll<HTMLInputElement>('input[data-price-input]') ?? [])]
+/** The New price fields in row order, with their commodity. */
+function inputs(): { commodity: string; el: HTMLInputElement }[] {
+  return [...(root.value?.querySelectorAll<HTMLElement>('[data-price-input]') ?? [])].flatMap(
+    (box) => {
+      const el = box.querySelector('input')
+      return el ? [{ commodity: box.dataset.commodity ?? '', el }] : []
+    },
+  )
 }
 function advance(from: string): void {
   const all = inputs()
-  const i = all.findIndex((el) => el.dataset.commodity === from)
-  all[i + 1]?.focus()
+  const i = all.findIndex((f) => f.commodity === from)
+  all[i + 1]?.el.focus()
 }
 
 // ?focus=<commodity id> (3.7): turn Show all on for this visit if the row isn't held, load
@@ -134,7 +160,7 @@ watch([rows, () => pages.hasNextPage.value], async () => {
   const id = pendingFocus.value
   if (id === null) return
   await nextTick()
-  const el = inputs().find((i) => i.dataset.commodity === id)
+  const el = inputs().find((f) => f.commodity === id)?.el
   if (el) {
     pendingFocus.value = null
     el.scrollIntoView({ block: 'center' })
@@ -231,7 +257,9 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
         <OButton v-if="hasPriceable && !showAll" @click="toggleShowAll">{{
           t('command.prices.show_all')
         }}</OButton>
-        <OButton @click="dialog.openAdd({ date })">{{ t('command.prices.add') }}</OButton>
+        <OButton :disabled="connection.readOnly" @click="dialog.openAdd({ date })">{{
+          t('command.prices.add')
+        }}</OButton>
       </template>
     </OEmptyState>
     <div v-else class="prices-view__scroll">
@@ -284,7 +312,7 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
                 </div>
                 <small v-if="row.last" class="prices-view__muted">
                   {{ formatDate(row.last.date, ctx, 'medium') }}
-                  <template v-if="row.last.stale">
+                  <template v-if="row.last.stale && row.last.age_days !== null">
                     ·
                     {{ t('prices.days_old', { count: row.last.age_days }, row.last.age_days) }}
                   </template>

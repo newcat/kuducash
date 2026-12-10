@@ -170,7 +170,8 @@ pub struct UsedPriceDto {
 pub struct LastPriceDto {
     pub rate: DecimalText,
     pub date: DateText,
-    pub age_days: u32,
+    /// `None`: the price is dated after the chosen date.
+    pub age_days: Option<u32>,
     pub stale: bool,
     pub used: Vec<UsedPriceDto>,
 }

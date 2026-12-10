@@ -25,9 +25,9 @@ export interface AccountOps {
   importStatement(id: string | null): void
   /** Whether a statement can be imported into the account (FEAT-IMPORT-BANK 1.3). */
   statementEligible(a: AccountDto): boolean
-  /** Opens Add a price for the account's commodity (FEAT-PRICES 6.1). */
+  /** Opens Add a price for the account's commodity (FEAT-PRICES 1.2, UX notes). */
   addPrice(a: AccountDto): void
-  /** Whether the account's row shows a Missing or Stale price marker (FEAT-PRICES 6.1). */
+  /** Whether the account's row shows a Missing or Stale price marker (FEAT-PRICES 1.2, UX notes). */
   needsPrice(a: AccountDto): boolean
 }
 
@@ -121,7 +121,7 @@ export function accountCommands(
         (a) => ops.reconcilable(a),
       )(),
     }),
-    // Only where the tree warns about a missing or old price (FEAT-PRICES 6.1).
+    // Only where the tree warns about a missing or old price (FEAT-PRICES 1.2, UX notes).
     defineCommand({
       id: 'account.addPrice',
       label: 'command.account.add_price',

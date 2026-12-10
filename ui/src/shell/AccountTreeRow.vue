@@ -95,7 +95,7 @@ const holdingText = computed(() => {
   })
 })
 
-/** A missing or old price links to its place in Update prices (FEAT-PRICES 6.1). */
+/** A missing or old price links to its place in Update prices (FEAT-PRICES 1.2, 3.7). */
 const priceLink = computed(() => {
   const v = props.value
   const commodity = v?.holding?.quantity.commodity

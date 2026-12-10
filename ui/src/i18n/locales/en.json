@@ -2215,6 +2215,7 @@
         "plain": "Security or currency"
       },
       "commodity_required": "Choose a security or currency.",
+      "date_required": "Enter a date.",
       "date": "Date",
       "equals": "1 {symbol} =",
       "import_note": "After you change it, this price counts as entered by you.",
@@ -2238,6 +2239,7 @@
       },
       "deleted": "Deleted the price of {date}",
       "empty": "No prices for {symbol} yet. Prices are needed to show what your {symbol} is worth.",
+      "empty_mine": "You haven't entered any prices for {symbol}. Turn off Show only prices I entered to see them all.",
       "held": "Held: {quantity}",
       "label": "Prices of {name}",
       "only_mine": "Show only prices I entered",

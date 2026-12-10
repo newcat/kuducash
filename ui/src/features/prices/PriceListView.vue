@@ -29,6 +29,7 @@ import { formatDate, formatTimestamp } from '@/i18n/format/date'
 import { formatMoney } from '@/i18n/format/money'
 import { usePlatform } from '@/platform/platform'
 import NotFoundView from '@/shell/NotFoundView.vue'
+import { useFailureReport } from '@/shell/session'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
@@ -59,9 +60,11 @@ const summary = usePriceRow(commodityId, ref(today))
 const byId = computed(() => new Map((commodities.data.value ?? []).map((c) => [c.id, c])))
 const commodity = computed(() => byId.value.get(commodityId.value))
 const expert = computed(() => prefs.prefs.expert)
+/** Unknown to the core, or not a commodity of the book at all (a malformed id, 2.3). */
 const notFound = computed(() => {
   const e = pages.error.value
-  return e instanceof OcashError && e.code === 'app.not_found'
+  if (e instanceof OcashError && e.code === 'app.not_found') return true
+  return commodities.data.value !== undefined && commodity.value === undefined
 })
 
 const title = computed(() =>
@@ -74,8 +77,14 @@ const selectedRow = computed(
   () => pages.rows.value.find((r) => r !== null && rowKey(r) === selected.value) ?? null,
 )
 
+const reportFailure = useFailureReport()
 async function remove(row: PriceListRowDto): Promise<void> {
-  await client.call('delete_price', { id: row.price.id })
+  try {
+    await client.call('delete_price', { id: row.price.id })
+  } catch (e) {
+    reportFailure(e)
+    return
+  }
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: pricesKeys.all }),
     queryClient.invalidateQueries({ queryKey: ['sidebar'] }),
@@ -268,7 +277,7 @@ const lastText = computed(() => {
       <span>{{ t('prices.list.held', { quantity: quantityText }) }}</span>
       <template v-if="summary.data.value.last">
         <span>{{ lastText }}</span>
-        <template v-if="summary.data.value.last.stale">
+        <template v-if="summary.data.value.last.stale && summary.data.value.last.age_days !== null">
           <OIcon :icon="TriangleAlert" :label="t('prices.old_icon')" />
           <span>{{
             t(
@@ -278,7 +287,8 @@ const lastText = computed(() => {
             )
           }}</span>
         </template>
-        <OIcon v-else :icon="Check" />
+        <OIcon v-else-if="!summary.data.value.last.stale" :icon="Check" />
+        <OIcon v-else :icon="TriangleAlert" :label="t('prices.old_icon')" />
       </template>
       <template v-else>
         <OIcon :icon="TriangleAlert" />
@@ -295,13 +305,20 @@ const lastText = computed(() => {
     <OSkeleton v-else-if="pages.isPending.value" :rows="8" />
     <OEmptyState
       v-else-if="pages.total.value === 0"
-      :title="t('prices.list.empty', { symbol: commodity?.symbol ?? '' })"
+      :title="
+        userOnly
+          ? t('prices.list.empty_mine', { symbol: commodity?.symbol ?? '' })
+          : t('prices.list.empty', { symbol: commodity?.symbol ?? '' })
+      "
       text=""
     >
       <template #actions>
-        <OButton variant="primary" @click="dialog.openAdd({ commodity: commodityId })">{{
-          t('prices.list.add')
-        }}</OButton>
+        <OButton
+          variant="primary"
+          :disabled="connection.readOnly"
+          @click="dialog.openAdd({ commodity: commodityId })"
+          >{{ t('prices.list.add') }}</OButton
+        >
       </template>
     </OEmptyState>
     <div v-else class="price-list__table">

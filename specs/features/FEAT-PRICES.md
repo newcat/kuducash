@@ -60,7 +60,10 @@ the drill-down for corrections.
 2. **"Add a price" links:** wherever a value is `Missing` or `Stale` (DOM-PRICE rule 12),
    its explanation links to Update prices with that row focused (section 3.7). That
    covers the sidebar tooltips of FEAT-ACCOUNTS 3.3, and later the reports and the
-   Overview.
+   Overview. The sidebar's markers can't take keyboard focus (the tree's roving focus),
+   so the palette command `account.addPrice` (UX notes) gives keyboard users the same
+   help: on an account whose value is `Missing` or `Stale`, it opens **Add a price…**
+   (section 5) with the account's security preselected (resolved question 9).
 3. Prices aren't a main area in the sidebar (UX-APP-SHELL resolved question 5; resolved question 2).
 
 ### 2. Routes
@@ -92,15 +95,16 @@ the drill-down for corrections.
    - **Last price:** the result of `price_at(commodity, row currency, chosen date, book
 policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its date
      beneath it in `text-muted`. A `Stale` result (DOM-PRICE rule 11, the book's
-     thresholds) shows the `triangle-alert` icon and "23 days old". With no price: "No
-     price yet", with the icon. A result through an intermediate currency (DOM-PRICE
+     thresholds) shows the `triangle-alert` icon and "23 days old". A stale price dated
+     after the chosen date (the `NearestInTime` policy) shows the icon and its date, but no
+     age (resolved question 10). With no price: "No price yet", with the icon. A result through an intermediate currency (DOM-PRICE
      rule 10) says so in its tooltip, with both prices.
-   - **New price:** an `OAmountInput` for the value in the row currency (a decimal
+   - **New price:** an `OAmountInput` in price mode (UX-DESIGN-SYSTEM) for the value in the row currency (a decimal
      string, ADR 0005), with the currency as its affix, and a label naming the row
      ("New price for VWCE in EUR").
-   - **Value:** the holding's value at the newest saved price, from the core
-     (`value_of`, DOM-PRICE rule 12), in the row currency. It updates after a save. The
-     UI never multiplies (CLAUDE.md §5.4).
+   - **Value:** the holding's value as of the chosen date, with the price Last price
+     shows, from the core (`value_of`, DOM-PRICE rule 12), in the row currency. It updates
+     after a save. The UI never multiplies (CLAUDE.md §5.4; resolved question 8).
 5. **Row currency:** the currency of the commodity's most recent price (by date, then
    rule 9 of DOM-PRICE). With no price at all, the book's default currency. A different
    currency can be chosen in the price list (section 5). For currency rows, the price
@@ -180,7 +184,7 @@ policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its da
      security or currency being priced (DOM-PRICE rule 1).
    - **Date** (`ODateInput`): default today (in the Update prices view: its chosen date).
      It can't be later than today.
-   - **Price** (`OAmountInput`, decimal string): "1 VWCE = [ 98.41 ] EUR". It must be
+   - **Price** (`OAmountInput` in price mode, decimal string): "1 VWCE = [ 98.41 ] EUR". It must be
      greater than zero, with at most 28 significant digits (DOM-PRICE rule 1).
 2. **Save** adds a `User` price, or changes the edited price. If another `User` price
    exists for the same commodity, currency and date, the dialog warns before saving:
@@ -258,8 +262,8 @@ addition is part of `ocash-api` and exposed through both transports.
 - **FEAT-PRICES-AC14**: Given Update prices, then all rows can be filled in with the
   keyboard alone (Enter moves down, Tab moves through the row's links and fields), each
   New price field has an accessible name naming its row, and the palette lists
-  `prices.open`, `prices.add` and the price list's row commands where they apply
-  (UX-PRINCIPLES-AC1, AC2).
+  `prices.open`, `prices.add`, `account.addPrice` and the price list's row commands where
+  they apply (UX-PRINCIPLES-AC1, AC2).
 - **FEAT-PRICES-AC15**: Given plain mode, then no prices view shows the words commodity,
   namespace, or a forbidden term (UX-PRINCIPLES-AC5), and sources use the plain labels
   of 4.3. Given expert mode, then namespaces and `entered_at` are shown.
@@ -283,6 +287,7 @@ addition is part of `ocash-api` and exposed through both transports.
 | `price.delete`          | Delete price                                               | `Delete` / `Cmd+Backspace` (macOS) | Price list, deletable price selected             |
 | `price.goToTransaction` | Go to transaction                                          | `J`                                | Price list, `Transaction` price selected         |
 | `price.history`         | Show history                                               | —                                  | Price list, price selected                       |
+| `account.addPrice`      | Add a price                                                | —                                  | Account whose value is `Missing` or `Stale`      |
 
 `G` then `P` follows the `G` sequences of UX-APP-SHELL 7.2 and isn't browser-reserved.
 `Enter`, `Delete` and `J` match the register's row commands (FEAT-REGISTER).
@@ -298,7 +303,9 @@ price…", "Add price", "Edit price", "Price in", "Entered by you", "From a tran
 "Change the transaction to change this price.", "There's already a price for this date
 ({price}). Saving replaces it.", "Deleted the price of {date}", "You don't hold any
 securities or foreign currencies, so there are no prices to update.", "No prices for
-{symbol} yet. Prices are needed to show what your {symbol} is worth."
+{symbol} yet. Prices are needed to show what your {symbol} is worth.", "You haven't
+entered any prices for {symbol}. Turn off Show only prices I entered to see them all.",
+"Show more", "Enter a date."
 
 ### Illustrative layout (Update prices, comfortable, plain)
 
@@ -369,3 +376,18 @@ None.
    icon". (Proposal: date the rate 2026-12-07 in AC1 and the illustrative layout, which
    keeps the criterion's intent: a fresh rate next to a stale price.)
    _Proposal accepted_
+8. **Value on a date other than today.** 3.4 said Value uses "the newest saved price",
+   while Last price is "as of" the chosen date. With the date bar moved back (AC5), the
+   row would show one price and a value worked out from another. (Proposal: Value uses
+   the chosen date, the same price Last price shows. Both agree whenever the date bar is
+   today.)
+   _Proposal accepted in review_
+9. **A keyboard path for the sidebar's "Add a price" link.** The sidebar's markers can't
+   take focus (the tree's roving focus), so 1.2's link is mouse-only. (Proposal: the
+   palette command `account.addPrice`, available on an account whose value is `Missing`
+   or `Stale`, opening Add a price… with the account's security preselected.)
+   _Proposal accepted in review_
+10. **The age of a later price.** With `NearestInTime`, the price used can lie after the
+    chosen date and be stale, but it isn't "days old". (Proposal: show the icon and its
+    date without an age.)
+    _Proposal accepted in review_

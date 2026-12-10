@@ -310,10 +310,14 @@ fn feat_prices_ac13_reference_book() {
 
     // A currency with 7,300 daily prices: its list shows its first rows within a second.
     let (commodity, currency) = BookStore::read(s.store(), |r| {
+        let default = r.settings()?.default_currency;
         let all = r.commodities()?;
-        let currency = all.iter().find(|c| c.is_currency()).unwrap().id();
-        let other = all.iter().find(|c| c.id() != currency).unwrap().id();
-        Ok((other, currency))
+        let other = all
+            .iter()
+            .find(|c| c.is_currency() && c.id() != default)
+            .expect("the reference book has a foreign currency")
+            .id();
+        Ok((other, default))
     })
     .unwrap();
     for i in 0..7_300_i64 {

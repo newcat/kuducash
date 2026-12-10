@@ -83,29 +83,39 @@ describe('Update prices', () => {
     await userEvent.keyboard('{Control>}z{/Control}')
     await settle()
     expect(callsOf(m, 'undo')).toHaveLength(1)
-    expect(within(rowOf(VWCE) as HTMLElement).getByText('1 VWCE = 95.2 EUR')).toBeTruthy()
+    const after = within(rowOf(VWCE) as HTMLElement)
+    expect(after.getByText('1 VWCE = 95.2 EUR')).toBeTruthy()
+    expect(after.getByRole('img', { name: 'This price is out of date' })).toBeTruthy()
+    expect(after.queryByRole('img', { name: 'Saved' })).toBeNull()
   })
 
-  it('FEAT-PRICES-AC3: a replaced price is said so', async () => {
-    const book = pricesBook({
-      over: {
-        set_price: (r) => ({
-          value: {
-            price: price('p1', r.draft.commodity, r.draft.currency, r.draft.date, r.draft.value),
-            replaced: price('p0', VWCE, EUR, '2026-12-09', '98.41'),
-          },
-          seq: 11,
-        }),
-      },
-    })
-    await open(book)
+  it('FEAT-PRICES-AC3: a replaced price is said so, and undo brings the old one back', async () => {
+    // AC2's price, entered earlier for the same date.
+    const earlier = price('p0', VWCE, EUR, '2026-12-09', '98.41')
+    const rows = ac1Rows()
+    const vwce = rows[1]
+    if (vwce)
+      vwce.last = {
+        rate: '98.41',
+        date: '2026-12-09',
+        age_days: 0,
+        stale: false,
+        used: [{ price: earlier, inverse: false }],
+      }
+    const m = await open(pricesBook({ rows, replaces: earlier }))
     await userEvent.type(field('VWCE'), '98.50{Enter}')
     await settle()
-    expect(
-      within(rowOf(VWCE) as HTMLElement).getByText(
-        'Replaced 98.41 EUR entered earlier for this date',
-      ),
-    ).toBeTruthy()
+    const row = () => within(rowOf(VWCE) as HTMLElement)
+    expect(row().getByText('1 VWCE = 98.50 EUR')).toBeTruthy()
+    expect(row().getByText('Replaced 98.41 EUR entered earlier for this date')).toBeTruthy()
+    expect(row().getByRole('img', { name: 'Saved' })).toBeTruthy()
+    ;(document.activeElement as HTMLElement).blur()
+    await userEvent.keyboard('{Control>}z{/Control}')
+    await settle()
+    expect(callsOf(m, 'undo')).toHaveLength(1)
+    expect(row().getByText('1 VWCE = 98.41 EUR')).toBeTruthy()
+    expect(row().queryByText(/Replaced/)).toBeNull()
+    expect(row().queryByRole('img', { name: 'Saved' })).toBeNull()
   })
 
   it.each(['0', '-5', 'abc'])(
@@ -219,7 +229,8 @@ describe('Update prices', () => {
     expect(field('ACME').value).toBe('')
     expect(rowOf(ACME)?.textContent).not.toContain('This price has too many digits')
     expect(rowOf(VWCE)?.textContent).toContain('1 VWCE = 95.2 EUR')
-    expect(before).toBeDefined()
+    const message = 'This price has too many digits. Use at most 28.'
+    expect(rowOf(VWCE)?.textContent.replace(message, '')).toBe(before)
   })
 
   it('parses_locale_input_before_saving: de-DE "1.234,5" is sent as 1234.5', async () => {
@@ -228,6 +239,17 @@ describe('Update prices', () => {
     await userEvent.type(field('VWCE'), '1.234,5{Enter}')
     await settle()
     expect(callsOf(m, 'set_price')[0]?.request).toMatchObject({ draft: { value: '1234.5' } })
+  })
+
+  it('a stale price dated after the chosen date shows its date without an age', async () => {
+    const rows = ac1Rows()
+    const vwce = rows[1]
+    if (vwce?.last) vwce.last.age_days = null
+    await open(pricesBook({ rows }))
+    const row = within(rowOf(VWCE) as HTMLElement)
+    expect(row.getByText(/Nov 1, 2026/)).toBeTruthy()
+    expect(row.getByRole('img', { name: 'This price is out of date' })).toBeTruthy()
+    expect(row.queryByText(/days old/)).toBeNull()
   })
 
   it('loading skeleton, then a failed query offers Try again', async () => {

@@ -141,6 +141,11 @@ export function pricesBook(
     rows?: PriceUpdateRowDto[]
     hasPriceable?: boolean
     over?: MockHandlers
+    /**
+     * A `User` price the next save replaces: the core keeps its id (DOM-PRICE rule 2) and
+     * reports it as `replaced`.
+     */
+    replaces?: PriceDto
     /** Where `price_update_position` finds a commodity; defaults to its row among all rows. */
     position?: (commodity: string, showAll: boolean) => RowPositionDto | null
   } = {},
@@ -175,11 +180,13 @@ export function pricesBook(
     set_price: (r) => {
       history.push(structuredClone(rows))
       const saved = price(
-        `p-new-${String(seq)}`,
+        o.replaces?.id ?? `p-new-${String(seq)}`,
         r.draft.commodity,
         r.draft.currency,
         r.draft.date,
         r.draft.value,
+        'user',
+        { entered_at: `${r.draft.date}T12:00:00Z` },
       )
       const row = rows.find((x) => x.commodity === r.draft.commodity)
       if (row) {
@@ -195,7 +202,7 @@ export function pricesBook(
           row.currency,
         )
       }
-      const result: PriceSetDto = { price: saved, replaced: null }
+      const result: PriceSetDto = { price: saved, replaced: o.replaces ?? null }
       book.setPrice.push(result)
       return committed(result, seq++)
     },

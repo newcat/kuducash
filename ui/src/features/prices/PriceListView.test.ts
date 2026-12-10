@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EUR, failWith, mountShell, settle, stubLayout } from '@/test/shell'
 import { useCommandRegistry } from '@/commands/registry'
-import { VWCE, ac1Rows, listRow, price, pricesBook } from './testing'
+import { resetToasts } from '@/design-system/components/toast'
+import { USD, VWCE, ac1Rows, listRow, price, pricesBook } from './testing'
 
 vi.mock('@/api/queries', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/queries')>()),
@@ -13,6 +14,7 @@ vi.mock('@/api/queries', async (importOriginal) => ({
 let restore: () => void = () => undefined
 beforeEach(() => {
   localStorage.clear()
+  resetToasts()
   restore = stubLayout()
 })
 afterEach(() => {
@@ -26,7 +28,15 @@ const rows = [
   listRow(price('p1', VWCE, EUR, '2026-11-01', '95.00', 'import')),
 ]
 
-async function open(over = {}) {
+/** AC8's list of USD: Transaction, User and Import prices on one date, and EUR→USD 1.087. */
+const usdRows = [
+  listRow(price('u1', USD, EUR, '2026-12-07', '0.93', 'user'), { used: true }),
+  listRow(price('u2', USD, EUR, '2026-12-07', '0.92', 'transaction'), { go_to_account: 'a-us' }),
+  listRow(price('u3', USD, EUR, '2026-12-07', '0.91', 'import')),
+  listRow(price('u4', EUR, USD, '2026-12-01', '1.087', 'user'), { inverse: true }),
+]
+
+async function open(over = {}, path = `/prices/${VWCE}`) {
   const book = pricesBook({
     over: {
       price_list: (r) => ({
@@ -43,22 +53,39 @@ async function open(over = {}) {
       ...over,
     },
   })
-  const m = await mountShell({ path: `/prices/${VWCE}`, handlers: book.handlers })
+  const m = await mountShell({ path, handlers: book.handlers })
   await settle()
   return m
 }
 const table = () => screen.getByRole('grid')
 
 describe('Price list', () => {
-  it('FEAT-PRICES-AC8: lists date, price and source, with Used on the used price', async () => {
-    await open()
-    const t = within(table())
-    expect(t.getAllByRole('row').length).toBeGreaterThanOrEqual(4)
-    expect(t.getByText('Used')).toBeTruthy()
-    expect(t.getByText('Imported')).toBeTruthy()
+  it('FEAT-PRICES-AC8: lists all four prices newest first with sources, the inverse one as recorded, and Used', async () => {
+    await open(
+      {
+        price_list: (r: { offset: number }) => ({
+          total: usdRows.length,
+          offset: r.offset,
+          rows: usdRows,
+        }),
+      },
+      `/prices/${USD}`,
+    )
+    const body = within(table())
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) => r.textContent)
+    expect(body).toHaveLength(4)
+    expect(body[0]).toContain('1 USD = 0.93 EUR')
+    expect(body[0]).toContain('Entered by you')
+    expect(body[0]).toContain('Used')
+    expect(body[1]).toContain('From a transaction')
+    expect(body[2]).toContain('Imported')
+    expect(body[3]).toContain('1 EUR = 1.087 USD')
+    expect(body.filter((t) => t.includes('Used'))).toHaveLength(1)
   })
 
-  it('FEAT-PRICES-AC9: Delete removes the selected price at once and offers undo', async () => {
+  it('FEAT-PRICES-AC11: Delete removes the selected price at once and offers undo', async () => {
     const m = await open()
     await userEvent.click(within(table()).getAllByRole('gridcell')[1] as HTMLElement)
     await userEvent.keyboard('{Delete}')
@@ -67,7 +94,16 @@ describe('Price list', () => {
     expect(screen.getAllByText(/Deleted the price of/).length).toBeGreaterThan(0)
   })
 
-  it('FEAT-PRICES-AC11: a Transaction price offers Go to transaction, not edit or delete', async () => {
+  it('a failed delete says why and offers no undo', async () => {
+    await open({ delete_price: failWith('app.not_found') })
+    await userEvent.click(within(table()).getAllByRole('gridcell')[1] as HTMLElement)
+    await userEvent.keyboard('{Delete}')
+    await settle()
+    expect(screen.queryByText(/Deleted the price of/)).toBeNull()
+    expect(screen.getAllByText(/no longer exists/).length).toBeGreaterThan(0)
+  })
+
+  it('FEAT-PRICES-AC9: a Transaction price offers Go to transaction, not edit or delete', async () => {
     await open()
     await userEvent.click(
       within(within(table()).getAllByRole('row')[2] as HTMLElement).getAllByRole(
@@ -76,14 +112,35 @@ describe('Price list', () => {
     )
     const reg = useCommandRegistry()
     expect(reg.byId('price.goToTransaction')?.available()).toBe(true)
+    expect(reg.byId('price.history')?.available()).toBe(true)
     expect(reg.byId('price.edit')?.available()).toBe(false)
     expect(reg.byId('price.delete')?.available()).toBe(false)
   })
 
-  it('FEAT-PRICES-AC13: an empty list offers Add price', async () => {
+  it('an empty list offers Add price', async () => {
     await open({ price_list: () => ({ total: 0, offset: 0, rows: [] }) })
     expect(screen.getByText(/No prices for/)).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Add price' }).length).toBeGreaterThan(0)
+  })
+
+  it('with Show only prices I entered and none of them, the empty list says so', async () => {
+    await open({
+      price_list: (r: { user_only: boolean; offset: number }) =>
+        r.user_only
+          ? { total: 0, offset: 0, rows: [] }
+          : { total: rows.length, offset: r.offset, rows },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await userEvent.click(
+      screen.getByRole('menuitemcheckbox', { name: 'Show only prices I entered' }),
+    )
+    await settle()
+    expect(screen.getByText(/You haven't entered any prices for VWCE/)).toBeTruthy()
+  })
+
+  it('FEAT-PRICES-AC17: an id that is no commodity of the book shows the not-found page', async () => {
+    await open({ price_list: failWith('api.invalid_request') }, '/prices/not-a-uuid')
+    expect(screen.getByRole('heading', { name: /not found|Page not found/i })).toBeTruthy()
   })
 
   it('an unknown commodity shows the not-found page', async () => {

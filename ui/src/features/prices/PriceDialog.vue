@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import { OcashError } from '@/api/errors'
-import type { DateText, PriceDto } from '@/api/generated/types'
+import type { DateText, DecimalText, PriceDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday, queryKeys, useAllCommodities, useBookOverview } from '@/api/queries'
 import type { ComboOption } from '@/design-system/components/menu'
@@ -14,16 +14,15 @@ import ODateInput from '@/design-system/components/ODateInput.vue'
 import ODialog from '@/design-system/components/ODialog.vue'
 import OField from '@/design-system/components/OField.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import OAmountInput from '@/design-system/components/OAmountInput.vue'
 import { useFormat } from '@/i18n/context'
-import { commodityView } from '@/i18n/format/commodity'
+import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatPrice } from '@/i18n/format/money'
-import { formatDecimal } from '@/i18n/format/number'
 import { debounce } from '@/lib/debounce'
 import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
 import type { PriceDialogRequest } from './dialog'
-import { commodityTitle, parseNewPrice } from './present'
+import { commodityTitle } from './present'
 import { pricesKeys } from './queries'
 
 /**
@@ -52,15 +51,10 @@ const currency = ref<string | null>(initial.mode === 'edit' ? initial.row.price.
 const date = ref<DateText | null>(
   initial.mode === 'edit' ? initial.row.price.date : (initial.date ?? localToday()),
 )
-const text = ref(
-  initial.mode === 'edit'
-    ? formatDecimal(
-        initial.row.price.value,
-        ctx.value.formats,
-        initial.row.price.value.split('.')[1]?.length ?? 0,
-      )
-    : '',
-)
+const value = ref<DecimalText | null>(initial.mode === 'edit' ? initial.row.price.value : null)
+/** False while the Price field holds text that isn't a price. */
+const valid = ref(true)
+const priceInput = ref<{ validate: () => boolean } | null>(null)
 /** Fixed when opened from a price list or an existing price (5.1). */
 const fixed = initial.mode === 'edit' || initial.commodity !== null
 
@@ -103,20 +97,20 @@ watch(
   { immediate: true },
 )
 
-const parsed = computed(() => parseNewPrice(text.value, ctx.value))
+/** The typed price, while it is one. */
+const priceValue = computed<DecimalText | null>(() => (valid.value ? value.value : null))
 const future = computed(() => date.value !== null && date.value > localToday())
 
 // The replace warning (5.2, 6.4), asked of the core whenever the four fields are valid.
 const existing = ref<PriceDto | null>(null)
 async function runCheck(): Promise<void> {
-  const p = parsed.value
   if (
     commodity.value === null ||
     currency.value === null ||
     commodity.value === currency.value ||
     date.value === null ||
     future.value ||
-    p.kind !== 'ok'
+    priceValue.value === null
   ) {
     existing.value = null
     return
@@ -140,7 +134,7 @@ const check = debounce(() => {
   void runCheck()
 }, 250)
 watch(
-  [commodity, currency, date, parsed],
+  [commodity, currency, date, priceValue],
   () => {
     check()
   },
@@ -171,10 +165,13 @@ function validate(): boolean {
   if (commodity.value === null) e.commodity = t('prices.dialog.commodity_required')
   if (commodity.value !== null && commodity.value === currency.value)
     e.currency = t('error.price.same_commodity')
-  if (parsed.value.kind !== 'ok') e.price = t('prices.invalid')
-  if (date.value === null || future.value) e.date = t('prices.future')
+  // Invalid text shows the field's own error; an empty field needs a price.
+  const typed = priceInput.value?.validate() ?? true
+  if (typed && priceValue.value === null) e.price = t('prices.invalid')
+  if (date.value === null) e.date = t('prices.dialog.date_required')
+  else if (future.value) e.date = t('prices.future')
   errors.value = e
-  return Object.keys(e).length === 0
+  return typed && Object.keys(e).length === 0
 }
 
 const FIELD_OF: Record<string, 'currency' | 'date' | 'price'> = {
@@ -190,8 +187,8 @@ const FIELD_OF: Record<string, 'currency' | 'date' | 'price'> = {
 
 async function save(): Promise<void> {
   if (saving.value || !validate()) return
-  const p = parsed.value
-  if (p.kind !== 'ok' || commodity.value === null || currency.value === null || date.value === null)
+  const p = priceValue.value
+  if (p === null || commodity.value === null || currency.value === null || date.value === null)
     return
   saving.value = true
   try {
@@ -203,7 +200,7 @@ async function save(): Promise<void> {
         id: row.price.id,
         currency: currency.value,
         date: date.value,
-        value: p.value,
+        value: p,
         not_after: notAfter,
       })
     else
@@ -212,7 +209,7 @@ async function save(): Promise<void> {
           commodity: commodity.value,
           currency: currency.value,
           date: date.value,
-          value: p.value,
+          value: p,
           source: 'user',
         },
         not_after: notAfter,
@@ -251,7 +248,11 @@ const commodityLabel = computed(() =>
 const symbol = computed(() =>
   commodity.value ? (byId.value.get(commodity.value)?.symbol ?? '') : '',
 )
-const affix = computed(() => (currency.value ? (byId.value.get(currency.value)?.symbol ?? '') : ''))
+/** The currency the price is stated in, the Price field's affix ("1 VWCE = [98.41] EUR"). */
+const currencyView = computed<CommodityView>(() => {
+  const c = currency.value === null ? undefined : byId.value.get(currency.value)
+  return c ? commodityView(c) : { kind: 'currency', code: '', scale: 0 }
+})
 </script>
 
 <template>
@@ -287,8 +288,13 @@ const affix = computed(() => (currency.value ? (byId.value.get(currency.value)?.
       <OField :label="t('prices.dialog.price')" :error="errors.price ?? ''">
         <div class="price-dialog__price">
           <span v-if="symbol">{{ t('prices.dialog.equals', { symbol }) }}</span>
-          <OTextInput v-model="text" />
-          <span>{{ affix }}</span>
+          <OAmountInput
+            ref="priceInput"
+            v-model="value"
+            :commodity="currencyView"
+            price
+            @update:valid="(v) => (valid = v)"
+          />
         </div>
       </OField>
       <OInlineMessage v-if="replaceText" tone="warning">{{ replaceText }}</OInlineMessage>

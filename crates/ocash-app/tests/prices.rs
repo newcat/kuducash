@@ -516,7 +516,7 @@ fn feat_prices_ac1_rows_and_last_prices() {
     let v = page.rows[1].last.as_ref().unwrap();
     assert_eq!(
         (v.rate, v.date, v.age_days, v.stale),
-        (dec!(95.2), d(2026, 11, 1), 38, true)
+        (dec!(95.2), d(2026, 11, 1), Some(38), true)
     );
     assert_eq!(page.rows[1].quantity, dec!(12.375));
     let u = page.rows[2].last.as_ref().unwrap();
@@ -537,6 +537,54 @@ fn feat_prices_ac5_as_of_date() {
     let page = update(&f, d(2026, 10, 15), false);
     let row = page.rows.iter().find(|r| r.commodity == vwce).unwrap();
     assert_eq!(row.last.as_ref().unwrap().rate, dec!(90));
+}
+
+#[test]
+fn feat_prices_ac2_row_after_save_and_undo() {
+    let Ac1 { f, vwce, .. } = ac1_book();
+    let today = d(2026, 12, 9);
+    f.session
+        .set_price(
+            Origin::Desktop,
+            PriceDraft {
+                commodity: vwce,
+                currency: f.eur,
+                date: today,
+                value: dec!(98.41),
+                source: PriceSource::User,
+            },
+            Some(today),
+        )
+        .unwrap();
+    let page = update(&f, today, false);
+    let row = page.rows.iter().find(|r| r.commodity == vwce).unwrap();
+    let last = row.last.as_ref().unwrap();
+    assert_eq!(
+        (last.rate, last.date, last.age_days, last.stale),
+        (dec!(98.41), today, Some(0), false)
+    );
+    // 12.375 × 98.41 = 1,217.82375, rounded to EUR's scale.
+    let value = row.value.clone().unwrap();
+    assert_eq!((value.commodity(), value.amount()), (f.eur, dec!(1217.82)));
+    f.session.undo(Origin::Desktop).unwrap();
+    let page = update(&f, today, false);
+    let row = page.rows.iter().find(|r| r.commodity == vwce).unwrap();
+    let last = row.last.as_ref().unwrap();
+    assert_eq!((last.rate, last.stale), (dec!(95.2), true));
+}
+
+#[test]
+fn a_later_price_has_no_age() {
+    // NearestInTime (the default policy) uses VWCE's 2026-11-01 price on 2026-10-15: it
+    // lies after the chosen date, so it isn't "days old", though it is stale.
+    let Ac1 { f, vwce, .. } = ac1_book();
+    let page = update(&f, d(2026, 10, 15), false);
+    let row = page.rows.iter().find(|r| r.commodity == vwce).unwrap();
+    let last = row.last.as_ref().unwrap();
+    assert_eq!(
+        (last.date, last.age_days, last.stale),
+        (d(2026, 11, 1), None, true)
+    );
 }
 
 #[test]

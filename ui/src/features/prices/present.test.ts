@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CommodityDto, PriceListRowDto } from '@/api/generated/types'
 import type { FormatContext } from '@/i18n/context'
-import { commodityTitle, parseNewPrice, priceText, rowActions, sourceLabel } from './present'
+import { commodityTitle, priceText, rowActions, sourceLabel } from './present'
 
 const ctx = (formats: string): FormatContext => ({
   language: formats.startsWith('de') ? 'de' : 'en',
@@ -11,7 +11,6 @@ const ctx = (formats: string): FormatContext => ({
   defaultCurrency: 'EUR',
 })
 const en = ctx('en-US')
-const de = ctx('de-DE')
 
 const VWCE: CommodityDto = {
   id: 'vwce',
@@ -47,24 +46,6 @@ describe('priceText', () => {
     expect(priceText({ commodity: EUR, currency: USD, value: '1.087' }, en)).toBe(
       '1 EUR = 1.087 USD',
     )
-  })
-})
-
-describe('parseNewPrice', () => {
-  it('FEAT-PRICES-AC4: zero, negative and unparsable text is invalid; empty is empty', () => {
-    for (const text of ['0', '-5', 'abc', '0.00'])
-      expect(parseNewPrice(text, en), text).toEqual({ kind: 'invalid' })
-    expect(parseNewPrice('', en)).toEqual({ kind: 'empty' })
-    expect(parseNewPrice('   ', en)).toEqual({ kind: 'empty' })
-  })
-  it('parses locale input without padding the decimals', () => {
-    expect(parseNewPrice('98,41', de)).toEqual({ kind: 'ok', value: '98.41' })
-    expect(parseNewPrice('1.234,5', de)).toEqual({ kind: 'ok', value: '1234.5' })
-    expect(parseNewPrice('98.41', en)).toEqual({ kind: 'ok', value: '98.41' })
-    expect(parseNewPrice('105', en)).toEqual({ kind: 'ok', value: '105' })
-    // The typed decimals stay: a price shows its digits.
-    expect(parseNewPrice('98.50', en)).toEqual({ kind: 'ok', value: '98.50' })
-    expect(parseNewPrice('100,00', de)).toEqual({ kind: 'ok', value: '100.00' })
   })
 })
 

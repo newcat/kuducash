@@ -195,13 +195,16 @@ impl fmt::Debug for UsedPrice {
     }
 }
 
-/// The price a row shows: the rate on the chosen date, the date of the oldest price it
-/// came from and its age.
+/// The price a row shows: the rate on the chosen date, the date of the price it came from
+/// that lies farthest from the chosen date (the one that makes it stale, DOM-PRICE rule 11)
+/// and its age.
 #[derive(Clone, PartialEq, Eq)]
 pub struct LastPrice {
     pub rate: Decimal,
     pub date: Date,
-    pub age_days: u32,
+    /// Days from `date` to the chosen date; `None` when `date` is after the chosen date
+    /// (a later price, which isn't "old").
+    pub age_days: Option<u32>,
     pub stale: bool,
     /// One price, or two through an intermediate currency (DOM-PRICE rule 10).
     pub used: Vec<UsedPrice>,
@@ -279,6 +282,8 @@ struct UpdateCtx {
     quantities: HashMap<CommodityId, Decimal>,
     in_accounts: BTreeSet<CommodityId>,
     prices: Vec<Price>,
+    /// Index into `prices` by id, built once per read.
+    by_id: HashMap<PriceId, usize>,
     table: PriceTable,
     policy: ocash_domain::book::PricePolicy,
 }
@@ -303,12 +308,14 @@ impl UpdateCtx {
         let policy = settings.price_policy;
         let default = settings.default_currency;
         let table = PriceTable::new(prices.clone(), commodities.clone(), settings);
+        let by_id = prices.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
         Ok(UpdateCtx {
             default,
             commodities,
             quantities,
             in_accounts,
             prices,
+            by_id,
             table,
             policy,
         })
@@ -382,28 +389,28 @@ impl UpdateCtx {
         let currency = self.row_currency(c);
         let mut quantity = self.quantity(id);
         quantity.rescale(u32::from(c.scale().get()));
-        let by_id: HashMap<PriceId, &Price> = self.prices.iter().map(|p| (p.id, p)).collect();
         let last = match self.table.price_at(id, currency, date, self.policy) {
             PriceLookup::Missing => None,
             PriceLookup::Found(rate) => {
-                let oldest = rate
+                let days_before = |d: Date| date.duration_since(d).as_hours() / 24;
+                let farthest = rate
                     .prices_used
                     .iter()
                     .map(|u| u.date)
-                    .min()
+                    .max_by_key(|d| (days_before(*d).abs(), Reverse(*d)))
                     .unwrap_or(date);
-                let days = date.duration_since(oldest).as_hours() / 24;
+                let days = days_before(farthest);
                 Some(LastPrice {
                     rate: rate.value,
-                    date: oldest,
-                    age_days: u32::try_from(days.abs()).unwrap_or(u32::MAX),
+                    date: farthest,
+                    age_days: (days >= 0).then(|| u32::try_from(days).unwrap_or(u32::MAX)),
                     stale: rate.stale,
                     used: rate
                         .prices_used
                         .iter()
                         .filter_map(|u| {
-                            by_id.get(&u.id).map(|p| UsedPrice {
-                                price: (*p).clone(),
+                            self.by_id.get(&u.id).map(|i| UsedPrice {
+                                price: self.prices[*i].clone(),
                                 inverse: u.inverse,
                             })
                         })

@@ -80,6 +80,7 @@
   "prices.dialog.replace": "{price}: the existing price, e.g. 98.10 EUR.",
   "prices.list.deleted": "Toast after deleting a price. {date}: the price's date, formatted.",
   "prices.list.empty": "{symbol}: the security or currency, e.g. VWCE; it appears twice.",
+  "prices.list.empty_mine": "Empty price list while the filter Show only prices I entered is on. {symbol}: the security or currency, e.g. VWCE.",
   "prices.list.held": "{quantity}: the held amount with its unit, e.g. 12.375 VWCE.",
   "prices.list.label": "Accessible name of the price table. {name}: the security or currency, e.g. VWCE · Vanguard FTSE All-World.",
   "prices.list.row_actions": "Accessible name of a row's action menu. {date}: the price's date, formatted.",

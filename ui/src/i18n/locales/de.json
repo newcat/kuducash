@@ -2215,6 +2215,7 @@
         "plain": "Wertpapier oder Währung"
       },
       "commodity_required": "Wählen Sie ein Wertpapier oder eine Währung.",
+      "date_required": "Geben Sie ein Datum ein.",
       "date": "Datum",
       "equals": "1 {symbol} =",
       "import_note": "Nachdem Sie ihn geändert haben, gilt dieser Kurs als von Ihnen eingegeben.",
@@ -2238,6 +2239,7 @@
       },
       "deleted": "Kurs vom {date} gelöscht",
       "empty": "Noch keine Kurse für {symbol}. Kurse werden gebraucht, um zu zeigen, was Ihre {symbol} wert sind.",
+      "empty_mine": "Sie haben für {symbol} noch keine Kurse eingegeben. Schalten Sie „Nur von mir eingegebene Kurse zeigen“ aus, um alle zu sehen.",
       "held": "Bestand: {quantity}",
       "label": "Kurse von {name}",
       "only_mine": "Nur von mir eingegebene Kurse zeigen",

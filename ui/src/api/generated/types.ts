@@ -359,7 +359,11 @@ export type KeychainAvailableDto = { available: boolean, };
 
 export type KindCountDto = { kind: string, count: number, };
 
-export type LastPriceDto = { rate: DecimalText, date: DateText, age_days: number, stale: boolean, used: Array<UsedPriceDto>, };
+export type LastPriceDto = { rate: DecimalText, date: DateText, 
+/**
+ * `None`: the price is dated after the chosen date.
+ */
+age_days: number | null, stale: boolean, used: Array<UsedPriceDto>, };
 
 export type LastReconciliationRequest = { account: IdText, };
 
