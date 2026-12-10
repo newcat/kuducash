@@ -37,3 +37,20 @@ export function pricesCommands(d: {
     }),
   ]
 }
+
+/** Commands of Update prices. */
+export function pricesViewCommands(o: { showAll: () => boolean; toggle: () => void }): Command[] {
+  return [
+    defineCommand({
+      id: 'prices.showAll',
+      // One command whose label follows its state (FEAT-PRICES UX notes).
+      get label() {
+        return o.showAll() ? 'command.prices.show_held' : 'command.prices.show_all'
+      },
+      context: 'view:prices',
+      group: 'view',
+      available: () => true,
+      run: o.toggle,
+    }),
+  ]
+}

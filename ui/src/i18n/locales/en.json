@@ -2166,12 +2166,43 @@
     "changed": "{account} changed while you were reviewing. ocash checked the statement again."
   },
   "prices": {
+    "columns": {
+      "held": "Held",
+      "last_price": "Last price",
+      "name": "Name",
+      "new_price": "New price",
+      "value": "Value"
+    },
+    "days_old": "{count} day old | {count} days old",
+    "empty": {
+      "held": "You don't hold any securities or foreign currencies, so there are no prices to update.",
+      "none": "There are no securities or foreign currencies in this book yet, so there are no prices to update."
+    },
+    "future": "Prices can't be dated in the future.",
+    "group": {
+      "currencies": "Currencies",
+      "not_held": "Not held",
+      "securities": "Securities"
+    },
+    "invalid": "Enter a price greater than zero.",
+    "load_error": "The prices couldn't be loaded. Check the connection and try again.",
+    "load_more": "Show more",
+    "menu": {
+      "more": "More actions"
+    },
+    "new_price_for": "New price for {symbol} in {currency}",
+    "no_price_yet": "No price yet",
+    "old_icon": "This price is out of date",
+    "prices_on": "Prices on",
+    "replaced": "Replaced {price} entered earlier for this date",
+    "saved": "Saved",
     "source": {
       "import": "Imported",
       "online": "Online",
       "transaction": "From a transaction",
       "user": "Entered by you"
     },
+    "through": "Worked out from two prices: {first} and {second}",
     "title": "Prices"
   }
 }

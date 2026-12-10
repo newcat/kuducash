@@ -1,5 +1,380 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { Check, Ellipsis, TriangleAlert } from '@lucide/vue'
+import { useQueryClient } from '@tanstack/vue-query'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink, useRoute } from 'vue-router'
+import { useClient } from '@/api'
+import type {
+  CommodityDto,
+  DateText,
+  PriceDto,
+  PriceSetDto,
+  PriceUpdateRowDto,
+} from '@/api/generated/types'
+import { localToday, queryKeys, useAllCommodities } from '@/api/queries'
+import { useCommandRegistry } from '@/commands/registry'
+import type { MenuItem } from '@/design-system/components/menu'
+import OButton from '@/design-system/components/OButton.vue'
+import ODateInput from '@/design-system/components/ODateInput.vue'
+import OEmptyState from '@/design-system/components/OEmptyState.vue'
+import OField from '@/design-system/components/OField.vue'
+import OIcon from '@/design-system/components/OIcon.vue'
+import OIconButton from '@/design-system/components/OIconButton.vue'
+import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import OMenu from '@/design-system/components/OMenu.vue'
+import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import { useFormat } from '@/i18n/context'
+import { commodityView } from '@/i18n/format/commodity'
+import { formatDate } from '@/i18n/format/date'
+import { formatMoney, formatPrice } from '@/i18n/format/money'
+import { announce } from '@/shell/announce'
+import ViewHeader from '@/shell/ViewHeader.vue'
+import { useConnectionStore } from '@/stores/connection'
+import { usePrefsStore } from '@/stores/prefs'
+import { pricesViewCommands } from './commands'
+import { usePriceDialog } from './dialog'
+import { commodityTitle, priceText } from './present'
+import PriceRowInput from './PriceRowInput.vue'
+import { pricesKeys, useUpdateRows } from './queries'
+
+/** Update prices (FEAT-PRICES 3): one row per held security or foreign currency. */
+const { t } = useI18n()
+const route = useRoute()
+const client = useClient()
+const ctx = useFormat()
+const prefs = usePrefsStore()
+const queryClient = useQueryClient()
+const connection = useConnectionStore()
+const dialog = usePriceDialog()
+const commodities = useAllCommodities()
+
+const date = ref<DateText>(localToday())
+const future = computed(() => date.value > localToday())
+/** Show all, for this visit only: a focused commodity that isn't held (3.7). */
+const forceAll = ref(false)
+const showAll = computed(() => prefs.prefs.showAllPrices || forceAll.value)
+
+const pages = useUpdateRows(date, showAll)
+const rows = computed(() => pages.data.value?.pages.flatMap((p) => p.rows) ?? [])
+const hasPriceable = computed(() => pages.data.value?.pages[0]?.has_priceable ?? false)
+const byId = computed(() => new Map((commodities.data.value ?? []).map((c) => [c.id, c])))
+
+type Section = { key: string; heading: string; rows: PriceUpdateRowDto[] }
+const sections = computed<Section[]>(() => {
+  const out: Section[] = []
+  for (const row of rows.value) {
+    const key = row.held ? row.group : 'not_held'
+    let last = out.at(-1)
+    if (last?.key !== key) {
+      const heading = {
+        security: t('prices.group.securities'),
+        currency: t('prices.group.currencies'),
+        not_held: t('prices.group.not_held'),
+      }[key]
+      last = { key, heading, rows: [] }
+      out.push(last)
+    }
+    last.rows.push(row)
+  }
+  return out
+})
+
+// What a save told us, per commodity: "Saved" and "Replaced …" (3.6). A new date starts over.
+const feedback = ref<Record<string, { replaced: PriceDto | null }>>({})
+watch(date, () => {
+  feedback.value = {}
+})
+
+function commodityOf(id: string): CommodityDto | undefined {
+  return byId.value.get(id)
+}
+
+async function onSaved(commodity: string, result: PriceSetDto): Promise<void> {
+  feedback.value = { ...feedback.value, [commodity]: { replaced: result.replaced } }
+  announce(t('prices.saved'))
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: pricesKeys.all }),
+    queryClient.invalidateQueries({ queryKey: ['sidebar'] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.peekUndo }),
+  ])
+}
+
+const root = ref<HTMLElement | null>(null)
+function inputs(): HTMLInputElement[] {
+  return [...(root.value?.querySelectorAll<HTMLInputElement>('input[data-price-input]') ?? [])]
+}
+function advance(from: string): void {
+  const all = inputs()
+  const i = all.findIndex((el) => el.dataset.commodity === from)
+  all[i + 1]?.focus()
+}
+
+// ?focus=<commodity id> (3.7): turn Show all on for this visit if the row isn't held, load
+// pages until the row exists, and focus its field.
+const pendingFocus = ref<string | null>(null)
+async function startFocus(id: string): Promise<void> {
+  const position = await client.call('price_update_position', {
+    date: date.value,
+    show_all: true,
+    commodity: id,
+  })
+  if (position === null) return
+  if (!position.held && !prefs.prefs.showAllPrices) forceAll.value = true
+  pendingFocus.value = id
+}
+watch(
+  () => route.query.focus,
+  (id) => {
+    if (typeof id === 'string') void startFocus(id)
+  },
+  { immediate: true },
+)
+watch([rows, () => pages.hasNextPage.value], async () => {
+  const id = pendingFocus.value
+  if (id === null) return
+  await nextTick()
+  const el = inputs().find((i) => i.dataset.commodity === id)
+  if (el) {
+    pendingFocus.value = null
+    el.scrollIntoView({ block: 'center' })
+    el.focus()
+  } else if (pages.hasNextPage.value && !pages.isFetchingNextPage.value) {
+    void pages.fetchNextPage()
+  }
+})
+
+function toggleShowAll(): void {
+  forceAll.value = false
+  prefs.set('showAllPrices', !prefs.prefs.showAllPrices)
+}
+const menuItems = computed<MenuItem[]>(() => [
+  {
+    id: 'prices.showAll',
+    label: showAll.value ? t('command.prices.show_held') : t('command.prices.show_all'),
+    run: toggleShowAll,
+  },
+  {
+    id: 'prices.add',
+    label: t('command.prices.add'),
+    disabled: connection.readOnly,
+    run: () => {
+      dialog.openAdd({ date: date.value })
+    },
+  },
+])
+const unregister = useCommandRegistry().register(
+  pricesViewCommands({ showAll: () => showAll.value, toggle: toggleShowAll }),
+)
+onBeforeUnmount(unregister)
+
+const expert = computed(() => prefs.prefs.expert)
+function quantityText(row: PriceUpdateRowDto, c: CommodityDto): string {
+  return formatMoney(row.quantity, commodityView(c), ctx.value, { expert: expert.value })
+}
+function lastPriceText(row: PriceUpdateRowDto, c: CommodityDto, cur: CommodityDto): string {
+  return row.last ? priceText({ commodity: c, currency: cur, value: row.last.rate }, ctx.value) : ''
+}
+function throughText(row: PriceUpdateRowDto): string | undefined {
+  const used = row.last?.used ?? []
+  if (used.length < 2) return undefined
+  const text = (u: (typeof used)[number]) => {
+    const a = commodityOf(u.price.commodity)
+    const b = commodityOf(u.price.currency)
+    return a && b ? priceText({ commodity: a, currency: b, value: u.price.value }, ctx.value) : ''
+  }
+  const [first, second] = used
+  return first && second
+    ? t('prices.through', { first: text(first), second: text(second) })
+    : undefined
+}
+function replacedText(p: PriceDto, cur: CommodityDto): string {
+  return t('prices.replaced', { price: formatPrice(p.value, commodityView(cur), ctx.value) })
+}
+</script>
 
 <template>
-  <div />
+  <section ref="root" class="prices-view">
+    <ViewHeader :title="t('prices.title')">
+      <template #menu>
+        <OMenu :items="menuItems" :label="t('prices.menu.more')">
+          <template #trigger>
+            <OIconButton :label="t('prices.menu.more')" :icon="Ellipsis" />
+          </template>
+        </OMenu>
+      </template>
+    </ViewHeader>
+
+    <div class="prices-view__date">
+      <OField :label="t('prices.prices_on')" :error="future ? t('prices.future') : ''">
+        <ODateInput
+          :model-value="date"
+          :label="t('prices.prices_on')"
+          @update:model-value="(d) => d !== null && (date = d)"
+        />
+      </OField>
+    </div>
+
+    <OInlineMessage v-if="pages.isError.value" tone="danger">
+      {{ t('prices.load_error') }}
+      <template #action>
+        <OButton @click="pages.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+      </template>
+    </OInlineMessage>
+    <OSkeleton v-else-if="pages.isPending.value" :rows="6" />
+    <OEmptyState
+      v-else-if="rows.length === 0"
+      :title="hasPriceable ? t('prices.empty.held') : t('prices.empty.none')"
+      text=""
+    >
+      <template #actions>
+        <OButton v-if="hasPriceable && !showAll" @click="toggleShowAll">{{
+          t('command.prices.show_all')
+        }}</OButton>
+        <OButton @click="dialog.openAdd({ date })">{{ t('command.prices.add') }}</OButton>
+      </template>
+    </OEmptyState>
+    <div v-else class="prices-view__scroll">
+      <table class="prices-view__table">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('prices.columns.name') }}</th>
+            <th scope="col" class="prices-view__num">{{ t('prices.columns.held') }}</th>
+            <th scope="col">{{ t('prices.columns.last_price') }}</th>
+            <th scope="col">{{ t('prices.columns.new_price') }}</th>
+            <th scope="col" class="prices-view__num">{{ t('prices.columns.value') }}</th>
+          </tr>
+        </thead>
+        <tbody v-for="section in sections" :key="section.key">
+          <tr class="prices-view__group">
+            <th scope="colgroup" colspan="5">{{ section.heading }}</th>
+          </tr>
+          <template v-for="row in section.rows" :key="row.commodity">
+            <tr
+              v-if="commodityOf(row.commodity) && commodityOf(row.currency)"
+              :data-commodity="row.commodity"
+            >
+              <td>
+                <RouterLink :to="`/prices/${row.commodity}`">{{
+                  commodityTitle(commodityOf(row.commodity) as CommodityDto, expert)
+                }}</RouterLink>
+              </td>
+              <td class="prices-view__num">
+                {{ quantityText(row, commodityOf(row.commodity) as CommodityDto) }}
+              </td>
+              <td>
+                <div v-if="row.last" class="prices-view__last" :title="throughText(row)">
+                  <span>{{
+                    lastPriceText(
+                      row,
+                      commodityOf(row.commodity) as CommodityDto,
+                      commodityOf(row.currency) as CommodityDto,
+                    )
+                  }}</span>
+                  <OIcon
+                    v-if="row.last.stale"
+                    :icon="TriangleAlert"
+                    :label="t('prices.old_icon')"
+                  />
+                  <OIcon v-if="feedback[row.commodity]" :icon="Check" :label="t('prices.saved')" />
+                </div>
+                <div v-else class="prices-view__last">
+                  <OIcon :icon="TriangleAlert" />
+                  <span>{{ t('prices.no_price_yet') }}</span>
+                </div>
+                <small v-if="row.last" class="prices-view__muted">
+                  {{ formatDate(row.last.date, ctx, 'medium') }}
+                  <template v-if="row.last.stale">
+                    ·
+                    {{ t('prices.days_old', { count: row.last.age_days }, row.last.age_days) }}
+                  </template>
+                </small>
+                <small v-if="feedback[row.commodity]?.replaced" class="prices-view__muted">
+                  {{
+                    replacedText(
+                      feedback[row.commodity]?.replaced as PriceDto,
+                      commodityOf(row.currency) as CommodityDto,
+                    )
+                  }}
+                </small>
+              </td>
+              <td>
+                <PriceRowInput
+                  :commodity="commodityOf(row.commodity) as CommodityDto"
+                  :currency="commodityOf(row.currency) as CommodityDto"
+                  :date="date"
+                  :blocked="future"
+                  @saved="(r) => onSaved(row.commodity, r)"
+                  @advance="advance(row.commodity)"
+                />
+              </td>
+              <td class="prices-view__num">
+                {{
+                  row.value
+                    ? formatMoney(
+                        row.value.amount,
+                        commodityView(
+                          commodityOf(row.value.commodity) ??
+                            (commodityOf(row.currency) as CommodityDto),
+                        ),
+                        ctx,
+                      )
+                    : '—'
+                }}
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <OButton v-if="pages.hasNextPage.value" variant="ghost" @click="pages.fetchNextPage()">{{
+        t('prices.load_more')
+      }}</OButton>
+    </div>
+  </section>
 </template>
+
+<style scoped>
+.prices-view {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  block-size: 100%;
+}
+.prices-view__date {
+  padding-block-end: var(--o-space-4);
+  max-inline-size: calc(var(--o-space-9) * 5);
+}
+.prices-view__scroll {
+  overflow: auto;
+}
+.prices-view__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.prices-view__table th,
+.prices-view__table td {
+  padding: var(--o-space-3) var(--o-space-4);
+  text-align: start;
+  vertical-align: top;
+  border-block-end: 1px solid var(--o-color-border-subtle);
+}
+.prices-view__num {
+  text-align: end !important;
+  font-variant-numeric: var(--o-font-numeric);
+}
+.prices-view__group th {
+  color: var(--o-color-text-muted);
+  font-size: var(--o-text-sm);
+  font-weight: var(--o-weight-semibold);
+  text-transform: none;
+}
+.prices-view__last {
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-2);
+}
+.prices-view__muted {
+  display: block;
+  color: var(--o-color-text-muted);
+}
+</style>

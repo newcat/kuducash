@@ -2166,12 +2166,43 @@
     "changed": "{account} hat sich geändert, während Sie geprüft haben. ocash hat den Kontoauszug erneut abgeglichen."
   },
   "prices": {
+    "columns": {
+      "held": "Bestand",
+      "last_price": "Letzter Kurs",
+      "name": "Name",
+      "new_price": "Neuer Kurs",
+      "value": "Wert"
+    },
+    "days_old": "{count} Tag alt | {count} Tage alt",
+    "empty": {
+      "held": "Sie halten keine Wertpapiere oder fremden Währungen, daher gibt es keine Kurse zu aktualisieren.",
+      "none": "In diesem Buch gibt es noch keine Wertpapiere oder fremden Währungen, daher gibt es keine Kurse zu aktualisieren."
+    },
+    "future": "Kurse dürfen nicht in der Zukunft liegen.",
+    "group": {
+      "currencies": "Währungen",
+      "not_held": "Nicht gehalten",
+      "securities": "Wertpapiere"
+    },
+    "invalid": "Geben Sie einen Kurs größer als null ein.",
+    "load_error": "Die Kurse konnten nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
+    "load_more": "Mehr zeigen",
+    "menu": {
+      "more": "Weitere Aktionen"
+    },
+    "new_price_for": "Neuer Kurs für {symbol} in {currency}",
+    "no_price_yet": "Noch kein Kurs",
+    "old_icon": "Dieser Kurs ist veraltet",
+    "prices_on": "Kurse am",
+    "replaced": "{price} ersetzt, früher für dieses Datum eingegeben",
+    "saved": "Gespeichert",
     "source": {
       "import": "Importiert",
       "online": "Online",
       "transaction": "Aus einer Buchung",
       "user": "Von Ihnen eingegeben"
     },
+    "through": "Aus zwei Kursen berechnet: {first} und {second}",
     "title": "Kurse"
   }
 }
