@@ -187,9 +187,21 @@ impl<S: BookStore> BookSession<S> {
         r: &dyn StoreRead,
         draft: TransactionDraft,
     ) -> Result<(Transaction, Vec<Change>, StoreContext), AppError> {
+        self.new_transaction_with(r, draft, |_| {})
+    }
+
+    /// Like `new_transaction`, with `adjust` applied to the built transaction before it is
+    /// validated (an import sets the bank references, which drafts don't carry).
+    pub(crate) fn new_transaction_with(
+        &self,
+        r: &dyn StoreRead,
+        draft: TransactionDraft,
+        adjust: impl FnOnce(&mut Transaction),
+    ) -> Result<(Transaction, Vec<Change>, StoreContext), AppError> {
         let ctx = StoreContext::load(r, &accounts_of(draft.splits.iter().map(|s| s.account)))?;
         let id = TransactionId::from_uuid(self.new_id()?);
-        let txn = self.build_transaction(id, self.clock().now(), draft, None)?;
+        let mut txn = self.build_transaction(id, self.clock().now(), draft, None)?;
+        adjust(&mut txn);
         transaction::validate(&txn, &ctx).map_err(AppError::Transaction)?;
         let (_, creates) = self.price_changes(Vec::new(), Some(&txn), &ctx)?;
         let changes = TransactionChanges {

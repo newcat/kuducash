@@ -56,6 +56,10 @@ pub const IMPORT_GNUCASH: &str = "history.import_gnucash";
 /// `{problems, repairs}`: counts.
 pub const CHECK_BOOK: &str = "history.check_book";
 
+/// `{count, account, matched}`: transactions added to the account and existing ones
+/// matched (FEAT-IMPORT-BANK 7.3).
+pub const IMPORT_BANK_FILE: &str = "history.import_bank_file";
+
 /// `{before}`: the date before which the history was removed.
 pub const COMPACT_HISTORY: &str = "history.compact_history";
 

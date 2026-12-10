@@ -162,6 +162,12 @@ pub enum AppError {
     /// "Use the bank's" for a reconciled match (FEAT-IMPORT-BANK 6.8).
     #[error("a reconciled transaction can't take the bank's details")]
     UseBankRefused,
+    /// The book changed since the statement was matched in a way that affects these lines
+    /// (FEAT-IMPORT-BANK 7.4).
+    #[error("the book changed while the statement was reviewed")]
+    StatementChanged {
+        lines: Vec<crate::statement::LineId>,
+    },
     /// A request that names neither or both of two alternatives.
     #[error("the request is invalid")]
     InvalidRequest { code: &'static str },
@@ -222,6 +228,7 @@ impl AppError {
             AppError::ImportMismatch(_) => "import.mismatch",
             AppError::NotEligibleForStatement => "import.account_not_eligible",
             AppError::UseBankRefused => "import.use_bank_refused",
+            AppError::StatementChanged { .. } => "import.statement_changed",
             AppError::InvalidRequest { code } => code,
         }
     }

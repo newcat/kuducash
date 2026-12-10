@@ -444,7 +444,9 @@
       "no_match": "This line has no match to choose.",
       "not_a_gnucash_book": "This isn't a GnuCash book. Choose a file saved by GnuCash.",
       "not_a_statement": "ocash can't read this file. Choose an OFX, QFX or CAMT.053 statement from your bank.",
+      "nothing_ready": "Nothing is ready to import. Give at least one line a category.",
       "source_gone": "This file is no longer available for the import. Choose the file again.",
+      "statement_changed": "The book changed while you were reviewing. ocash checked the statement again.",
       "too_large": "This file is too large to import. Choose a smaller GnuCash file.",
       "unreadable": "This GnuCash file couldn't be read. It may be damaged.",
       "use_bank_refused": "This transaction is reconciled, so it can only keep its own details."
@@ -606,6 +608,7 @@
     },
     "hide_account": "Hid '{name}'",
     "import_gnucash": "Imported from GnuCash: {accounts} accounts, {transactions} transactions, {prices} prices",
+    "import_bank_file": "Imported {count} transaction into {account}, matched {matched} | Imported {count} transactions into {account}, matched {matched}",
     "item": {
       "account_changes": "Show changes to its transactions",
       "deleted_account": "This account was deleted on {date}.",

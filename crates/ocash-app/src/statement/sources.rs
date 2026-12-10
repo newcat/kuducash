@@ -18,10 +18,25 @@ use super::{
     LineId, MAX_STATEMENT_LINES, RawStatementFile, StatementFormat, StatementReader,
     StatementTexts, statement_eligible, to_candidates,
 };
-use crate::AppError;
 use crate::import::{ImportError, ImportJob, ImportPhase, ImportSourceId};
 use crate::ports::BookStore;
 use crate::session::BookSession;
+use crate::{AppError, Origin};
+
+/// The result of an import (FEAT-IMPORT-BANK 7, 8).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CommitOutcome {
+    Done {
+        added: u64,
+        matched: u64,
+        /// The New lines not imported.
+        left: u64,
+        summary: ReviewSummary,
+    },
+    /// The book changed while the statement was reviewed; nothing was written and the
+    /// lines were matched again (7.4).
+    Changed(ReviewSummary),
+}
 
 /// What `open` is asked to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -275,7 +290,6 @@ impl StatementSources {
             session,
             format,
             account.id,
-            account.name.as_str().to_owned(),
             account.class,
             statement.account_ref.clone(),
             candidates,
@@ -407,6 +421,42 @@ impl StatementSources {
         self.with_review(owner, id, session, |r| {
             r.record_import(session, imported, created)?;
             r.summary(session)
+        })
+    }
+
+    /// Imports every ready line (FEAT-IMPORT-BANK 7). If the book changed in a way that
+    /// affects them, nothing is written and the lines are matched again.
+    pub fn commit<S: BookStore>(
+        &self,
+        owner: &str,
+        id: &ImportSourceId,
+        session: &BookSession<S>,
+    ) -> Result<CommitOutcome, AppError> {
+        self.with_review(owner, id, session, |r| {
+            let ready = r.ready_import()?.ok_or(AppError::InvalidRequest {
+                code: "import.nothing_ready",
+            })?;
+            let origin = Origin::Import(r.format.origin_name().to_owned());
+            match session.import_bank_file(origin, ready.plan) {
+                Ok(committed) => {
+                    let done = committed.value;
+                    let mut ignore = done.created_splits;
+                    ignore.extend(ready.matched_splits);
+                    r.record_import(session, &ready.lines, &ignore)?;
+                    let summary = r.summary(session)?;
+                    Ok(CommitOutcome::Done {
+                        added: done.added,
+                        matched: done.matched,
+                        left: summary.new,
+                        summary,
+                    })
+                }
+                Err(AppError::StatementChanged { .. }) => {
+                    r.rematch(session)?;
+                    Ok(CommitOutcome::Changed(r.summary(session)?))
+                }
+                Err(e) => Err(e),
+            }
         })
     }
 

@@ -355,3 +355,91 @@ fn feat_import_gnucash_ac24_existing_file_gets_number() {
         b"not mine"
     );
 }
+
+/// An OFX 2 statement with two lines, written next to the test's books.
+fn write_statement(dir: &std::path::Path) -> PathBuf {
+    let path = dir.join("statement.ofx");
+    std::fs::write(
+        &path,
+        concat!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+            "<?OFX OFXHEADER=\"200\" VERSION=\"220\" SECURITY=\"NONE\" OLDFILEUID=\"NONE\" NEWFILEUID=\"NONE\"?>\n",
+            "<OFX><BANKMSGSRSV1><STMTTRNRS><TRNUID>1</TRNUID><STMTRS><CURDEF>EUR</CURDEF>",
+            "<BANKACCTFROM><BANKID>1</BANKID><ACCTID>DE00</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM>",
+            "<BANKTRANLIST><DTSTART>20261101</DTSTART><DTEND>20261130</DTEND>",
+            "<STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20261103</DTPOSTED><TRNAMT>-42.50</TRNAMT><FITID>20261103-0042</FITID><NAME>REWE</NAME></STMTTRN>",
+            "<STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20261104</DTPOSTED><TRNAMT>-9.99</TRNAMT><FITID>20261104-0001</FITID><NAME>Streaming</NAME></STMTTRN>",
+            "</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>\n"
+        ),
+    )
+    .unwrap();
+    path
+}
+
+#[test]
+fn feat_import_gnucash_ac32_imported_online_id_is_already_imported() {
+    use ocash_app::statement::{
+        LineFilter, LineId, LineStatus, OpenOutcome as Opened, OpenRequest, StatementSources,
+        StatementTexts,
+    };
+    let s = Setup::new();
+    let mut f = GncFixture::new();
+    f.currency("EUR");
+    let checking = f.account("Checking", "BANK", "EUR");
+    let groceries = f.account("Groceries", "EXPENSE", "EUR");
+    let t = f.txn(
+        "2026-11-03",
+        "REWE",
+        "EUR",
+        &[
+            (checking, "-4250/100", "-4250/100"),
+            (groceries, "4250/100", "4250/100"),
+        ],
+    );
+    f.tx(t).splits[0]
+        .slots
+        .push(("online_id".into(), "20261103-0042".into()));
+    let done = s.import(ready(&f)).unwrap();
+    let path = write_statement(s.folder.path());
+    let sources = StatementSources::new(Arc::new(ocash_import_bank::BankStatementReader));
+    let rows = s
+        .library
+        .with_session(&done.created.handle, |session| {
+            let book = BookStore::read(session.store(), |r| r.book_meta())
+                .unwrap()
+                .book_id;
+            let account = BookStore::read(session.store(), |r| r.accounts())
+                .unwrap()
+                .into_iter()
+                .find(|a| a.name.as_str() == "Checking")
+                .unwrap()
+                .id;
+            let (id, _) = sources
+                .add("window", book, path.clone(), "statement.ofx".into(), false)
+                .unwrap();
+            let req = OpenRequest {
+                account,
+                statement: None,
+                keep_account: false,
+            };
+            match sources
+                .open("window", &id, session, req, &StatementTexts::english())
+                .unwrap()
+            {
+                Opened::Review(summary) => {
+                    assert_eq!((summary.already_imported, summary.new), (1, 1))
+                }
+                other => panic!("{other:?}"),
+            }
+            let all = sources
+                .lines("window", &id, LineFilter::AlreadyImported, "", 0, 10)
+                .unwrap();
+            all.rows
+        })
+        .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(
+        (rows[0].id, rows[0].status),
+        (LineId(0), LineStatus::AlreadyImported)
+    );
+}

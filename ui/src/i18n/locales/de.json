@@ -444,7 +444,9 @@
       "no_match": "Für diese Zeile gibt es keine Übereinstimmung zur Auswahl.",
       "not_a_gnucash_book": "Das ist kein GnuCash-Buch. Wählen Sie eine Datei, die mit GnuCash gespeichert wurde.",
       "not_a_statement": "ocash kann diese Datei nicht lesen. Wählen Sie einen OFX-, QFX- oder CAMT.053-Kontoauszug Ihrer Bank.",
+      "nothing_ready": "Es ist nichts zum Importieren bereit. Geben Sie mindestens einer Zeile eine Kategorie.",
       "source_gone": "Diese Datei ist für den Import nicht mehr verfügbar. Wählen Sie die Datei erneut.",
+      "statement_changed": "Das Buch hat sich während der Durchsicht geändert. ocash hat den Kontoauszug erneut geprüft.",
       "too_large": "Diese Datei ist zu groß für den Import. Wählen Sie eine kleinere GnuCash-Datei.",
       "unreadable": "Diese GnuCash-Datei konnte nicht gelesen werden. Sie ist möglicherweise beschädigt.",
       "use_bank_refused": "Diese Buchung ist abgestimmt und behält deshalb ihre eigenen Angaben."
@@ -606,6 +608,7 @@
     },
     "hide_account": "„{name}“ ausgeblendet",
     "import_gnucash": "Aus GnuCash importiert: {accounts} Konten, {transactions} Buchungen, {prices} Kurse",
+    "import_bank_file": "{count} Buchung in {account} importiert, {matched} zugeordnet | {count} Buchungen in {account} importiert, {matched} zugeordnet",
     "item": {
       "account_changes": "Änderungen an seinen Buchungen anzeigen",
       "deleted_account": "Dieses Konto wurde am {date} gelöscht.",

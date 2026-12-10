@@ -44,6 +44,7 @@
   "history.delete_transaction": "{description}: the transaction's description.",
   "history.finish_reconciliation": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name. {date}: the statement date.",
   "history.hide_account": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name.",
+  "history.import_bank_file": "Plural by {count}: transactions added. {account}: the account name. {matched}: existing transactions matched with statement lines (FEAT-IMPORT-BANK 7.3).",
   "history.import_gnucash": "Copy fixed by FEAT-IMPORT-GNUCASH 12.4. {accounts}, {transactions}, {prices}: counts.",
   "history.mark_cleared": "Past-tense summary of a change, also read after 'Undo: '. Plural by {count}: the first form (count 1) names the transaction by {description}, the second gives the number of transactions.",
   "history.mark_not_cleared": "Past-tense summary of a change, also read after 'Undo: '. Plural by {count}: the first form (count 1) names the transaction by {description}, the second gives the number of transactions.",

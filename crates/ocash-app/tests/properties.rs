@@ -396,3 +396,100 @@ mod statement_matching {
         }
     }
 }
+
+mod bank_import_undo {
+    use super::common::statements::*;
+    use super::common::*;
+    use ocash_app::Origin;
+    use ocash_app::ports::BookStore;
+    use ocash_app::statement::{CommitOutcome, LineFilter, LineStatus, MatchChoice};
+    use ocash_domain::transaction::{ReconcileState, Transaction};
+    use proptest::prelude::*;
+    use rust_decimal::Decimal;
+
+    fn snapshot(f: &Fixture) -> (Vec<Transaction>, Vec<ocash_domain::account::Account>) {
+        let ids = BookStore::read(f.book(), |r| {
+            r.transactions_with_splits_in(&[f.checking, f.groceries, f.salary])
+        })
+        .unwrap();
+        let mut txns = BookStore::read(f.book(), |r| r.transactions(&ids)).unwrap();
+        txns.sort_by_key(|t| t.id);
+        let mut accounts = BookStore::read(f.book(), |r| r.accounts()).unwrap();
+        accounts.sort_by_key(|a| a.id);
+        (txns, accounts)
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 24, ..ProptestConfig::default() })]
+
+        /// FEAT-IMPORT-BANK-AC23: importing and then undoing leaves every transaction and
+        /// account as it was, and the book balanced in between.
+        #[test]
+        fn bank_import_undo_restores_the_book(
+            existing in proptest::collection::vec((1..6_i64, 1..6_u8, 0..3_u8), 0..6),
+            lines in proptest::collection::vec((1..6_i64, 1..6_u8, any::<bool>()), 1..8),
+            choices in proptest::collection::vec(0..3_u8, 8),
+        ) {
+            let raw_lines: Vec<_> = lines
+                .iter()
+                .enumerate()
+                .map(|(i, (cents, day, with_ref))| {
+                    line(
+                        d(2026, 11, *day as i8),
+                        Decimal::new(-*cents, 0),
+                        "Shop",
+                        with_ref.then(|| format!("R{i}")).as_deref(),
+                    )
+                })
+                .collect();
+            let s = setup(file(vec![statement(Some("ACC"), Some("EUR"), None, raw_lines)]));
+            for (cents, day, state) in &existing {
+                let mut dr = draft(
+                    s.f.eur,
+                    d(2026, 11, *day as i8),
+                    "Shop",
+                    &[
+                        (s.f.checking, Decimal::new(-*cents, 0), Decimal::new(-*cents, 0)),
+                        (s.f.groceries, Decimal::new(*cents, 0), Decimal::new(*cents, 0)),
+                    ],
+                );
+                dr.splits[0].reconcile = match state {
+                    0 => ReconcileState::NotReconciled,
+                    1 => ReconcileState::Cleared,
+                    _ => ReconcileState::Reconciled { on: d(2026, 10, 31) },
+                };
+                s.f.session.create_transaction(Origin::Desktop, dr).unwrap();
+            }
+            s.review(s.f.checking);
+            let page = s.rows(LineFilter::All);
+            let all_ids: Vec<u32> = page.rows.iter().map(|r| r.id.0).collect();
+            for (n, row) in page.rows.iter().enumerate() {
+                if row.status == LineStatus::Match {
+                    let choice = [
+                        MatchChoice::KeepMine,
+                        MatchChoice::UseBank,
+                        MatchChoice::NotAMatch,
+                    ][usize::from(choices[n])];
+                    // A reconciled match refuses "Use the bank's"; that is fine here.
+                    let _ = s.sources.set_choice(OWNER, &s.id, &s.f.session, row.id, choice, None);
+                }
+            }
+            s.set_category(&all_ids, Some(s.f.groceries));
+            let before = snapshot(&s.f);
+            match s.sources.commit(OWNER, &s.id, &s.f.session) {
+                Ok(CommitOutcome::Done { .. }) => {
+                    let (txns, _) = snapshot(&s.f);
+                    for t in &txns {
+                        let sum: Decimal = t.splits.iter().map(|x| x.value).sum();
+                        prop_assert_eq!(sum, Decimal::ZERO);
+                    }
+                    s.f.session.undo(Origin::Desktop).unwrap();
+                    prop_assert_eq!(snapshot(&s.f), before);
+                }
+                Ok(other) => prop_assert!(false, "unexpected {other:?}"),
+                // Nothing ready (every line was skipped or refused): nothing to undo.
+                Err(e) => prop_assert_eq!(e.code(), "import.nothing_ready"),
+            }
+        }
+    }
+}

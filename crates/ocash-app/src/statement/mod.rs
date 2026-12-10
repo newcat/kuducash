@@ -14,6 +14,9 @@ use ocash_domain::money::Commodity;
 
 use crate::import::{ImportError, ImportJob};
 
+pub use crate::commands::bank_import::{
+    BankFields, BankImportDone, BankImportPlan, MatchLine, NewLine,
+};
 pub use candidate::{
     Candidates, ImportCandidate, LineId, LineProblem, StatementTexts, to_candidates,
 };
@@ -26,7 +29,7 @@ pub use review::{
     CategoryLabel, ClosingCheck, FilterCounts, LineFilter, LinePage, LineRow, LineStatus,
     MatchChoice, MatchDetails, MatchOption, ReviewSummary,
 };
-pub use sources::{OpenOutcome, OpenRequest, StatementInfo, StatementSources};
+pub use sources::{CommitOutcome, OpenOutcome, OpenRequest, StatementInfo, StatementSources};
 
 /// The largest statement file read (FEAT-IMPORT-BANK 3.4).
 pub const MAX_STATEMENT_BYTES: u64 = 64 * 1024 * 1024;

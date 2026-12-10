@@ -15,6 +15,7 @@ use super::candidate::{Candidates, ImportCandidate, LineId};
 use super::matching::{Comparison, ExistingSplit, LineMatch, MatchStatus, Score, match_lines};
 use super::{MATCH_WINDOW_DAYS, StatementFormat};
 use crate::AppError;
+use crate::commands::bank_import::{BankFields, BankImportPlan, MatchLine, NewLine};
 use crate::ports::BookStore;
 use crate::session::BookSession;
 
@@ -135,6 +136,13 @@ pub struct MatchDetails {
     pub options: Vec<MatchOption>,
 }
 
+/// What `ready_import` found: the plan, its lines and the splits it matches.
+pub(crate) struct ReadyImport {
+    pub(crate) plan: BankImportPlan,
+    pub(crate) lines: Vec<LineId>,
+    pub(crate) matched_splits: Vec<SplitId>,
+}
+
 #[derive(Debug, Clone, Default)]
 struct LineState {
     category: Option<AccountId>,
@@ -148,14 +156,10 @@ struct LineState {
 
 /// The state of one statement being reviewed.
 pub(crate) struct StatementReview {
-    #[expect(dead_code, reason = "read by the import command")]
     pub(crate) format: StatementFormat,
     pub(crate) account: AccountId,
-    #[expect(dead_code, reason = "read by the import command")]
-    pub(crate) account_name: String,
     class: AccountClass,
     /// The bank's name for the account, as the file gives it.
-    #[expect(dead_code, reason = "read by the import command")]
     pub(crate) statement_ref: Option<String>,
     pub(crate) lines: Vec<ImportCandidate>,
     skipped_zero: u32,
@@ -185,7 +189,6 @@ impl StatementReview {
         session: &BookSession<S>,
         format: StatementFormat,
         account: AccountId,
-        account_name: String,
         class: AccountClass,
         statement_ref: Option<String>,
         candidates: Candidates,
@@ -201,7 +204,6 @@ impl StatementReview {
         let mut review = StatementReview {
             format,
             account,
-            account_name,
             class,
             statement_ref,
             skipped_zero: candidates.skipped_zero,
@@ -660,6 +662,81 @@ impl StatementReview {
             chosen: effective[i],
             options,
         })
+    }
+
+    /// The plan that imports every ready line, with the lines it covers and the existing
+    /// splits it matches; `None` when nothing is ready.
+    pub(crate) fn ready_import(&self) -> Result<Option<ReadyImport>, AppError> {
+        let effective = self.effective();
+        let mut plan = BankImportPlan {
+            account: self.account,
+            statement_ref: self.statement_ref.clone(),
+            new_lines: Vec::new(),
+            matches: Vec::new(),
+        };
+        let mut lines = Vec::new();
+        let mut matched_splits = Vec::new();
+        for &i in &self.order {
+            let status = self.status_of(i, &effective);
+            if !self.is_ready(i, status) {
+                continue;
+            }
+            let line = &self.lines[i];
+            lines.push(line.id);
+            match status {
+                LineStatus::New => {
+                    let category = self.state[i]
+                        .category
+                        .ok_or_else(|| invalid("import.nothing_ready"))?;
+                    plan.new_lines.push(NewLine {
+                        line: line.id,
+                        date: line.date,
+                        description: line.description.clone(),
+                        number: line.number.clone(),
+                        notes: line.notes.clone(),
+                        memo: line.memo.clone(),
+                        amount: line.amount,
+                        bank_ref: line.bank_ref.clone(),
+                        category,
+                        ref_may_repeat: self.duplicate_of[i].is_some(),
+                    });
+                }
+                _ => {
+                    let split = effective[i].ok_or_else(|| invalid("import.nothing_ready"))?;
+                    let txn = self.existing_split(split).map(|e| e.txn).ok_or_else(|| {
+                        AppError::StatementChanged {
+                            lines: vec![line.id],
+                        }
+                    })?;
+                    let expected = self.snapshots.get(&txn).cloned().ok_or_else(|| {
+                        AppError::StatementChanged {
+                            lines: vec![line.id],
+                        }
+                    })?;
+                    let use_bank =
+                        (self.state[i].choice == Some(MatchChoice::UseBank)).then(|| BankFields {
+                            date: line.date,
+                            description: line.description.clone(),
+                            number: line.number.clone(),
+                            memo: line.memo.clone(),
+                            notes: line.notes.clone(),
+                        });
+                    matched_splits.push(split);
+                    plan.matches.push(MatchLine {
+                        line: line.id,
+                        split,
+                        expected,
+                        use_bank,
+                        bank_ref: line.bank_ref.clone(),
+                    });
+                }
+            }
+        }
+        Ok((!lines.is_empty()).then_some(ReadyImport {
+            plan,
+            lines,
+            matched_splits,
+        }))
     }
 
     /// Marks lines as imported and remembers the splits the import created, so no later

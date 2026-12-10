@@ -1,6 +1,7 @@
 //! The commands: every change to a book goes through one of them (ADR 0003).
 
 pub(crate) mod account;
+pub(crate) mod bank_import;
 pub(crate) mod book;
 pub(crate) mod check;
 pub(crate) mod commodity;
