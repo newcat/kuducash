@@ -190,7 +190,7 @@ describe('command palette', () => {
     await userEvent.keyboard('{Escape}')
     await settle()
 
-    const trigger = document.querySelector<HTMLElement>('.sidebar__book')
+    const trigger = document.querySelector<HTMLElement>('.sidebar__book-menu')
     if (!trigger) throw new Error('no book menu')
     await userEvent.click(trigger)
     await settle()

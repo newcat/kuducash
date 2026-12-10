@@ -116,8 +116,10 @@ The shell is always in exactly one of these states:
    landmark) on `o-color-surface`. No top bar or status bar. The desktop window chrome
    follows the OS (UX-DESIGN-SYSTEM 9.4).
 2. **Sidebar, top to bottom:**
-   1. **Book menu**: the book name with a menu of book-level commands (Book settings,
-      Check book, Lock book, Close book on desktop, Open another book…).
+   1. **Book menu**: the book name, followed by an icon button (`ellipsis-vertical`,
+      accessible name "Book menu: {name}") that opens a menu of book-level commands
+      (Book settings, Check book, Lock book, Close book on desktop, Open another book…).
+      The name itself is plain text, not a control: the icon shows that there is a menu.
    2. **Search field**: looks like a search input and opens the command palette
       (section 6) when clicked or focused. Shows the `Mod+K` hint as `OKbd`.
    3. **Main areas**: Overview, Reports, Import. A feature spec adds a main area only by

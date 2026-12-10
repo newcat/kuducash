@@ -73,8 +73,11 @@ const selected = computed(() => props.options.find((o) => o.value === model.valu
 .o-select__item {
   display: flex;
   align-items: center;
-  block-size: var(--o-control-height);
-  padding-inline: var(--o-control-padding-x);
+  /* Long labels wrap and the item grows to fit, so items never overlap. */
+  min-block-size: var(--o-control-height);
+  box-sizing: border-box;
+  padding: var(--o-space-2) var(--o-control-padding-x);
+  overflow-wrap: anywhere;
   border-radius: var(--o-radius-sm);
   cursor: pointer;
   outline: none;

@@ -3,7 +3,7 @@ import { Check, Ellipsis, TriangleAlert } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRoute } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useClient } from '@/api'
 import type {
   CommodityDto,
@@ -22,6 +22,7 @@ import OField from '@/design-system/components/OField.vue'
 import OIcon from '@/design-system/components/OIcon.vue'
 import OIconButton from '@/design-system/components/OIconButton.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import OLink from '@/design-system/components/OLink.vue'
 import OMenu from '@/design-system/components/OMenu.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import { useFormat } from '@/i18n/context'
@@ -264,6 +265,13 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
     </OEmptyState>
     <div v-else class="prices-view__scroll">
       <table class="prices-view__table">
+        <colgroup>
+          <col />
+          <col class="prices-view__col-held" />
+          <col class="prices-view__col-last" />
+          <col class="prices-view__col-new" />
+          <col class="prices-view__col-value" />
+        </colgroup>
         <thead>
           <tr>
             <th scope="col">{{ t('prices.columns.name') }}</th>
@@ -283,9 +291,9 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
               :data-commodity="row.commodity"
             >
               <td>
-                <RouterLink :to="`/prices/${row.commodity}`">{{
+                <OLink :to="`/prices/${row.commodity}`">{{
                   commodityTitle(commodityOf(row.commodity) as CommodityDto, expert)
-                }}</RouterLink>
+                }}</OLink>
               </td>
               <td class="prices-view__num">
                 {{ quantityText(row, commodityOf(row.commodity) as CommodityDto) }}
@@ -326,7 +334,7 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
                   }}
                 </small>
               </td>
-              <td>
+              <td class="prices-view__input">
                 <PriceRowInput
                   :commodity="commodityOf(row.commodity) as CommodityDto"
                   :currency="commodityOf(row.currency) as CommodityDto"
@@ -354,9 +362,9 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
           </template>
         </tbody>
       </table>
-      <OButton v-if="pages.hasNextPage.value" variant="ghost" @click="pages.fetchNextPage()">{{
-        t('prices.load_more')
-      }}</OButton>
+    </div>
+    <div v-if="rows.length > 0 && pages.hasNextPage.value" class="prices-view__more">
+      <OButton variant="ghost" @click="pages.fetchNextPage()">{{ t('prices.load_more') }}</OButton>
     </div>
   </section>
 </template>
@@ -369,40 +377,109 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
   block-size: 100%;
 }
 .prices-view__date {
-  padding-block-end: var(--o-space-4);
-  max-inline-size: calc(var(--o-space-9) * 5);
+  padding-block-end: var(--o-space-5);
+  max-inline-size: calc(var(--o-space-9) * 3);
 }
+/* The table looks like an OTable (UX-DESIGN-SYSTEM 11). It stays a plain table because its
+   rows hold fields, which OTable's grid keyboard navigation would take the arrow keys from. */
 .prices-view__scroll {
+  min-block-size: 0;
   overflow: auto;
+  border: 1px solid var(--o-color-border-subtle);
+  border-radius: var(--o-radius-md);
+  background: var(--o-color-surface);
 }
 .prices-view__table {
   inline-size: 100%;
+  /* Fixed columns; when they don't fit, the table scrolls sideways (NFR-I18N-AC16). The name
+     column takes the rest, at least 160 px wide. */
+  min-inline-size: calc(var(--o-space-9) * 13.5);
+  table-layout: fixed;
   border-collapse: collapse;
+  font-size: var(--o-text-body);
+  line-height: var(--o-text-body-lh);
+}
+.prices-view__col-held {
+  inline-size: calc(var(--o-space-9) * 2.5);
+}
+.prices-view__col-last {
+  inline-size: calc(var(--o-space-9) * 3.5);
+}
+.prices-view__col-new {
+  inline-size: calc(var(--o-space-9) * 3);
+}
+.prices-view__col-value {
+  inline-size: calc(var(--o-space-9) * 2);
 }
 .prices-view__table th,
 .prices-view__table td {
-  padding: var(--o-space-3) var(--o-space-4);
+  block-size: var(--o-row-height);
+  padding: var(--o-space-3) var(--o-cell-padding-x);
   text-align: start;
   vertical-align: top;
   border-block-end: 1px solid var(--o-color-border-subtle);
 }
+.prices-view__table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--o-layer-sticky);
+  padding-block: 0;
+  vertical-align: middle;
+  font-weight: var(--o-weight-semibold);
+  color: var(--o-color-text-muted);
+  white-space: nowrap;
+  background: var(--o-color-surface-sunken);
+}
+.prices-view__table tbody tr:not(.prices-view__group):hover {
+  background: var(--o-color-surface-hover);
+}
+.prices-view__table tbody:last-child tr:last-child > * {
+  border-block-end: 0;
+}
+/* Text cells line up with the text inside the New price field, which is a control high. */
+.prices-view__table td {
+  padding-block-start: calc(
+    (var(--o-control-height) - var(--o-text-body-lh)) / 2 + var(--o-space-3)
+  );
+}
+.prices-view__table td.prices-view__input {
+  padding-block: var(--o-space-3);
+}
+/* Held is right-aligned and Last price left-aligned: a wider gap keeps their figures apart. */
+.prices-view__table tr > :nth-child(3) {
+  padding-inline-start: var(--o-space-6);
+}
 .prices-view__num {
   text-align: end !important;
   font-variant-numeric: var(--o-font-numeric);
+  white-space: nowrap;
 }
 .prices-view__group th {
+  block-size: auto;
+  padding-block: var(--o-space-2);
+  vertical-align: middle;
   color: var(--o-color-text-muted);
   font-size: var(--o-text-sm);
+  line-height: var(--o-text-sm-lh);
   font-weight: var(--o-weight-semibold);
-  text-transform: none;
+  background: var(--o-color-surface-sunken);
 }
 .prices-view__last {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: var(--o-space-2);
+  font-variant-numeric: var(--o-font-numeric);
 }
 .prices-view__muted {
   display: block;
   color: var(--o-color-text-muted);
+  font-size: var(--o-text-sm);
+  line-height: var(--o-text-sm-lh);
+}
+.prices-view__more {
+  display: flex;
+  justify-content: center;
+  padding-block-start: var(--o-space-3);
 }
 </style>

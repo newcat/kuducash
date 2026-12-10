@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { BarChart3, Download, LayoutDashboard, Search, Settings } from '@lucide/vue'
+import {
+  BarChart3,
+  Download,
+  EllipsisVertical,
+  LayoutDashboard,
+  Search,
+  Settings,
+} from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import type { BookInfoDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
 import OIcon from '@/design-system/components/OIcon.vue'
+import OIconButton from '@/design-system/components/OIconButton.vue'
 import OKbd from '@/design-system/components/OKbd.vue'
 import OMenu from '@/design-system/components/OMenu.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
@@ -48,13 +55,18 @@ const unavailable = [
     :aria-label="t('shell.sidebar')"
     @click="(e) => (e.target as Element).closest('a') && emit('navigate')"
   >
-    <OMenu :items="bookItems" :label="t('shell.book_menu', { name: props.book.name })">
-      <template #trigger>
-        <OButton variant="ghost" class="sidebar__book">
-          <span class="sidebar__book-name">{{ props.book.name }}</span>
-        </OButton>
-      </template>
-    </OMenu>
+    <div class="sidebar__book">
+      <span class="sidebar__book-name">{{ props.book.name }}</span>
+      <OMenu :items="bookItems" :label="t('shell.book_menu', { name: props.book.name })">
+        <template #trigger>
+          <OIconButton
+            class="sidebar__book-menu"
+            :label="t('shell.book_menu', { name: props.book.name })"
+            :icon="EllipsisVertical"
+          />
+        </template>
+      </OMenu>
+    </div>
     <button type="button" class="sidebar__search" @click="shell.paletteOpen = true">
       <OIcon :icon="Search" size="sm" />
       <span class="sidebar__search-text">{{ t('shell.search') }}</span>
@@ -96,12 +108,17 @@ const unavailable = [
   padding: var(--o-space-4) var(--o-space-3);
   background: var(--o-color-canvas);
 }
+/* The book name, with the book menu behind the icon button after it (UX-APP-SHELL 3.2.1). */
 .sidebar__book {
-  justify-content: flex-start;
-  inline-size: 100%;
-  font-weight: var(--o-weight-semibold);
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-2);
+  padding-inline-start: var(--o-control-padding-x);
 }
 .sidebar__book-name {
+  flex: 1;
+  min-inline-size: 0;
+  font-weight: var(--o-weight-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

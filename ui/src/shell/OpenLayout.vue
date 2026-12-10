@@ -54,6 +54,14 @@ function returnFocus(e: Event) {
   e.preventDefault()
   mainEl.value?.querySelector<HTMLElement>('[data-sidebar-toggle]')?.focus()
 }
+/**
+ * Opening the drawer focuses the drawer itself (UX-APP-SHELL 10.3), not its first control: that
+ * is the book menu's icon button, whose tooltip would open on focus and take the first Esc.
+ */
+function focusDrawer(e: Event) {
+  e.preventDefault()
+  ;(e.target as HTMLElement | null)?.focus()
+}
 function skipToMain(e: Event) {
   e.preventDefault()
   ;(mainEl.value?.querySelector<HTMLElement>('h1') ?? mainEl.value)?.focus()
@@ -80,6 +88,7 @@ function skipToMain(e: Event) {
           data-region="sidebar"
           class="open-layout__drawer"
           :aria-describedby="undefined"
+          @open-auto-focus="focusDrawer"
           @close-auto-focus="returnFocus"
         >
           <DialogTitle class="o-visually-hidden">{{ t('shell.sidebar') }}</DialogTitle>

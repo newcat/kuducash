@@ -243,12 +243,13 @@ function onFreeKeydown(e: KeyboardEvent) {
             <ComboboxItem
               :value="option.value"
               :disabled="option.disabled ?? false"
-              class="o-combobox__item"
+              class="o-combobox__item o-combobox__item--single"
+              :title="option.label"
               :style="{
                 paddingInlineStart: `calc(var(--o-control-padding-x) + var(--o-space-5) * ${String(option.depth ?? 0)})`,
               }"
             >
-              {{ option.label }}
+              <span class="o-combobox__label">{{ option.label }}</span>
             </ComboboxItem>
           </ComboboxVirtualizer>
           <template v-else>
@@ -264,7 +265,7 @@ function onFreeKeydown(e: KeyboardEvent) {
                   paddingInlineStart: `calc(var(--o-control-padding-x) + var(--o-space-5) * ${String(o.depth ?? 0)})`,
                 }"
               >
-                <span>{{ o.label }}</span>
+                <span class="o-combobox__label">{{ o.label }}</span>
                 <span v-if="o.hint" class="o-combobox__hint">{{ o.hint }}</span>
               </ComboboxItem>
             </ComboboxGroup>
@@ -337,11 +338,30 @@ function onFreeKeydown(e: KeyboardEvent) {
   align-items: center;
   justify-content: space-between;
   gap: var(--o-space-4);
-  block-size: var(--o-row-height);
+  /* Long labels wrap and the item grows to fit, so items never overlap. */
+  min-block-size: var(--o-row-height);
+  box-sizing: border-box;
+  padding-block: var(--o-space-2);
   padding-inline-end: var(--o-control-padding-x);
+  overflow-wrap: anywhere;
   border-radius: var(--o-radius-sm);
   cursor: pointer;
   outline: none;
+}
+.o-combobox__label {
+  min-inline-size: 0;
+}
+/* The virtualised list places items at a fixed pitch (Reka doesn't measure them), so its
+   items stay one line high and cut long labels with an ellipsis; the full label is the
+   item's title. */
+.o-combobox__item--single {
+  block-size: var(--o-row-height);
+  padding-block: 0;
+}
+.o-combobox__item--single .o-combobox__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .o-combobox__item[data-highlighted] {
   background: var(--o-color-surface-hover);
@@ -358,6 +378,9 @@ function onFreeKeydown(e: KeyboardEvent) {
   line-height: var(--o-text-xs-lh);
   font-weight: var(--o-weight-semibold);
   color: var(--o-color-text-muted);
+}
+.o-combobox__hint {
+  flex-shrink: 0;
 }
 .o-combobox__hint,
 .o-combobox__empty {

@@ -192,7 +192,7 @@ const columns = computed<OColumn<PriceListRowDto>[]>(() => [
   {
     id: 'actions',
     header: t('prices.list.columns.actions'),
-    width: 'var(--o-space-9)',
+    width: 'calc(var(--o-space-9) * 1.5)',
     cell: (r) =>
       h(
         OMenu,
@@ -276,7 +276,11 @@ const lastText = computed(() => {
     <p v-if="summary.data.value" class="price-list__summary">
       <span>{{ t('prices.list.held', { quantity: quantityText }) }}</span>
       <template v-if="summary.data.value.last">
+        <span aria-hidden="true" class="price-list__muted">·</span>
         <span>{{ lastText }}</span>
+        <span class="price-list__muted">{{
+          formatDate(summary.data.value.last.date, ctx, 'medium')
+        }}</span>
         <template v-if="summary.data.value.last.stale && summary.data.value.last.age_days !== null">
           <OIcon :icon="TriangleAlert" :label="t('prices.old_icon')" />
           <span>{{
@@ -291,6 +295,7 @@ const lastText = computed(() => {
         <OIcon v-else :icon="TriangleAlert" :label="t('prices.old_icon')" />
       </template>
       <template v-else>
+        <span aria-hidden="true" class="price-list__muted">·</span>
         <OIcon :icon="TriangleAlert" />
         <span>{{ t('prices.no_price_yet') }}</span>
       </template>
@@ -349,14 +354,18 @@ const lastText = computed(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
-  margin: 0 0 var(--o-space-4);
+  gap: var(--o-space-2);
+  margin: 0 0 var(--o-space-5);
+  font-variant-numeric: var(--o-font-numeric);
 }
 .price-list__table {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-block-size: 0;
+}
+.price-list__muted {
+  color: var(--o-color-text-muted);
 }
 .price-list__used {
   margin-inline-start: var(--o-space-3);
