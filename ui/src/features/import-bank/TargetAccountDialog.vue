@@ -13,6 +13,8 @@ import { statementEligible } from './eligible'
  * Which account is the statement for? (FEAT-IMPORT-BANK 1.2, 1.4.) Lists only the accounts
  * a statement can be imported into.
  */
+/** Only accounts in this currency (a wrong-currency retry, section 2.4). */
+const props = defineProps<{ currency?: string }>()
 const emit = defineEmits<{ choose: [accountId: string]; close: [] }>()
 const { t } = useI18n()
 const accounts = useAllAccounts()
@@ -24,9 +26,11 @@ const open = computed({
   },
 })
 const byId = computed(() => new Map((accounts.data.value ?? []).map((a) => [a.id, a])))
+const symbolOf = (id: string) => (commodities.data.value ?? []).find((c) => c.id === id)?.symbol
 const options = computed(() =>
   (accounts.data.value ?? [])
     .filter((a) => !a.hidden && statementEligible(a, commodities.data.value ?? []))
+    .filter((a) => props.currency === undefined || symbolOf(a.commodity) === props.currency)
     .map((a) => ({ value: a.id, label: fullName(a, byId.value) }))
     .sort((x, y) => x.label.localeCompare(y.label)),
 )

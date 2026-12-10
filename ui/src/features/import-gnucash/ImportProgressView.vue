@@ -13,6 +13,8 @@ const props = defineProps<{
   /** The phase before the first answer. */
   start: ImportPhaseDto
   cancellable: boolean
+  /** The text of a phase; the GnuCash import's by default. */
+  phaseLabel?: (phase: ImportPhaseDto) => string
 }>()
 const emit = defineEmits<{ cancel: [] }>()
 const { t } = useI18n()
@@ -28,7 +30,9 @@ const percent = computed(() => {
 
 <template>
   <div class="progress">
-    <p class="progress__phase" aria-live="polite">{{ t(`import.phase.${phase}`) }}</p>
+    <p class="progress__phase" aria-live="polite">
+      {{ phaseLabel ? phaseLabel(phase) : t(`import.phase.${phase}`) }}
+    </p>
     <div
       class="progress__track"
       role="progressbar"

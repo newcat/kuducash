@@ -1884,6 +1884,53 @@
       "submit": "Weiter",
       "title": "Kontoauszug importieren"
     },
-    "title": "Kontoauszug importieren"
+    "title": "Kontoauszug importieren",
+    "choose": {
+      "text": "Wählen Sie den Kontoauszug Ihrer Bank (OFX, QFX oder CAMT.053). ocash liest ihn und zeigt, was er enthält; gespeichert wird erst beim Import.",
+      "button": "Datei wählen…",
+      "field": "Kontoauszug",
+      "drop_hint": "Sie können die Datei auch hier ablegen."
+    },
+    "phase": {
+      "reading": "Kontoauszug wird gelesen",
+      "checking": "Abgleich mit Ihren Buchungen",
+      "writing": "Buchungen werden gespeichert",
+      "checking_balances": "Salden werden geprüft",
+      "done": "Fertig"
+    },
+    "texts": {
+      "payments": "{n} Zahlungen",
+      "in_statement": "{field} im Kontoauszug: {text}",
+      "label_description": "Beschreibung",
+      "label_number": "Nummer",
+      "label_memo": "Memo"
+    },
+    "error": {
+      "unreadable": "Dieser Kontoauszug konnte nicht gelesen werden. Möglicherweise ist die Datei beschädigt.",
+      "too_large": "Diese Datei ist zu groß für den Import. Wählen Sie einen kleineren Kontoauszug."
+    },
+    "wrong_currency": "Dieser Kontoauszug ist in {statement}, aber {account} ist in {currency}. Wählen Sie ein Konto in {statement}.",
+    "choose_other_account": "Anderes Konto wählen",
+    "choose_other_file": "Andere Datei wählen",
+    "propose": {
+      "text": "Dieser Kontoauszug gehört zu {account}.",
+      "use": "{account} verwenden",
+      "keep": "{account} behalten"
+    },
+    "picker": {
+      "text": "Diese Datei enthält {n} Kontoauszüge. Wählen Sie einen zum Import; die anderen importieren Sie mit einem weiteren Durchgang.",
+      "choose": "Auswählen",
+      "no_account": "Konto ohne Namen",
+      "period": "{from} bis {to}",
+      "lines": "{count} Zeile | {count} Zeilen",
+      "label": "Kontoauszüge in dieser Datei"
+    },
+    "empty": {
+      "no_lines": "Dieser Kontoauszug enthält keine Buchungen.",
+      "all_imported": "Alles in diesem Kontoauszug ist bereits in {account}."
+    },
+    "review": {
+      "ready": "Bereit zum Import: {n}"
+    }
   }
 }

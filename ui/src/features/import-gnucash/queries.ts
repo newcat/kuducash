@@ -41,11 +41,19 @@ export interface ImportJob<T> {
   cancel(): Promise<void>
 }
 
+/** The operations that report a job's progress and stop it. */
+export interface JobOperations {
+  progress: 'import_progress' | 'statement_progress'
+  cancel: 'cancel_import' | 'cancel_statement'
+}
+const GNUCASH_JOB: JobOperations = { progress: 'import_progress', cancel: 'cancel_import' }
+
 /** Runs a check or an import on `source`, polling its progress until it ends. */
 export function runImportJob<T>(
   client: OcashClient,
   source: string,
   start: () => Promise<T>,
+  ops: JobOperations = GNUCASH_JOB,
 ): ImportJob<T> {
   const progress: ImportJob<T>['progress'] = ref(null)
   // An object, so the loop sees the change made when the job ends.
@@ -56,7 +64,7 @@ export function runImportJob<T>(
       await new Promise((resolve) => setTimeout(resolve, PROGRESS_MS))
       if (!stillPolling()) break
       try {
-        const p = await client.call('import_progress', { source }, { background: true })
+        const p = await client.call(ops.progress, { source }, { background: true })
         if (stillPolling()) progress.value = p
       } catch {
         // A missed answer only delays the next phase shown.
@@ -71,7 +79,7 @@ export function runImportJob<T>(
     result,
     progress,
     async cancel() {
-      await client.call('cancel_import', { source }, { background: true })
+      await client.call(ops.cancel, { source }, { background: true })
     },
   }
 }

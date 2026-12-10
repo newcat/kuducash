@@ -1884,6 +1884,53 @@
       "submit": "Continue",
       "title": "Import a statement"
     },
-    "title": "Import statement"
+    "title": "Import statement",
+    "choose": {
+      "text": "Choose the statement from your bank (OFX, QFX or CAMT.053). ocash reads it and shows what it finds; nothing is saved until you import.",
+      "button": "Choose file…",
+      "field": "Statement file",
+      "drop_hint": "You can also drop the file here."
+    },
+    "phase": {
+      "reading": "Reading the statement",
+      "checking": "Matching with your transactions",
+      "writing": "Saving your transactions",
+      "checking_balances": "Checking balances",
+      "done": "Done"
+    },
+    "texts": {
+      "payments": "{n} payments",
+      "in_statement": "{field} in the statement: {text}",
+      "label_description": "Description",
+      "label_number": "Number",
+      "label_memo": "Memo"
+    },
+    "error": {
+      "unreadable": "This statement couldn't be read. It may be damaged.",
+      "too_large": "This file is too large to import. Choose a smaller statement."
+    },
+    "wrong_currency": "This statement is in {statement}, but {account} is in {currency}. Choose an account in {statement}.",
+    "choose_other_account": "Choose another account",
+    "choose_other_file": "Choose another file",
+    "propose": {
+      "text": "This statement is for {account}.",
+      "use": "Use {account}",
+      "keep": "Keep {account}"
+    },
+    "picker": {
+      "text": "This file holds {n} statements. Choose the one to import; import the others by running the import again.",
+      "choose": "Choose",
+      "no_account": "Unnamed account",
+      "period": "{from} to {to}",
+      "lines": "{count} line | {count} lines",
+      "label": "Statements in this file"
+    },
+    "empty": {
+      "no_lines": "This statement has no transactions.",
+      "all_imported": "Everything in this statement is already in {account}."
+    },
+    "review": {
+      "ready": "Ready to import: {n}"
+    }
   }
 }
