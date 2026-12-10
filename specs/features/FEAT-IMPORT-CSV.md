@@ -1,7 +1,7 @@
 ---
 id: FEAT-IMPORT-CSV
 title: "Import CSV statements: column layout per account"
-status: implemented
+status: accepted
 depends_on:
   [
     DOM-GLOSSARY,
@@ -102,7 +102,7 @@ score matching alone. ocash derives a reference from the row's content instead
    rows as a table, with the column names (from the header, otherwise "Column 1",
    "Column 2", …). Each column has a role picker in its header. Below the preview, the
    **result** of the first 50 rows as they would appear in the review: date, description,
-   amount (money in / money out), memo. Every change updates both at once.
+   amount (money in / money out), payment text. Every change updates both at once.
 2. **Roles:**
 
    | Role           | Required                               | Several columns                          | Meaning                                                     |
@@ -113,7 +113,7 @@ score matching alone. ocash derives a reference from the row's content instead
    | Money out      |                                        | no                                       | Amount paid                                                 |
    | Direction      |                                        | no                                       | Marks a row as money in or money out (rule 3)               |
    | Description    | no                                     | yes, joined with a space in column order | Description of FEAT-IMPORT-BANK 4.3                         |
-   | Memo           | no                                     | yes, joined with a space in column order | Memo of FEAT-IMPORT-BANK 4.4                                |
+   | Payment text   | no                                     | yes, joined with a space in column order | Payment text of FEAT-IMPORT-BANK 4.4                        |
    | Number         | no                                     | no                                       | Number                                                      |
    | Bank reference | no                                     | no                                       | The bank's id of the row, if the file has one (section 6.1) |
    | Balance        | no                                     | no                                       | Account balance after the row (section 7)                   |
@@ -200,7 +200,7 @@ file. The user can change every one.
    references, as in FEAT-IMPORT-BANK 4.6.
 2. Otherwise each line gets a **derived reference**: `csv:` followed by the first 32 hex
    digits of the SHA-256 of its date (ISO), amount (canonical decimal), description,
-   memo, number and balance (each as read, joined with U+001F), then `#` and the
+   payment text, number and balance (each as read, joined with U+001F), then `#` and the
    line's **occurrence**: 1 for the first line in the file with these same values on that
    date, 2 for the second, and so on. Example: two identical coffee purchases of −3.20
    on the same day become `csv:…#1` and `csv:…#2`.
@@ -251,8 +251,8 @@ without a migration.
   `03.11.2026;REWE Markt GmbH;REWE SAGT DANKE 4711;-42,50;1.234,56`, then the guesses
   are Windows-1252, semicolon, 4 lines to skip, header on, `DD.MM.YYYY` and decimal
   comma, and "Empfänger" shows with its umlaut.
-- **FEAT-IMPORT-CSV-AC3**: Given that file with roles Date, Description, Memo, Amount and
-  Balance, then the result rows show 2026-11-03, "REWE Markt GmbH", memo "REWE SAGT
+- **FEAT-IMPORT-CSV-AC3**: Given that file with roles Date, Description, Payment text, Amount
+  and Balance, then the result rows show 2026-11-03, "REWE Markt GmbH", payment text "REWE SAGT
   DANKE 4711", money out 42.50, and after Continue the review's summary shows the
   statement balance 1,234.56 on the latest date.
 - **FEAT-IMPORT-CSV-AC4**: Given a UTF-8 file with a BOM, commas, a quoted description
@@ -381,4 +381,9 @@ None.
   _Decided_
 - Is the column layout saved, and where? (Decision: per account, reused for the next
   file from the same bank.)
+  _Decided_
+- What does the former Memo role fill? (Decision: it is renamed **Payment text** and
+  fills the payment text of FEAT-IMPORT-BANK 4.4, which goes into the transaction's notes;
+  FEAT-REGISTER resolved question 21. Derived references keep their values, because they
+  hash the column's text as read. Section 3.1, the roles table of 3.2, 6.2 and AC3 amended.)
   _Decided_

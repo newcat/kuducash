@@ -1,7 +1,7 @@
 ---
 id: FEAT-HISTORY
 title: "History views: book-wide list and per-entity changes"
-status: implemented
+status: accepted
 depends_on:
   [
     DOM-GLOSSARY,
@@ -188,10 +188,10 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
      before value is struck through, with screen-reader text "was {before}, now
      {after}". Colour is never the only marker (UX-PRINCIPLES P10).
      Fields, with their plain labels from the glossary and the dialogs that edit them:
-   - **Transaction:** Date, Description, Number, Notes, Currency (expert mode, or when
+   - **Transaction:** Date, Description, Number, Note, Currency (expert mode, or when
      it changed), Voided (with the reason), and the lines. Lines are matched by split
      id. A line shows the account or category (by its current path), its amount, its
-     note and its status (Cleared, Reconciled). An added line shows as "Added line", a
+     memo and its status (Cleared, Reconciled). An added line shows as "Added line", a
      removed one as "Removed line". In plain mode the amount follows the sign rules of
      that account's register (FEAT-REGISTER section 4). Expert mode shows the value and
      the amount with debit and credit signs, plus `reconciled_on` and `entered_at`.
@@ -534,3 +534,7 @@ None.
     as built, the book menu reads "Show book history"; or label the command "History"
     everywhere.)
     _Proposal accepted: the book menu reads "Show book history" (section 1.1 amended)._
+15. **Labels of notes and memos.** The glossary now calls the transaction's notes "Note"
+    and a split's memo "Memo" (FEAT-REGISTER resolved question 22). (Proposal: the
+    transaction's fields list "Note", and a line shows its "memo".)
+    _Proposal accepted (section 5 amended)._

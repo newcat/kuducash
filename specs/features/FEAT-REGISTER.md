@@ -1,7 +1,7 @@
 ---
 id: FEAT-REGISTER
 title: Account register — view, enter, edit, split, void and delete transactions
-status: implemented
+status: accepted
 depends_on:
   [
     DOM-GLOSSARY,
@@ -106,8 +106,9 @@ ocash keeps the speed and QuickFill and drops the rest:
    `NotReconciled`, `check` for "Cleared", `lock` for "Reconciled".
 7. **Expanding a transaction.** A row can be expanded to show its transaction's lines
    without editing it, when it has more than one split on the other side (its Category
-   cell reads "Several categories (3)") or, in expert mode, more than two splits ("– split
-   transaction –"). Voided rows don't expand.
+   cell reads "Several categories (3)"), in expert mode more than two splits ("– split
+   transaction –"), or when **any of its splits has a memo** (resolved question 20).
+   Voided rows don't expand.
    - A disclosure button (`OIconButton`, chevron) at the start of the Category cell
      expands and collapses the row. Its accessible name is "Show categories" or "Hide
      categories" ("Show splits" or "Hide splits" in expert mode), and it carries
@@ -122,7 +123,9 @@ ocash keeps the speed and QuickFill and drops the rest:
    - In **plain mode** the lines are the splits on the other side. Their amounts use this
      account's direction convention, as in the split editor (7.2), so they add up to the
      row's amount: a −210.00 purchase from Checking shows lines −150.00, −35.00 and
-     −25.00.
+     −25.00. When this account's split has a memo, a line for it comes first: the memo in
+     the Description column, this account's name in the Category column, and no amount,
+     because the row already shows it.
    - In **expert mode** the lines are all the splits, this account's own included. Each
      shows the split's own value in the Debit or Credit column (raw signs), its reconcile
      state in the R column, and its Action in the Number column when that column is
@@ -150,7 +153,7 @@ ocash keeps the speed and QuickFill and drops the rest:
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Date        | Post date, short style (NFR-I18N 5.2)                                                                                                                                                                                                                                                 |
 | Number      | Shown only if any transaction in this account has a number                                                                                                                                                                                                                            |
-| Description | Transaction description; the memo of this account's split is shown below it in `text-muted` if present                                                                                                                                                                                |
+| Description | Transaction description; the transaction's note is shown below it in `text-muted` if present. A note of several lines shows its first line ending in "…", with the full text in a tooltip and in the cell's accessible text. Memos appear only in the expanded row (2.7)              |
 | Category    | The other side: the single other account's name (with its parent path in a tooltip); or "Several categories (3)" when there is more than one other split (the label says "accounts" instead of "categories" when the others aren't all categories), with the disclosure button of 2.7 |
 | Status      | Reconcile-state icon (accounts only; hidden for categories)                                                                                                                                                                                                                           |
 | Amount      | Signed amount per section 4, right-aligned                                                                                                                                                                                                                                            |
@@ -228,7 +231,9 @@ Credit.
       account's default direction.
    6. **Split**: a button (in plain mode labelled "Split", described as "Split across
       several categories") that opens the split editor (section 7).
-   7. **Memo**: collapsed behind "Add note" unless used or in expert mode.
+   7. **Note** (the transaction's notes): collapsed behind "Add note" unless the notes
+      aren't empty or expert mode is on. The field grows with its text; `Shift+Enter`
+      starts a new line. Memos are edited in the split editor (7.2, 7.3).
 3. **Sign in the amount field:** the field holds a magnitude.
    - A leading `+` sets the direction to the `+` option, and a leading `−` or `-` sets
      the `−` option. The sign is then removed from the field.
@@ -238,7 +243,7 @@ Credit.
 4. **Direction control keyboard:** arrow keys switch between the two options, per
    `ORadioGroup`. It is in the Tab order.
 5. **Saving:** `Enter` in any field of the entry row saves, when the transaction is
-   valid. On success:
+   valid, in the Note field too (`Shift+Enter` starts a new line there). On success:
    - the new row appears in order,
    - a fresh entry row is focused at the Description field, with the date kept,
    - no toast is shown (calm, UX-PRINCIPLES P3); undo works through `Mod+Z`.
@@ -252,7 +257,8 @@ Credit.
    - The other account's split: the negated value.
    - If the other account uses a different commodity, its amount comes from the
      **converted amount** field (section 5.8).
-   - The memo goes on this account's split.
+   - The note goes into the transaction's notes. The splits' memos are empty unless set
+     in the split editor (7) or by QuickFill (6.2).
 7. **Creating a category inline:** choosing "Create category 'Coffee'" creates a
    top-level Expense category (when the direction is the `−` side of an asset or
    liability account) or a top-level Income category (when it's the `+` side) named
@@ -287,8 +293,8 @@ Credit.
     - **No visible label above each field.** The column header is the visible label; each
       field's accessible name repeats it ("Amount (EUR)"). Hints and errors appear
       directly below their field, in its column.
-    - **Second line,** under the column each belongs to: the memo ("Add note") under
-      Description, where a row shows its memo; the **Split** button under Category; the
+    - **Second line,** under the column each belongs to: the note ("Add note") under
+      Description, where a row shows its note; the **Split** button under Category; the
       direction control under Amount, right-aligned with it; a converted amount (5.8)
       under Amount. The Number field, when shown without a Number column, goes under Date.
     - **Footer strip** at the bottom of the row: messages about the whole transaction
@@ -321,9 +327,9 @@ Credit.
    entry yet, it also copies these fields from the **most recent transaction with that
    exact description** (preferably one involving this account):
    - the category (or the full set of splits, scaled exactly as recorded, never
-     proportionally),
+     proportionally), each split with its memo,
    - the amount and direction,
-   - the memo.
+   - the note (the transaction's notes).
      It never copies the date, number, reconcile state or void state. Fields the user has
      already typed into are never overwritten.
 3. QuickFilled values are ordinary field values: the user can change them before saving.
@@ -334,12 +340,17 @@ Credit.
 ### 7. Split editor
 
 1. **Opening:** with the **Split** button in the row being edited, or by editing a row
-   whose transaction already has more than two splits. The editor expands **in place**
+   whose transaction already has more than two splits. Editing a two-split row whose
+   splits have memos opens the simple edit row, and the memos stay as they are unless
+   the user opens **Split**. The editor expands **in place**
    below the row's main line. It is not a dialog, so the register stays visible. Its
    lines use the register's columns like the expanded row (2.7) and the edit row (5.10):
    a line's fields sit where the expanded line shows the same values.
 2. **Plain mode layout:**
    - The first line is **this account's total**: the row's amount and direction.
+   - Below it, **this account's line** holds the memo of this account's split: a memo
+     field in the Description column, this account's name (not editable) in the Category
+     column, and no amount, as in the expanded row (2.7).
    - Below it come the **lines**, each with Memo (in the Description column),
      Category/account (in the Category column), and an amount (in the Amount column) in
      the same direction convention as this account's total. A line's amount can be
@@ -393,7 +404,7 @@ Credit.
    - **Period**: All (default), This month, Last month, This year, Last year, Custom
      range. It uses the book's `fiscal_year_start` for "year" choices only if the user
      picks the "Fiscal year" variants.
-   - **Text**: matches description, memo, number, category name and amount text, word
+   - **Text**: matches description, note, memo, number, category name and amount text, word
      by word, with quoted phrases, using the text rules of FEAT-SEARCH 3.1.
    - **Status**: All, Not cleared, Cleared, Reconciled (accounts only).
      `F` (single key, outside text fields) focuses the text filter.
@@ -500,11 +511,12 @@ Credit.
 - **FEAT-REGISTER-AC5**: Given the Groceries (expense) register, then a 42.50 purchase
   shows `+42,50` labelled "Spent" in `text` colour (no tint), and a refund shows `−` with
   the label "Refund".
-- **FEAT-REGISTER-AC6**: Given a previous transaction "REWE Markt" with category Groceries,
+- ~~**FEAT-REGISTER-AC6**: Given a previous transaction "REWE Markt" with category Groceries,
   amount 42.50 and memo "weekly", when the user types "rew" in a new entry's Description
   and accepts the suggestion, then category, amount, direction and memo are filled from
   it, the date is not changed, and the amount field is selected. Given the user had
-  already typed an amount, then the amount isn't overwritten.
+  already typed an amount, then the amount isn't overwritten.~~ (retired: QuickFill
+  copies the note and the memos, resolved question 23; replaced by AC38)
 - **FEAT-REGISTER-AC7**: Given QuickFill from a transaction with three splits (Checking
   −100.00, Groceries 70.00, Household 30.00), then the new entry has the same three
   splits with exactly those amounts.
@@ -587,12 +599,14 @@ Credit.
 - **FEAT-REGISTER-AC30**: Given plain mode, then no register text (column headers, labels,
   messages) contains a plain-mode forbidden term (UX-PRINCIPLES-AC5). Given a split
   transaction, then its Category cell reads "Several categories (n)".
-- **FEAT-REGISTER-AC31**: Given a −210.00 transaction from Checking split into Furniture
+- ~~**FEAT-REGISTER-AC31**: Given a −210.00 transaction from Checking split into Furniture
   150.00, Household 35.00 and Food 25.00, in plain mode, when its disclosure button is
   clicked or `Space` is pressed with the row selected, then three lines appear below it
   with the categories in the Category column and −150.00, −35.00 and −25.00 in the Amount
   column, and the button's name changes to "Hide categories". Pressing `Space` again hides
-  them. A transaction with one other split shows no disclosure button.
+  them. A transaction with one other split shows no disclosure button.~~ (retired:
+  a transaction with one other split expands when a split has a memo, resolved question
+  20; replaced by AC39)
 - **FEAT-REGISTER-AC32**: Given expert mode and the transaction of AC31, then it is expanded
   by default with four lines, including Checking's own, each with its value in the Debit
   or Credit column. When **Show all splits** is turned off, it is collapsed.
@@ -603,9 +617,10 @@ Credit.
 - **FEAT-REGISTER-AC34**: Given a selected row, when its amount is double-clicked, then the
   edit row opens with focus in the amount field and its text selected; when its date is
   double-clicked, focus is in the date field.
-- **FEAT-REGISTER-AC35**: Given an edit row, then its memo field (or "Add note") is below
+- ~~**FEAT-REGISTER-AC35**: Given an edit row, then its memo field (or "Add note") is below
   Description, the Split button below Category, the direction control below Amount, and
-  Discard and Save at the end of its footer strip. Discard does what `Esc` does.
+  Discard and Save at the end of its footer strip. Discard does what `Esc` does.~~ (retired: the field
+  below Description is the note, resolved question 19; replaced by AC40)
 - **FEAT-REGISTER-AC36**: Given the split editor of AC31, then each line's memo, category and
   amount fields are in the Description, Category and Amount columns, and a line's direction
   button switches its direction: the line −25.00 becomes +25.00 and "left to assign"
@@ -613,6 +628,43 @@ Credit.
 - **FEAT-REGISTER-AC37**: Given an empty register, or a register narrower than its columns,
   then the entry row shows its fields with visible labels, in the order of 5.2, and stays
   usable.
+- **FEAT-REGISTER-AC38**: Given a previous transaction "REWE Markt" with category Groceries,
+  amount 42.50, the note "weekly" and the memo "milk" on its Groceries split, when the
+  user types "rew" in a new entry's Description and accepts the suggestion, then
+  category, amount, direction, the note "weekly" and the Groceries memo "milk" are filled
+  from it, the date is not changed, and the amount field is selected. Given the user had
+  already typed an amount, then the amount isn't overwritten.
+- **FEAT-REGISTER-AC39**: Given a −210.00 transaction from Checking split into Furniture
+  150.00, Household 35.00 and Food 25.00, in plain mode, when its disclosure button is
+  clicked or `Space` is pressed with the row selected, then three lines appear below it
+  with the categories in the Category column and −150.00, −35.00 and −25.00 in the Amount
+  column, and the button's name changes to "Hide categories". Pressing `Space` again hides
+  them. A transaction with one other split and no memos shows no disclosure button.
+- **FEAT-REGISTER-AC40**: Given an edit row, then its note field (or "Add note") is below
+  Description, the Split button below Category, the direction control below Amount, and
+  Discard and Save at the end of its footer strip. Discard does what `Esc` does.
+- **FEAT-REGISTER-AC41**: Given a transaction "REWE Markt" whose notes are "Weekly shop"
+  and whose Checking split has the memo "card 4711", then its row in Checking shows
+  "Weekly shop" below the description in `text-muted`, and "card 4711" isn't shown on
+  the row's main lines. Given notes "Line one" and "Line two" on two lines, then the row
+  shows "Line one…", and the tooltip and the cell's accessible text contain both lines.
+- **FEAT-REGISTER-AC42**: Given the Checking register in plain mode, when the user enters
+  "REWE Markt", Groceries, 42.50, chooses "Add note", types "Weekly", `Shift+Enter`,
+  "shop" and presses `Enter`, then the transaction is saved with the notes
+  "Weekly\nshop", and the memos of both splits are empty.
+- **FEAT-REGISTER-AC43**: Given a two-split transaction from Checking to Groceries, in plain
+  mode, whose Checking split has the memo "card 4711" and whose Groceries split has the
+  memo "milk", then the row shows the disclosure button. Expanded, its first line shows
+  "card 4711" with Checking in the Category column and no amount, and its second line
+  "milk" with Groceries and the amount. Editing the row opens the simple edit row, and
+  saving it without opening **Split** keeps both memos.
+- **FEAT-REGISTER-AC44**: Given the split editor in plain mode for a transaction from
+  Checking, then below the total a line shows Checking (not editable) with a memo field
+  in the Description column. Typing "card 4711" there and saving stores it as the memo of
+  the Checking split.
+- **FEAT-REGISTER-AC45**: Given a transaction whose notes contain "birthday" and no other
+  field does, when the register's text filter is "birthday", then the transaction is
+  shown.
 
 ## UX notes
 
@@ -649,9 +701,9 @@ were checked against the global and browser-reserved lists.
 
 ### Copy (plain mode, English source)
 
-"Add transaction", "Amount (EUR)", "Several categories (3)", "Show categories", "Hide
-categories", "Switch to {direction}", "Discard", "Save", "Left to assign", "Put the
-rest in…", "Upcoming", "Including upcoming", "Cleared", "Voided", "Why are you voiding
+"Add transaction", "Add note", "Note", "Memo", "Amount (EUR)", "Several categories (3)",
+"Show categories", "Hide categories", "Switch to {direction}", "Discard", "Save", "Left
+to assign", "Put the rest in…", "Upcoming", "Including upcoming", "Cleared", "Voided", "Why are you voiding
 this transaction?", "Suggested from the rate on {date}: {rate}", "Finish or discard this
 transaction first.", "Showing {shown} of {total} transactions".
 
@@ -682,7 +734,8 @@ The same transaction in the edit row: every value stays where it was.
 
 ```
 ┃[25.11.26]  [IKEA               ]                          [ −210.00]
-┃                                                            (Out | In)
+┃            Add note                                        (Out | In)
+┃            [Memo…              ]  Checking
 ┃            [shelves            ]  [Furniture         ]    [ −150.00]  ⇅ ✕
 ┃            [candles            ]  [Household         ]    [  −35.00]  ⇅ ✕
 ┃            [                   ]  [Food              ]    [  −25.00]  ⇅ ✕
@@ -811,4 +864,73 @@ None.
     columns, §7.1–7.3 split lines in the same columns, §10.2 double click focuses the
     clicked field, AC31–AC37. Arrow keys already move between cells, so `Space` expands
     instead of `→`/`←`.)
+    _Proposal accepted_
+19. **"Note" means the transaction's notes, not this account's memo.** Today "Add note"
+    (5.2.7) edits the memo of this account's split, and a row shows that memo under its
+    description (3.1). The glossary's plain label for Memo is "Note" (de "Notiz"). Users
+    who know GnuCash expect "Note" to be the transaction's **notes**, which GnuCash's
+    double-line mode shows on the second line. A GnuCash import fills the notes, so a
+    note from GnuCash is stored but shown nowhere in the register, while a "note" typed in
+    ocash is really a memo. (Proposal:
+    - **Row:** the second line under Description shows the transaction's notes in
+      `text-muted`. Notes with several lines show their first line, ending in "…", with
+      the full text in a tooltip and in the cell's accessible text. The memo of this
+      account's split is no longer shown on the row's main lines.
+    - **Entry and edit rows:** "Add note" and the field under Description (5.10,
+      AC35) edit the transaction's notes. The field grows with its text. `Shift+Enter`
+      starts a new line, and `Enter` saves, as in every other field (5.5). It is collapsed
+      behind "Add note" unless the notes aren't empty or expert mode is on, as the memo
+      field is today (UX-PRINCIPLES P7).
+    - **Memos** are shown only in a transaction's lines: the expanded row (2.7) and the
+      split editor (7). See question 20.)
+      _Proposal accepted_
+20. **Where memos are shown and edited.** After question 19, a memo is visible only in
+    the expanded lines. In plain mode, though, a two-split transaction can't expand
+    (2.7), and the lines are only the other side, so this account's own memo would be
+    hidden. (Proposal:
+    - In plain mode, a row can also expand when **any of its splits has a memo**, with
+      the same disclosure button, `Space` and accessible names as 2.7.
+    - In plain mode, when this account's split has a memo, the expanded row shows it
+      first as a line with the memo in the Description column, this account's name in
+      the Category column and no amount (the row already shows it). The other-side lines
+      follow as today.
+    - Memos are edited in the split editor (7). In plain mode its first line, this
+      account's total, gets a memo field in the Description column for this account's
+      split. Each line keeps its memo field. Expert mode is unchanged: every line shows
+      and edits its memo.
+    - Editing a two-split row whose splits have memos opens the simple edit row as
+      today. The memos stay unchanged unless the user opens **Split**.)
+      _Proposal accepted_. This account's memo field sits on a line of its own below the
+      total (7.2), because the total is on the edit row's main line, whose Description
+      column holds the description.
+21. **Bank and CSV imports put the payment text in the memo.** FEAT-IMPORT-BANK 4.4 and
+    FEAT-IMPORT-CSV store the payment text ("REWE SAGT DANKE 4711") as the memo of the
+    target account's split. Today the row shows it under the description. After
+    question 19 it would be visible only in the expanded row. (Proposal: amend
+    FEAT-IMPORT-BANK 4.4 and the CSV Memo role so the payment text becomes the **first
+    line of the transaction's notes**. Batch texts (4.7) and full texts of shortened
+    fields (4.8) follow on the next lines. The target split's memo stays empty. The
+    bank reference and the duplicate check don't change, because they read the file,
+    not the stored memo. Alternative: keep the payment text in the memo and accept that
+    it only shows when expanded.)
+    _Proposal accepted_
+22. **Labels.** (Proposal: amend the glossary:
+    - Memo's plain label becomes **"Memo"** (de "Memo"), the same as in expert mode.
+    - Add a row **Notes**: "Free text on a transaction.", code name `Transaction.notes`,
+      plain label **"Note"** (de "Notiz"). "Add note" (de "Notiz hinzufügen") then names
+      what it edits.
+    - FEAT-HISTORY's field list (§191) uses "Note" for the transaction's notes.
+    - UX-PRINCIPLES P7 already lists notes and per-split memos as separate advanced
+      fields and needs no change.)
+      _Proposal accepted_
+23. **QuickFill and the text filter.** QuickFill (6.2) copies the memo, and the text
+    filter (9.1) matches the memo but not the notes. (Proposal: QuickFill copies the
+    notes, and each split's memo along with the splits. The text filter matches notes
+    too, as FEAT-SEARCH's search already does. Matching memos stays, so a filtered row
+    may show its match only when expanded.)
+    _Proposal accepted_
+24. **Memos already typed as "notes".** Books created before this change hold memos
+    that their users typed as "notes". (Proposal: no conversion. Before the MVP release
+    the schema and data stay as they are. Those texts stay memos and appear in the
+    expanded row of question 20.)
     _Proposal accepted_

@@ -1,7 +1,7 @@
 ---
 id: FEAT-IMPORT-BANK
 title: Import bank statements (OFX/QFX, CAMT.053)
-status: implemented
+status: accepted
 depends_on:
   [
     DOM-GLOSSARY,
@@ -148,8 +148,8 @@ FEAT-IMPORT-RULES can later pre-fill that column without changing the flow.
 ### 4. From statement line to import candidate
 
 Every line of the chosen statement becomes an **import candidate** with a date, an
-amount in the account's currency, a description, and optionally a number, a memo and a
-bank reference.
+amount in the account's currency, a description, and optionally a number, a payment
+text and a bank reference.
 
 1. **Amount and sign:** the amount is stored debit-positive from the target account's
    point of view (DOM-TRANSACTION rule 9), so money into the account is positive.
@@ -171,19 +171,21 @@ bank reference.
    OFX: `NAME`, or `PAYEE/NAME`. CAMT: for a debit the creditor's name (`RltdPties/Cdtr`),
    for a credit the debtor's name (`RltdPties/Dbtr`), from the entry's only `TxDtls`.
    Whitespace runs become one space and the text is trimmed.
-4. **Memo** (on the target account's split): the payment text. OFX: `MEMO`. CAMT:
-   `RmtInf/Ustrd` lines joined by spaces, or else `AddtlNtryInf`.
+4. **Payment text:** OFX: `MEMO`. CAMT: `RmtInf/Ustrd` lines joined by spaces, or else
+   `AddtlNtryInf`. It becomes the first line of the transaction's notes (7.1); the
+   target account's split gets no memo (FEAT-REGISTER resolved question 21).
 5. **Number:** OFX `CHECKNUM`, or else `REFNUM`. CAMT: none.
 6. **Bank reference:** OFX `FITID`. CAMT `AcctSvcrRef` of the entry. The value
    `NOTPROVIDED` and empty values count as no reference.
 7. **Batch entries:** a CAMT entry with several `TxDtls` (e.g. a collective direct debit)
    is **one** candidate with the entry's amount, because the account moved once. Its
    description is "{n} payments" (catalog text), and the counterparties and payment
-   texts of each `TxDtls` go to the transaction's notes, one per line.
+   texts of each `TxDtls` go to the transaction's notes, one per line, after the payment
+   text if there is one.
 8. **Problems:** a line that breaks rules 1 or 2 is shown in the review with the reason
    and can't be imported; the other lines can. Texts longer than ocash allows are
    shortened as in FEAT-IMPORT-GNUCASH 5.7, with the full text in the transaction's
-   notes.
+   notes, after the lines of rules 4 and 7.
 9. **Not read:** pending entries (CAMT `Sts` other than `BOOK`/`Book`), OFX
    `<PENDING>`-style Intuit extensions, OFX investment statements (`INVSTMTRS`), and
    amounts in another currency carried as extra information (OFX `ORIGCURRENCY`, CAMT
@@ -214,7 +216,7 @@ bank reference.
    `Ctrl`/`Cmd`+click). **Set category…** (`K`) applies one category to every selected
    New line. **Skip** and **Include** also work on a selection.
 5. **Filters:** All, Needs a category, Matches, Already imported, Skipped, Problems, each
-   with its count. A text filter matches description and memo.
+   with its count. A text filter matches description and payment text.
 6. **Summary bar:** "212 lines: 180 new, 25 matches, 7 already imported", "Ready to
    import: 195", money in and money out of the ready lines, and, when the file states a
    closing balance (section 4.10): "The statement says {balance} on {date}. After this
@@ -276,8 +278,9 @@ Matching runs in the core when the file is read, against the target account's sp
      target account gets the line's bank reference and becomes `Cleared` (if it was
      `NotReconciled`).
    - **Use the bank's:** the existing transaction takes the line's date, description,
-     number and memo (the memo of its split in the target account), and the notes of
-     section 4.7 if any. Fields the file doesn't provide stay as they are. Its other
+     number and notes (the payment text and the lines of section 4, rules 7 and 8), if
+     the line has any. Fields the file doesn't provide stay as they are, and so do the
+     memos of its splits. Its other
      splits, including the categories, stay unchanged, because the amount is identical.
      The split also gets the bank reference and `Cleared` as for Keep mine.
    - **Not a match:** the line becomes New and needs a category.
@@ -293,9 +296,10 @@ Matching runs in the core when the file is read, against the target account's sp
 
 1. **Import ready lines** runs one command, `import_bank_file`, that in one atomic write:
    - creates, for every ready New line, a transaction in the account's currency with the
-     line's date, description, number and notes, and two splits: the target account's
-     split (amount of the line, its memo, `Cleared`, its bank reference) and the category
-     split with the opposite amount and an empty memo;
+     line's date, description, number and notes (section 4, rules 4, 7 and 8), and two
+     splits: the target account's split (amount of the line, `Cleared`, its bank
+     reference) and the category split with the opposite amount, both with an empty
+     memo;
    - applies every match choice of section 6.7;
    - stores the statement's account identifier as the target account's `statement_ref`
      (section 1.5), replacing an earlier one.
@@ -377,7 +381,7 @@ a migration.
 - **FEAT-IMPORT-BANK-AC2**: Given an OFX 1.x file (SGML, `CHARSET:1252`), an OFX 2.x file,
   a QFX file and CAMT.053 files of versions 001.02, 001.08 and 001.13 describing the same
   12 lines, when each is read, then the 12 candidates have identical dates, amounts,
-  descriptions and memos, and the bank references come from `FITID` or `AcctSvcrRef`.
+  descriptions and payment texts, and the bank references come from `FITID` or `AcctSvcrRef`.
 - **FEAT-IMPORT-BANK-AC3**: Given a PDF, an `.ocash` book, a CAMT.052 file and a CSV file
   (before FEAT-IMPORT-CSV), then each gets "ocash can't read this file…"; a truncated
   CAMT.053 file gets "This statement couldn't be read…", and nothing is shown or saved.
@@ -392,7 +396,7 @@ a migration.
   2026-11-03; without `BookgDt`, 2026-11-04.
 - **FEAT-IMPORT-BANK-AC6**: Given a CAMT debit with creditor "REWE Markt GmbH" and
   `Ustrd` "REWE SAGT DANKE" / "4711", then the description is "REWE Markt GmbH" and the
-  memo "REWE SAGT DANKE 4711". Given an OFX line without `NAME` but with `MEMO`
+  payment text "REWE SAGT DANKE 4711". Given an OFX line without `NAME` but with `MEMO`
   "Card fee", then the description is "Card fee".
 - **FEAT-IMPORT-BANK-AC7**: Given a CAMT entry of −89.40 with three `TxDtls`, then it is
   one candidate of −89.40 with description "3 payments", and after import the
@@ -439,11 +443,12 @@ a migration.
 - **FEAT-IMPORT-BANK-AC18**: Given a Match with **Keep mine**, when imported, then the
   existing transaction's date, description and splits are unchanged, its Checking split
   is `Cleared` with the line's bank reference, and no transaction was added.
-- **FEAT-IMPORT-BANK-AC19**: Given an existing transaction 2026-11-05 "REWE Markt" split
+- ~~**FEAT-IMPORT-BANK-AC19**: Given an existing transaction 2026-11-05 "REWE Markt" split
   into Groceries 30.00 and Household 12.50, matched by a line 2026-11-03 "REWE Markt
   GmbH" memo "REWE SAGT DANKE 4711", when **Use the bank's** is imported, then its date
   is 2026-11-03, its description "REWE Markt GmbH", its Checking memo "REWE SAGT DANKE
-  4711", and Groceries 30.00 and Household 12.50 are unchanged.
+  4711", and Groceries 30.00 and Household 12.50 are unchanged.~~ (retired: the payment text goes into the notes, FEAT-REGISTER resolved
+  question 21; replaced by AC32)
 - **FEAT-IMPORT-BANK-AC20**: Given a match whose existing split is `Reconciled`, then
   only **Keep mine** and **Not a match** are offered, and after import the split is
   still `Reconciled` with the bank reference set.
@@ -488,6 +493,17 @@ a migration.
 - **FEAT-IMPORT-BANK-AC31**: Given a transaction with a bank reference, when it is
   duplicated in the register or used for QuickFill, then the new transaction's split has
   no bank reference. Given it is edited, then the reference is kept.
+- **FEAT-IMPORT-BANK-AC32**: Given an existing transaction 2026-11-05 "REWE Markt" split
+  into Groceries 30.00 and Household 12.50, whose Checking split has the memo "card", matched
+  by a line 2026-11-03 "REWE Markt GmbH" with payment text "REWE SAGT DANKE 4711", when
+  **Use the bank's** is imported, then its date is 2026-11-03, its description "REWE Markt
+  GmbH", its notes "REWE SAGT DANKE 4711", its Checking memo still "card", and Groceries
+  30.00 and Household 12.50 are unchanged.
+- **FEAT-IMPORT-BANK-AC33**: Given a New line "REWE Markt GmbH" −42.50 with payment text
+  "REWE SAGT DANKE 4711" and category Groceries, when it is imported, then the
+  transaction's notes are "REWE SAGT DANKE 4711" and both splits have an empty memo. Given
+  a CAMT batch entry with `AddtlNtryInf` "Collective debit" and three `TxDtls`, then its
+  notes start with "Collective debit", followed by one line per `TxDtls`.
 
 ## UX notes
 
@@ -621,4 +637,10 @@ None.
   _Decided_
 - One spec or several? (Decision: CSV import and its column mapping are a separate spec,
   FEAT-IMPORT-CSV, that plugs into this flow.)
+  _Decided_
+- Where does the payment text go? (Decision: into the first line of the transaction's
+  notes, not the target split's memo, because the register shows the notes below the
+  description and memos only in the expanded row; FEAT-REGISTER resolved questions 19
+  and 21. Section 4 rules 4, 7 and 8, section 6.7, section 7.1, AC2 and AC6 amended; AC19
+  retired for AC32; AC33 added.)
   _Decided_
