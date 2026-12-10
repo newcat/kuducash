@@ -55,6 +55,8 @@ impl ForeignFormat {
 pub enum ImportError {
     #[error("not a GnuCash book")]
     NotAGnucashBook,
+    #[error("not a bank statement")]
+    NotAStatement,
     #[error("the file couldn't be read")]
     Unreadable,
     #[error("the file is too large")]
@@ -75,6 +77,7 @@ impl ImportError {
     pub fn code(self) -> &'static str {
         match self {
             ImportError::NotAGnucashBook => "import.not_a_gnucash_book",
+            ImportError::NotAStatement => "import.not_a_statement",
             ImportError::Unreadable => "import.unreadable",
             ImportError::TooLarge => "import.too_large",
             ImportError::Cancelled => "import.cancelled",

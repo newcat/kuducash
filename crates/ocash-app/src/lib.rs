@@ -22,6 +22,7 @@ pub mod recovery_key;
 pub mod rewrite;
 pub mod secret;
 pub mod session;
+pub mod statement;
 pub mod strength;
 pub mod summary;
 pub mod templates;

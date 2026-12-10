@@ -65,6 +65,7 @@
     "import.cancelled",
     "import.mismatch",
     "import.not_a_gnucash_book",
+    "import.not_a_statement",
     "import.source_gone",
     "import.too_large",
     "import.unreadable",
