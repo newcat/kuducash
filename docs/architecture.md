@@ -107,6 +107,12 @@ folder and the temp file goes with the source. `import_bank_file` writes all rea
 one transaction and one history entry, so Undo takes the whole import back. Both transports
 expose the same `statement_*` operations through `ocash_api::statement::statement_call`.
 
+CSV (FEAT-IMPORT-CSV) is a fourth statement format behind the same port. `ocash-import-bank`
+decodes, splits (RFC 4180) and guesses (`src/csv/`); the layout half, which turns a table and
+a `CsvLayout` into raw lines, derives `csv:` references and runs the Columns step's preview,
+lives in `ocash-app/src/statement/csv/`. The layout is saved on the account in the same
+change as the import, so Undo restores the earlier one.
+
 ### Operation scopes
 
 Each operation in `ocash-api` has a scope that says who runs it:

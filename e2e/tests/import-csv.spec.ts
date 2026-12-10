@@ -118,6 +118,7 @@ test('FEAT-IMPORT-CSV-AC16: keyboard-only CSV import, then the next file with th
   // Change columns opens the step with the saved layout, without the "different" notice.
   await page.getByRole('button', { name: 'Change columns…' }).focus()
   await page.keyboard.press('Enter')
+  await expect(page.getByRole('region', { name: 'Columns' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('combobox', { name: 'Role of Amount' })).toContainText('Amount')
   await expect(page.getByText(/looks different/)).toHaveCount(0)
 })

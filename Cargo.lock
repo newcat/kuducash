@@ -3069,6 +3069,7 @@ dependencies = [
  "icu_normalizer",
  "jiff 1.1.0",
  "ocash-domain",
+ "ocash-import-bank",
  "ocash-storage-sqlite",
  "proptest",
  "rust_decimal",
