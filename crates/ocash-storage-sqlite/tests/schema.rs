@@ -49,6 +49,7 @@ const TABLES: &[(&str, &[&str])] = &[
             "pending_statement_date",
             "pending_statement_balance",
             "statement_ref",
+            "csv_layout",
         ],
     ),
     (
