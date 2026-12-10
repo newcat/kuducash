@@ -43,6 +43,7 @@ pub const DELETE_COMMODITY: &str = "history.delete_commodity";
 pub const SET_COMMODITY_SCALE: &str = "history.set_commodity_scale";
 /// `{commodity, currency, date, value}`: commodity ids, the price as canonical text.
 pub const SET_PRICE: &str = "history.set_price";
+pub const EDIT_PRICE: &str = "history.edit_price";
 pub const DELETE_PRICE: &str = "history.delete_price";
 /// `{}`
 pub const UPDATE_SETTINGS: &str = "history.update_settings";

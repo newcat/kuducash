@@ -58,6 +58,12 @@ pub enum AppError {
     /// Transaction prices change only with their transaction (DOM-PRICE rule 5).
     #[error("a transaction price can't be changed directly")]
     DerivedPrice,
+    /// A price dated after the day the caller named (FEAT-PRICES 5.1).
+    #[error("a price can't be dated in the future")]
+    FuturePrice,
+    /// Only `User` and `Import` prices can be edited (FEAT-PRICES 4.3).
+    #[error("this price can't be edited")]
+    PriceNotEditable,
     /// Reconciled splits change only during reconciliation (FEAT-REGISTER 10.9).
     #[error("a reconciled split can't be marked cleared or not cleared")]
     ReconciledNotToggled,
@@ -194,6 +200,8 @@ impl AppError {
             AppError::Money(e) => e.code(),
             AppError::CommodityInUse => "app.commodity_in_use",
             AppError::DerivedPrice => "app.derived_price",
+            AppError::FuturePrice => "price.future_date",
+            AppError::PriceNotEditable => "price.not_editable",
             AppError::PageSize => "app.page_size",
             AppError::ReconciledNotToggled => "transaction.reconciled_not_toggled",
             AppError::CompactionInFuture => "app.compaction_in_future",

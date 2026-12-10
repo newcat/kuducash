@@ -3,7 +3,7 @@ mod common;
 use common::*;
 use ocash_app::Origin;
 use ocash_app::session::PriceDraft;
-use ocash_domain::price::PriceSource;
+use ocash_domain::price::{Price, PriceSource};
 use rust_decimal_macros::dec;
 
 fn user_price(f: &Fixture, value: rust_decimal::Decimal) -> PriceDraft {
@@ -21,14 +21,16 @@ fn dom_price_ac4_a_user_price_replacement_is_undoable() {
     let f = Fixture::new();
     let first = f
         .session
-        .set_price(Origin::Desktop, user_price(&f, dec!(100)))
+        .set_price(Origin::Desktop, user_price(&f, dec!(100)), None)
         .unwrap()
-        .value;
+        .value
+        .price;
     let second = f
         .session
-        .set_price(Origin::Desktop, user_price(&f, dec!(105)))
+        .set_price(Origin::Desktop, user_price(&f, dec!(105)), None)
         .unwrap()
-        .value;
+        .value
+        .price;
     assert_eq!(second.id, first.id);
     let prices = f.book().read(|r| r.prices()).unwrap();
     assert_eq!(prices.len(), 1);
@@ -42,13 +44,14 @@ fn prices_from_different_sources_coexist_and_can_be_deleted() {
     let f = Fixture::new();
     let user = f
         .session
-        .set_price(Origin::Desktop, user_price(&f, dec!(100)))
+        .set_price(Origin::Desktop, user_price(&f, dec!(100)), None)
         .unwrap()
-        .value;
+        .value
+        .price;
     let mut import = user_price(&f, dec!(101));
     import.source = PriceSource::Import;
     f.session
-        .set_price(Origin::Import("csv".into()), import)
+        .set_price(Origin::Import("csv".into()), import, None)
         .unwrap();
     assert_eq!(f.book().read(|r| r.prices()).unwrap().len(), 2);
     f.session.delete_price(Origin::Desktop, user.id).unwrap();
@@ -60,7 +63,7 @@ fn an_invalid_price_is_refused() {
     let f = Fixture::new();
     let err = f
         .session
-        .set_price(Origin::Desktop, user_price(&f, dec!(0)))
+        .set_price(Origin::Desktop, user_price(&f, dec!(0)), None)
         .unwrap_err();
     assert_eq!(err.code(), "price.invalid");
 }
@@ -70,7 +73,7 @@ fn a_transaction_price_cannot_be_set_or_deleted_directly() {
     let f = Fixture::new();
     let mut p = user_price(&f, dec!(100));
     p.source = PriceSource::Transaction;
-    let err = f.session.set_price(Origin::Desktop, p).unwrap_err();
+    let err = f.session.set_price(Origin::Desktop, p, None).unwrap_err();
     assert_eq!(err.code(), "app.derived_price");
     let t = f
         .session
@@ -123,6 +126,7 @@ fn put(
                 value,
                 source,
             },
+            None,
         )
         .unwrap();
 }
@@ -719,5 +723,284 @@ fn price_update_row_of_not_held_commodity() {
             .unwrap_err()
             .code(),
         "app.not_found"
+    );
+}
+
+// --- commands (FEAT-PRICES 5, 6) ---
+
+use ocash_app::session::PriceEdit;
+
+fn vwce_draft(f: &Fixture, date: jiff::civil::Date, value: rust_decimal::Decimal) -> PriceDraft {
+    PriceDraft {
+        commodity: f.acme,
+        currency: f.eur,
+        date,
+        value,
+        source: PriceSource::User,
+    }
+}
+
+fn user_prices(f: &Fixture) -> Vec<Price> {
+    f.book()
+        .read(|r| r.prices())
+        .unwrap()
+        .into_iter()
+        .filter(|p| p.source == PriceSource::User)
+        .collect()
+}
+
+#[test]
+fn feat_prices_ac2_user_price_and_undo() {
+    let f = Fixture::new();
+    let today = d(2026, 12, 9);
+    let set = f
+        .session
+        .set_price(
+            Origin::Desktop,
+            vwce_draft(&f, today, dec!(98.41)),
+            Some(today),
+        )
+        .unwrap()
+        .value;
+    assert_eq!(set.replaced, None);
+    assert_eq!(user_prices(&f), vec![set.price]);
+    f.session.undo(Origin::Desktop).unwrap();
+    assert!(user_prices(&f).is_empty());
+}
+
+#[test]
+fn feat_prices_ac3_set_price_reports_replaced_price() {
+    let f = Fixture::new();
+    let today = d(2026, 12, 9);
+    let first = f
+        .session
+        .set_price(
+            Origin::Desktop,
+            vwce_draft(&f, today, dec!(98.41)),
+            Some(today),
+        )
+        .unwrap()
+        .value
+        .price;
+    let second = f
+        .session
+        .set_price(
+            Origin::Desktop,
+            vwce_draft(&f, today, dec!(98.50)),
+            Some(today),
+        )
+        .unwrap()
+        .value;
+    assert_eq!(second.replaced.as_ref().unwrap().value, dec!(98.41));
+    assert_eq!(second.price.id, first.id);
+    assert_eq!(user_prices(&f).len(), 1);
+    f.session.undo(Origin::Desktop).unwrap();
+    assert_eq!(user_prices(&f), vec![first]);
+}
+
+#[test]
+fn feat_prices_ac4_future_date_refused() {
+    let f = Fixture::new();
+    let err = f
+        .session
+        .set_price(
+            Origin::Desktop,
+            vwce_draft(&f, d(2026, 12, 10), dec!(98.41)),
+            Some(d(2026, 12, 9)),
+        )
+        .unwrap_err();
+    assert_eq!(err.code(), "price.future_date");
+    assert!(f.book().read(|r| r.prices()).unwrap().is_empty());
+    f.session
+        .set_price(
+            Origin::Import("csv".into()),
+            vwce_draft(&f, d(2026, 12, 10), dec!(98.41)),
+            None,
+        )
+        .unwrap();
+}
+
+#[test]
+fn feat_prices_ac10_edit_import_becomes_user() {
+    let f = Fixture::new();
+    let mut import = vwce_draft(&f, d(2026, 12, 1), dec!(101.00));
+    import.source = PriceSource::Import;
+    let old = f
+        .session
+        .set_price(Origin::Import("csv".into()), import, None)
+        .unwrap()
+        .value
+        .price;
+    let edit = PriceEdit {
+        currency: f.eur,
+        date: d(2026, 12, 1),
+        value: dec!(100.00),
+    };
+    let done = f
+        .session
+        .edit_price(Origin::Desktop, old.id, edit, Some(d(2026, 12, 9)))
+        .unwrap();
+    assert_eq!(done.value.price.id, old.id);
+    assert_eq!(done.value.price.source, PriceSource::User);
+    assert_eq!(done.value.price.value, dec!(100.00));
+    assert_eq!(done.value.replaced, None);
+    assert_eq!(f.entry(done.seq).summary.key, "history.edit_price");
+}
+
+#[test]
+fn edit_onto_existing_user_price_replaces_it_and_undo_restores_both() {
+    let f = Fixture::new();
+    let user = f
+        .session
+        .set_price(
+            Origin::Desktop,
+            vwce_draft(&f, d(2026, 12, 2), dec!(98.00)),
+            None,
+        )
+        .unwrap()
+        .value
+        .price;
+    let mut import = vwce_draft(&f, d(2026, 12, 1), dec!(101.00));
+    import.source = PriceSource::Import;
+    let imported = f
+        .session
+        .set_price(Origin::Import("csv".into()), import, None)
+        .unwrap()
+        .value
+        .price;
+    let before = f.book().read(|r| r.prices()).unwrap();
+    let edit = PriceEdit {
+        currency: f.eur,
+        date: d(2026, 12, 2),
+        value: dec!(99.00),
+    };
+    let set = f
+        .session
+        .edit_price(Origin::Desktop, imported.id, edit, None)
+        .unwrap()
+        .value;
+    assert_eq!(set.replaced.as_ref().unwrap().id, user.id);
+    let users = user_prices(&f);
+    assert_eq!(users.len(), 1);
+    assert_eq!(users[0].id, imported.id);
+    f.session.undo(Origin::Desktop).unwrap();
+    assert_eq!(f.book().read(|r| r.prices()).unwrap(), before);
+}
+
+#[test]
+fn edit_transaction_price_is_refused() {
+    let f = Fixture::new();
+    usd_transfer(&f, d(2026, 12, 5), dec!(0.92));
+    let derived = f.book().read(|r| r.prices()).unwrap().remove(0);
+    let edit = PriceEdit {
+        currency: f.eur,
+        date: d(2026, 12, 5),
+        value: dec!(1),
+    };
+    let err = f
+        .session
+        .edit_price(Origin::Desktop, derived.id, edit, None)
+        .unwrap_err();
+    assert_eq!(err.code(), "app.derived_price");
+}
+
+#[test]
+fn edit_online_price_is_refused() {
+    let f = Fixture::new();
+    let mut online = vwce_draft(&f, d(2026, 12, 1), dec!(101));
+    online.source = PriceSource::Online;
+    let p = f
+        .session
+        .set_price(Origin::Desktop, online, None)
+        .unwrap()
+        .value
+        .price;
+    let edit = PriceEdit {
+        currency: f.eur,
+        date: d(2026, 12, 1),
+        value: dec!(1),
+    };
+    let err = f
+        .session
+        .edit_price(Origin::Desktop, p.id, edit, None)
+        .unwrap_err();
+    assert_eq!(err.code(), "price.not_editable");
+}
+
+#[test]
+fn feat_prices_ac12_core_refusals() {
+    let f = Fixture::new();
+    let today = Some(d(2026, 12, 9));
+    let mut same = vwce_draft(&f, d(2026, 12, 1), dec!(1));
+    same.currency = f.acme;
+    let err = f
+        .session
+        .set_price(Origin::Desktop, same, today)
+        .unwrap_err();
+    assert!(matches!(
+        err,
+        ocash_app::AppError::Price(ref e) if e == &[ocash_domain::price::PriceError::SameCommodity]
+    ));
+    let err = f
+        .session
+        .set_price(
+            Origin::Desktop,
+            vwce_draft(&f, d(2026, 12, 1), dec!(0)),
+            today,
+        )
+        .unwrap_err();
+    assert!(matches!(
+        err,
+        ocash_app::AppError::Price(ref e) if e == &[ocash_domain::price::PriceError::NotPositive]
+    ));
+    let err = f
+        .session
+        .set_price(
+            Origin::Desktop,
+            vwce_draft(&f, d(2026, 12, 10), dec!(1)),
+            today,
+        )
+        .unwrap_err();
+    assert_eq!(err.code(), "price.future_date");
+}
+
+#[test]
+fn feat_prices_ac11_delete_and_undo_keeps_id() {
+    let f = Fixture::new();
+    let p = f
+        .session
+        .set_price(
+            Origin::Desktop,
+            vwce_draft(&f, d(2026, 12, 1), dec!(98)),
+            None,
+        )
+        .unwrap()
+        .value
+        .price;
+    f.session.delete_price(Origin::Desktop, p.id).unwrap();
+    assert!(user_prices(&f).is_empty());
+    f.session.undo(Origin::Desktop).unwrap();
+    assert_eq!(user_prices(&f), vec![p]);
+}
+
+#[test]
+fn user_price_on_ignores_except() {
+    let f = Fixture::new();
+    let date = d(2026, 12, 1);
+    let p = f
+        .session
+        .set_price(Origin::Desktop, vwce_draft(&f, date, dec!(98)), None)
+        .unwrap()
+        .value
+        .price;
+    assert_eq!(
+        f.session.user_price_on(f.acme, f.eur, date, None).unwrap(),
+        Some(p.clone())
+    );
+    assert_eq!(
+        f.session
+            .user_price_on(f.acme, f.eur, date, Some(p.id))
+            .unwrap(),
+        None
     );
 }

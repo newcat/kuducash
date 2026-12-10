@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use jiff::civil::Date;
 use ocash_domain::account::{AccountClass, AccountKind, AccountName};
 use ocash_domain::ids::{AccountId, CommodityId, SplitId, TransactionId};
-use ocash_domain::price::PriceSource;
+use ocash_domain::price::{Price, PriceSource};
 use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 use uuid::Uuid;
@@ -213,6 +213,41 @@ impl fmt::Debug for SecurityDraft {
             .field("name", &"[redacted]")
             .field("scale", &self.scale)
             .finish_non_exhaustive()
+    }
+}
+
+/// The result of `set_price` and `edit_price`: the price, and the one it overwrote
+/// (FEAT-PRICES 3.6).
+#[derive(Clone, PartialEq, Eq)]
+pub struct PriceSet {
+    pub price: Price,
+    pub replaced: Option<Price>,
+}
+
+impl fmt::Debug for PriceSet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PriceSet")
+            .field("price", &self.price)
+            .field("replaced", &self.replaced)
+            .finish()
+    }
+}
+
+/// What an edit may change in a price (FEAT-PRICES 6.3): the commodity stays.
+#[derive(Clone, PartialEq, Eq)]
+pub struct PriceEdit {
+    pub currency: CommodityId,
+    pub date: Date,
+    pub value: Decimal,
+}
+
+impl fmt::Debug for PriceEdit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PriceEdit")
+            .field("currency", &self.currency)
+            .field("date", &self.date)
+            .field("value", &"[redacted]")
+            .finish()
     }
 }
 

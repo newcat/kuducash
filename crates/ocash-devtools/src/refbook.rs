@@ -546,6 +546,7 @@ impl Generator<'_> {
                     value,
                     source,
                 },
+                None,
             )?;
         }
         // History: edits, void and unvoid, create and delete, undo and redo, up to the

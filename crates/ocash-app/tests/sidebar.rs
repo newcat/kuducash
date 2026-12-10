@@ -240,6 +240,7 @@ fn a_parent_total_converts_its_children_and_shows_what_is_missing() {
                 value: dec!(0.92),
                 source: PriceSource::User,
             },
+            None,
         )
         .unwrap();
     let b = sidebar(&f, d(2026, 3, 1), CategoryPeriod::ThisMonth);
@@ -264,6 +265,7 @@ fn net_worth_adds_assets_and_liabilities() {
                 value: dec!(0.92),
                 source: PriceSource::User,
             },
+            None,
         )
         .unwrap();
     f.session
@@ -371,6 +373,7 @@ fn feat_accounts_ac11_net_worth_converts_and_lists_what_is_missing() {
                 value: dec!(0.92),
                 source: PriceSource::User,
             },
+            None,
         )
         .unwrap();
     let b = sidebar(&f, d(2026, 3, 1), CategoryPeriod::ThisMonth);

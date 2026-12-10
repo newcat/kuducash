@@ -764,6 +764,7 @@ fn price(f: &Fixture, commodity: CommodityId, date: jiff::civil::Date, value: De
                 value,
                 source: PriceSource::User,
             },
+            None,
         )
         .unwrap();
 }

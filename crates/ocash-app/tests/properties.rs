@@ -145,6 +145,7 @@ fn run(f: &Fixture, ids: &mut Vec<TransactionId>, op: &Op) -> bool {
                     value: cents(*v),
                     source: PriceSource::User,
                 },
+                None,
             )
             .map(|_| ()),
         Op::Merge(forward) => {

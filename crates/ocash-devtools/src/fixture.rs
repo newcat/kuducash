@@ -291,10 +291,12 @@ pub fn build_v1(path: &Path) -> Result<(), AppError> {
             Decimal::new(205, 0),
             PriceSource::User,
         ),
+        None,
     )?;
     s.set_price(
         Origin::Import("csv".into()),
         price(usd, eur, date(2026, 2, 1), cents(93), PriceSource::Import),
+        None,
     )?;
     s.set_price(
         Origin::System,
@@ -305,6 +307,7 @@ pub fn build_v1(path: &Path) -> Result<(), AppError> {
             Decimal::new(210, 0),
             PriceSource::Online,
         ),
+        None,
     )?;
     let mut settings = s.store().read(|r| r.settings())?;
     settings.fiscal_year_start = FiscalYearStart::parse("04-01")?;
@@ -344,6 +347,7 @@ pub fn build_v1(path: &Path) -> Result<(), AppError> {
             Decimal::new(215, 0),
             PriceSource::User,
         ),
+        None,
     )?;
     let book: Book = s.into_store();
     book.close()?;
