@@ -55,7 +55,7 @@ function onDrop(e: DragEvent): void {
         :id="inputId"
         class="choose__input"
         type="file"
-        accept=".ofx,.qfx,.xml,.camt"
+        accept=".ofx,.qfx,.xml,.camt,.csv"
         :disabled="busy"
         @change="onFile"
       />
