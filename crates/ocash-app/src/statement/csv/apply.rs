@@ -245,7 +245,13 @@ impl<'a> RowReader<'a> {
                 )
             })?,
         );
-        line.amount = Some(self.read_amount_form(row)?);
+        let (amount, column) = self.read_amount_form(row)?;
+        line.amount = Some(amount);
+        // More decimals than the currency has (3.5): marked here, so the Columns step shows
+        // it; the amount stays visible.
+        if amount.normalize().scale() > self.ctx.scale {
+            return Err((LineProblem::TooPrecise, Some(column)));
+        }
         let found = cell(row, self.currency);
         if !found.is_empty() && !found.eq_ignore_ascii_case(self.ctx.currency) {
             return Err((
@@ -259,7 +265,11 @@ impl<'a> RowReader<'a> {
         Ok(())
     }
 
-    fn read_amount_form(&self, row: &[String]) -> Result<Decimal, (LineProblem, Option<usize>)> {
+    /// The amount and the column it was read from.
+    fn read_amount_form(
+        &self,
+        row: &[String],
+    ) -> Result<(Decimal, usize), (LineProblem, Option<usize>)> {
         let one = |column: usize| -> Result<Option<Decimal>, (LineProblem, Option<usize>)> {
             let text = cell(row, Some(column));
             if text.is_empty() {
@@ -279,17 +289,17 @@ impl<'a> RowReader<'a> {
             None => Err((LineProblem::CsvNoAmount, None)),
             Some(AmountForm::Signed { column, reverse }) => {
                 let a = one(column)?.ok_or((LineProblem::CsvNoAmount, Some(column)))?;
-                Ok(if reverse { -a } else { a })
+                Ok((if reverse { -a } else { a }, column))
             }
             Some(AmountForm::InOut {
                 money_in,
                 money_out,
             }) => match (one(money_in)?, one(money_out)?) {
                 (None, None) => Err((LineProblem::CsvNoAmount, Some(money_in))),
-                (Some(i), None) => Ok(i.abs()),
-                (None, Some(o)) => Ok(-o.abs()),
-                (Some(i), Some(o)) if i.is_zero() => Ok(-o.abs()),
-                (Some(i), Some(o)) if o.is_zero() => Ok(i.abs()),
+                (Some(i), None) => Ok((i.abs(), money_in)),
+                (None, Some(o)) => Ok((-o.abs(), money_out)),
+                (Some(i), Some(o)) if i.is_zero() => Ok((-o.abs(), money_out)),
+                (Some(i), Some(o)) if o.is_zero() => Ok((i.abs(), money_in)),
                 (Some(_), Some(_)) => Err((LineProblem::CsvBothAmounts, Some(money_in))),
             },
             Some(AmountForm::WithDirection {
@@ -302,9 +312,9 @@ impl<'a> RowReader<'a> {
                 let d = cell(row, Some(direction));
                 let d_key = d.to_lowercase();
                 if d_key == money_in.to_lowercase() {
-                    Ok(a.abs())
+                    Ok((a.abs(), amount))
                 } else if d_key == money_out.to_lowercase() {
-                    Ok(-a.abs())
+                    Ok((-a.abs(), amount))
                 } else {
                     Err((
                         LineProblem::CsvDirection { text: d.to_owned() },
@@ -645,12 +655,27 @@ mod tests {
     }
 
     #[test]
-    fn feat_import_csv_ac8_a_too_precise_amount_is_a_problem_after_candidates() {
+    fn feat_import_csv_ac8_a_too_precise_amount_is_a_problem_in_the_preview_and_the_review() {
         use CsvRole::*;
         let r = read(&[Date, Amount], &[&["03.11.2026", "42,505"]]);
-        assert_eq!(r.problems, 0, "precision is the candidate's check");
+        // The Columns step marks and counts it (3.5, 3.6), with the amount still shown.
+        assert_eq!(r.problems, 1);
+        assert_eq!(problem_codes(&r), [Some("import.line.too_precise")]);
+        assert_eq!(r.problem_columns, [Some(1)]);
+        assert_eq!(amounts(&r), [Some(dec!(42.505))]);
         let c = to_candidates(&r.statement, 2, &StatementTexts::english());
         assert_eq!(c.lines[0].problem, Some(LineProblem::TooPrecise));
+    }
+
+    #[test]
+    fn a_too_precise_amount_marks_the_column_it_came_from() {
+        use CsvRole::*;
+        let r = read(
+            &[Date, MoneyIn, MoneyOut],
+            &[&["03.11.2026", "", "1,234"], &["03.11.2026", "1,00", ""]],
+        );
+        assert_eq!(problem_codes(&r), [Some("import.line.too_precise"), None]);
+        assert_eq!(r.problem_columns, [Some(2), None]);
     }
 
     #[test]
