@@ -31,6 +31,10 @@ test('NFR-SECURITY-AC18: server log holds none of the passphrase, recovery key, 
     'Acme Corp',
     'Streaming Service',
     'Salary November',
+    // The CSV journey's fixtures (FEAT-IMPORT-CSV-AC19): payees and the file names.
+    'Shop 6',
+    'days-1-10',
+    'days-6-15',
   ]
   for (const text of [...secrets, ...bookData]) expect(log, text).not.toContain(text)
   // The amount as a bare number too, but not inside a timestamp's fraction of a second.
