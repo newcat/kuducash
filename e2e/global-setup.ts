@@ -8,8 +8,8 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const here = fileURLToPath(new URL('.', import.meta.url))
 
 /**
- * Builds the encrypted e2e book "Household" four times, as Household.ocash, Accounts.ocash,
- * Register.ocash, History.ocash and Reconcile.ocash
+ * Builds the encrypted e2e book "Household" several times, as Household.ocash, Accounts.ocash,
+ * Register.ocash, History.ocash, Reconcile.ocash, Protection.ocash and Import.ocash
  * (crates/ocash-devtools, make-e2e-book), then starts
  * the gallery preview and ocash-server. The returned function is Playwright's teardown.
  */
@@ -32,6 +32,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     'History.ocash',
     'Reconcile.ocash',
     'Protection.ocash',
+    'Import.ocash',
   ])
     execFileSync(
       'cargo',

@@ -64,19 +64,21 @@ test('FEAT-IMPORT-CSV-AC16: keyboard-only CSV import, then the next file with th
   page,
 }) => {
   test.slow()
-  await unlock(page)
+  // Its own book: the journey imports ten lines and saves a layout, which other journeys
+  // must not see.
+  await unlock(page, 'Import.ocash')
   await page.goto(`/accounts/${IDS.checking}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Checking' })).toBeVisible()
 
   await command(page, 'Import statement')
   await expect(page).toHaveURL(new RegExp(`/accounts/${IDS.checking}/import$`))
-  await page.getByLabel('Statement file').setInputFiles(fixture('days-1-10.csv'))
-
-  // FEAT-IMPORT-CSV-AC20, coarsely: the first preview is there within seconds of the upload.
+  // FEAT-IMPORT-CSV-AC20, coarsely: upload, guesses and the first preview within 1 s (the
+  // budgets of each step are measured on the reference book in statement_perf.rs).
   const started = Date.now()
+  await page.getByLabel('Statement file').setInputFiles(fixture('days-1-10.csv'))
   const columns = page.getByRole('region', { name: 'Columns' })
-  await expect(columns).toBeVisible({ timeout: 5_000 })
-  console.log(`first CSV preview after ${String(Date.now() - started)} ms`)
+  await expect(columns).toBeVisible()
+  expect(Date.now() - started).toBeLessThan(1000)
   await expect(columns.getByRole('table', { name: 'File preview' })).toBeVisible()
   const next = page.getByRole('button', { name: 'Continue' })
   await expect(next).toBeDisabled()
@@ -118,7 +120,7 @@ test('FEAT-IMPORT-CSV-AC16: keyboard-only CSV import, then the next file with th
   // Change columns opens the step with the saved layout, without the "different" notice.
   await page.getByRole('button', { name: 'Change columns…' }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('region', { name: 'Columns' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('region', { name: 'Columns' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Role of Amount' })).toContainText('Amount')
   await expect(page.getByText(/looks different/)).toHaveCount(0)
 })
