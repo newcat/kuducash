@@ -22,14 +22,16 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       if (name !== 'Household.ocash') rmSync(join(books, name), { recursive: true, force: true })
     }
   }
-  // Household for most tests; Accounts and Register, the same book under other file names,
-  // for the accounts and register journeys, whose changes would otherwise show elsewhere.
+  // Household for most tests; the others are the same book under other file names, for the
+  // journeys whose changes would otherwise show elsewhere. Creating those books through the
+  // API would count against the unlock rate limit (FEAT-BOOK-CREATE 6).
   for (const file of [
     'Household.ocash',
     'Accounts.ocash',
     'Register.ocash',
     'History.ocash',
     'Reconcile.ocash',
+    'Protection.ocash',
   ])
     execFileSync(
       'cargo',

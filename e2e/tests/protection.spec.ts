@@ -1,29 +1,13 @@
-import { expect, test, type Page } from '@playwright/test'
-import { unlock } from '../helpers/unlock'
+import { expect, test } from '@playwright/test'
+import { E2E_PASSPHRASE, unlock } from '../helpers/unlock'
 
-const OLD = 'quartz meadow falcon ribbon'
+const OLD = E2E_PASSPHRASE
 const NEW = 'harbor lantern pebble orchid'
 
-/** Creates a protected book of its own, so the passphrase change can't affect other tests. */
-async function createBook(page: Page): Promise<string> {
-  await page.goto('/')
-  return await page.evaluate(async (passphrase) => {
-    const r = await fetch('/api/v1/create_book', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Ocash-Request': '1' },
-      body: JSON.stringify({
-        folder: null,
-        name: 'Protection journey',
-        default_currency: 'EUR',
-        protection: { kind: 'passphrase', passphrase },
-        remember: false,
-      }),
-    })
-    const body = (await r.json()) as { file_name?: string; code?: string }
-    if (!body.file_name) throw new Error(`create_book failed: ${body.code ?? r.status}`)
-    return body.file_name
-  }, OLD)
-}
+// A book of its own, built by global-setup.ts, so the passphrase change can't affect other
+// tests. Creating it through the API would count against the unlock rate limit
+// (FEAT-BOOK-CREATE 6) and slow down the wrong-passphrase tests after it.
+const BOOK = 'Protection.ocash'
 
 // Two real sessions on the server: a passphrase change in one ends the other.
 test('FEAT-BOOK-ENCRYPTION-AC7 / AC10: change passphrase ends the other context\'s session; the new passphrase unlocks after lock', async ({
@@ -32,8 +16,8 @@ test('FEAT-BOOK-ENCRYPTION-AC7 / AC10: change passphrase ends the other context\
   test.slow()
   const a = await (await browser.newContext()).newPage()
   const b = await (await browser.newContext()).newPage()
-  const file = await createBook(a)
-  await unlock(b, file, OLD)
+  await unlock(a, BOOK, OLD)
+  await unlock(b, BOOK, OLD)
 
   await a.goto('/settings/book')
   await a.getByRole('button', { name: 'Change passphrase…' }).click()
