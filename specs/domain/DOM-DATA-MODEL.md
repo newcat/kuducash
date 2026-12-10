@@ -2,12 +2,22 @@
 id: DOM-DATA-MODEL
 title: Persisted data model, connection settings and schema versioning
 status: implemented
-depends_on: [DOM-MONEY, DOM-BOOK, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-HISTORY, NFR-SECURITY]
+depends_on:
+  [
+    DOM-MONEY,
+    DOM-BOOK,
+    DOM-ACCOUNT,
+    DOM-TRANSACTION,
+    DOM-PRICE,
+    DOM-HISTORY,
+    NFR-SECURITY,
+  ]
 ---
 
 ## Summary
 
 The contract for what a `.ocash` file contains. It defines:
+
 - the tables, columns and constraints that store the domain model,
 - the connection settings every open book uses,
 - how amounts, dates and ids are stored,
@@ -61,69 +71,69 @@ that a bug can't silently corrupt a book.
 
 ### 2. Tables
 
-Columns are `NOT NULL` unless marked *null*.
+Columns are `NOT NULL` unless marked _null_.
 
 #### 2.1 `book_meta` (exactly one row)
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | INTEGER | `CHECK (id = 1)` |
-| `book_id` | TEXT | DOM-BOOK rule 1 |
-| `name` | TEXT | |
-| `created_at` | TEXT | Timestamp |
-| `created_with` | TEXT | ocash version |
-| `clean_close` | INTEGER | Boolean. Set to 1 on clean close, set to 0 right after opening (DOM-BOOK rule 20) |
+| Column              | Type    | Notes                                                                                          |
+| ------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `id`                | INTEGER | `CHECK (id = 1)`                                                                               |
+| `book_id`           | TEXT    | DOM-BOOK rule 1                                                                                |
+| `name`              | TEXT    |                                                                                                |
+| `created_at`        | TEXT    | Timestamp                                                                                      |
+| `created_with`      | TEXT    | ocash version                                                                                  |
+| `clean_close`       | INTEGER | Boolean. Set to 1 on clean close, set to 0 right after opening (DOM-BOOK rule 20)              |
 | `history_floor_seq` | INTEGER | Lowest `seq` still in the history after compaction; 0 if never compacted (DOM-HISTORY rule 15) |
 
 The format version is not a column. It is `PRAGMA user_version` (section 5).
 
 #### 2.2 `book_settings` (exactly one row)
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | INTEGER | `CHECK (id = 1)` |
-| `default_currency_id` | TEXT | FK `commodity(id)` |
-| `fiscal_year_start` | TEXT | `MM-DD`, not `02-29` |
-| `price_policy` | TEXT | `nearest_in_time` \| `latest_on_or_before` |
-| `stale_threshold_securities_days` | INTEGER | 0–3650 |
-| `stale_threshold_currencies_days` | INTEGER | 0–3650 |
+| Column                            | Type    | Notes                                      |
+| --------------------------------- | ------- | ------------------------------------------ |
+| `id`                              | INTEGER | `CHECK (id = 1)`                           |
+| `default_currency_id`             | TEXT    | FK `commodity(id)`                         |
+| `fiscal_year_start`               | TEXT    | `MM-DD`, not `02-29`                       |
+| `price_policy`                    | TEXT    | `nearest_in_time` \| `latest_on_or_before` |
+| `stale_threshold_securities_days` | INTEGER | 0–3650                                     |
+| `stale_threshold_currencies_days` | INTEGER | 0–3650                                     |
 
 #### 2.3 `commodity`
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | TEXT | Primary key |
-| `namespace` | TEXT | `CURRENCY` or a user namespace (DOM-MONEY rule 1) |
-| `symbol` | TEXT | |
-| `symbol_key` | TEXT | Normalised key (1.7) |
-| `name` | TEXT | |
-| `scale` | INTEGER | `CHECK (scale BETWEEN 0 AND 18)` |
+| Column       | Type    | Notes                                             |
+| ------------ | ------- | ------------------------------------------------- |
+| `id`         | TEXT    | Primary key                                       |
+| `namespace`  | TEXT    | `CURRENCY` or a user namespace (DOM-MONEY rule 1) |
+| `symbol`     | TEXT    |                                                   |
+| `symbol_key` | TEXT    | Normalised key (1.7)                              |
+| `name`       | TEXT    |                                                   |
+| `scale`      | INTEGER | `CHECK (scale BETWEEN 0 AND 18)`                  |
 
 Unique: (`namespace`, `symbol_key`). Currencies get a row when first used (DOM-MONEY
 rule 2).
 
 #### 2.4 `account`
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | TEXT | Primary key |
-| `parent_id` | TEXT *null* | FK `account(id)`; null = top level |
-| `name` | TEXT | |
-| `name_key` | TEXT | Normalised key (1.7) |
-| `class` | TEXT | `asset` \| `liability` \| `equity` \| `income` \| `expense` |
-| `kind` | TEXT | `bank` \| `cash` \| `investment` \| `receivable` \| `credit_card` \| `loan` \| `payable` \| `opening_balance` \| `category` \| `other` |
-| `commodity_id` | TEXT | FK `commodity(id)` |
-| `placeholder` | INTEGER | Boolean |
-| `hidden` | INTEGER | Boolean |
-| `code` | TEXT *null* | |
-| `description` | TEXT *null* | |
-| `notes` | TEXT *null* | |
-| `last_statement_date` | TEXT *null* | FEAT-RECONCILE |
-| `last_statement_balance` | TEXT *null* | Decimal; present exactly when the date is present |
-| `pending_statement_date` | TEXT *null* | |
-| `pending_statement_balance` | TEXT *null* | Decimal; present exactly when the date is present |
-| `statement_ref` | TEXT *null* | FEAT-IMPORT-BANK 1.5 (added with its acceptance) |
-| `csv_layout` | TEXT *null* | JSON document with a `version` field, FEAT-IMPORT-CSV 5.3 (added with its acceptance) |
+| Column                      | Type        | Notes                                                                                                                                  |
+| --------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                        | TEXT        | Primary key                                                                                                                            |
+| `parent_id`                 | TEXT _null_ | FK `account(id)`; null = top level                                                                                                     |
+| `name`                      | TEXT        |                                                                                                                                        |
+| `name_key`                  | TEXT        | Normalised key (1.7)                                                                                                                   |
+| `class`                     | TEXT        | `asset` \| `liability` \| `equity` \| `income` \| `expense`                                                                            |
+| `kind`                      | TEXT        | `bank` \| `cash` \| `investment` \| `receivable` \| `credit_card` \| `loan` \| `payable` \| `opening_balance` \| `category` \| `other` |
+| `commodity_id`              | TEXT        | FK `commodity(id)`                                                                                                                     |
+| `placeholder`               | INTEGER     | Boolean                                                                                                                                |
+| `hidden`                    | INTEGER     | Boolean                                                                                                                                |
+| `code`                      | TEXT _null_ |                                                                                                                                        |
+| `description`               | TEXT _null_ |                                                                                                                                        |
+| `notes`                     | TEXT _null_ |                                                                                                                                        |
+| `last_statement_date`       | TEXT _null_ | FEAT-RECONCILE                                                                                                                         |
+| `last_statement_balance`    | TEXT _null_ | Decimal; present exactly when the date is present                                                                                      |
+| `pending_statement_date`    | TEXT _null_ |                                                                                                                                        |
+| `pending_statement_balance` | TEXT _null_ | Decimal; present exactly when the date is present                                                                                      |
+| `statement_ref`             | TEXT _null_ | FEAT-IMPORT-BANK 1.5 (added with its acceptance)                                                                                       |
+| `csv_layout`                | TEXT _null_ | JSON document with a `version` field, FEAT-IMPORT-CSV 5.3 (added with its acceptance)                                                  |
 
 - Unique: (`parent_id`, `name_key`) for children, plus a partial unique index on
   `name_key WHERE parent_id IS NULL` for top-level accounts, because `NULL`s don't
@@ -135,39 +145,39 @@ rule 2).
 
 #### 2.5 `txn` (transactions; `transaction` is an SQL keyword)
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | TEXT | Primary key |
-| `currency_id` | TEXT | FK `commodity(id)` |
-| `post_date` | TEXT | Date, 1900-01-01 to 9999-12-31 |
-| `entered_at` | TEXT | Timestamp |
-| `number` | TEXT *null* | |
-| `description` | TEXT | May be empty |
-| `notes` | TEXT *null* | |
-| `void_reason` | TEXT *null* | Present exactly when voided (DOM-TRANSACTION rule 13) |
-| `voided_at` | TEXT *null* | Timestamp; present exactly when voided |
+| Column        | Type        | Notes                                                 |
+| ------------- | ----------- | ----------------------------------------------------- |
+| `id`          | TEXT        | Primary key                                           |
+| `currency_id` | TEXT        | FK `commodity(id)`                                    |
+| `post_date`   | TEXT        | Date, 1900-01-01 to 9999-12-31                        |
+| `entered_at`  | TEXT        | Timestamp                                             |
+| `number`      | TEXT _null_ |                                                       |
+| `description` | TEXT        | May be empty                                          |
+| `notes`       | TEXT _null_ |                                                       |
+| `void_reason` | TEXT _null_ | Present exactly when voided (DOM-TRANSACTION rule 13) |
+| `voided_at`   | TEXT _null_ | Timestamp; present exactly when voided                |
 
 Index: (`post_date`, `entered_at`, `id`) for the canonical order.
 
 #### 2.6 `split`
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | TEXT | Primary key |
-| `txn_id` | TEXT | FK `txn(id)` `ON DELETE CASCADE` |
-| `position` | INTEGER | Order within the transaction, from 0 |
-| `account_id` | TEXT | FK `account(id)` |
-| `value` | TEXT | Decimal, transaction currency |
-| `amount` | TEXT | Decimal, account commodity |
-| `memo` | TEXT | May be empty |
-| `action` | TEXT *null* | |
-| `reconcile_state` | TEXT | `not_reconciled` \| `cleared` \| `reconciled` |
-| `reconciled_on` | TEXT *null* | Date; present exactly when `reconciled` |
-| `bank_ref` | TEXT *null* | FEAT-IMPORT-BANK 6.1 (added with its acceptance) |
-| `void_value` | TEXT *null* | Original value while voided |
-| `void_amount` | TEXT *null* | Original amount while voided |
-| `ord_post_date` | TEXT | **Derived:** copy of `txn.post_date` (section 3) |
-| `ord_entered_at` | TEXT | **Derived:** copy of `txn.entered_at` |
+| Column            | Type        | Notes                                            |
+| ----------------- | ----------- | ------------------------------------------------ |
+| `id`              | TEXT        | Primary key                                      |
+| `txn_id`          | TEXT        | FK `txn(id)` `ON DELETE CASCADE`                 |
+| `position`        | INTEGER     | Order within the transaction, from 0             |
+| `account_id`      | TEXT        | FK `account(id)`                                 |
+| `value`           | TEXT        | Decimal, transaction currency                    |
+| `amount`          | TEXT        | Decimal, account commodity                       |
+| `memo`            | TEXT        | May be empty                                     |
+| `action`          | TEXT _null_ |                                                  |
+| `reconcile_state` | TEXT        | `not_reconciled` \| `cleared` \| `reconciled`    |
+| `reconciled_on`   | TEXT _null_ | Date; present exactly when `reconciled`          |
+| `bank_ref`        | TEXT _null_ | FEAT-IMPORT-BANK 6.1 (added with its acceptance) |
+| `void_value`      | TEXT _null_ | Original value while voided                      |
+| `void_amount`     | TEXT _null_ | Original amount while voided                     |
+| `ord_post_date`   | TEXT        | **Derived:** copy of `txn.post_date` (section 3) |
+| `ord_entered_at`  | TEXT        | **Derived:** copy of `txn.entered_at`            |
 
 - Unique: (`txn_id`, `position`).
 - Index: (`account_id`, `bank_ref`) `WHERE bank_ref IS NOT NULL`, not unique
@@ -177,49 +187,49 @@ Index: (`post_date`, `entered_at`, `id`) for the canonical order.
 
 #### 2.7 `price`
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | TEXT | Primary key |
-| `commodity_id` | TEXT | FK `commodity(id)` |
-| `currency_id` | TEXT | FK `commodity(id)` |
-| `date` | TEXT | Date |
-| `value` | TEXT | Decimal > 0, no fixed scale |
-| `source` | TEXT | `user` \| `transaction` \| `import` \| `online` |
-| `txn_id` | TEXT *null* | FK `txn(id)`; present exactly when the source is `transaction` |
-| `entered_at` | TEXT | Timestamp |
+| Column         | Type        | Notes                                                          |
+| -------------- | ----------- | -------------------------------------------------------------- |
+| `id`           | TEXT        | Primary key                                                    |
+| `commodity_id` | TEXT        | FK `commodity(id)`                                             |
+| `currency_id`  | TEXT        | FK `commodity(id)`                                             |
+| `date`         | TEXT        | Date                                                           |
+| `value`        | TEXT        | Decimal > 0, no fixed scale                                    |
+| `source`       | TEXT        | `user` \| `transaction` \| `import` \| `online`                |
+| `txn_id`       | TEXT _null_ | FK `txn(id)`; present exactly when the source is `transaction` |
+| `entered_at`   | TEXT        | Timestamp                                                      |
 
 - Partial unique index: (`commodity_id`, `currency_id`, `date`, `source`) `WHERE source IN
-  ('user', 'import', 'online')` (DOM-PRICE rule 2).
+('user', 'import', 'online')` (DOM-PRICE rule 2).
 - Indexes: (`commodity_id`, `currency_id`, `date`) and (`txn_id`).
 - `CHECK (commodity_id <> currency_id)`.
 
 #### 2.8 `history_entry`
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `seq` | INTEGER | `PRIMARY KEY AUTOINCREMENT`: strictly increasing and never reused (DOM-HISTORY rule 2) |
-| `id` | TEXT | UUIDv7, unique |
-| `recorded_at` | TEXT | Timestamp |
-| `kind` | TEXT | `command` \| `undo` \| `redo` \| `audit` |
-| `command` | TEXT | Command name |
-| `origin` | TEXT | `desktop` \| `web` \| `import:<importer>` \| `system` (`CHECK` on the prefix) |
-| `summary_key` | TEXT | Message key (NFR-I18N 7) |
-| `summary_params` | TEXT | JSON object |
-| `target_seq` | INTEGER *null* | For `undo` and `redo` |
-| `details` | TEXT *null* | JSON document of an `audit` entry, e.g. the import report (DOM-HISTORY rule 13; added with the acceptance of FEAT-IMPORT-GNUCASH) |
+| Column           | Type           | Notes                                                                                                                             |
+| ---------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `seq`            | INTEGER        | `PRIMARY KEY AUTOINCREMENT`: strictly increasing and never reused (DOM-HISTORY rule 2)                                            |
+| `id`             | TEXT           | UUIDv7, unique                                                                                                                    |
+| `recorded_at`    | TEXT           | Timestamp                                                                                                                         |
+| `kind`           | TEXT           | `command` \| `undo` \| `redo` \| `audit`                                                                                          |
+| `command`        | TEXT           | Command name                                                                                                                      |
+| `origin`         | TEXT           | `desktop` \| `web` \| `import:<importer>` \| `system` (`CHECK` on the prefix)                                                     |
+| `summary_key`    | TEXT           | Message key (NFR-I18N 7)                                                                                                          |
+| `summary_params` | TEXT           | JSON object                                                                                                                       |
+| `target_seq`     | INTEGER _null_ | For `undo` and `redo`                                                                                                             |
+| `details`        | TEXT _null_    | JSON document of an `audit` entry, e.g. the import report (DOM-HISTORY rule 13; added with the acceptance of FEAT-IMPORT-GNUCASH) |
 
 Indexes: (`recorded_at`), (`target_seq`).
 
 #### 2.9 `history_change`
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `entry_seq` | INTEGER | FK `history_entry(seq)` `ON DELETE CASCADE` |
-| `position` | INTEGER | Order within the entry |
-| `entity_type` | TEXT | `account` \| `commodity` \| `transaction` \| `price` \| `book_settings` \| `book_meta` |
-| `entity_id` | TEXT | |
-| `before` | TEXT *null* | JSON state (section 4); null for a creation |
-| `after` | TEXT *null* | JSON state; null for a deletion |
+| Column        | Type        | Notes                                                                                  |
+| ------------- | ----------- | -------------------------------------------------------------------------------------- |
+| `entry_seq`   | INTEGER     | FK `history_entry(seq)` `ON DELETE CASCADE`                                            |
+| `position`    | INTEGER     | Order within the entry                                                                 |
+| `entity_type` | TEXT        | `account` \| `commodity` \| `transaction` \| `price` \| `book_settings` \| `book_meta` |
+| `entity_id`   | TEXT        |                                                                                        |
+| `before`      | TEXT _null_ | JSON state (section 4); null for a creation                                            |
+| `after`       | TEXT _null_ | JSON state; null for a deletion                                                        |
 
 Primary key: (`entry_seq`, `position`). Index: (`entity_type`, `entity_id`,
 `entry_seq`) for `history_for` (DOM-HISTORY rule 14).
@@ -230,10 +240,10 @@ The accounts each history entry touched, for the Account and reconciled-since fi
 the book-wide history (FEAT-HISTORY 3.2, 6 and 8). It is written in the same SQL
 transaction as its entry, from that entry's changes, and never changed afterwards.
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `entry_seq` | INTEGER | FK `history_entry(seq)` `ON DELETE CASCADE` |
-| `account_id` | TEXT | No FK: a deleted account keeps its history |
+| Column       | Type    | Notes                                                                                             |
+| ------------ | ------- | ------------------------------------------------------------------------------------------------- |
+| `entry_seq`  | INTEGER | FK `history_entry(seq)` `ON DELETE CASCADE`                                                       |
+| `account_id` | TEXT    | No FK: a deleted account keeps its history                                                        |
 | `reconciled` | INTEGER | 1 when a split of this account was `Reconciled` before or after a transaction change of the entry |
 
 An entry touches an account when it changed the account itself, or a transaction with a
@@ -279,10 +289,10 @@ where `reconciled = 1`.
 
 1. `PRAGMA user_version` holds the **format version**, which starts at **1**. Unencrypted
    books also carry `PRAGMA application_id = 0x4F434153` (DOM-BOOK rule 6).
-2. Each ocash release knows the highest format version it supports, *Vmax*. A book with
-   `user_version` > *Vmax* is `TooNew`, and one with a lower version is `NeedsMigration`
+2. Each ocash release knows the highest format version it supports, _Vmax_. A book with
+   `user_version` > _Vmax_ is `TooNew`, and one with a lower version is `NeedsMigration`
    (DOM-BOOK rule 11).
-3. **Migrations** are numbered steps *N → N+1*, written in Rust, and embedded in the
+3. **Migrations** are numbered steps _N → N+1_, written in Rust, and embedded in the
    binary. Each step:
    - changes the schema and transforms existing data;
    - **transforms stored history states** (section 4) to the new shape, or declares that
@@ -291,12 +301,12 @@ where `reconciled = 1`.
 4. All pending steps run in **one SQL transaction**, after the backup (DOM-BOOK rule 17).
    Afterwards, `user_version` is set to the new version and the integrity check runs.
 5. Migrations are **forward only**. There are no downgrades.
-6. **Fixtures:** for every format version *N*, `tests/fixtures/books/v<N>.ocash` (synthetic
+6. **Fixtures:** for every format version _N_, `tests/fixtures/books/v<N>.ocash` (synthetic
    data covering every table, including voids, prices of every source, undo/redo and audit
-   entries) is committed when *N* is introduced and never changed afterwards. Tests
-   migrate each fixture to *Vmax* and verify data, history states and undo (ADR 0004).
+   entries) is committed when _N_ is introduced and never changed afterwards. Tests
+   migrate each fixture to _Vmax_ and verify data, history states and undo (ADR 0004).
 7. Changing the schema requires, in the same change: an edit to this spec, a migration, a
-   new fixture, and an increment of *Vmax*.
+   new fixture, and an increment of _Vmax_.
 
 ### 6. Connection settings
 
@@ -317,7 +327,7 @@ order:
    is overwritten in the file instead of left in free pages (DOM-HISTORY rule 15).
 
 The core may register custom SQLite functions, such as an ICU collation for sorting names
-(NFR-I18N 8.2). They may never be required to *read* the data: the file stays readable by
+(NFR-I18N 8.2). They may never be required to _read_ the data: the file stays readable by
 plain SQLite or SQLCipher tools.
 
 ### 7. What the file never contains
@@ -363,9 +373,9 @@ App preferences (DOM-BOOK rule 4), passphrases, keys, recovery keys, session dat
   creation's `after` byte for byte, decimals are strings, and the splits are in
   position order.
 - **DOM-DATA-MODEL-AC11**: Given each committed fixture `v<N>.ocash`, when it is opened by the
-  current build, then it migrates to *Vmax*, the integrity check passes, all domain data is
+  current build, then it migrates to _Vmax_, the integrity check passes, all domain data is
   preserved, and undoing the fixture's most recent command works.
-- **DOM-DATA-MODEL-AC12**: Given a book with `user_version` = *Vmax* + 1, when opened, then
+- **DOM-DATA-MODEL-AC12**: Given a book with `user_version` = _Vmax_ + 1, when opened, then
   the result is `TooNew`, and the file is unchanged.
 - **DOM-DATA-MODEL-AC13**: Given an unencrypted book, when it is opened with the plain
   `sqlite3` command-line tool, then every table and column can be read, with all decimals

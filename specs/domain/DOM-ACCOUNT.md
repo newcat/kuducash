@@ -48,13 +48,13 @@ that can grow without touching the core. Income and Expense accounts appear as
      commodity, debit-positive) of the last finished reconciliation (FEAT-RECONCILE)
    - `pending_statement`: optional; the date and ending balance of a reconciliation in
      progress (FEAT-RECONCILE)
-   *(The two statement attributes were added with the acceptance of FEAT-RECONCILE.)*
+     _(The two statement attributes were added with the acceptance of FEAT-RECONCILE.)_
    - `statement_ref`: optional, up to 64 characters; the account identifier (e.g. IBAN)
      last seen in a statement imported into this account (FEAT-IMPORT-BANK)
    - `csv_layout`: optional; how this account's bank CSV files are read
      (FEAT-IMPORT-CSV)
-   *(`statement_ref` and `csv_layout` were added with the acceptance of FEAT-IMPORT-BANK
-   and FEAT-IMPORT-CSV.)*
+     _(`statement_ref` and `csv_layout` were added with the acceptance of FEAT-IMPORT-BANK
+     and FEAT-IMPORT-CSV.)_
 2. **Kinds per class:**
 
    | Class     | Allowed kinds                                       | Default    |
@@ -121,8 +121,8 @@ that can grow without touching the core. Income and Expense accounts appear as
     with their stored sign. Assets and liabilities therefore show their effect on your
     money (debt is negative, and net worth is their sum), and expense categories show
     what was spent as positive. Expert mode can show raw debit/credit signs.
-    *(Amended with the acceptance of FEAT-REGISTER; previously Liability balances were
-    negated as well.)*
+    _(Amended with the acceptance of FEAT-REGISTER; previously Liability balances were
+    negated as well.)_
 
 ## Acceptance criteria
 

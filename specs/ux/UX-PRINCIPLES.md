@@ -51,7 +51,7 @@ Each principle has rules (**must**) that feature specs and reviews check against
   accounting details").
 - Plain mode uses the plain labels from the glossary (e.g. "Category", "Money in /
   Money out", "Starting balances"). These words do **not** appear in plain-mode UI
-  text: *debit, credit, split, ledger, journal, equity, placeholder, commodity*.
+  text: _debit, credit, split, ledger, journal, equity, placeholder, commodity_.
   "Credit card", the product, is allowed, and so is the verb "split" where FEAT-REGISTER
   uses it (the **Split** button, "Split across several categories"); the noun stays out.
 - Expert mode additionally shows: debit/credit columns and raw signs, account classes,
@@ -154,15 +154,15 @@ Each principle has rules (**must**) that feature specs and reviews check against
 
 Calm, precise, friendly. Like a competent colleague, not a salesperson or a robot.
 
-| Rule | Do | Don't |
-|------|----|-------|
-| Sentence case | "Add transaction" | "Add Transaction" |
-| Address the user as "you", concisely | "You can undo this." | "The user may revert this operation." |
-| No blame | "That passphrase doesn't unlock this book." | "Wrong password!" |
-| Say what to do next | "This book is open in another ocash window. Close it there and try again." | "Error: database locked (SQLITE_BUSY)." |
-| Plain words in plain mode | "Money out" | "Credit" |
-| Calm, no exclamation marks | "Import finished: 214 transactions added." | "Awesome! 214 transactions imported!" |
-| Specific numbers | "3 transactions couldn't be imported." | "Some transactions failed." |
+| Rule                                 | Do                                                                         | Don't                                   |
+| ------------------------------------ | -------------------------------------------------------------------------- | --------------------------------------- |
+| Sentence case                        | "Add transaction"                                                          | "Add Transaction"                       |
+| Address the user as "you", concisely | "You can undo this."                                                       | "The user may revert this operation."   |
+| No blame                             | "That passphrase doesn't unlock this book."                                | "Wrong password!"                       |
+| Say what to do next                  | "This book is open in another ocash window. Close it there and try again." | "Error: database locked (SQLITE_BUSY)." |
+| Plain words in plain mode            | "Money out"                                                                | "Credit"                                |
+| Calm, no exclamation marks           | "Import finished: 214 transactions added."                                 | "Awesome! 214 transactions imported!"   |
+| Specific numbers                     | "3 transactions couldn't be imported."                                     | "Some transactions failed."             |
 
 ## Layout and navigation (summary)
 
@@ -170,7 +170,7 @@ Calm, precise, friendly. Like a competent colleague, not a salesperson or a robo
   (Overview, Reports, …) and the account tree, with accounts and categories as
   separate groups. The main area shows one view at a time. Back and forward navigation
   works with the usual shortcuts and mouse buttons. Details are in UX-APP-SHELL.
-- **Density:** *Comfortable* (default) and *Compact* (app preference). Both are defined
+- **Density:** _Comfortable_ (default) and _Compact_ (app preference). Both are defined
   by design tokens (UX-DESIGN-SYSTEM).
 - **Window sizes:** the desktop app supports windows from 1024 × 640 px. Web mode is
   fully functional from 768 px wide (tablet). Phone layouts are out of scope until a
@@ -241,7 +241,7 @@ None.
 
 ## Resolved questions
 
-- P2 forbids *credit* in plain mode, but FEAT-ACCOUNTS 1.1 and FEAT-REGISTER 4.1 use
+- P2 forbids _credit_ in plain mode, but FEAT-ACCOUNTS 1.1 and FEAT-REGISTER 4.1 use
   "Credit card" as the plain-mode account type. Is "credit card" (the product, not the
   accounting term) allowed? (Proposal: yes. The catalog lint treats "credit card" as an
   allowed phrase, listed in `ui/src/i18n/terms/en.json`, and still flags "credit" on its

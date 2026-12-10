@@ -2,7 +2,22 @@
 id: FEAT-PRICES
 title: "Prices: update prices, view, add and correct prices"
 status: accepted
-depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-PRICE, DOM-BOOK, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, NFR-PERFORMANCE, FEAT-ACCOUNTS, FEAT-REGISTER, FEAT-HISTORY]
+depends_on:
+  [
+    DOM-GLOSSARY,
+    DOM-MONEY,
+    DOM-PRICE,
+    DOM-BOOK,
+    DOM-HISTORY,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-I18N,
+    NFR-PERFORMANCE,
+    FEAT-ACCOUNTS,
+    FEAT-REGISTER,
+    FEAT-HISTORY,
+  ]
 ---
 
 ## Summary
@@ -75,7 +90,7 @@ the drill-down for corrections.
      its namespace, NFR-I18N 3.3). A link to its price list (section 4).
    - **Held:** the total quantity (`12.375 VWCE`, `USD 1,250.00`).
    - **Last price:** the result of `price_at(commodity, row currency, chosen date, book
-     policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its date
+policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its date
      beneath it in `text-muted`. A `Stale` result (DOM-PRICE rule 11, the book's
      thresholds) shows the `triangle-alert` icon and "23 days old". With no price: "No
      price yet", with the icon. A result through an intermediate currency (DOM-PRICE
@@ -259,15 +274,15 @@ addition is part of `ocash-api` and exposed through both transports.
 
 ### Commands
 
-| Id | Label (plain) | Shortcut | Context |
-|----|---------------|----------|---------|
-| `prices.open` | Update prices | `G` then `P` | Global |
-| `prices.add` | Add a price… | — | Global; preselects the commodity in a price list |
-| `prices.showAll` | Show all currencies and securities / Show only what I hold | — | Update prices |
-| `price.edit` | Edit price… | `Enter` | Price list, `User` or `Import` price selected |
-| `price.delete` | Delete price | `Delete` / `Cmd+Backspace` (macOS) | Price list, deletable price selected |
-| `price.goToTransaction` | Go to transaction | `J` | Price list, `Transaction` price selected |
-| `price.history` | Show history | — | Price list, price selected |
+| Id                      | Label (plain)                                              | Shortcut                           | Context                                          |
+| ----------------------- | ---------------------------------------------------------- | ---------------------------------- | ------------------------------------------------ |
+| `prices.open`           | Update prices                                              | `G` then `P`                       | Global                                           |
+| `prices.add`            | Add a price…                                               | —                                  | Global; preselects the commodity in a price list |
+| `prices.showAll`        | Show all currencies and securities / Show only what I hold | —                                  | Update prices                                    |
+| `price.edit`            | Edit price…                                                | `Enter`                            | Price list, `User` or `Import` price selected    |
+| `price.delete`          | Delete price                                               | `Delete` / `Cmd+Backspace` (macOS) | Price list, deletable price selected             |
+| `price.goToTransaction` | Go to transaction                                          | `J`                                | Price list, `Transaction` price selected         |
+| `price.history`         | Show history                                               | —                                  | Price list, price selected                       |
 
 `G` then `P` follows the `G` sequences of UX-APP-SHELL 7.2 and isn't browser-reserved.
 `Enter`, `Delete` and `J` match the register's row commands (FEAT-REGISTER).

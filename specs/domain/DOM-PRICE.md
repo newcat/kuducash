@@ -57,8 +57,8 @@ when) and every gap explicit.
 
 ### Prices recorded from transactions
 
-4. When a transaction is saved, then for every commodity *K* ≠ transaction currency
-   *C* that has at least one split with non-zero `value` **and** non-zero `amount`,
+4. When a transaction is saved, then for every commodity _K_ ≠ transaction currency
+   _C_ that has at least one split with non-zero `value` **and** non-zero `amount`,
    one price is recorded:
    - `commodity = K`, `currency = C`, `date = post_date`, `source = Transaction`
    - `value = |Σ value| / |Σ amount|` over those splits, rounded `HalfEven` to 16
@@ -86,14 +86,14 @@ when) and every gap explicit.
    5. then the latest `entered_at`; for several `Transaction` prices on the same date,
       the one from the transaction latest in canonical order.
 10. **One intermediate currency:** if there is no direct or inverse candidate, the
-    lookup may go through exactly one intermediate currency *M*. It takes
+    lookup may go through exactly one intermediate currency _M_. It takes
     `price_at(commodity, M)` and `price_at(M, currency)`, both with the same date and
-    policy, and multiplies them (16 significant digits, `HalfEven`). *M* is chosen as
+    policy, and multiplies them (16 significant digits, `HalfEven`). _M_ is chosen as
     follows: the currency of the commodity's best price by rule 9 among all currencies;
     if several remain, the book's default currency (DOM-BOOK); then alphabetical ISO
     code. Longer chains are not used.
-11. A result is **stale** if any price used lies more than the book's *stale-price
-    threshold* away from `date` (a book setting, default 7 days for securities and 3
+11. A result is **stale** if any price used lies more than the book's _stale-price
+    threshold_ away from `date` (a book setting, default 7 days for securities and 3
     days for currencies; DOM-BOOK). A stale result is still used, but flagged.
 
 ### Valuation
@@ -183,7 +183,7 @@ None.
 
 - AC13 shows that tiny balances can round differently depending on grouping. Is
   "group by commodity, convert once, then round" the right rule for every report?
-  (Proposal: yes, as the default everywhere; individual reports may *also* show
+  (Proposal: yes, as the default everywhere; individual reports may _also_ show
   per-account converted values, which can then differ from the total by rounding, and
   are labelled as such.)
   _Proposal accepted_

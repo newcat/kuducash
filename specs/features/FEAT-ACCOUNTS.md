@@ -2,13 +2,26 @@
 id: FEAT-ACCOUNTS
 title: Manage accounts and categories — create, edit, move, hide, delete, starting balances
 status: implemented
-depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, FEAT-REGISTER]
+depends_on:
+  [
+    DOM-GLOSSARY,
+    DOM-MONEY,
+    DOM-ACCOUNT,
+    DOM-TRANSACTION,
+    DOM-PRICE,
+    DOM-HISTORY,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-I18N,
+    FEAT-REGISTER,
+  ]
 ---
 
 ## Summary
 
 How users build and maintain their account tree. It covers the plain-language **account
-types**, the *Add / Edit account* dialog, starting balances, moving and renaming in the
+types**, the _Add / Edit account_ dialog, starting balances, moving and renaming in the
 sidebar tree, hiding, deleting (including moving transactions elsewhere first), and the
 **balances shown in the sidebar tree**, which UX-APP-SHELL 3.1 defers to this spec.
 
@@ -43,21 +56,21 @@ merge undoable single actions.
 1. In plain mode, users pick one **Type**. Each type maps to a class and kind
    (DOM-ACCOUNT rule 2) and has a fixed icon (Lucide, UX-DESIGN-SYSTEM 10):
 
-   | Type (plain) | Class | Kind | Icon | Sidebar group |
-   |--------------|-------|------|------|---------------|
-   | Bank account | Asset | `bank` | `landmark` | Accounts |
-   | Cash | Asset | `cash` | `wallet` | Accounts |
-   | Investment | Asset | `investment` | `chart-line` | Accounts |
-   | Money owed to me | Asset | `receivable` | `arrow-down-left` | Accounts |
-   | Other asset | Asset | `other` | `circle-dot` | Accounts |
-   | Credit card | Liability | `credit_card` | `credit-card` | Accounts |
-   | Loan | Liability | `loan` | `hand-coins` | Accounts |
-   | Money I owe | Liability | `payable` | `arrow-up-right` | Accounts |
-   | Other debt | Liability | `other` | `circle-dashed` | Accounts |
-   | Spending category | Expense | `category` | `tag` | Categories |
-   | Income category | Income | `category` | `tag` | Categories |
+   | Type (plain)      | Class     | Kind          | Icon              | Sidebar group |
+   | ----------------- | --------- | ------------- | ----------------- | ------------- |
+   | Bank account      | Asset     | `bank`        | `landmark`        | Accounts      |
+   | Cash              | Asset     | `cash`        | `wallet`          | Accounts      |
+   | Investment        | Asset     | `investment`  | `chart-line`      | Accounts      |
+   | Money owed to me  | Asset     | `receivable`  | `arrow-down-left` | Accounts      |
+   | Other asset       | Asset     | `other`       | `circle-dot`      | Accounts      |
+   | Credit card       | Liability | `credit_card` | `credit-card`     | Accounts      |
+   | Loan              | Liability | `loan`        | `hand-coins`      | Accounts      |
+   | Money I owe       | Liability | `payable`     | `arrow-up-right`  | Accounts      |
+   | Other debt        | Liability | `other`       | `circle-dashed`   | Accounts      |
+   | Spending category | Expense   | `category`    | `tag`             | Categories    |
+   | Income category   | Income    | `category`    | `tag`             | Categories    |
 
-2. **Expert mode** shows *Class* and *Kind* as two fields instead of Type, and also allows
+2. **Expert mode** shows _Class_ and _Kind_ as two fields instead of Type, and also allows
    creating Equity accounts (kind `other`), with the icon `scale`. Opening-balance accounts
    are created only by ocash (section 4).
 3. A **Group** isn't a type. It's the placeholder option (section 2.1) available for
@@ -67,20 +80,20 @@ merge undoable single actions.
 
 1. A short-form `ODialog` (UX-APP-SHELL 3.7) with these fields, in order:
 
-   | Field | Plain label | Rules |
-   |-------|-------------|-------|
-   | Name | Name | DOM-ACCOUNT rules 1 and 6. Duplicate check while typing: "There's already an account called 'Groceries' here." |
-   | Type | Type | Section 1. Expert: Class + Kind |
-   | Parent | Inside | `OCombobox` of accounts of the **same class**, plus "Top level". Placeholder and non-placeholder parents are both allowed |
-   | Currency | Currency | Currencies (ISO list), plus securities for types that allow them (DOM-ACCOUNT rule 3). Default: the parent's commodity, otherwise the book's default currency |
-   | Starting balance | Starting balance | Asset and Liability types only, and only when creating. Section 4 |
-   | Group | Use only to group other accounts | Placeholder flag (DOM-ACCOUNT rule 11) |
-   | Code | Account number | Optional; collapsed under "More" in plain mode |
-   | Description | Description | Optional; under "More" |
-   | Notes | Notes | Optional; under "More" |
-   | Hidden | Hide from lists | Edit only (section 6) |
-   | Statement account number | Statement account number | Expert mode, edit only; editable and clearable (FEAT-IMPORT-BANK 10.3) |
-   | CSV layout | CSV layout | Expert mode, edit only, when saved: "Saved" with **Forget layout** (undoable, FEAT-IMPORT-CSV 5.4) |
+   | Field                    | Plain label                      | Rules                                                                                                                                                         |
+   | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Name                     | Name                             | DOM-ACCOUNT rules 1 and 6. Duplicate check while typing: "There's already an account called 'Groceries' here."                                                |
+   | Type                     | Type                             | Section 1. Expert: Class + Kind                                                                                                                               |
+   | Parent                   | Inside                           | `OCombobox` of accounts of the **same class**, plus "Top level". Placeholder and non-placeholder parents are both allowed                                     |
+   | Currency                 | Currency                         | Currencies (ISO list), plus securities for types that allow them (DOM-ACCOUNT rule 3). Default: the parent's commodity, otherwise the book's default currency |
+   | Starting balance         | Starting balance                 | Asset and Liability types only, and only when creating. Section 4                                                                                             |
+   | Group                    | Use only to group other accounts | Placeholder flag (DOM-ACCOUNT rule 11)                                                                                                                        |
+   | Code                     | Account number                   | Optional; collapsed under "More" in plain mode                                                                                                                |
+   | Description              | Description                      | Optional; under "More"                                                                                                                                        |
+   | Notes                    | Notes                            | Optional; under "More"                                                                                                                                        |
+   | Hidden                   | Hide from lists                  | Edit only (section 6)                                                                                                                                         |
+   | Statement account number | Statement account number         | Expert mode, edit only; editable and clearable (FEAT-IMPORT-BANK 10.3)                                                                                        |
+   | CSV layout               | CSV layout                       | Expert mode, edit only, when saved: "Saved" with **Forget layout** (undoable, FEAT-IMPORT-CSV 5.4)                                                            |
 
 2. **Choosing a type limits the parent list** to accounts of the matching class.
    Choosing a parent first makes a type of the parent's class the default, but every type
@@ -94,7 +107,7 @@ merge undoable single actions.
      'Inside' first."
    - Group, when the account has transactions: "Accounts with transactions can't be
      groups."
-   Changing the type **within** a class (e.g. Bank account → Cash) is always allowed.
+     Changing the type **within** a class (e.g. Bank account → Cash) is always allowed.
 4. **Saving:** `Enter` or the primary button **Add account** / **Save**. Creating opens
    the new account's register, unless the dialog was opened from the register's
    inline "Create category…" (FEAT-REGISTER 5.7), which returns to the entry instead.
@@ -130,7 +143,7 @@ merge undoable single actions.
    (post dates from the 1st of this month through today), with the sign rules of
    DOM-ACCOUNT rule 17 (spent and received are positive). Totals of parents include
    their sub-categories. The group header reads "Categories · This month". The period is
-   an app preference, "Category totals": *This month* (default), *This year*, *None*.
+   an app preference, "Category totals": _This month_ (default), _This year_, _None_.
 5. **Other group** (plain mode) and Equity (expert mode): the all-time balance, like
    accounts.
 6. **Group headers** show the sum of their top-level rows in the book's default currency
@@ -215,19 +228,19 @@ merge undoable single actions.
 
 ### 8. Commands
 
-| Id | Label (plain) | Shortcut | Context |
-|----|---------------|----------|---------|
-| `account.new` | Add account… | — | Global |
-| `account.newCategory` | Add category… | — | Global |
-| `account.newChild` | Add sub-account… / Add sub-category… | — | Tree row or register of a non-placeholder or placeholder account |
-| `account.edit` | Edit account… | — | Tree row, register |
-| `account.rename` | Rename | `F2` | Tree row focused |
-| `account.move` | Move to… | — | Tree row, register |
-| `account.merge` | Merge into… | — | Tree row, register |
-| `account.hide` / `account.unhide` | Hide / Unhide | — | Tree row, register |
-| `account.delete` | Delete account / Delete account… | `Delete` | Tree row focused |
-| `account.showHidden` | Show hidden accounts / Hide hidden accounts | — | Global (shell command, UX-APP-SHELL 3.1.4) |
-| `settings.startingBalances` | Starting balances | — | Global |
+| Id                                | Label (plain)                               | Shortcut | Context                                                          |
+| --------------------------------- | ------------------------------------------- | -------- | ---------------------------------------------------------------- |
+| `account.new`                     | Add account…                                | —        | Global                                                           |
+| `account.newCategory`             | Add category…                               | —        | Global                                                           |
+| `account.newChild`                | Add sub-account… / Add sub-category…        | —        | Tree row or register of a non-placeholder or placeholder account |
+| `account.edit`                    | Edit account…                               | —        | Tree row, register                                               |
+| `account.rename`                  | Rename                                      | `F2`     | Tree row focused                                                 |
+| `account.move`                    | Move to…                                    | —        | Tree row, register                                               |
+| `account.merge`                   | Merge into…                                 | —        | Tree row, register                                               |
+| `account.hide` / `account.unhide` | Hide / Unhide                               | —        | Tree row, register                                               |
+| `account.delete`                  | Delete account / Delete account…            | `Delete` | Tree row focused                                                 |
+| `account.showHidden`              | Show hidden accounts / Hide hidden accounts | —        | Global (shell command, UX-APP-SHELL 3.1.4)                       |
+| `settings.startingBalances`       | Starting balances                           | —        | Global                                                           |
 
 The tree row's context menu (`OContextMenu`, also opened with `Shift+F10`) lists, in
 order: Open, Add sub-account…, Edit account…, Show history (FEAT-HISTORY), Reconcile… (FEAT-RECONCILE,

@@ -80,33 +80,33 @@ AC2 recomputes them; the table values are only for illustration.
 
 #### 3.1 Semantic colour tokens
 
-| Token | Purpose | Light | Dark |
-|-------|---------|-------|------|
-| `--o-color-canvas` | App background, sidebar | `#F6F7F9` | `#101318` |
-| `--o-color-surface` | Main content, cards, inputs | `#FFFFFF` | `#161A20` |
-| `--o-color-surface-sunken` | Table header, zebra rows, wells | `#EEF0F3` | `#0C0F13` |
-| `--o-color-surface-raised` | Popovers, menus, dialogs, toasts | `#FFFFFF` | `#1E232B` |
-| `--o-color-surface-hover` | Hovered row or item | `#F1F3F6` | `#1C2129` |
-| `--o-color-surface-selected` | Selected row or item | `#E1EFF2` | `#17343A` |
-| `--o-color-border-subtle` | Dividers, table rules | `#E3E6EB` | `#262C35` |
-| `--o-color-border` | Card and container outlines | `#CDD2DA` | `#343B46` |
-| `--o-color-border-strong` | Input borders, checkbox outlines (≥ 3:1) | `#7C8594` | `#6E7786` |
-| `--o-color-text` | Body text, amounts | `#1A1F27` | `#E5E8ED` |
-| `--o-color-text-muted` | Secondary text, labels | `#4C5563` | `#B0B8C4` |
-| `--o-color-text-subtle` | Hints, placeholders, disabled-looking meta | `#5F6876` | `#949DAA` |
-| `--o-color-accent` | Links, primary button, selection marker | `#0E6A7B` | `#5BB8C8` |
-| `--o-color-accent-hover` | Hover or pressed on accent | `#0B5866` | `#7CC8D5` |
-| `--o-color-on-accent` | Text and icons on accent | `#FFFFFF` | `#0A1A1E` |
-| `--o-color-focus` | Focus ring | `#0E6A7B` | `#5BB8C8` |
-| `--o-color-danger` | Errors, over budget, destructive labels | `#B3261E` | `#F28B82` |
-| `--o-color-danger-bg` | Error message background | `#FCEBE9` | `#3A1715` |
-| `--o-color-warning` | Warnings, stale prices, imbalance | `#8A5300` | `#E8B04B` |
-| `--o-color-warning-bg` | Warning message background | `#FDF3DC` | `#33260C` |
-| `--o-color-success` | Success confirmations | `#1D6E45` | `#6CC895` |
-| `--o-color-success-bg` | Success message background | `#E6F4EC` | `#12301F` |
-| `--o-color-info-bg` | Neutral information background | `#E1EFF2` | `#17343A` |
-| `--o-color-positive` | Subtle tint for "money in" amounts | `#2A6B49` | `#86C9A3` |
-| `--o-color-scrim` | Behind modal dialogs | `rgb(16 19 24 / 40%)` | `rgb(0 0 0 / 60%)` |
+| Token                        | Purpose                                    | Light                 | Dark               |
+| ---------------------------- | ------------------------------------------ | --------------------- | ------------------ |
+| `--o-color-canvas`           | App background, sidebar                    | `#F6F7F9`             | `#101318`          |
+| `--o-color-surface`          | Main content, cards, inputs                | `#FFFFFF`             | `#161A20`          |
+| `--o-color-surface-sunken`   | Table header, zebra rows, wells            | `#EEF0F3`             | `#0C0F13`          |
+| `--o-color-surface-raised`   | Popovers, menus, dialogs, toasts           | `#FFFFFF`             | `#1E232B`          |
+| `--o-color-surface-hover`    | Hovered row or item                        | `#F1F3F6`             | `#1C2129`          |
+| `--o-color-surface-selected` | Selected row or item                       | `#E1EFF2`             | `#17343A`          |
+| `--o-color-border-subtle`    | Dividers, table rules                      | `#E3E6EB`             | `#262C35`          |
+| `--o-color-border`           | Card and container outlines                | `#CDD2DA`             | `#343B46`          |
+| `--o-color-border-strong`    | Input borders, checkbox outlines (≥ 3:1)   | `#7C8594`             | `#6E7786`          |
+| `--o-color-text`             | Body text, amounts                         | `#1A1F27`             | `#E5E8ED`          |
+| `--o-color-text-muted`       | Secondary text, labels                     | `#4C5563`             | `#B0B8C4`          |
+| `--o-color-text-subtle`      | Hints, placeholders, disabled-looking meta | `#5F6876`             | `#949DAA`          |
+| `--o-color-accent`           | Links, primary button, selection marker    | `#0E6A7B`             | `#5BB8C8`          |
+| `--o-color-accent-hover`     | Hover or pressed on accent                 | `#0B5866`             | `#7CC8D5`          |
+| `--o-color-on-accent`        | Text and icons on accent                   | `#FFFFFF`             | `#0A1A1E`          |
+| `--o-color-focus`            | Focus ring                                 | `#0E6A7B`             | `#5BB8C8`          |
+| `--o-color-danger`           | Errors, over budget, destructive labels    | `#B3261E`             | `#F28B82`          |
+| `--o-color-danger-bg`        | Error message background                   | `#FCEBE9`             | `#3A1715`          |
+| `--o-color-warning`          | Warnings, stale prices, imbalance          | `#8A5300`             | `#E8B04B`          |
+| `--o-color-warning-bg`       | Warning message background                 | `#FDF3DC`             | `#33260C`          |
+| `--o-color-success`          | Success confirmations                      | `#1D6E45`             | `#6CC895`          |
+| `--o-color-success-bg`       | Success message background                 | `#E6F4EC`             | `#12301F`          |
+| `--o-color-info-bg`          | Neutral information background             | `#E1EFF2`             | `#17343A`          |
+| `--o-color-positive`         | Subtle tint for "money in" amounts         | `#2A6B49`             | `#86C9A3`          |
+| `--o-color-scrim`            | Behind modal dialogs                       | `rgb(16 19 24 / 40%)` | `rgb(0 0 0 / 60%)` |
 
 #### 3.2 Contrast rules
 
@@ -127,15 +127,15 @@ AC2 recomputes them; the table values are only for illustration.
 The "subtle tint with a sign always shown" decision from UX-PRINCIPLES is implemented
 like this:
 
-| Situation | Colour | Sign shown | Example (en-US, EUR) |
-|-----------|--------|------------|----------------------|
-| Money in (plain mode, register and lists) | `positive` | always `+` | `+€1,250.00` |
-| Money out (plain mode) | `text` | always `−` (U+2212, or the locale's minus) | `−€42.50` |
-| Zero | `text` | none | `€0.00` |
-| Balances and totals | `text` | `−` only when negative | `€3,180.25`, `−€120.00` |
-| Headline figures (`--o-text-display`) | `text`, never tinted | `−` only when negative | `€48,210.00` |
-| Expert mode debit and credit columns | `text` | none (the column carries the direction) | `42.50` |
-| Over budget, unreconciled difference, imbalance | `danger` or `warning`, plus an icon | as above | `⚠ −€12.00 left to assign` |
+| Situation                                       | Colour                              | Sign shown                                 | Example (en-US, EUR)       |
+| ----------------------------------------------- | ----------------------------------- | ------------------------------------------ | -------------------------- |
+| Money in (plain mode, register and lists)       | `positive`                          | always `+`                                 | `+€1,250.00`               |
+| Money out (plain mode)                          | `text`                              | always `−` (U+2212, or the locale's minus) | `−€42.50`                  |
+| Zero                                            | `text`                              | none                                       | `€0.00`                    |
+| Balances and totals                             | `text`                              | `−` only when negative                     | `€3,180.25`, `−€120.00`    |
+| Headline figures (`--o-text-display`)           | `text`, never tinted                | `−` only when negative                     | `€48,210.00`               |
+| Expert mode debit and credit columns            | `text`                              | none (the column carries the direction)    | `42.50`                    |
+| Over budget, unreconciled difference, imbalance | `danger` or `warning`, plus an icon | as above                                   | `⚠ −€12.00 left to assign` |
 
 "Money in" means money coming into an Asset or Liability account. In category and Equity
 registers, where `+` means "spent" or "received", amounts use `text` with their sign and
@@ -152,16 +152,16 @@ that neighbouring series differ in hue and lightness. Charts also label series d
 or offer a legend with patterns, because colour is never the only carrier of meaning
 (P10).
 
-| # | Light | Dark |
-|---|-------|------|
-| 1 | `#1F6FB2` | `#5AA9E6` |
-| 2 | `#C4520A` | `#F08A4B` |
-| 3 | `#13836A` | `#3FC1A0` |
-| 4 | `#8E4FA8` | `#C08BDB` |
-| 5 | `#B0447A` | `#E883B3` |
-| 6 | `#6B7A1F` | `#B5C55A` |
-| 7 | `#4F5BBF` | `#8E98EE` |
-| 8 | `#8A6200` | `#E0B24A` |
+| #   | Light     | Dark      |
+| --- | --------- | --------- |
+| 1   | `#1F6FB2` | `#5AA9E6` |
+| 2   | `#C4520A` | `#F08A4B` |
+| 3   | `#13836A` | `#3FC1A0` |
+| 4   | `#8E4FA8` | `#C08BDB` |
+| 5   | `#B0447A` | `#E883B3` |
+| 6   | `#6B7A1F` | `#B5C55A` |
+| 7   | `#4F5BBF` | `#8E98EE` |
+| 8   | `#8A6200` | `#E0B24A` |
 
 #### 3.5 High-contrast and forced-colours modes
 
@@ -178,24 +178,24 @@ in this mode.
    tabular numerals (`tnum`), legibility at 12–14 px, broad Latin, Greek and Cyrillic
    coverage, and an open licence compatible with AGPL distribution.
 2. **Fallback stack:** `Inter, system-ui, -apple-system, "Segoe UI", Roboto,
-   sans-serif`. Scripts Inter doesn't cover (e.g. CJK) fall through to system fonts.
+sans-serif`. Scripts Inter doesn't cover (e.g. CJK) fall through to system fonts.
 3. **Monospace** (`--o-font-mono`): the system stack `ui-monospace, "SF Mono",
-   "Cascadia Mono", Consolas, monospace`. Used only for the recovery key, file paths and
+"Cascadia Mono", Consolas, monospace`. Used only for the recovery key, file paths and
    technical details. No second font is bundled.
 4. **Numerals:** `font-variant-numeric: tabular-nums` on every amount, date column and
    number column (`--o-font-numeric`). Elsewhere, proportional numerals.
 5. **Weights:** 400 (regular) and 600 (semibold) only. Totals, headings and the
    selected navigation item use 600.
 
-| Token | Size / line height | Use |
-|-------|--------------------|-----|
-| `--o-text-xs` | 12 / 16 px | Captions, badges, keyboard hints |
-| `--o-text-sm` | 13 / 18 px | Compact table cells, secondary text |
-| `--o-text-md` | 14 / 20 px | Body, controls, comfortable table cells |
-| `--o-text-lg` | 16 / 24 px | Section headings, dialog body |
-| `--o-text-xl` | 20 / 28 px | View titles |
-| `--o-text-2xl` | 24 / 32 px | Page-level headings (rare) |
-| `--o-text-display` | 30 / 36 px | Headline figures (e.g. net worth on the overview) |
+| Token              | Size / line height | Use                                               |
+| ------------------ | ------------------ | ------------------------------------------------- |
+| `--o-text-xs`      | 12 / 16 px         | Captions, badges, keyboard hints                  |
+| `--o-text-sm`      | 13 / 18 px         | Compact table cells, secondary text               |
+| `--o-text-md`      | 14 / 20 px         | Body, controls, comfortable table cells           |
+| `--o-text-lg`      | 16 / 24 px         | Section headings, dialog body                     |
+| `--o-text-xl`      | 20 / 28 px         | View titles                                       |
+| `--o-text-2xl`     | 24 / 32 px         | Page-level headings (rare)                        |
+| `--o-text-display` | 30 / 36 px         | Headline figures (e.g. net worth on the overview) |
 
 Letter spacing is the font default. Text blocks are limited to about 70 characters per
 line (`--o-measure: 70ch`).
@@ -220,16 +220,16 @@ line (`--o-measure: 70ch`).
 
 ### 6. Density
 
-Density (glossary: *Density*) only changes these tokens. Everything else is shared.
+Density (glossary: _Density_) only changes these tokens. Everything else is shared.
 
-| Token | Comfortable (default) | Compact |
-|-------|-----------------------|---------|
-| `--o-control-height` | 36 px | 28 px |
-| `--o-row-height` (table and register rows) | 36 px | 28 px |
-| `--o-cell-padding-x` | 12 px | 8 px |
-| `--o-control-padding-x` | 12 px | 8 px |
-| `--o-text-body` | `--o-text-md` (14 px) | `--o-text-sm` (13 px) |
-| `--o-gap-stack` (space between form fields) | 16 px | 12 px |
+| Token                                       | Comfortable (default) | Compact               |
+| ------------------------------------------- | --------------------- | --------------------- |
+| `--o-control-height`                        | 36 px                 | 28 px                 |
+| `--o-row-height` (table and register rows)  | 36 px                 | 28 px                 |
+| `--o-cell-padding-x`                        | 12 px                 | 8 px                  |
+| `--o-control-padding-x`                     | 12 px                 | 8 px                  |
+| `--o-text-body`                             | `--o-text-md` (14 px) | `--o-text-sm` (13 px) |
+| `--o-gap-stack` (space between form fields) | 16 px                 | 12 px                 |
 
 1. Changing density takes effect immediately, without a reload, and keeps scroll
    position and focus.
@@ -238,12 +238,12 @@ Density (glossary: *Density*) only changes these tokens. Everything else is shar
 
 ### 7. Motion (P3)
 
-| Token | Value | Use |
-|-------|-------|-----|
-| `--o-duration-fast` | 100 ms | Hover and press feedback, fades |
-| `--o-duration-base` | 150 ms | Menus, popovers, expanding rows |
-| `--o-duration-slow` | 200 ms | Dialogs, toasts entering |
-| `--o-ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | Everything that moves |
+| Token               | Value                        | Use                             |
+| ------------------- | ---------------------------- | ------------------------------- |
+| `--o-duration-fast` | 100 ms                       | Hover and press feedback, fades |
+| `--o-duration-base` | 150 ms                       | Menus, popovers, expanding rows |
+| `--o-duration-slow` | 200 ms                       | Dialogs, toasts entering        |
+| `--o-ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | Everything that moves           |
 
 With `prefers-reduced-motion: reduce`, `--o-duration-base` and `--o-duration-slow`
 become `0ms`. Only opacity transitions using `--o-duration-fast` (100 ms) remain
@@ -296,38 +296,38 @@ All components accept and display only localisable text passed in by the caller.
 component contains user-visible strings of its own except via vue-i18n keys
 (UX-PRINCIPLES P10).
 
-| Component | Built on | Variants / notes |
-|-----------|----------|------------------|
-| `OButton` | native `<button>` | `primary` (accent, at most one per view), `secondary` (bordered), `ghost` (no border), `danger` (text in `danger`, used for destructive labels, still undoable). Sizes follow density. `pending` state shows a spinner and keeps the width. |
-| `OIconButton` | native `<button>` + `OTooltip` | Requires `label`. The tooltip shows the label and shortcut. |
-| `OLink` | `<a>` / `RouterLink` | Accent colour, underlined on hover and focus. |
-| `OField` | — | Layout wrapper: label, control, hint, error. Links them with `aria-describedby` and `aria-invalid`. The label can be visually hidden where a visible label stands nearby, e.g. a table's column header (FEAT-REGISTER 5.10); it stays the control's accessible name. |
-| `OTextInput` | native `<input>` | Text, search. Used inside `OField`. |
-| `OAmountInput` | native `<input inputmode="decimal">` | Right-aligned and tabular. `v-model` is a **decimal string** (ADR 0005), never a `number`. Shows the commodity symbol or code as an affix. Parsing and formatting follow NFR-I18N. Live arithmetic previews use a decimal library; the core's result is authoritative (P6). |
-| `ODateInput` | Reka `DateField` + `Popover` + `Calendar` | Calendar dates without time (glossary: post date). Segments are keyboard-editable; the calendar opens with `Alt+↓`. |
-| `OSelect` | Reka `Select` | Short, fixed lists. |
-| `OCombobox` | Reka `Combobox` | Searchable lists, e.g. picking an account or category. Supports grouping and hierarchy indentation. Virtualised above 200 options. |
-| `OCheckbox` | Reka `Checkbox` | Supports the indeterminate state. |
-| `ORadioGroup` | Reka `RadioGroup` | Arrow keys move between options. |
-| `OSwitch` | Reka `Switch` | Immediate-effect preferences only. |
-| `OTabs` | Reka `Tabs` | Manual activation (focus moves with arrows, Enter or Space activates). |
-| `OMenu` | Reka `DropdownMenu` | Items show their shortcut via `OKbd`. |
-| `OContextMenu` | Reka `ContextMenu` | Same items as the row's action menu. Also opened with `Shift+F10` or the Menu key. |
-| `OPopover` | Reka `Popover` | Non-modal floating content. |
-| `OTooltip` | Reka `Tooltip` | Appears on hover after 500 ms and on keyboard focus immediately. Never holds the only copy of essential information. |
-| `ODialog` | Reka `Dialog` | Modal; focus is trapped and returns to the trigger on close; `Esc` closes. For forms and multi-field input, not for confirmation. |
-| `OConfirmDialog` | Reka `AlertDialog` | **Only** for the irreversible operations listed in UX-PRINCIPLES P5. A title, one sentence naming the consequence, a danger-styled confirm button labelled with the action (never "OK"), and a cancel button that has initial focus. |
-| `OToast` / `useToast()` | Reka `Toast` | Bottom inline-end. Non-blocking, announced through a polite live region. Optional single action (e.g. **Undo**, DOM-HISTORY). A toast with an action stays at least 8 s and pauses while hovered or focused. Focusable via a shortcut defined in UX-APP-SHELL. At most 3 visible. |
-| `OInlineMessage` | — | `info`, `success`, `warning`, `danger`. Icon plus text on a `*-bg` background, with an optional action and an optional "Details" disclosure (P8). |
-| `OFieldError` | — | Inline validation text below a field, in `danger` with an icon (P8). Announced politely, never as an alert while typing. |
-| `OEmptyState` | — | Short title, one sentence, a primary action and optional secondary actions (P8, UX-PRINCIPLES-AC11). No illustrations. |
-| `OPending` | — | The pending indicator for operations over 300 ms. It shows a progress bar (Reka `Progress`) once progress is measurable, and an optional Cancel button (P6). |
-| `OSkeleton` | — | Placeholder rows while the first page of a list loads. |
-| `OAmount` | — | Displays a `Money` value. Locale formatting (NFR-I18N), tabular numerals, sign and colour rules from 3.3, and screen-reader text that reads naturally (P10). Takes a decimal string, never a `number`. |
-| `ODate` | — | Displays a calendar date in the user's locale. |
-| `OKbd` | `<kbd>` | Displays a shortcut using platform modifiers (`⌘` on macOS, `Ctrl` elsewhere). |
-| `OBadge` | — | Small status label (e.g. "Cleared", "Voided"), neutral by default. Semantic variants always include text. |
-| `OTable` | TanStack Table + TanStack Virtual | Styling and structure for data tables: sticky header on `surface-sunken`, `row-height` rows, `border-subtle` row rules, right-aligned numeric columns, hover and selection per section 8, and grid keyboard navigation (arrow keys, Home and End, Page Up and Page Down). Virtualised; renders only visible rows. A row can show read-only lines below its main line, in the same columns (FEAT-REGISTER 2.7), and an edit row in place of its cells uses the same column grid (FEAT-REGISTER 5.10). The register (`ORegister`) builds on `OTable`, and its editing behaviour is specified in FEAT-REGISTER. |
+| Component               | Built on                                  | Variants / notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OButton`               | native `<button>`                         | `primary` (accent, at most one per view), `secondary` (bordered), `ghost` (no border), `danger` (text in `danger`, used for destructive labels, still undoable). Sizes follow density. `pending` state shows a spinner and keeps the width.                                                                                                                                                                                                                                                                                                                                                                  |
+| `OIconButton`           | native `<button>` + `OTooltip`            | Requires `label`. The tooltip shows the label and shortcut.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `OLink`                 | `<a>` / `RouterLink`                      | Accent colour, underlined on hover and focus.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `OField`                | —                                         | Layout wrapper: label, control, hint, error. Links them with `aria-describedby` and `aria-invalid`. The label can be visually hidden where a visible label stands nearby, e.g. a table's column header (FEAT-REGISTER 5.10); it stays the control's accessible name.                                                                                                                                                                                                                                                                                                                                         |
+| `OTextInput`            | native `<input>`                          | Text, search. Used inside `OField`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `OAmountInput`          | native `<input inputmode="decimal">`      | Right-aligned and tabular. `v-model` is a **decimal string** (ADR 0005), never a `number`. Shows the commodity symbol or code as an affix. Parsing and formatting follow NFR-I18N. Live arithmetic previews use a decimal library; the core's result is authoritative (P6).                                                                                                                                                                                                                                                                                                                                  |
+| `ODateInput`            | Reka `DateField` + `Popover` + `Calendar` | Calendar dates without time (glossary: post date). Segments are keyboard-editable; the calendar opens with `Alt+↓`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `OSelect`               | Reka `Select`                             | Short, fixed lists.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `OCombobox`             | Reka `Combobox`                           | Searchable lists, e.g. picking an account or category. Supports grouping and hierarchy indentation. Virtualised above 200 options.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `OCheckbox`             | Reka `Checkbox`                           | Supports the indeterminate state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `ORadioGroup`           | Reka `RadioGroup`                         | Arrow keys move between options.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `OSwitch`               | Reka `Switch`                             | Immediate-effect preferences only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `OTabs`                 | Reka `Tabs`                               | Manual activation (focus moves with arrows, Enter or Space activates).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `OMenu`                 | Reka `DropdownMenu`                       | Items show their shortcut via `OKbd`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `OContextMenu`          | Reka `ContextMenu`                        | Same items as the row's action menu. Also opened with `Shift+F10` or the Menu key.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `OPopover`              | Reka `Popover`                            | Non-modal floating content.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `OTooltip`              | Reka `Tooltip`                            | Appears on hover after 500 ms and on keyboard focus immediately. Never holds the only copy of essential information.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `ODialog`               | Reka `Dialog`                             | Modal; focus is trapped and returns to the trigger on close; `Esc` closes. For forms and multi-field input, not for confirmation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `OConfirmDialog`        | Reka `AlertDialog`                        | **Only** for the irreversible operations listed in UX-PRINCIPLES P5. A title, one sentence naming the consequence, a danger-styled confirm button labelled with the action (never "OK"), and a cancel button that has initial focus.                                                                                                                                                                                                                                                                                                                                                                         |
+| `OToast` / `useToast()` | Reka `Toast`                              | Bottom inline-end. Non-blocking, announced through a polite live region. Optional single action (e.g. **Undo**, DOM-HISTORY). A toast with an action stays at least 8 s and pauses while hovered or focused. Focusable via a shortcut defined in UX-APP-SHELL. At most 3 visible.                                                                                                                                                                                                                                                                                                                            |
+| `OInlineMessage`        | —                                         | `info`, `success`, `warning`, `danger`. Icon plus text on a `*-bg` background, with an optional action and an optional "Details" disclosure (P8).                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `OFieldError`           | —                                         | Inline validation text below a field, in `danger` with an icon (P8). Announced politely, never as an alert while typing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `OEmptyState`           | —                                         | Short title, one sentence, a primary action and optional secondary actions (P8, UX-PRINCIPLES-AC11). No illustrations.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `OPending`              | —                                         | The pending indicator for operations over 300 ms. It shows a progress bar (Reka `Progress`) once progress is measurable, and an optional Cancel button (P6).                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `OSkeleton`             | —                                         | Placeholder rows while the first page of a list loads.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `OAmount`               | —                                         | Displays a `Money` value. Locale formatting (NFR-I18N), tabular numerals, sign and colour rules from 3.3, and screen-reader text that reads naturally (P10). Takes a decimal string, never a `number`.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `ODate`                 | —                                         | Displays a calendar date in the user's locale.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `OKbd`                  | `<kbd>`                                   | Displays a shortcut using platform modifiers (`⌘` on macOS, `Ctrl` elsewhere).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `OBadge`                | —                                         | Small status label (e.g. "Cleared", "Voided"), neutral by default. Semantic variants always include text.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `OTable`                | TanStack Table + TanStack Virtual         | Styling and structure for data tables: sticky header on `surface-sunken`, `row-height` rows, `border-subtle` row rules, right-aligned numeric columns, hover and selection per section 8, and grid keyboard navigation (arrow keys, Home and End, Page Up and Page Down). Virtualised; renders only visible rows. A row can show read-only lines below its main line, in the same columns (FEAT-REGISTER 2.7), and an edit row in place of its cells uses the same column grid (FEAT-REGISTER 5.10). The register (`ORegister`) builds on `OTable`, and its editing behaviour is specified in FEAT-REGISTER. |
 
 ### 12. Component gallery
 

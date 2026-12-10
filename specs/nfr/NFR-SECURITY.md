@@ -155,8 +155,8 @@ machine or the server process while a book is unlocked.
    - carry the header `X-Ocash-Request: 1`,
    - have an `Origin` header matching the server's own origin (or the configured
      `public_origin` behind a proxy).
-   Together with `SameSite=Strict`, this rejects cross-site requests. Rejected requests
-   get HTTP 403 and run nothing.
+     Together with `SameSite=Strict`, this rejects cross-site requests. Rejected requests
+     get HTTP 403 and run nothing.
 6. **Startup warnings:** binding to a non-loopback address logs a warning that names the
    security requirements (HTTPS proxy, `trusted_proxies`, `public_origin`).
 7. **Book list before unlock:** the start screen lists file names in the books folder
@@ -168,8 +168,8 @@ machine or the server process while a book is unlocked.
 
 1. **Server responses** carry these headers:
    - `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self';
-     img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none';
-     base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
+img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none';
+base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
    - `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
      `Cross-Origin-Opener-Policy: same-origin`
    - a `Permissions-Policy` that disables camera, microphone, geolocation, payment and
@@ -343,7 +343,7 @@ machine or the server process while a book is unlocked.
 ## Out of scope
 
 - Multi-user accounts and permissions (ADR 0007).
-- Two-factor authentication. It isn't meaningful when unlocking *is* decryption, and a
+- Two-factor authentication. It isn't meaningful when unlocking _is_ decryption, and a
   second factor would need key splitting (a future ADR).
 - Code signing, notarisation and auto-update.
 - Protection against an attacker with control of the running machine or server (ADR
@@ -384,7 +384,7 @@ None.
    _Proposal accepted_
 7. **AC21 after a passphrase change.** AC21 says that after a passphrase change the
    keychain entry "is gone". FEAT-BOOK-ENCRYPTION 5.4 and AC9 say a remembered book's entry
-   is *replaced* by the new key. M6a reads AC21 as "the old key is gone" and tests that the
+   is _replaced_ by the new key. M6a reads AC21 as "the old key is gone" and tests that the
    entry holds the new key and not the old one. Should AC21 say "that entry no longer holds
    the old key"? (Proposal: yes.)
    _Proposal accepted_

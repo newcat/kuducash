@@ -94,7 +94,7 @@ survives restarts.
     Undoing them would require old keys or old formats; an import into a new book is
     undone by deleting the book.
     An `Audit` entry may carry a **details** document; for an import, it is the import
-    report. *(Import and details added with the acceptance of FEAT-IMPORT-GNUCASH.)*
+    report. _(Import and details added with the acceptance of FEAT-IMPORT-GNUCASH.)_
 
 ### Querying
 
@@ -118,8 +118,8 @@ survives restarts.
       transactions, deleted transactions) is no longer recoverable from the book. The
       database is rewritten (`VACUUM` with `secure_delete`) so that it doesn't remain
       in free pages.
-    The backup written first still contains the removed data, and the confirmation
-    dialog says so.
+      The backup written first still contains the removed data, and the confirmation
+      dialog says so.
 
 ### Format
 

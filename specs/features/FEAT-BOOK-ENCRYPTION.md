@@ -2,12 +2,22 @@
 id: FEAT-BOOK-ENCRYPTION
 title: Book protection — encrypt, change passphrase, remove protection, recovery key
 status: implemented
-depends_on: [DOM-BOOK, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-SECURITY, NFR-I18N]
+depends_on:
+  [
+    DOM-BOOK,
+    DOM-HISTORY,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-SECURITY,
+    NFR-I18N,
+  ]
 ---
 
 ## Summary
 
 How users manage the protection of a book (ADR 0010):
+
 - protect an unprotected book with a passphrase,
 - change the passphrase,
 - remove protection,
@@ -46,10 +56,10 @@ UX-PRINCIPLES P5 allows.
 1. **Settings → Book → Protection** (UX-APP-SHELL 12) shows the current state and the
    available actions:
 
-   | State | Status text | Actions |
-   |-------|-------------|---------|
-   | Unprotected (desktop only) | "This book isn't protected. Anyone with access to the file can read it." (`warning` `OInlineMessage`) | **Protect with a passphrase…** |
-   | Protected | "Protected with a passphrase." | **Change passphrase…**, **Show recovery key…**, **Remove protection…** (desktop only), and the switch **Remember on this device** (desktop only) |
+   | State                      | Status text                                                                                           | Actions                                                                                                                                          |
+   | -------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | Unprotected (desktop only) | "This book isn't protected. Anyone with access to the file can read it." (`warning` `OInlineMessage`) | **Protect with a passphrase…**                                                                                                                   |
+   | Protected                  | "Protected with a passphrase."                                                                        | **Change passphrase…**, **Show recovery key…**, **Remove protection…** (desktop only), and the switch **Remember on this device** (desktop only) |
 
 2. The same actions are palette commands (section 10). In web mode only protected books
    exist (ADR 0010), so "Protect" and "Remove protection" aren't offered there.
@@ -201,13 +211,13 @@ UX-PRINCIPLES P5 allows.
 
 ### 10. Commands
 
-| Id | Label | Shortcut | Context |
-|----|-------|----------|---------|
-| `book.protect` | Protect with a passphrase… | — | Unprotected book (desktop) |
-| `book.changePassphrase` | Change passphrase… | — | Protected book |
-| `book.showRecoveryKey` | Show recovery key… | — | Protected book |
-| `book.removeProtection` | Remove protection… | — | Protected book (desktop) |
-| `book.rememberOnDevice` | Remember this book on this device / Forget this book on this device | — | Protected book (desktop, keychain available) |
+| Id                      | Label                                                               | Shortcut | Context                                      |
+| ----------------------- | ------------------------------------------------------------------- | -------- | -------------------------------------------- |
+| `book.protect`          | Protect with a passphrase…                                          | —        | Unprotected book (desktop)                   |
+| `book.changePassphrase` | Change passphrase…                                                  | —        | Protected book                               |
+| `book.showRecoveryKey`  | Show recovery key…                                                  | —        | Protected book                               |
+| `book.removeProtection` | Remove protection…                                                  | —        | Protected book (desktop)                     |
+| `book.rememberOnDevice` | Remember this book on this device / Forget this book on this device | —        | Protected book (desktop, keychain available) |
 
 ## Acceptance criteria
 

@@ -57,7 +57,7 @@ an unbalanced transaction and never creates "Imbalance" accounts on its own.
    - `bank_ref`: optional, 1–255 characters; the bank's reference of the statement line
      the split was imported from or matched with (FEAT-IMPORT-BANK). It has no effect on
      balances. Editing keeps it; duplicating a transaction and QuickFill don't copy it.
-     *(Added with the acceptance of FEAT-IMPORT-BANK.)*
+     _(Added with the acceptance of FEAT-IMPORT-BANK.)_
 
 ### Invariants (enforced by the domain on every save)
 

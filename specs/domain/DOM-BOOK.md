@@ -48,13 +48,13 @@ concrete reason.
 2. Book settings are stored in the book, travel with the file, and apply on every
    device:
 
-   | Setting | Type | Default |
-   |---------|------|---------|
-   | `default_currency` | a currency (required at creation) | — |
-   | `fiscal_year_start` | month and day (`MM-DD`; Feb 29 is not allowed) | `01-01` |
-   | `price_policy` | `NearestInTime` or `LatestOnOrBefore` (DOM-PRICE) | `NearestInTime` |
-   | `stale_threshold_securities_days` | integer 0–3650 | 7 |
-   | `stale_threshold_currencies_days` | integer 0–3650 | 3 |
+   | Setting                           | Type                                              | Default         |
+   | --------------------------------- | ------------------------------------------------- | --------------- |
+   | `default_currency`                | a currency (required at creation)                 | —               |
+   | `fiscal_year_start`               | month and day (`MM-DD`; Feb 29 is not allowed)    | `01-01`         |
+   | `price_policy`                    | `NearestInTime` or `LatestOnOrBefore` (DOM-PRICE) | `NearestInTime` |
+   | `stale_threshold_securities_days` | integer 0–3650                                    | 7               |
+   | `stale_threshold_currencies_days` | integer 0–3650                                    | 3               |
 
 3. Changing `default_currency` never changes stored data. It only affects defaults
    (new accounts, reports) and the intermediate currency for valuation (DOM-PRICE
@@ -79,7 +79,7 @@ concrete reason.
 
 8. `CreateBook(path, name, default_currency, encryption)` creates a new book with an
    empty account tree. `encryption` is either a passphrase (the default in the UI,
-   ADR 0010) or *none*.
+   ADR 0010) or _none_.
 9. Creation **never overwrites** an existing file. If `path` exists, it fails.
 10. Creation is atomic: the book is built in a temporary file in the same folder and
     renamed into place only when complete. An interrupted creation leaves no `.ocash`
@@ -90,17 +90,17 @@ concrete reason.
 11. `OpenBook(path, key?)` opens a book for reading and writing. The possible outcomes
     each produce a distinct, user-presentable result:
 
-    | Outcome | Meaning |
-    |---------|---------|
-    | `Opened` | Ready to use |
-    | `NeedsKey` | Encrypted; ask for passphrase or recovery key |
-    | `WrongKey` | The key doesn't decrypt the file |
-    | `NotFound` | No file at `path` |
-    | `NotAnOcashBook` | Valid file, but not an ocash book |
-    | `InUse` | Already open in another ocash process (rule 14) |
-    | `TooNew` | `format_version` is newer than this ocash supports; the book is not opened, and the message names the book's format version |
-    | `NeedsMigration` | Older `format_version`; can be upgraded (rule 17) |
-    | `Damaged` | The file fails validation (rule 20) |
+    | Outcome          | Meaning                                                                                                                     |
+    | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+    | `Opened`         | Ready to use                                                                                                                |
+    | `NeedsKey`       | Encrypted; ask for passphrase or recovery key                                                                               |
+    | `WrongKey`       | The key doesn't decrypt the file                                                                                            |
+    | `NotFound`       | No file at `path`                                                                                                           |
+    | `NotAnOcashBook` | Valid file, but not an ocash book                                                                                           |
+    | `InUse`          | Already open in another ocash process (rule 14)                                                                             |
+    | `TooNew`         | `format_version` is newer than this ocash supports; the book is not opened, and the message names the book's format version |
+    | `NeedsMigration` | Older `format_version`; can be upgraded (rule 17)                                                                           |
+    | `Damaged`        | The file fails validation (rule 20)                                                                                         |
 
 12. Opening validates the `application_id` (unencrypted books), the presence of the
     book metadata, and the `format_version`. This must take well under a second

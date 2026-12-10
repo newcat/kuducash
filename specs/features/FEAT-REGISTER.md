@@ -2,7 +2,19 @@
 id: FEAT-REGISTER
 title: Account register — view, enter, edit, split, void and delete transactions
 status: implemented
-depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N]
+depends_on:
+  [
+    DOM-GLOSSARY,
+    DOM-MONEY,
+    DOM-ACCOUNT,
+    DOM-TRANSACTION,
+    DOM-PRICE,
+    DOM-HISTORY,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-I18N,
+  ]
 ---
 
 ## Summary
@@ -17,17 +29,20 @@ in place, the split editor, and the register's commands and shortcuts.
 ## Context & motivation
 
 GnuCash's register is powerful but intimidating:
+
 - Its labels change by account type without explanation.
 - A transaction with several splits needs a different view mode ("Transaction Journal").
 - An unbalanced entry silently creates an "Imbalance" account.
 - The "Enter" and "Record" semantics are confusing.
 
 What users love about it:
+
 - Fast keyboard entry.
 - **QuickFill**: typing a known description fills in the rest.
 - One place to see and fix everything.
 
 ocash keeps the speed and QuickFill and drops the rest:
+
 - Plain labels that match the account's kind.
 - One row per transaction, with a split editor that opens in place.
 - Unbalanced transactions can't be saved and are explained as "left to assign".
@@ -57,8 +72,8 @@ ocash keeps the speed and QuickFill and drops the rest:
    that transaction selected and scrolled into view (UX-APP-SHELL 4.1).
 2. **View header** (UX-APP-SHELL 3.6): the account's parent path in `text-muted`; the
    account name as `h1`; the primary action **Add transaction**; and an overflow menu with
-   *Reconcile…* (FEAT-RECONCILE), *Edit account…* (FEAT-ACCOUNTS), *Include
-   sub-accounts* (toggle, section 8), *Show history* (DOM-HISTORY), *Go to date…*.
+   _Reconcile…_ (FEAT-RECONCILE), _Edit account…_ (FEAT-ACCOUNTS), _Include
+   sub-accounts_ (toggle, section 8), _Show history_ (DOM-HISTORY), _Go to date…_.
 3. **Summary strip** below the header, with `OAmount` values and plain labels:
    - **Balance**: the account's balance as of today (post dates up to and including
      today).
@@ -66,7 +81,7 @@ ocash keeps the speed and QuickFill and drops the rest:
      not categories).
    - **Including upcoming**: the balance including future-dated transactions. Shown
      only when such transactions exist.
-   All values come from the core. The UI does no accounting (CLAUDE.md §5.4).
+     All values come from the core. The UI does no accounting (CLAUDE.md §5.4).
 4. **Filter bar** (section 9) below the summary strip, then the register table
    (`ORegister`, built on `OTable`, UX-DESIGN-SYSTEM).
 
@@ -131,15 +146,15 @@ ocash keeps the speed and QuickFill and drops the rest:
 
 #### 3.1 Plain mode, account in a currency
 
-| Column | Content |
-|--------|---------|
-| Date | Post date, short style (NFR-I18N 5.2) |
-| Number | Shown only if any transaction in this account has a number |
-| Description | Transaction description; the memo of this account's split is shown below it in `text-muted` if present |
-| Category | The other side: the single other account's name (with its parent path in a tooltip); or "Several categories (3)" when there is more than one other split (the label says "accounts" instead of "categories" when the others aren't all categories), with the disclosure button of 2.7 |
-| Status | Reconcile-state icon (accounts only; hidden for categories) |
-| Amount | Signed amount per section 4, right-aligned |
-| Balance | Running balance after this transaction, per section 4 |
+| Column      | Content                                                                                                                                                                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date        | Post date, short style (NFR-I18N 5.2)                                                                                                                                                                                                                                                 |
+| Number      | Shown only if any transaction in this account has a number                                                                                                                                                                                                                            |
+| Description | Transaction description; the memo of this account's split is shown below it in `text-muted` if present                                                                                                                                                                                |
+| Category    | The other side: the single other account's name (with its parent path in a tooltip); or "Several categories (3)" when there is more than one other split (the label says "accounts" instead of "categories" when the others aren't all categories), with the disclosure button of 2.7 |
+| Status      | Reconcile-state icon (accounts only; hidden for categories)                                                                                                                                                                                                                           |
+| Amount      | Signed amount per section 4, right-aligned                                                                                                                                                                                                                                            |
+| Balance     | Running balance after this transaction, per section 4                                                                                                                                                                                                                                 |
 
 Amounts in this account's currency are shown without a currency marker, because the
 account has one currency (NFR-I18N 3.2). The column header names it, e.g. "Amount
@@ -165,14 +180,14 @@ Credit.
 1. Each register shows amounts from the point of view of its own account, and each
    account class has its own **direction labels**:
 
-   | Account | `+` means | `−` means | Default for a new entry |
-   |---------|-----------|-----------|-------------------------|
-   | Asset (bank, cash, investment, receivable, other) | **Money in** | **Money out** | Money out |
-   | Liability: credit card | **Payment** | **Charge** | Charge |
-   | Liability: loan, payable, other | **Paid** | **Borrowed** | Paid |
-   | Expense category | **Spent** | **Refund** | Spent |
-   | Income category | **Received** | **Returned** | Received |
-   | Equity (shown in the plain "Other" group) | **Increase** | **Decrease** | Increase |
+   | Account                                           | `+` means    | `−` means     | Default for a new entry |
+   | ------------------------------------------------- | ------------ | ------------- | ----------------------- |
+   | Asset (bank, cash, investment, receivable, other) | **Money in** | **Money out** | Money out               |
+   | Liability: credit card                            | **Payment**  | **Charge**    | Charge                  |
+   | Liability: loan, payable, other                   | **Paid**     | **Borrowed**  | Paid                    |
+   | Expense category                                  | **Spent**    | **Refund**    | Spent                   |
+   | Income category                                   | **Received** | **Returned**  | Received                |
+   | Equity (shown in the plain "Other" group)         | **Increase** | **Decrease**  | Increase                |
 
 2. **Mapping to stored signs** (debit-positive, DOM-TRANSACTION rule 9):
    - Asset, Liability and Expense registers show the stored sign: `+` = debit.
@@ -227,8 +242,8 @@ Credit.
    - the new row appears in order,
    - a fresh entry row is focused at the Description field, with the date kept,
    - no toast is shown (calm, UX-PRINCIPLES P3); undo works through `Mod+Z`.
-   If the new transaction falls outside the active filter, a toast says "Saved. It's
-   hidden by the current filter." with a **Show** action that clears the filter.
+     If the new transaction falls outside the active filter, a toast says "Saved. It's
+     hidden by the current filter." with a **Show** action that clears the filter.
 6. **What gets saved** (two splits, DOM-TRANSACTION):
    - Transaction currency: this account's currency. For a security account, the book's
      default currency. Duplicate (10.8) and QuickFill (6.2) instead keep the transaction
@@ -259,8 +274,8 @@ Credit.
    - Category missing → "Choose a category or account."
    - Invalid date or amount → the NFR-I18N errors.
    - Converted amount missing → "Enter the amount in USD."
-   An amount of zero is allowed, but shows a warning hint ("This transaction has no
-   amount.").
+     An amount of zero is allowed, but shows a warning hint ("This transaction has no
+     amount.").
 
 10. **Layout: fields sit in the register's columns.** The entry row and the edit row use
     the register's column grid, so a value never moves between viewing and editing it:
@@ -309,8 +324,8 @@ Credit.
      proportionally),
    - the amount and direction,
    - the memo.
-   It never copies the date, number, reconcile state or void state. Fields the user has
-   already typed into are never overwritten.
+     It never copies the date, number, reconcile state or void state. Fields the user has
+     already typed into are never overwritten.
 3. QuickFilled values are ordinary field values: the user can change them before saving.
    The amount field is selected after QuickFill, so typing a new amount replaces it.
 4. QuickFill can be turned off with the app preference "Suggest from previous
@@ -381,7 +396,7 @@ Credit.
    - **Text**: matches description, memo, number, category name and amount text, word
      by word, with quoted phrases, using the text rules of FEAT-SEARCH 3.1.
    - **Status**: All, Not cleared, Cleared, Reconciled (accounts only).
-   `F` (single key, outside text fields) focuses the text filter.
+     `F` (single key, outside text fields) focuses the text filter.
 2. Filtering hides rows but **never changes balances**: the Balance column still shows
    the running balance over the complete history. A filtered register shows "Showing 23
    of 1,402 transactions" and a **Clear filters** action.
@@ -607,28 +622,28 @@ Credit.
 All commands are registered in the command registry (UX-APP-SHELL 5). Their shortcuts
 were checked against the global and browser-reserved lists.
 
-| Id | Label (plain) | Shortcut | Context |
-|----|---------------|----------|---------|
-| `transaction.new` | Add transaction | `N` (global) | Global; preselects the account in a register |
-| `transaction.edit` | Edit transaction | `Enter` | Row selected, not voided |
-| `transaction.save` | Save transaction | `Enter` | Editing |
-| `transaction.discardChanges` | Discard changes | `Esc` | Editing |
-| `transaction.split` | Split across several categories (expert: Edit splits) | — | Editing |
-| `transaction.removeSplitLine` | Remove line | — | Focus in a split line |
-| `transaction.toggleLines` | Show categories / Hide categories (expert: Show splits / Hide splits) | `Space` | Row selected that can expand (2.7), not editing |
-| `transaction.delete` | Delete transaction | `Delete` / `Cmd+Backspace` (macOS) | Row selected, not editing |
-| `transaction.duplicate` | Duplicate transaction | — | Row selected |
-| `transaction.void` | Void transaction… | — | Row selected, not voided |
-| `transaction.unvoid` | Unvoid transaction | — | Row selected, voided |
-| `transaction.toggleCleared` | Mark as cleared / Mark as not cleared | `C` | Row selected (accounts only) |
-| `transaction.goToOther` | Go to other account | `J` | Row selected |
-| `transaction.history` | Show history | — | Row selected |
-| `register.filter` | Filter transactions | `F` | Register |
-| `register.clearFilters` | Clear filters | — | Register, filter active |
-| `register.includeSubaccounts` | Include sub-accounts | — | Register, account has children |
-| `register.goToDate` | Go to date… | — | Register |
-| `register.reverseOrder` | Show oldest first / Show newest first | — | Register |
-| `register.showAllSplits` | Show all splits (expert only) | — | Register, expert mode |
+| Id                            | Label (plain)                                                         | Shortcut                           | Context                                         |
+| ----------------------------- | --------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------- |
+| `transaction.new`             | Add transaction                                                       | `N` (global)                       | Global; preselects the account in a register    |
+| `transaction.edit`            | Edit transaction                                                      | `Enter`                            | Row selected, not voided                        |
+| `transaction.save`            | Save transaction                                                      | `Enter`                            | Editing                                         |
+| `transaction.discardChanges`  | Discard changes                                                       | `Esc`                              | Editing                                         |
+| `transaction.split`           | Split across several categories (expert: Edit splits)                 | —                                  | Editing                                         |
+| `transaction.removeSplitLine` | Remove line                                                           | —                                  | Focus in a split line                           |
+| `transaction.toggleLines`     | Show categories / Hide categories (expert: Show splits / Hide splits) | `Space`                            | Row selected that can expand (2.7), not editing |
+| `transaction.delete`          | Delete transaction                                                    | `Delete` / `Cmd+Backspace` (macOS) | Row selected, not editing                       |
+| `transaction.duplicate`       | Duplicate transaction                                                 | —                                  | Row selected                                    |
+| `transaction.void`            | Void transaction…                                                     | —                                  | Row selected, not voided                        |
+| `transaction.unvoid`          | Unvoid transaction                                                    | —                                  | Row selected, voided                            |
+| `transaction.toggleCleared`   | Mark as cleared / Mark as not cleared                                 | `C`                                | Row selected (accounts only)                    |
+| `transaction.goToOther`       | Go to other account                                                   | `J`                                | Row selected                                    |
+| `transaction.history`         | Show history                                                          | —                                  | Row selected                                    |
+| `register.filter`             | Filter transactions                                                   | `F`                                | Register                                        |
+| `register.clearFilters`       | Clear filters                                                         | —                                  | Register, filter active                         |
+| `register.includeSubaccounts` | Include sub-accounts                                                  | —                                  | Register, account has children                  |
+| `register.goToDate`           | Go to date…                                                           | —                                  | Register                                        |
+| `register.reverseOrder`       | Show oldest first / Show newest first                                 | —                                  | Register                                        |
+| `register.showAllSplits`      | Show all splits (expert only)                                         | —                                  | Register, expert mode                           |
 
 `Delete` and `Cmd+Backspace` aren't browser-reserved (UX-APP-SHELL 7.4 reserves only
 `Backspace` outside fields). Single-key shortcuts follow UX-APP-SHELL 7.1.
@@ -730,7 +745,7 @@ None.
    the "or import a bank statement" part of the text, until FEAT-IMPORT-BANK is
    implemented, rather than show a button that does nothing.)
    _Proposal accepted_
-8. **Show history before FEAT-HISTORY.** §1.2's *Show history* and the command
+8. **Show history before FEAT-HISTORY.** §1.2's _Show history_ and the command
    `transaction.history` need a history view, which FEAT-HISTORY will specify.
    (Proposal: hide both until FEAT-HISTORY is implemented, as with "Import…" in
    resolved question 7.)
@@ -788,7 +803,7 @@ None.
       currency of the transaction they copy. Its values are in that currency, and a
       register in another currency would otherwise store them as its own. (Proposal: add
       it to §5.6.)
-    _Proposal accepted_
+      _Proposal accepted_
 18. **Expand split transactions, and the layout of the entry and edit rows.** (Raised
     2026-12-09.) Split transactions could only be seen by editing them, UX-PRINCIPLES P2's
     "all splits expanded" for expert mode had no behaviour, and the entry and edit rows

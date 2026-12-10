@@ -2,7 +2,15 @@
 id: UX-APP-SHELL
 title: App shell — layout, navigation, command palette and keyboard model
 status: implemented
-depends_on: [UX-PRINCIPLES, UX-DESIGN-SYSTEM, DOM-GLOSSARY, DOM-BOOK, DOM-ACCOUNT, DOM-HISTORY]
+depends_on:
+  [
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    DOM-GLOSSARY,
+    DOM-BOOK,
+    DOM-ACCOUNT,
+    DOM-HISTORY,
+  ]
 ---
 
 ## Summary
@@ -45,13 +53,13 @@ shortcuts (UX-PRINCIPLES-AC1, AC16).
 
 The shell is always in exactly one of these states:
 
-| State | When | Shows |
-|-------|------|-------|
-| **Start** | No book is open (desktop), or no session exists (web mode) | The start screen (section 2) |
-| **Unlock** | An encrypted book was chosen but isn't unlocked yet, or was locked | The unlock screen (content in FEAT-UNLOCK) |
-| **Migration needed** | Opening returned `NeedsMigration` (DOM-BOOK rule 17) | The migration screen (content in FEAT-BOOK-CREATE), with its confirmation |
-| **Open** | A book is open and unlocked | Sidebar + main area (sections 3–5) |
-| **Fatal** | The core can't continue (e.g. the book became unreadable, or a web session ended) | A full-window message following P8, with the next step (e.g. "Open another book", "Unlock again") |
+| State                | When                                                                              | Shows                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Start**            | No book is open (desktop), or no session exists (web mode)                        | The start screen (section 2)                                                                      |
+| **Unlock**           | An encrypted book was chosen but isn't unlocked yet, or was locked                | The unlock screen (content in FEAT-UNLOCK)                                                        |
+| **Migration needed** | Opening returned `NeedsMigration` (DOM-BOOK rule 17)                              | The migration screen (content in FEAT-BOOK-CREATE), with its confirmation                         |
+| **Open**             | A book is open and unlocked                                                       | Sidebar + main area (sections 3–5)                                                                |
+| **Fatal**            | The core can't continue (e.g. the book became unreadable, or a web session ended) | A full-window message following P8, with the next step (e.g. "Open another book", "Unlock again") |
 
 1. Outcomes of opening a book that aren't `Opened`, `NeedsKey` or `NeedsMigration`
    (`WrongKey`, `NotFound`, `NotAnOcashBook`, `InUse`, `TooNew`, `Damaged`,
@@ -260,27 +268,27 @@ The shell is always in exactly one of these states:
 
 #### 7.2 Global shortcuts
 
-| Command | Shortcut | Notes |
-|---------|----------|-------|
-| Open command palette | `Mod+K` | Also while typing in a field |
-| Undo | `Mod+Z` | Only outside text fields; inside a text field the field's own undo applies |
-| Redo | `Mod+Shift+Z`; also `Ctrl+Y` on Windows and Linux | Same rule as Undo |
-| New transaction | `N` | Single key. In an account view, the account is preselected |
-| Search transactions | `/` | Single key. Opens the search view (FEAT-SEARCH) |
-| Go to account or category… | `G` then `A` | Opens the palette with the `@` prefix |
-| Go to Overview | `G` then `O` | |
-| Go to Reports | `G` then `R` | |
-| Go to Import | `G` then `I` | |
-| Toggle sidebar | `Mod+\` | |
-| Move focus to next / previous region | `F6` / `Shift+F6` | Cycles sidebar → main area → toasts (if any) |
-| Focus the newest toast | `F8` | Reka `Toast` viewport hotkey; `Esc` returns focus |
-| Keyboard shortcuts | `?`, and `Mod+/` | Opens the shortcut help (section 7.3) |
-| Settings | `Mod+,` | |
-| Lock book | `Mod+Shift+L` | Encrypted books only |
-| Back / Forward | Desktop only: `Alt+←`/`Alt+→` (Windows, Linux), `Cmd+[`/`Cmd+]` (macOS) | Web mode uses the browser's own |
-| Open a book… | Desktop only: `Mod+O` | |
-| Close window | Desktop only: `Mod+W` | Closes the book shown in that window |
-| Zoom in / out / reset | Desktop only: `Mod+=` / `Mod+-` / `Mod+0` | Web mode uses the browser's zoom |
+| Command                              | Shortcut                                                                | Notes                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Open command palette                 | `Mod+K`                                                                 | Also while typing in a field                                               |
+| Undo                                 | `Mod+Z`                                                                 | Only outside text fields; inside a text field the field's own undo applies |
+| Redo                                 | `Mod+Shift+Z`; also `Ctrl+Y` on Windows and Linux                       | Same rule as Undo                                                          |
+| New transaction                      | `N`                                                                     | Single key. In an account view, the account is preselected                 |
+| Search transactions                  | `/`                                                                     | Single key. Opens the search view (FEAT-SEARCH)                            |
+| Go to account or category…           | `G` then `A`                                                            | Opens the palette with the `@` prefix                                      |
+| Go to Overview                       | `G` then `O`                                                            |                                                                            |
+| Go to Reports                        | `G` then `R`                                                            |                                                                            |
+| Go to Import                         | `G` then `I`                                                            |                                                                            |
+| Toggle sidebar                       | `Mod+\`                                                                 |                                                                            |
+| Move focus to next / previous region | `F6` / `Shift+F6`                                                       | Cycles sidebar → main area → toasts (if any)                               |
+| Focus the newest toast               | `F8`                                                                    | Reka `Toast` viewport hotkey; `Esc` returns focus                          |
+| Keyboard shortcuts                   | `?`, and `Mod+/`                                                        | Opens the shortcut help (section 7.3)                                      |
+| Settings                             | `Mod+,`                                                                 |                                                                            |
+| Lock book                            | `Mod+Shift+L`                                                           | Encrypted books only                                                       |
+| Back / Forward                       | Desktop only: `Alt+←`/`Alt+→` (Windows, Linux), `Cmd+[`/`Cmd+]` (macOS) | Web mode uses the browser's own                                            |
+| Open a book…                         | Desktop only: `Mod+O`                                                   |                                                                            |
+| Close window                         | Desktop only: `Mod+W`                                                   | Closes the book shown in that window                                       |
+| Zoom in / out / reset                | Desktop only: `Mod+=` / `Mod+-` / `Mod+0`                               | Web mode uses the browser's zoom                                           |
 
 #### 7.3 Shortcut help
 
@@ -293,24 +301,25 @@ modifier and whether single-key shortcuts are on.
 In web mode, ocash binds **none** of the following, in any view, and never calls
 `preventDefault` on them (UX-PRINCIPLES-AC16). `Mod` as above; "1–9" means each digit.
 
-| Shortcut | Browser use |
-|----------|-------------|
-| `Mod+T`, `Mod+Shift+T`, `Mod+N`, `Mod+Shift+N` | New tab, reopen tab, new window, private window |
-| `Mod+W`, `Mod+Shift+W`, `Mod+Q`, `Ctrl+F4`, `Alt+F4` | Close tab or window, quit |
-| `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Ctrl+PageUp`, `Ctrl+PageDown`, `Mod+1–9`, `Cmd+Alt+←/→` | Switch tabs |
-| `Mod+L`, `Alt+D`, `F6` *(see note)* | Address bar |
-| `Mod+R`, `Mod+Shift+R`, `F5`, `Ctrl+F5` | Reload |
-| `Mod+F`, `Mod+G`, `Mod+Shift+G`, `F3` | Find in page |
-| `Mod+P`, `Mod+S`, `Mod+O` | Print, save page, open file |
-| `Mod+D`, `Mod+Shift+D`, `Mod+Shift+B`, `Mod+Shift+O` | Bookmarks |
-| `Mod+H`, `Mod+Y`, `Mod+J`, `Mod+Shift+Delete` | History, downloads, clear data |
-| `Mod+=`, `Mod++`, `Mod+-`, `Mod+0` | Zoom |
-| `Alt+←`, `Alt+→`, `Cmd+[`, `Cmd+]`, `Backspace` (outside fields) | Back and forward |
-| `F11`, `Mod+Shift+F`, `Ctrl+Cmd+F` | Full screen |
-| `F12`, `Mod+Shift+I`, `Mod+Shift+J`, `Mod+Shift+C`, `Mod+U`, `Cmd+Alt+I` | Developer tools, view source |
-| `Mod+Shift+M`, `Mod+Shift+Q`, `Mod+E`, `Mod+K` *(see note)* | Profile switcher, search bar |
+| Shortcut                                                                               | Browser use                                     |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `Mod+T`, `Mod+Shift+T`, `Mod+N`, `Mod+Shift+N`                                         | New tab, reopen tab, new window, private window |
+| `Mod+W`, `Mod+Shift+W`, `Mod+Q`, `Ctrl+F4`, `Alt+F4`                                   | Close tab or window, quit                       |
+| `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Ctrl+PageUp`, `Ctrl+PageDown`, `Mod+1–9`, `Cmd+Alt+←/→` | Switch tabs                                     |
+| `Mod+L`, `Alt+D`, `F6` _(see note)_                                                    | Address bar                                     |
+| `Mod+R`, `Mod+Shift+R`, `F5`, `Ctrl+F5`                                                | Reload                                          |
+| `Mod+F`, `Mod+G`, `Mod+Shift+G`, `F3`                                                  | Find in page                                    |
+| `Mod+P`, `Mod+S`, `Mod+O`                                                              | Print, save page, open file                     |
+| `Mod+D`, `Mod+Shift+D`, `Mod+Shift+B`, `Mod+Shift+O`                                   | Bookmarks                                       |
+| `Mod+H`, `Mod+Y`, `Mod+J`, `Mod+Shift+Delete`                                          | History, downloads, clear data                  |
+| `Mod+=`, `Mod++`, `Mod+-`, `Mod+0`                                                     | Zoom                                            |
+| `Alt+←`, `Alt+→`, `Cmd+[`, `Cmd+]`, `Backspace` (outside fields)                       | Back and forward                                |
+| `F11`, `Mod+Shift+F`, `Ctrl+Cmd+F`                                                     | Full screen                                     |
+| `F12`, `Mod+Shift+I`, `Mod+Shift+J`, `Mod+Shift+C`, `Mod+U`, `Cmd+Alt+I`               | Developer tools, view source                    |
+| `Mod+Shift+M`, `Mod+Shift+Q`, `Mod+E`, `Mod+K` _(see note)_                            | Profile switcher, search bar                    |
 
 Notes:
+
 - **`F6`:** browsers use `F6` to cycle between the page and the browser chrome. In web
   mode, ocash's region cycling (7.2) runs only while focus is already inside the page,
   and lets the browser handle the `F6` press that leaves the last region.
@@ -364,7 +373,7 @@ Notes:
      view becomes read-only until the connection is back.
    - "This book wasn't closed properly last time. ocash checked it and found no
      problems." (success, dismissible) or the `Damaged` result (DOM-BOOK rule 20).
-   Feature specs may add banners only for book-wide conditions.
+     Feature specs may add banners only for book-wide conditions.
 3. **Pending indicators** for operations over 300 ms (P6) appear where the result will
    appear (in the view, or on the button that started it), never as a global spinner
    that blocks the window. Navigation is never blocked by a pending operation.

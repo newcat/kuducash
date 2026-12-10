@@ -2,7 +2,23 @@
 id: FEAT-REPORTS-BASIC
 title: "Basic reports: net worth, income and spending, where the money goes, spending over time"
 status: accepted
-depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-BOOK, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, NFR-PERFORMANCE, FEAT-ACCOUNTS, FEAT-SEARCH, FEAT-PRICES]
+depends_on:
+  [
+    DOM-GLOSSARY,
+    DOM-MONEY,
+    DOM-ACCOUNT,
+    DOM-TRANSACTION,
+    DOM-PRICE,
+    DOM-BOOK,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-I18N,
+    NFR-PERFORMANCE,
+    FEAT-ACCOUNTS,
+    FEAT-SEARCH,
+    FEAT-PRICES,
+  ]
 ---
 
 ## Summary
@@ -94,11 +110,10 @@ view, which also serves as a basic balance sheet and income statement.
      2. otherwise, if the transaction currency is the default currency: its `value`
         (the rate actually used in that transaction, DOM-TRANSACTION);
      3. otherwise: its amount, converted with `price_at(commodity, default currency,
-        post date, book policy)`.
-     Splits of the same commodity on the same post date that need rule 3 are grouped
-     and converted once (DOM-PRICE rule 13), then everything is added.
-5. **Incomplete values:** a bucket or bar whose aggregate is incomplete (DOM-PRICE rule
-   13) shows the known part, and the chart marks it with the `triangle-alert` icon
+post date, book policy)`.
+        Splits of the same commodity on the same post date that need rule 3 are grouped
+        and converted once (DOM-PRICE rule 13), then everything is added.
+5. **Incomplete values:** a bucket or bar whose aggregate is incomplete (DOM-PRICE rule 13) shows the known part, and the chart marks it with the `triangle-alert` icon
    above the bar or point. A `warning` `OInlineMessage` above the chart summarises:
    "Some values are incomplete because prices are missing: VWCE (Jan–Mar 2026). Add a
    price." The link opens Update prices with that row focused (FEAT-PRICES 1.2). A
@@ -117,7 +132,7 @@ view, which also serves as a basic balance sheet and income statement.
      2 px line in `--o-color-chart-1`, labelled at its end.
    - **What you own** (Asset balances) and **What you owe** (Liability balances,
      negative): thinner lines in `text-muted` tones, labelled at their ends.
-   One y-axis in the default currency, with zero always visible.
+     One y-axis in the default currency, with zero always visible.
 3. **Headline** above the chart: today's net worth, and its change over the period,
    "+€8,420.10 since Jan 2026", from the core.
 4. **Interaction:** hovering or focusing a point shows a tooltip with the bucket, the
@@ -326,13 +341,13 @@ strings (ADR 0005).
 
 ### Commands
 
-| Id | Label (plain) | Shortcut | Context |
-|----|---------------|----------|---------|
-| `reports.netWorth` | Show net worth | — | Global |
-| `reports.incomeAndSpending` | Show income and spending | — | Global |
-| `reports.whereTheMoneyGoes` | Show where the money goes | — | Global |
-| `reports.spendingOverTime` | Show spending over time | — | Global |
-| `reports.toggleTable` | Show as table / Show as chart | — | Reports |
+| Id                          | Label (plain)                 | Shortcut | Context |
+| --------------------------- | ----------------------------- | -------- | ------- |
+| `reports.netWorth`          | Show net worth                | —        | Global  |
+| `reports.incomeAndSpending` | Show income and spending      | —        | Global  |
+| `reports.whereTheMoneyGoes` | Show where the money goes     | —        | Global  |
+| `reports.spendingOverTime`  | Show spending over time       | —        | Global  |
+| `reports.toggleTable`       | Show as table / Show as chart | —        | Reports |
 
 `G` then `R` (UX-APP-SHELL 7.2) opens the Reports area. No new shortcuts.
 

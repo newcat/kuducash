@@ -2,7 +2,23 @@
 id: FEAT-HISTORY
 title: "History views: book-wide list and per-entity changes"
 status: implemented
-depends_on: [DOM-GLOSSARY, DOM-HISTORY, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-BOOK, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, NFR-PERFORMANCE, FEAT-REGISTER, FEAT-ACCOUNTS, FEAT-RECONCILE]
+depends_on:
+  [
+    DOM-GLOSSARY,
+    DOM-HISTORY,
+    DOM-ACCOUNT,
+    DOM-TRANSACTION,
+    DOM-PRICE,
+    DOM-BOOK,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-I18N,
+    NFR-PERFORMANCE,
+    FEAT-REGISTER,
+    FEAT-ACCOUNTS,
+    FEAT-RECONCILE,
+  ]
 ---
 
 ## Summary
@@ -26,7 +42,7 @@ book is closed. ocash already records a structured history for every change
 - "When did I void this payment, and what was it before?"
 - "What changed since I last reconciled?" (FEAT-RECONCILE 3.2)
 
-Two accepted specs wait for this one. The register's *Show history* is hidden until
+Two accepted specs wait for this one. The register's _Show history_ is hidden until
 FEAT-HISTORY is implemented (FEAT-REGISTER resolved question 8). Reconcile's **Show
 changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC10).
 
@@ -52,12 +68,12 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
 1. **Book-wide history:** **Show book history** in the book menu (UX-APP-SHELL 3.2),
    and the palette command `history.open`, with the same label in both (UX-APP-SHELL-AC12). UX-APP-SHELL resolved question 5 keeps History out of
    the sidebar's main areas.
-2. **A transaction's history:** *Show history* in the register row's action menu and
+2. **A transaction's history:** _Show history_ in the register row's action menu and
    context menu, and the command `transaction.history` (FEAT-REGISTER 1.2 and its UX
    notes).
    Once FEAT-HISTORY is implemented, these are no longer hidden (FEAT-REGISTER resolved
    question 8).
-3. **An account's history:** *Show history* in the register's overflow menu
+3. **An account's history:** _Show history_ in the register's overflow menu
    (FEAT-REGISTER 1.2), the account tree row's context menu (added after Edit account…,
    amending FEAT-ACCOUNTS' UX notes), and the command `account.history`.
 4. **A price's history:** the route in 2.1 is defined here. FEAT-PRICES adds the entry
@@ -96,8 +112,8 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
      changed the account itself, or a transaction that had a split in the account before
      or after the change. Sub-accounts aren't included.
    - **Clear filters** appears while any filter is set.
-   The filters combine with AND. The URL keeps a preset's dates, not its name, so a
-   shared or reloaded link shows the same changes on a later day.
+     The filters combine with AND. The URL keeps a preset's dates, not its name, so a
+     shared or reloaded link shows the same changes on a later day.
 3. **The list** is an `OTable`, newest first, with day headings ("Today", "Yesterday",
    then the date per NFR-I18N) in the user's time zone. Each row shows:
    - the **time** of `recorded_at`. Within the last hour it is relative ("5 minutes
@@ -158,8 +174,8 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
      FEAT-PRICES exists);
    - or, if the item no longer exists, the text "This transaction was deleted on
      {date}." (or "account", "price").
-   For an account, a further link **Show changes to its transactions** opens the
-   book-wide history filtered by that account (3.2).
+     For an account, a further link **Show changes to its transactions** opens the
+     book-wide history filtered by that account (3.2).
 2. **The list:** every entry that touched the item (DOM-HISTORY rule 14,
    `history_for`), newest first, with the row content of 3.3. Each entry shows that
    item's field changes inline. Selecting an entry's summary opens the whole entry
@@ -168,10 +184,10 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
    - **Created** (no before state): "Created" followed by the fields of the after state
      that have a value.
    - **Deleted** (no after state): "Deleted" followed by the fields of the before state.
-   - **Changed:** only the fields that differ, as rows of *field, before, after*. The
+   - **Changed:** only the fields that differ, as rows of _field, before, after_. The
      before value is struck through, with screen-reader text "was {before}, now
      {after}". Colour is never the only marker (UX-PRINCIPLES P10).
-   Fields, with their plain labels from the glossary and the dialogs that edit them:
+     Fields, with their plain labels from the glossary and the dialogs that edit them:
    - **Transaction:** Date, Description, Number, Notes, Currency (expert mode, or when
      it changed), Voided (with the reason), and the lines. Lines are matched by split
      id. A line shows the account or category (by its current path), its amount, its
@@ -281,7 +297,7 @@ to the schema directly, without a migration or a new book format version.
   first two rows are "Changed transaction 'REWE Markt'" and "Added transaction 'REWE
   Markt'", newest first, under the heading "Today", and the last row is the book's
   creation.
-- **FEAT-HISTORY-AC2**: Given the transaction of AC1, when *Show history* is chosen on
+- **FEAT-HISTORY-AC2**: Given the transaction of AC1, when _Show history_ is chosen on
   its register row, then `/history/transactions/<id>` opens, showing two entries. The
   newer one shows only the changed amount, as "42.50" struck through and "45.00" in the
   Groceries and Checking lines, with screen-reader text "was …, now …". The older one is
@@ -375,13 +391,13 @@ to the schema directly, without a migration or a new book format version.
 
 ### Commands
 
-| Id | Label (plain) | Shortcut | Context |
-|----|---------------|----------|---------|
-| `history.open` | Show book history | `G` then `H` | Global |
-| `history.clearFilters` | Clear filters | — | Book-wide history, filter active |
-| `history.compact` | Shorten history… | — | Book-wide history; global in the palette |
-| `account.history` | Show account history (category: Show category history) | — | Register of an account; tree row |
-| `transaction.history` | Show history | — | Row selected (FEAT-REGISTER) |
+| Id                     | Label (plain)                                          | Shortcut     | Context                                  |
+| ---------------------- | ------------------------------------------------------ | ------------ | ---------------------------------------- |
+| `history.open`         | Show book history                                      | `G` then `H` | Global                                   |
+| `history.clearFilters` | Clear filters                                          | —            | Book-wide history, filter active         |
+| `history.compact`      | Shorten history…                                       | —            | Book-wide history; global in the palette |
+| `account.history`      | Show account history (category: Show category history) | —            | Register of an account; tree row         |
+| `transaction.history`  | Show history                                           | —            | Row selected (FEAT-REGISTER)             |
 
 `G` then `H` follows the existing `G` sequences (UX-APP-SHELL 7.2). It isn't
 browser-reserved, because only `Mod+H` is (UX-APP-SHELL 7.4).
@@ -485,7 +501,7 @@ None.
 7. **Default shortening date.** The first day of the month one year ago (7.2)?
    (Proposal: yes. It keeps a year of undo, and a date has to be chosen anyway.)
    _Proposal accepted_
-8. **Tree context menu.** Section 1.3 adds *Show history* to the account tree row's
+8. **Tree context menu.** Section 1.3 adds _Show history_ to the account tree row's
    context menu, which FEAT-ACCOUNTS lists in a fixed order. (Proposal: add it after
    Edit account…, as a one-line amendment to FEAT-ACCOUNTS' UX notes.)
    _Proposal accepted_

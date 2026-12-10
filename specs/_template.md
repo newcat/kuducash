@@ -1,9 +1,9 @@
 ---
-id: PREFIX-NAME          # DOM- | FEAT- | UX- | NFR- ; stable, never reused
+id: PREFIX-NAME # DOM- | FEAT- | UX- | NFR- ; stable, never reused
 title: Short descriptive title
-status: draft            # draft | review | accepted | implemented | deprecated
-depends_on: []           # spec IDs this spec relies on
-superseded_by:           # only when status is deprecated
+status: draft # draft | review | accepted | implemented | deprecated
+depends_on: [] # spec IDs this spec relies on
+superseded_by: # only when status is deprecated
 ---
 
 ## Summary

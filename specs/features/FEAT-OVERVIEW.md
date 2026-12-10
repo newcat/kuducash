@@ -2,7 +2,24 @@
 id: FEAT-OVERVIEW
 title: "Overview: key figures, what needs attention, recent transactions"
 status: accepted
-depends_on: [DOM-GLOSSARY, DOM-PRICE, DOM-BOOK, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, NFR-PERFORMANCE, FEAT-BOOK-CREATE, FEAT-ACCOUNTS, FEAT-REGISTER, FEAT-RECONCILE, FEAT-SEARCH, FEAT-PRICES, FEAT-REPORTS-BASIC]
+depends_on:
+  [
+    DOM-GLOSSARY,
+    DOM-PRICE,
+    DOM-BOOK,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-I18N,
+    NFR-PERFORMANCE,
+    FEAT-BOOK-CREATE,
+    FEAT-ACCOUNTS,
+    FEAT-REGISTER,
+    FEAT-RECONCILE,
+    FEAT-SEARCH,
+    FEAT-PRICES,
+    FEAT-REPORTS-BASIC,
+  ]
 ---
 
 ## Summary
@@ -209,10 +226,10 @@ Each item is one line: an icon, a sentence, and one action. Items are ordered as
 
 ### Commands
 
-| Id | Label (plain) | Shortcut | Context |
-|----|---------------|----------|---------|
-| `overview.open` | Go to Overview | `G` then `O` (UX-APP-SHELL 7.2) | Global |
-| `transaction.new` | Add transaction | `N` (global) | Overview: the rule of 1.3 |
+| Id                | Label (plain)   | Shortcut                        | Context                   |
+| ----------------- | --------------- | ------------------------------- | ------------------------- |
+| `overview.open`   | Go to Overview  | `G` then `O` (UX-APP-SHELL 7.2) | Global                    |
+| `transaction.new` | Add transaction | `N` (global)                    | Overview: the rule of 1.3 |
 
 `N` on Overview follows 1.3, which refines FEAT-REGISTER resolved question 11 for this
 view (resolved question 4).

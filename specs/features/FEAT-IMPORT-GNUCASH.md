@@ -2,7 +2,26 @@
 id: FEAT-IMPORT-GNUCASH
 title: Import a GnuCash book (XML and SQLite)
 status: accepted
-depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-BOOK, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-HISTORY, DOM-DATA-MODEL, NFR-SECURITY, NFR-PERFORMANCE, NFR-I18N, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, FEAT-BOOK-CREATE, FEAT-BOOK-ENCRYPTION, FEAT-HISTORY]
+depends_on:
+  [
+    DOM-GLOSSARY,
+    DOM-MONEY,
+    DOM-BOOK,
+    DOM-ACCOUNT,
+    DOM-TRANSACTION,
+    DOM-PRICE,
+    DOM-HISTORY,
+    DOM-DATA-MODEL,
+    NFR-SECURITY,
+    NFR-PERFORMANCE,
+    NFR-I18N,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    FEAT-BOOK-CREATE,
+    FEAT-BOOK-ENCRYPTION,
+    FEAT-HISTORY,
+  ]
 ---
 
 ## Summary
@@ -141,7 +160,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
      the later ones get `_2`, `_3`, … appended (adjustment).
    - `name`: the GnuCash full name, or the symbol if it is empty (adjustment), truncated
      to 200 characters (adjustment).
-   - `scale`: from the GnuCash fraction. A fraction of 10ⁿ gives scale *n*. Otherwise,
+   - `scale`: from the GnuCash fraction. A fraction of 10ⁿ gives scale _n_. Otherwise,
      and also when amounts in the book are finer than the fraction (GnuCash lets an
      account use a finer unit), the scale is the **smallest** scale at which every
      amount of that security is exact (DOM-MONEY, resolved question). A scale that
@@ -157,22 +176,22 @@ those features arrive, importing the same GnuCash file again carries more of it 
    below it) are not imported.
 2. **Class and kind** from the GnuCash account type:
 
-   | GnuCash type | Class | Kind |
-   |--------------|-------|------|
-   | `BANK` | Asset | `bank` |
-   | `CASH` | Asset | `cash` |
-   | `ASSET`, `CURRENCY` | Asset | `other` |
-   | `STOCK`, `MUTUAL` | Asset | `investment` |
-   | `RECEIVABLE` | Asset | `receivable` |
-   | `CREDIT` | Liability | `credit_card` |
-   | `LIABILITY` | Liability | `other` |
-   | `PAYABLE` | Liability | `payable` |
-   | `EQUITY` | Equity | `opening_balance` if GnuCash marks it as opening balances (slot `equity-type` = `opening-balance`), else `other` |
-   | `TRADING` | Equity | `other` (always reported, DOM-ACCOUNT resolved question) |
-   | `INCOME` | Income | `category` |
-   | `EXPENSE` | Expense | `category` |
-   | `CHECKING`, `SAVINGS`, `MONEYMRKT` (legacy) | Asset | `bank` |
-   | `CREDITLINE` (legacy) | Liability | `credit_card` |
+   | GnuCash type                                | Class     | Kind                                                                                                             |
+   | ------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------- |
+   | `BANK`                                      | Asset     | `bank`                                                                                                           |
+   | `CASH`                                      | Asset     | `cash`                                                                                                           |
+   | `ASSET`, `CURRENCY`                         | Asset     | `other`                                                                                                          |
+   | `STOCK`, `MUTUAL`                           | Asset     | `investment`                                                                                                     |
+   | `RECEIVABLE`                                | Asset     | `receivable`                                                                                                     |
+   | `CREDIT`                                    | Liability | `credit_card`                                                                                                    |
+   | `LIABILITY`                                 | Liability | `other`                                                                                                          |
+   | `PAYABLE`                                   | Liability | `payable`                                                                                                        |
+   | `EQUITY`                                    | Equity    | `opening_balance` if GnuCash marks it as opening balances (slot `equity-type` = `opening-balance`), else `other` |
+   | `TRADING`                                   | Equity    | `other` (always reported, DOM-ACCOUNT resolved question)                                                         |
+   | `INCOME`                                    | Income    | `category`                                                                                                       |
+   | `EXPENSE`                                   | Expense   | `category`                                                                                                       |
+   | `CHECKING`, `SAVINGS`, `MONEYMRKT` (legacy) | Asset     | `bank`                                                                                                           |
+   | `CREDITLINE` (legacy)                       | Liability | `credit_card`                                                                                                    |
 
    The legacy types are ones GnuCash still reads but no longer creates. Any other type
    blocks the check as a damaged file.
@@ -214,7 +233,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
 1. Every GnuCash transaction becomes one ocash transaction with a new id (UUIDv7).
    GnuCash GUIDs are not kept.
 2. **Fields:** transaction currency, number, description, notes (slot `notes`), and per
-   split: account, value, amount (GnuCash *quantity*), memo, action and reconcile
+   split: account, value, amount (GnuCash _quantity_), memo, action and reconcile
    state. Split order follows the file. Fields are imported **as stored**, also when
    the GnuCash book option "Use split action field for number" is on (GnuCash then
    shows a split's action as the number); the report notes that the option was on
@@ -222,8 +241,8 @@ those features arrive, importing the same GnuCash file again carries more of it 
    A split's GnuCash `online_id` (the bank id of an imported statement line), or else
    its transaction's `online_id` when the transaction has exactly one split in an
    account eligible for statement import (FEAT-IMPORT-BANK 1.3), becomes that split's
-   `bank_ref`, shortened to 255 characters (adjustment). *(Added with the acceptance of
-   FEAT-IMPORT-BANK.)*
+   `bank_ref`, shortened to 255 characters (adjustment). _(Added with the acceptance of
+   FEAT-IMPORT-BANK.)_
 3. **Post date:** the GnuCash post date is a timestamp. The ocash post date is the
    **UTC calendar date of that timestamp plus 12 hours**. This yields the intended date
    both for GnuCash's current "neutral time" (10:59:00 UTC) and for older books that
@@ -233,7 +252,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
    `2010-03-01 05:00:00 UTC` (midnight in New York).
 4. **Entered at:** GnuCash's date entered, as a UTC timestamp. If it is missing, the time
    of the import (adjustment).
-5. **Amounts:** each GnuCash value and quantity is a rational *num/denom*. It is
+5. **Amounts:** each GnuCash value and quantity is a rational _num/denom_. It is
    converted to an exact decimal at the scale of its commodity (transaction currency for
    the value, account commodity for the amount). If it isn't exactly representable at
    that scale (after section 4.3 for securities), the check is blocked. Example: `4250/100`
@@ -241,13 +260,13 @@ those features arrive, importing the same GnuCash file again carries more of it 
    100 → `0.125`, the security's scale becomes 3 (section 4.3).
 6. **Reconcile state:**
 
-   | GnuCash | ocash | `reconciled_on` |
-   |---------|-------|-----------------|
-   | `n` | `NotReconciled` | — |
-   | `c` | `Cleared` | — |
-   | `y` | `Reconciled` | GnuCash reconcile date, converted as in rule 3; the post date if missing (adjustment) |
-   | `f` (frozen) | `Reconciled` | as for `y` |
-   | `v` (voided) | `NotReconciled` | — (GnuCash has already lost the earlier state) |
+   | GnuCash      | ocash           | `reconciled_on`                                                                       |
+   | ------------ | --------------- | ------------------------------------------------------------------------------------- |
+   | `n`          | `NotReconciled` | —                                                                                     |
+   | `c`          | `Cleared`       | —                                                                                     |
+   | `y`          | `Reconciled`    | GnuCash reconcile date, converted as in rule 3; the post date if missing (adjustment) |
+   | `f` (frozen) | `Reconciled`    | as for `y`                                                                            |
+   | `v` (voided) | `NotReconciled` | — (GnuCash has already lost the earlier state)                                        |
 
 7. **Void:** a transaction GnuCash marks as voided (slot `void-reason`, with the
    original amounts in the splits' `void-former-value` and `void-former-amount` slots)
@@ -288,7 +307,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
 ### 9. Checking: ready, adjusted, blocked
 
 1. The check reads the whole file and applies sections 4 to 8 **without writing
-   anything**. Its result is either *ready* (with a list of adjustments) or *blocked*
+   anything**. Its result is either _ready_ (with a list of adjustments) or _blocked_
    (with a list of problems). It is computed in the core; the UI only displays it.
 2. **Adjustments** change how something is stored but not what the book says. Each one
    names the item (account by full name, transaction by date and description, security
@@ -351,8 +370,8 @@ those features arrive, importing the same GnuCash file again carries more of it 
      spec, AGENTS §5.2) takes the file and returns the token, held in the session;
    - **desktop:** the core gets the token from a file path chosen via the `Platform`
      interface.
-   FEAT-IMPORT-BANK will use the same mechanism. If the implementation finds that this
-   changes a module boundary (`docs/architecture.md`), an ADR is written first.
+     FEAT-IMPORT-BANK will use the same mechanism. If the implementation finds that this
+     changes a module boundary (`docs/architecture.md`), an ADR is written first.
 5. **Web mode:** the server keeps the uploaded file only for the duration of the flow, in
    memory or in a temporary file outside the books folder, and deletes it when the flow
    ends, is cancelled, or the session ends.
@@ -414,9 +433,9 @@ those features arrive, importing the same GnuCash file again carries more of it 
 
 ### 15. Commands
 
-| Id | Label | Shortcut | Context |
-|----|-------|----------|---------|
-| `book.importGnucash` | Import from GnuCash… | — | Start screen; desktop: always |
+| Id                   | Label                | Shortcut | Context                       |
+| -------------------- | -------------------- | -------- | ----------------------------- |
+| `book.importGnucash` | Import from GnuCash… | —        | Start screen; desktop: always |
 
 ## Acceptance criteria
 
@@ -582,7 +601,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
    that document. Pre-MVP, the schema is edited in place without a migration.
 3. **FEAT-BOOK-CREATE 4.4:** a dropped file recognised as a GnuCash book starts this
    flow (section 1.2); the message stays for other files.
-4. **Glossary:** add *Import report*: the record of what an import adjusted and left
+4. **Glossary:** add _Import report_: the record of what an import adjusted and left
    out, kept with the import's history entry (`ImportReport`, UI: "Import report").
 
 ## Out of scope

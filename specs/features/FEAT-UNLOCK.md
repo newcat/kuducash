@@ -2,23 +2,35 @@
 id: FEAT-UNLOCK
 title: Unlock and lock — unlock screen, recovery-key unlock, remembered devices, locking
 status: implemented
-depends_on: [DOM-BOOK, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-SECURITY, NFR-I18N, FEAT-BOOK-ENCRYPTION, FEAT-BOOK-CREATE]
+depends_on:
+  [
+    DOM-BOOK,
+    DOM-HISTORY,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-SECURITY,
+    NFR-I18N,
+    FEAT-BOOK-ENCRYPTION,
+    FEAT-BOOK-CREATE,
+  ]
 ---
 
 ## Summary
 
 The **unlock screen** (the "Unlock" state of UX-APP-SHELL 1) and everything around
 locking:
+
 - unlocking with the passphrase or the recovery key,
 - automatic unlocking on desktops that remember the book,
 - what happens after a lock (manual, idle, sleep, server restart),
 - how several browser tabs stay in step,
-- in web mode, how unlocking *is* logging in (ADR 0010).
+- in web mode, how unlocking _is_ logging in (ADR 0010).
 
 ## Context & motivation
 
 Unlocking happens every day, so it must be fast and clear, and it must never be
-confusing about *which* book is being unlocked or *why* it locked. In web mode, the
+confusing about _which_ book is being unlocked or _why_ it locked. In web mode, the
 unlock screen is the server's only login, so it also has to show rate limiting and
 failed attempts honestly.
 
@@ -162,10 +174,10 @@ failed attempts honestly.
 
 ### 9. Commands
 
-| Id | Label | Shortcut | Context |
-|----|-------|----------|---------|
-| `book.lock` | Lock book | `Mod+Shift+L` | Open encrypted book (defined in UX-APP-SHELL 7.2) |
-| `book.lockEverywhere` | Lock everywhere | — | Web mode, open book |
+| Id                    | Label           | Shortcut      | Context                                           |
+| --------------------- | --------------- | ------------- | ------------------------------------------------- |
+| `book.lock`           | Lock book       | `Mod+Shift+L` | Open encrypted book (defined in UX-APP-SHELL 7.2) |
+| `book.lockEverywhere` | Lock everywhere | —             | Web mode, open book                               |
 
 The unlock screen has no palette (UX-APP-SHELL 6.8).
 

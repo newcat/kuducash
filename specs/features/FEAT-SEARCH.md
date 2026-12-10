@@ -2,7 +2,21 @@
 id: FEAT-SEARCH
 title: Find and filter transactions
 status: accepted
-depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-ACCOUNT, DOM-TRANSACTION, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, NFR-PERFORMANCE, NFR-SECURITY, FEAT-REGISTER, FEAT-HISTORY]
+depends_on:
+  [
+    DOM-GLOSSARY,
+    DOM-MONEY,
+    DOM-ACCOUNT,
+    DOM-TRANSACTION,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-I18N,
+    NFR-PERFORMANCE,
+    NFR-SECURITY,
+    FEAT-REGISTER,
+    FEAT-HISTORY,
+  ]
 ---
 
 ## Summary
@@ -70,15 +84,15 @@ not part of this spec (resolved question 1).
      absolute value of any split value, or of any split amount, or of the transaction's
      total in one account, equals it exactly. "42.5" and "42.50" both match 42.50. "42"
      doesn't match 42.50.
-   Matching is case- and accent-insensitive with the same normalisation as the palette
-   (NFR-I18N 8.3), and a word matches anywhere inside a field ("arkt" finds "REWE
-   Markt").
-   **Quoted phrases:** text in double quotes is one term. `"rewe 42"` matches a
-   transaction whose description, number, note or account name contains "rewe 42" as
-   written (with the same case and accent rules), and doesn't match amounts. Words and
-   phrases combine: `"rewe markt" 42.50` needs both. A quote without its closing quote
-   runs to the end of the text. Empty quotes (`""`) are ignored. Typographic quotes
-   (`„…“`, `“…”`, `«…»`) count as double quotes.
+     Matching is case- and accent-insensitive with the same normalisation as the palette
+     (NFR-I18N 8.3), and a word matches anywhere inside a field ("arkt" finds "REWE
+     Markt").
+     **Quoted phrases:** text in double quotes is one term. `"rewe 42"` matches a
+     transaction whose description, number, note or account name contains "rewe 42" as
+     written (with the same case and accent rules), and doesn't match amounts. Words and
+     phrases combine: `"rewe markt" 42.50` needs both. A quote without its closing quote
+     runs to the end of the text. Empty quotes (`""`) are ignored. Typographic quotes
+     (`„…“`, `“…”`, `«…»`) count as double quotes.
 2. **Period:** All (default), This month, Last month, This year, Last year, the fiscal
    year variants, and Custom range, with the same meaning as the register's
    (FEAT-REGISTER 9.1). It filters by post date.
@@ -136,8 +150,8 @@ not part of this spec (resolved question 1).
      the register of the account whose split matched first);
    - without: the register of the first Asset or Liability account the transaction
      touches, in split order; if it touches none, the first split's account.
-   Back returns to the results with criteria, scroll position and selection restored
-   (UX-APP-SHELL 4.2).
+     Back returns to the results with criteria, scroll position and selection restored
+     (UX-APP-SHELL 4.2).
 8. **Row actions** (action menu and context menu): **Open in register** (`Enter`),
    **Go to other account…** (a submenu of the accounts the transaction touches), and
    **Show history** (FEAT-HISTORY 1.2). Results can't be edited in place.
@@ -293,15 +307,15 @@ not part of this spec (resolved question 1).
 
 ### Commands
 
-| Id | Label (plain) | Shortcut | Context |
-|----|---------------|----------|---------|
-| `search.open` | Search transactions | `/` (global) | Global |
-| `search.clearFilters` | Clear filters | — | Search, filter active |
-| `search.focusText` | Search | `F` | Search view (same key as the register's filter) |
-| `searchResult.open` | Open in register | `Enter` | Result selected |
-| `searchResult.goToOther` | Go to other account… | `J` | Result selected |
-| `searchResult.history` | Show history | — | Result selected |
-| `register.searchAll` | Search all accounts | — | Register |
+| Id                       | Label (plain)        | Shortcut     | Context                                         |
+| ------------------------ | -------------------- | ------------ | ----------------------------------------------- |
+| `search.open`            | Search transactions  | `/` (global) | Global                                          |
+| `search.clearFilters`    | Clear filters        | —            | Search, filter active                           |
+| `search.focusText`       | Search               | `F`          | Search view (same key as the register's filter) |
+| `searchResult.open`      | Open in register     | `Enter`      | Result selected                                 |
+| `searchResult.goToOther` | Go to other account… | `J`          | Result selected                                 |
+| `searchResult.history`   | Show history         | —            | Result selected                                 |
+| `register.searchAll`     | Search all accounts  | —            | Register                                        |
 
 `/` is already listed in UX-APP-SHELL 7.2. `F`, `J` and `Enter` match the register's
 shortcuts (FEAT-REGISTER UX notes) and aren't browser-reserved.

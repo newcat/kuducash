@@ -2,7 +2,22 @@
 id: FEAT-BOOK-CREATE
 title: Create and open a book — setup flow, starter templates, opening, migration screen
 status: implemented
-depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-BOOK, DOM-ACCOUNT, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, FEAT-ACCOUNTS, FEAT-BOOK-ENCRYPTION, FEAT-UNLOCK, NFR-SECURITY]
+depends_on:
+  [
+    DOM-GLOSSARY,
+    DOM-MONEY,
+    DOM-BOOK,
+    DOM-ACCOUNT,
+    DOM-HISTORY,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-I18N,
+    FEAT-ACCOUNTS,
+    FEAT-BOOK-ENCRYPTION,
+    FEAT-UNLOCK,
+    NFR-SECURITY,
+  ]
 ---
 
 ## Summary
@@ -60,11 +75,11 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
 
 #### Step 1: Your book
 
-| Field | Rules |
-|-------|-------|
-| **Name** | 1–200 characters (DOM-BOOK rule 1). Default: "My finances" (from the catalog, in the UI language) |
-| **Main currency** | `OCombobox` of ISO 4217 currencies, showing code and name in the UI language. Default: the currency of the Formats region (NFR-I18N 1.1; e.g. `de-DE` → EUR, `en-US` → USD, `en-GB` → GBP), falling back to EUR. Hint: "Used for totals and reports. You can add accounts in other currencies any time." |
-| **Location** (desktop only) | The folder where the book file is saved, shown as a path with a **Change…** button (native folder dialog via the `Platform` interface). Default: the user's Documents folder. Below it, a preview of the file name: "Saved as My finances.ocash" |
+| Field                       | Rules                                                                                                                                                                                                                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name**                    | 1–200 characters (DOM-BOOK rule 1). Default: "My finances" (from the catalog, in the UI language)                                                                                                                                                                                                        |
+| **Main currency**           | `OCombobox` of ISO 4217 currencies, showing code and name in the UI language. Default: the currency of the Formats region (NFR-I18N 1.1; e.g. `de-DE` → EUR, `en-US` → USD, `en-GB` → GBP), falling back to EUR. Hint: "Used for totals and reports. You can add accounts in other currencies any time." |
+| **Location** (desktop only) | The folder where the book file is saved, shown as a path with a **Change…** button (native folder dialog via the `Platform` interface). Default: the user's Documents folder. Below it, a preview of the file name: "Saved as My finances.ocash"                                                         |
 
 1. **File name:** derived from the name. Characters not allowed in file names on any
    supported OS (`<>:"/\|?*` and control characters) are replaced by `-`, leading and
@@ -177,8 +192,8 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
    window, opens it (in a new window if one is already open). Dropping a file recognised
    as a GnuCash book starts the GnuCash import at its check step (FEAT-IMPORT-GNUCASH 1.2).
    Dropping any other file shows an inline message: "That's not an ocash book. To bring
-   in data from GnuCash or your bank, use Import." *(GnuCash files added with the
-   acceptance of FEAT-IMPORT-GNUCASH.)*
+   in data from GnuCash or your bank, use Import." _(GnuCash files added with the
+   acceptance of FEAT-IMPORT-GNUCASH.)_
 5. **Outcomes** follow UX-APP-SHELL 1. `NeedsKey` leads to the unlock screen (FEAT-UNLOCK),
    and `NeedsMigration` to the migration screen (section 5). The others are shown inline
    with a next step.
@@ -214,12 +229,12 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
 
 ### 6. Commands
 
-| Id | Label | Shortcut | Context |
-|----|-------|----------|---------|
-| `book.create` | Create a book… | — | Start screen, global |
-| `book.open` | Open a book… | `Mod+O` (desktop only) | Start screen, global (desktop) |
-| `book.close` | Close book | — | Global (desktop) |
-| `book.recent.remove` | Remove from list | — | Start screen, recent entry focused |
+| Id                   | Label            | Shortcut               | Context                            |
+| -------------------- | ---------------- | ---------------------- | ---------------------------------- |
+| `book.create`        | Create a book…   | —                      | Start screen, global               |
+| `book.open`          | Open a book…     | `Mod+O` (desktop only) | Start screen, global (desktop)     |
+| `book.close`         | Close book       | —                      | Global (desktop)                   |
+| `book.recent.remove` | Remove from list | —                      | Start screen, recent entry focused |
 
 ## Acceptance criteria
 

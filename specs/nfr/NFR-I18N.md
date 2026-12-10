@@ -2,7 +2,15 @@
 id: NFR-I18N
 title: Localisation — languages, number, money and date formatting and parsing
 status: implemented
-depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-TRANSACTION, DOM-BOOK, UX-PRINCIPLES, UX-DESIGN-SYSTEM]
+depends_on:
+  [
+    DOM-GLOSSARY,
+    DOM-MONEY,
+    DOM-TRANSACTION,
+    DOM-BOOK,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+  ]
 ---
 
 ## Summary
@@ -64,7 +72,7 @@ wrong balance.
 4. **Format overrides** (in Preferences, below Formats):
    - **Date format**: "Region default" or "ISO 8601 (2026-11-28)".
    - **First day of the week**: "Region default", Monday or Sunday.
-   Number and currency separators always follow the Formats region.
+     Number and currency separators always follow the Formats region.
 5. Changing Language, Formats or an override applies immediately to all open views,
    without a reload (UX-PRINCIPLES P5), and doesn't change any stored data.
 6. Book data is locale-independent. The same book shows `1.234,50 €` on one device and
@@ -117,12 +125,12 @@ wrong balance.
 
 Book default currency EUR:
 
-| Value | Commodity | `en-US` | `de-DE` | `hi-IN` |
-|-------|-----------|---------|---------|---------|
-| `1234567.89` | EUR | `€1,234,567.89` | `1.234.567,89 €` | `€12,34,567.89` |
-| `-42.50` | EUR | `−€42.50` | `−42,50 €` | `−€42.50` |
-| `1250.00` | USD | `USD 1,250.00` | `1.250,00 USD` | `USD 1,250.00` |
-| `1000` | JPY | `JPY 1,000` | `1.000 JPY` | `JPY 1,000` |
+| Value        | Commodity               | `en-US`          | `de-DE`          | `hi-IN`          |
+| ------------ | ----------------------- | ---------------- | ---------------- | ---------------- |
+| `1234567.89` | EUR                     | `€1,234,567.89`  | `1.234.567,89 €` | `€12,34,567.89`  |
+| `-42.50`     | EUR                     | `−€42.50`        | `−42,50 €`       | `−€42.50`        |
+| `1250.00`    | USD                     | `USD 1,250.00`   | `1.250,00 USD`   | `USD 1,250.00`   |
+| `1000`       | JPY                     | `JPY 1,000`      | `1.000 JPY`      | `JPY 1,000`      |
 | `0.00100000` | BTC (security, scale 8) | `0.00100000 BTC` | `0,00100000 BTC` | `0.00100000 BTC` |
 
 Spaces between number and symbol or code are no-break spaces as CLDR defines them.
@@ -184,14 +192,16 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
 1. **Post dates and other calendar dates** (DOM-TRANSACTION) have no time and no time
    zone, and are never shifted by a time zone when shown or parsed (CLAUDE.md §5.1).
 2. **Date styles:**
-   | Style | Use | `en-US` | `de-DE` | ISO override |
-   |-------|-----|---------|---------|--------------|
-   | Short | table columns, inputs | `11/28/2026` | `28.11.2026` | `2026-11-28` |
-   | Medium | headers, messages | `Nov 28, 2026` | `28. Nov. 2026` | `2026-11-28` |
-   | Long | tooltips, screen-reader text | `Saturday, November 28, 2026` | `Samstag, 28. November 2026` | `2026-11-28 (Saturday)` |
+
+   | Style  | Use                          | `en-US`                       | `de-DE`                      | ISO override            |
+   | ------ | ---------------------------- | ----------------------------- | ---------------------------- | ----------------------- |
+   | Short  | table columns, inputs        | `11/28/2026`                  | `28.11.2026`                 | `2026-11-28`            |
+   | Medium | headers, messages            | `Nov 28, 2026`                | `28. Nov. 2026`              | `2026-11-28`            |
+   | Long   | tooltips, screen-reader text | `Saturday, November 28, 2026` | `Samstag, 28. November 2026` | `2026-11-28 (Saturday)` |
 
    Years are always shown with four digits. Short dates pad day and month to two digits
    where the locale's pattern allows it, so date columns align.
+
 3. **Timestamps** (e.g. `entered_at`, change history, DOM-HISTORY) are stored in UTC and
    shown in the device's time zone (web mode: the browser's), as the medium date plus
    the locale's time format (`Nov 28, 2026, 2:05 PM`; `28. Nov. 2026, 14:05`). The

@@ -36,16 +36,16 @@ the paths users hit constantly.
 
 1. **Reference book** (generated synthetically, never real data):
 
-   | Property | Value |
-   |----------|-------|
-   | Time span | 20 years |
-   | Transactions | 100,000 (about 420 a month) |
-   | Splits | about 230,000 (most transactions have 2 splits, about 10 % have 3–6) |
-   | Accounts and categories | 300 |
-   | Largest account | 40,000 transactions (the main bank account) |
-   | Currencies / securities | 4 / 15 |
-   | Prices | 10,000 |
-   | History entries | 150,000 |
+   | Property                | Value                                                                |
+   | ----------------------- | -------------------------------------------------------------------- |
+   | Time span               | 20 years                                                             |
+   | Transactions            | 100,000 (about 420 a month)                                          |
+   | Splits                  | about 230,000 (most transactions have 2 splits, about 10 % have 3–6) |
+   | Accounts and categories | 300                                                                  |
+   | Largest account         | 40,000 transactions (the main bank account)                          |
+   | Currencies / securities | 4 / 15                                                               |
+   | Prices                  | 10,000                                                               |
+   | History entries         | 150,000                                                              |
 
 2. A **generator** (`just gen-reference-book`) builds it deterministically from a fixed
    seed, encrypted or not. It isn't committed, because of its size. Tests generate it on
@@ -61,16 +61,16 @@ the paths users hit constantly.
 
 Measured with the reference book open (warm), on the reference machine:
 
-| What | Budget |
-|------|--------|
-| Visible feedback to input (typing, ticking, selecting, palette keystrokes) | ≤ 100 ms (UX-PRINCIPLES P6) |
-| Saving a transaction (command, history entry, durable commit, updated row) | ≤ 300 ms |
-| Undo or redo of an ordinary command | ≤ 300 ms |
-| Opening a view with its first data (register page, reconcile view, tree balances, overview's Needs attention and Recently added (FEAT-OVERVIEW 5.4), settings) | ≤ 1 s |
-| "Go to date…" or jumping to a transaction in the largest register | ≤ 1 s |
-| First search results across the book | ≤ 1 s |
-| Opening a book, excluding key derivation | ≤ 2 s |
-| Desktop app start to start screen | ≤ 2 s |
+| What                                                                                                                                                           | Budget                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Visible feedback to input (typing, ticking, selecting, palette keystrokes)                                                                                     | ≤ 100 ms (UX-PRINCIPLES P6) |
+| Saving a transaction (command, history entry, durable commit, updated row)                                                                                     | ≤ 300 ms                    |
+| Undo or redo of an ordinary command                                                                                                                            | ≤ 300 ms                    |
+| Opening a view with its first data (register page, reconcile view, tree balances, overview's Needs attention and Recently added (FEAT-OVERVIEW 5.4), settings) | ≤ 1 s                       |
+| "Go to date…" or jumping to a transaction in the largest register                                                                                              | ≤ 1 s                       |
+| First search results across the book                                                                                                                           | ≤ 1 s                       |
+| Opening a book, excluding key derivation                                                                                                                       | ≤ 2 s                       |
+| Desktop app start to start screen                                                                                                                              | ≤ 2 s                       |
 
 1. **Key derivation** when unlocking (about 0.5–1.5 s with SQLCipher's parameters,
    ADR 0010) is a deliberate security cost and isn't budgeted.
@@ -110,13 +110,13 @@ and CI runs it nightly and on release branches. CI
 hardware is noisy, so a test fails only above **twice** its budget. Results are printed,
 so trends are visible.
 
-| # | Hot path | Measured at | Budget |
-|---|----------|-------------|--------|
-| P1 | Open the largest register at the newest transactions, then "Go to date" 15 years back, with correct running balances | API level (core + storage) | ≤ 1 s each |
-| P2 | Save a new two-split transaction in the largest account (including the history entry and durable commit) | API level | ≤ 300 ms |
-| P3 | Compute all sidebar balances (accounts as of today, categories this month, converted group totals) | API level | ≤ 1 s |
-| P4 | Open the reference book (unencrypted, so key derivation is excluded), from open to the first query answered | API level | ≤ 2 s |
-| P5 | Palette matching of a 3-character query over 300 account names | UI unit level (Vitest) | ≤ 100 ms |
+| #   | Hot path                                                                                                             | Measured at                | Budget     |
+| --- | -------------------------------------------------------------------------------------------------------------------- | -------------------------- | ---------- |
+| P1  | Open the largest register at the newest transactions, then "Go to date" 15 years back, with correct running balances | API level (core + storage) | ≤ 1 s each |
+| P2  | Save a new two-split transaction in the largest account (including the history entry and durable commit)             | API level                  | ≤ 300 ms   |
+| P3  | Compute all sidebar balances (accounts as of today, categories this month, converted group totals)                   | API level                  | ≤ 1 s      |
+| P4  | Open the reference book (unencrypted, so key derivation is excluded), from open to the first query answered          | API level                  | ≤ 2 s      |
+| P5  | Palette matching of a 3-character query over 300 account names                                                       | UI unit level (Vitest)     | ≤ 100 ms   |
 
 Everything else, such as rendering speed, scrolling smoothness and report timing, is
 verified by using the app, not by automated tests.
@@ -144,14 +144,14 @@ the machine is:
 
 These provisional numbers were replaced when this spec was accepted:
 
-| Spec | Current | New |
-|------|---------|-----|
-| CLAUDE.md §5.5 | "a book of 20 years and 500,000 transactions" | "the reference book of NFR-PERFORMANCE (20 years, 100,000 transactions)" |
-| FEAT-REGISTER 11.2 | 100,000 / 500,000 transactions, 300 ms | the reference book, ≤ 1 s for opening and "Go to date…" (NFR-PERFORMANCE budgets) |
-| FEAT-REGISTER-AC26 | 100,000 transactions, 300 ms | the largest account of the reference book, ≤ 1 s (covered by hot-path test P1) |
-| FEAT-RECONCILE-AC15 | 5,000 unreconciled, opens within 300 ms, summary within 300 ms | 5,000 unreconciled, opens within 1 s, tick box immediately, summary within 300 ms |
-| UX-APP-SHELL 6.5 and AC10 | "even with 10,000 accounts" | "with the reference book's accounts" (covered by P5) |
-| NFR-I18N 8.2 | "over 500,000 transactions" (example) | "over 100,000 transactions" |
+| Spec                      | Current                                                        | New                                                                               |
+| ------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| CLAUDE.md §5.5            | "a book of 20 years and 500,000 transactions"                  | "the reference book of NFR-PERFORMANCE (20 years, 100,000 transactions)"          |
+| FEAT-REGISTER 11.2        | 100,000 / 500,000 transactions, 300 ms                         | the reference book, ≤ 1 s for opening and "Go to date…" (NFR-PERFORMANCE budgets) |
+| FEAT-REGISTER-AC26        | 100,000 transactions, 300 ms                                   | the largest account of the reference book, ≤ 1 s (covered by hot-path test P1)    |
+| FEAT-RECONCILE-AC15       | 5,000 unreconciled, opens within 300 ms, summary within 300 ms | 5,000 unreconciled, opens within 1 s, tick box immediately, summary within 300 ms |
+| UX-APP-SHELL 6.5 and AC10 | "even with 10,000 accounts"                                    | "with the reference book's accounts" (covered by P5)                              |
+| NFR-I18N 8.2              | "over 500,000 transactions" (example)                          | "over 100,000 transactions"                                                       |
 
 UX-DESIGN-SYSTEM-AC18 (an `OTable` with 100,000 rows renders a bounded number of rows)
 stays as it is. It checks virtualisation, not timing.

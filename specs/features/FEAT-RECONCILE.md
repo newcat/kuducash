@@ -2,7 +2,18 @@
 id: FEAT-RECONCILE
 title: Reconcile an account against a statement
 status: implemented
-depends_on: [DOM-MONEY, DOM-ACCOUNT, DOM-TRANSACTION, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, FEAT-REGISTER]
+depends_on:
+  [
+    DOM-MONEY,
+    DOM-ACCOUNT,
+    DOM-TRANSACTION,
+    DOM-HISTORY,
+    UX-PRINCIPLES,
+    UX-DESIGN-SYSTEM,
+    UX-APP-SHELL,
+    NFR-I18N,
+    FEAT-REGISTER,
+  ]
 ---
 
 ## Summary
@@ -18,6 +29,7 @@ spot, and a remaining difference can be booked explicitly as an adjustment.
 
 GnuCash's reconcile window is a separate window with two lists ("Funds In" and "Funds
 Out"), accounting signs, and a "Postpone" button. Users struggle with three things:
+
 - the sign of the ending balance for credit cards,
 - what "Postpone" keeps,
 - finding why the difference isn't zero, made worse when an earlier reconciled
@@ -51,8 +63,8 @@ when the reconciled starting point has changed since last time.
 1. Each account gets optional **statement information** (added to DOM-ACCOUNT rule 1):
    - `last_statement`: the date and ending balance of the last finished reconciliation;
    - `pending_statement`: the date and ending balance of a reconciliation in progress.
-   Ending balances are `Money` in the account's commodity, stored debit-positive like
-   balances (DOM-ACCOUNT rule 15).
+     Ending balances are `Money` in the account's commodity, stored debit-positive like
+     balances (DOM-ACCOUNT rule 15).
 2. Setting or clearing `pending_statement` and finishing a reconciliation are commands
    with history entries (DOM-HISTORY).
 3. The **reconciled balance** of an account is the sum of the amounts of its splits whose
@@ -71,6 +83,7 @@ when the reconciled starting point has changed since last time.
        balance.
 
      Default: the pending statement's balance, otherwise empty.
+
    - **Starting point** (text): "Starting from €2,840.10, reconciled on 31 Oct 2026",
      or "Starting from €0.00, not reconciled before".
 2. **Changed starting point:** if `last_statement` exists and its ending balance differs from
@@ -90,17 +103,18 @@ when the reconciled starting point has changed since last time.
    action is **Finish** (section 6).
 3. **Summary bar** (sticky below the header), all from the core:
 
-   | Label | Value |
-   |-------|-------|
-   | Starting balance | Reconciled balance (2.3) |
-   | Ticked | Sum of the ticked rows that aren't reconciled yet, shown as "+€2,400.00 in · −€1,612.35 out" |
-   | Ending balance | From the statement |
-   | **Difference** | Ending balance − (starting balance + ticked sum) |
+   | Label            | Value                                                                                        |
+   | ---------------- | -------------------------------------------------------------------------------------------- |
+   | Starting balance | Reconciled balance (2.3)                                                                     |
+   | Ticked           | Sum of the ticked rows that aren't reconciled yet, shown as "+€2,400.00 in · −€1,612.35 out" |
+   | Ending balance   | From the statement                                                                           |
+   | **Difference**   | Ending balance − (starting balance + ticked sum)                                             |
 
    The **Difference** is the most prominent figure (`--o-text-xl`, semibold):
    - When it isn't zero, it uses `text` with the label "Difference". Typical differences
      are expected while working, so this isn't a warning colour.
    - At zero, it shows `success` with the `circle-check` icon and the text "Balanced".
+
 4. **List:** one row per transaction with at least one non-reconciled split in this account
    and a post date **on or before the statement date**, in date order (oldest first, like
    a statement). It's virtualised (`OTable`). Voided transactions aren't listed.
@@ -135,8 +149,8 @@ when the reconciled starting point has changed since last time.
    - the description, pre-filled with "Reconciliation adjustment" and editable;
    - the date, which is the statement date, shown as "Dated {date}, the statement date";
    - the button **Book the difference**.
-   Saving creates a ticked transaction for exactly the difference, so the difference
-   becomes zero. ocash never books a difference automatically.
+     Saving creates a ticked transaction for exactly the difference, so the difference
+     becomes zero. ocash never books a difference automatically.
 
 ### 6. Finishing, pausing, stopping
 
@@ -145,8 +159,8 @@ when the reconciled starting point has changed since last time.
    - sets every ticked split's state to `Reconciled`, with `reconciled_on` = the statement
      date;
    - sets `last_statement` to the statement and clears `pending_statement`.
-   Then the register opens with a toast "Reconciled {account} to {date}." offering
-   **Undo**, which restores the previous states and statement information.
+     Then the register opens with a toast "Reconciled {account} to {date}." offering
+     **Undo**, which restores the previous states and statement information.
 2. **Finish later** (a secondary button, and Back or leaving the view in any other way)
    keeps `pending_statement` and every tick. **Reconcile…** later, on any device, resumes
    with the dialog pre-filled. The register shows a subtle `OBadge` "Reconciliation in
@@ -169,17 +183,17 @@ when the reconciled starting point has changed since last time.
 
 ### 8. Commands
 
-| Id | Label | Shortcut | Context |
-|----|-------|----------|---------|
-| `account.reconcile` | Reconcile… / Continue reconciling | — | Asset or Liability currency account |
-| `reconcile.toggle` | Tick / Untick | `Space` | Reconcile view, row focused |
-| `reconcile.tickAll` | Tick all shown | — | Reconcile view |
-| `reconcile.untickAll` | Untick all shown | — | Reconcile view |
-| `reconcile.editStatement` | Edit statement… | — | Reconcile view |
-| `reconcile.adjust` | Add an adjustment… | — | Reconcile view, difference ≠ 0 |
-| `reconcile.finish` | Finish | `Mod+Enter` | Reconcile view, difference = 0 |
-| `reconcile.later` | Finish later | — | Reconcile view |
-| `reconcile.stop` | Stop reconciling | — | Reconcile view |
+| Id                        | Label                             | Shortcut    | Context                             |
+| ------------------------- | --------------------------------- | ----------- | ----------------------------------- |
+| `account.reconcile`       | Reconcile… / Continue reconciling | —           | Asset or Liability currency account |
+| `reconcile.toggle`        | Tick / Untick                     | `Space`     | Reconcile view, row focused         |
+| `reconcile.tickAll`       | Tick all shown                    | —           | Reconcile view                      |
+| `reconcile.untickAll`     | Untick all shown                  | —           | Reconcile view                      |
+| `reconcile.editStatement` | Edit statement…                   | —           | Reconcile view                      |
+| `reconcile.adjust`        | Add an adjustment…                | —           | Reconcile view, difference ≠ 0      |
+| `reconcile.finish`        | Finish                            | `Mod+Enter` | Reconcile view, difference = 0      |
+| `reconcile.later`         | Finish later                      | —           | Reconcile view                      |
+| `reconcile.stop`          | Stop reconciling                  | —           | Reconcile view                      |
 
 `Space` acts only when focus is on a row (not in a text field). `Mod+Enter` isn't
 browser-reserved (UX-APP-SHELL 7.4).
