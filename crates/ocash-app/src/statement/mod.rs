@@ -2,6 +2,7 @@
 //! matching and the review state.
 
 mod candidate;
+pub mod csv;
 mod matching;
 mod raw;
 mod review;
