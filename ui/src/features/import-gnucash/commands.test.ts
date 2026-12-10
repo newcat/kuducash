@@ -81,12 +81,13 @@ describe('a file dropped on an open window', () => {
         return Promise.resolve()
       },
     })
-    await dropOnOpenWindow('/home/anna/H.gnucash', {
+    const recognised = await dropOnOpenWindow('/home/anna/H.gnucash', {
       client,
       platform,
       notBook: () => messages.push('4.4'),
       report: () => undefined,
     })
+    expect(recognised).toBe(true)
     expect(opened).toEqual(['/home/anna/H.gnucash'])
     expect(client.calls.map((c) => c.name)).toEqual([
       'import_source_from_path',
@@ -106,7 +107,7 @@ describe('a file dropped on an open window', () => {
     )
     const messages: string[] = []
     const opened: (string | null)[] = []
-    await dropOnOpenWindow('/home/anna/x.pdf', {
+    const recognised = await dropOnOpenWindow('/home/anna/x.pdf', {
       client,
       platform: createFakePlatform({
         mode: 'desktop',
@@ -118,6 +119,7 @@ describe('a file dropped on an open window', () => {
       notBook: () => messages.push('4.4'),
       report: () => undefined,
     })
+    expect(recognised).toBe(false)
     expect(messages).toEqual(['4.4'])
     expect(opened).toEqual([])
   })

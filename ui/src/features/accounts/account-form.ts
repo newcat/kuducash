@@ -37,6 +37,8 @@ export interface AccountForm {
   notes: string
   /** The account number a bank statement names (FEAT-IMPORT-BANK 3.1); expert only. */
   statementRef: string
+  /** "Forget layout" was chosen: Save drops the account's saved CSV layout (FEAT-IMPORT-CSV 5.3). */
+  forgetCsvLayout: boolean
   hidden: boolean
 }
 
@@ -89,6 +91,7 @@ export function initialForm(opts: {
       description: a.description ?? '',
       notes: a.notes ?? '',
       statementRef: a.statement_ref ?? '',
+      forgetCsvLayout: false,
       hidden: a.hidden,
     }
   }
@@ -116,6 +119,7 @@ export function initialForm(opts: {
     description: '',
     notes: '',
     statementRef: '',
+    forgetCsvLayout: false,
     hidden: false,
   }
 }
@@ -202,5 +206,6 @@ export function toUpdated(f: AccountForm, account: AccountDto): AccountDto {
     description: d.description,
     notes: d.notes,
     statement_ref: d.statement_ref,
+    forget_csv_layout: f.forgetCsvLayout,
   }
 }

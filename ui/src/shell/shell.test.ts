@@ -160,6 +160,7 @@ describe('AppShell', () => {
       mode: 'desktop',
       path: '/accounts/checking',
       handlers: openBookHandlers({
+        import_source_from_path: failWith('import.not_a_gnucash_book'),
         statement_source_from_path: () => ({ source: 's1', file_name: 'k.xml', format: 'camt053' }),
       }),
       platform: {
@@ -173,6 +174,90 @@ describe('AppShell', () => {
     drop(['/home/k.xml'])
     await settle()
     expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/import?source=s1')
+  })
+
+  it('drop_csv_starts_statement_import: a CSV file is no GnuCash book, so the statement import takes it', async () => {
+    let drop: (paths: string[]) => void = () => undefined
+    const { router, client } = await mountShell({
+      mode: 'desktop',
+      path: '/accounts/checking',
+      handlers: openBookHandlers({
+        import_source_from_path: failWith('import.not_a_gnucash_book'),
+        statement_source_from_path: () => ({ source: 's2', file_name: 'k.csv', format: 'csv' }),
+      }),
+      platform: {
+        onFileDrop: (h) => {
+          drop = h
+          return () => undefined
+        },
+      },
+    })
+    await settle()
+    drop(['/home/k.csv'])
+    await settle()
+    expect(client.calls.map((c) => c.name)).toEqual(
+      expect.arrayContaining(['import_source_from_path', 'statement_source_from_path']),
+    )
+    expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/import?source=s2')
+  })
+
+  it('drop_gnucash_xml_still_starts_gnucash_import: a GnuCash book goes to the import window, not the statement import', async () => {
+    let drop: (paths: string[]) => void = () => undefined
+    const opened: string[] = []
+    const { router, client } = await mountShell({
+      mode: 'desktop',
+      path: '/accounts/checking',
+      handlers: openBookHandlers({
+        import_source_from_path: () => ({
+          source: 'g1',
+          file_name: 'H.gnucash',
+          format: 'gnucash',
+        }),
+        discard_import_source: () => ({}),
+      }),
+      platform: {
+        onFileDrop: (h) => {
+          drop = h
+          return () => undefined
+        },
+        openImportWindow: (p) => {
+          opened.push(p ?? '')
+          return Promise.resolve()
+        },
+      },
+    })
+    await settle()
+    drop(['/home/H.gnucash'])
+    await settle()
+    expect(opened).toEqual(['/home/H.gnucash'])
+    expect(client.calls.some((c) => c.name === 'statement_source_from_path')).toBe(false)
+    expect(router.currentRoute.value.fullPath).toBe('/accounts/checking')
+  })
+
+  it('a dropped file that is neither a book nor a statement shows the not-a-book message', async () => {
+    let drop: (paths: string[]) => void = () => undefined
+    await mountShell({
+      mode: 'desktop',
+      path: '/accounts/checking',
+      handlers: openBookHandlers({
+        import_source_from_path: failWith('import.not_a_gnucash_book'),
+        statement_source_from_path: failWith('import.not_a_statement'),
+      }),
+      platform: {
+        onFileDrop: (h) => {
+          drop = h
+          return () => undefined
+        },
+      },
+    })
+    await settle()
+    drop(['/home/x.png'])
+    await settle()
+    expect(
+      screen.getByText(
+        "That's not an ocash book. To bring in data from GnuCash or your bank, use Import.",
+      ),
+    ).toBeTruthy()
   })
 
   it('shell state follows book_overview', async () => {

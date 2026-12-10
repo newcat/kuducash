@@ -171,14 +171,15 @@ function registerAccount(): string | null {
   const a = accounts.find((x) => x.id === id)
   return a && statementEligible(a, commodities) ? a.id : null
 }
-// A statement dropped on a window with an open book starts the bank import; a GnuCash book
-// starts the import in a new window (FEAT-IMPORT-GNUCASH 1.2). The start screen handles its
-// own drops.
+// A GnuCash book dropped on a window with an open book starts the import in a new window
+// (FEAT-IMPORT-GNUCASH 1.2); any other file is tried as a bank statement, which accepts every
+// text file as CSV and so goes second (FEAT-IMPORT-CSV 1). The start screen handles its own
+// drops.
 const stopOpenDrop = platform.onFileDrop((paths) => {
   const path = paths[0]
   if (shell.state.kind !== 'open' || path === undefined || isOcashFile(path)) return
   void (async () => {
-    // A statement starts the bank import; any other file is tried as a GnuCash book.
+    if (await dropOnOpenWindow(path, { client, platform, report })) return
     const handled = await dropStatement(path, {
       client,
       router,
@@ -188,13 +189,7 @@ const stopOpenDrop = platform.onFileDrop((paths) => {
       },
       report,
     })
-    if (handled) return
-    await dropOnOpenWindow(path, {
-      client,
-      platform,
-      notBook: () => useToast().show({ text: t('book.problem.not_an_ocash_book') }),
-      report,
-    })
+    if (!handled) useToast().show({ text: t('book.problem.not_an_ocash_book') })
   })()
 })
 const unregisterPrefs = registry.register(prefsCommands(prefs))

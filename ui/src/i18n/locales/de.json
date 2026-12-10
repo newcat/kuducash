@@ -592,6 +592,7 @@
       },
       "stale_currencies_days": "Wechselkurse veralten nach (Tagen)",
       "stale_securities_days": "Wertpapierkurse veralten nach (Tagen)",
+      "csv_layout": "CSV-Layout",
       "statement_ref": "Kontonummer im Kontoauszug",
       "status": "Status",
       "symbol": "Symbol",
@@ -732,6 +733,7 @@
       "debit": {
         "expert": "Soll"
       },
+      "csv_saved": "Gespeichert",
       "deleted": "{name} (gelöscht)",
       "no": "Nein",
       "price": "1 {symbol} = {price}",
@@ -1288,6 +1290,9 @@
       "hidden": "In Listen ausblenden",
       "save": "Speichern",
       "cancel": "Abbrechen",
+      "csv_layout": "CSV-Layout",
+      "csv_layout_saved": "Gespeichert",
+      "forget_csv_layout": "Layout vergessen",
       "statement_ref": "Kontonummer im Kontoauszug"
     },
     "class": {

@@ -323,6 +323,63 @@ describe('Add / Edit account dialog', () => {
     expect(update?.request).toMatchObject({ account: { id: 'checking', statement_ref: null } })
   })
 
+  it('FEAT-IMPORT-CSV-AC22: forget layout: expert mode shows the saved layout, Forget layout and Save send forget_csv_layout; plain mode and accounts without one show nothing', async () => {
+    const withLayout = { ...ACCOUNTS.find((a) => a.id === 'checking')!, csv_layout_saved: true }
+    const handlers: MockHandlers = {
+      account_usage: () => ({ transactions: 0, children: 0, balances: [] }),
+      list_accounts: () => ({
+        total: ACCOUNTS.length,
+        offset: 0,
+        rows: ACCOUNTS.map((a) => (a.id === 'checking' ? withLayout : a)),
+      }),
+      update_account: (r) => committed(r.account),
+    }
+    const { client } = await open(handlers)
+    // Plain mode: nothing.
+    useAccountDialogs().openEdit('checking')
+    await settle()
+    expect(within(dialog()).queryByText('CSV layout')).toBeNull()
+    expect(within(dialog()).queryByRole('button', { name: 'Forget layout' })).toBeNull()
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+    await settle()
+    // Expert mode: the row, and no row for an account without a layout.
+    usePrefsStore().set('expert', true)
+    useAccountDialogs().openEdit('checking')
+    await settle()
+    expect(within(dialog()).getByText('CSV layout')).toBeTruthy()
+    expect(within(dialog()).getByText('Saved')).toBeTruthy()
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Forget layout' }))
+    expect(within(dialog()).queryByRole('button', { name: 'Forget layout' })).toBeNull()
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
+    await settle()
+    const update = client.calls.find((c) => c.name === 'update_account')
+    expect(update?.request).toMatchObject({
+      account: { id: 'checking', forget_csv_layout: true },
+    })
+    useAccountDialogs().openEdit('groceries')
+    await settle()
+    expect(within(dialog()).queryByText('CSV layout')).toBeNull()
+  })
+
+  it('without Forget layout, Save does not touch the saved layout', async () => {
+    const withLayout = { ...ACCOUNTS.find((a) => a.id === 'checking')!, csv_layout_saved: true }
+    const { client } = await open({
+      account_usage: () => ({ transactions: 0, children: 0, balances: [] }),
+      list_accounts: () => ({
+        total: ACCOUNTS.length,
+        offset: 0,
+        rows: ACCOUNTS.map((a) => (a.id === 'checking' ? withLayout : a)),
+      }),
+      update_account: (r) => committed(r.account),
+    })
+    useAccountDialogs().openEdit('checking')
+    await settle()
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
+    await settle()
+    const update = client.calls.find((c) => c.name === 'update_account')
+    expect(update?.request).toMatchObject({ account: { forget_csv_layout: false } })
+  })
+
   it('duplicate name hint from account_name_free after the debounce, one call per pause', async () => {
     const { client } = await open({ account_name_free: (r) => r.name.toLowerCase() !== 'savings' })
     await runCommand('account.new')

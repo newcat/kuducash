@@ -195,6 +195,18 @@ describe('field diffs', () => {
     ])
   })
 
+  it('csv_layout_history_field: expert history shows the CSV layout as Saved when it appears', () => {
+    const before = account('groceries', 'Groceries')
+    const after = { ...before, csv_layout_saved: true }
+    expect(rows(diffChange(change(acc(before), acc(after)), ctx({ expert: true })))).toEqual([
+      'CSV layout: – → Saved',
+    ])
+    expect(rows(diffChange(change(acc(after), acc(before)), ctx({ expert: true })))).toEqual([
+      'CSV layout: Saved → –',
+    ])
+    expect(rows(diffChange(change(acc(before), acc(after)), ctx()))).toEqual([])
+  })
+
   it('FEAT-IMPORT-BANK-AC22: expert history shows the statement account number and the bank reference', () => {
     const before = account('groceries', 'Groceries')
     const after = { ...before, statement_ref: 'DE02 1203' }

@@ -592,6 +592,7 @@
       },
       "stale_currencies_days": "Exchange rates are out of date after (days)",
       "stale_securities_days": "Security prices are out of date after (days)",
+      "csv_layout": "CSV layout",
       "statement_ref": "Statement account number",
       "status": "Status",
       "symbol": "Symbol",
@@ -732,6 +733,7 @@
       "debit": {
         "expert": "Debit"
       },
+      "csv_saved": "Saved",
       "deleted": "{name} (deleted)",
       "no": "No",
       "price": "1 {symbol} = {price}",
@@ -1288,6 +1290,9 @@
       "hidden": "Hide from lists",
       "save": "Save",
       "cancel": "Cancel",
+      "csv_layout": "CSV layout",
+      "csv_layout_saved": "Saved",
+      "forget_csv_layout": "Forget layout",
       "statement_ref": "Statement account number"
     },
     "class": {

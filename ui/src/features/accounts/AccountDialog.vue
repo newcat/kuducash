@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import { OcashError } from '@/api/errors'
@@ -73,6 +73,7 @@ const byId = computed(() => new Map(accounts.value.map((a) => [a.id, a])))
 const commodities = computed(() => commoditiesQ.data.value ?? [])
 const expert = computed(() => prefs.prefs.expert)
 
+const csvId = useId()
 const editing = computed<AccountDto | null>(() =>
   props.mode === 'edit' && props.accountId ? (byId.value.get(props.accountId) ?? null) : null,
 )
@@ -86,6 +87,10 @@ const form = ref<AccountForm>(
     category: props.category,
     defaultCurrency: props.defaultCurrency,
   }),
+)
+/** Expert only: an account that has a saved CSV layout can forget it (FEAT-IMPORT-CSV 5.3). */
+const showCsvLayout = computed(
+  () => expert.value && editing.value?.csv_layout_saved === true && !form.value.forgetCsvLayout,
 )
 if (props.mode === 'create' && props.name) form.value = { ...form.value, name: props.name }
 const open = computed({
@@ -506,6 +511,20 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
           <OField v-if="expert" :label="t('accounts.dialog.statement_ref')">
             <OTextInput v-model="form.statementRef" maxlength="64" />
           </OField>
+          <div
+            v-if="showCsvLayout"
+            class="account-dialog__csv"
+            role="group"
+            :aria-labelledby="csvId"
+          >
+            <span :id="csvId" class="account-dialog__csv-label">{{
+              t('accounts.dialog.csv_layout')
+            }}</span>
+            <span>{{ t('accounts.dialog.csv_layout_saved') }}</span>
+            <OButton @click="form.forgetCsvLayout = true">{{
+              t('accounts.dialog.forget_csv_layout')
+            }}</OButton>
+          </div>
         </template>
       </div>
       <OCheckbox
@@ -530,6 +549,14 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
 </template>
 
 <style scoped>
+.account-dialog__csv {
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-3);
+}
+.account-dialog__csv-label {
+  font-weight: var(--o-weight-semibold);
+}
 .account-dialog {
   display: flex;
   flex-direction: column;

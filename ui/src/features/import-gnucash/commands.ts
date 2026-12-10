@@ -59,26 +59,29 @@ export const isOcashFile = (path: string) => /\.ocash$/i.test(path)
 /**
  * A file other than an ocash book dropped on a window with an open book (section 1.2): a
  * GnuCash book opens the flow in a new window, which reads it again, so the source made
- * here is discarded; anything else gets the FEAT-BOOK-CREATE 4.4 message.
+ * here is discarded. Returns false for a file that isn't a GnuCash book, after calling
+ * `notBook` if given (FEAT-BOOK-CREATE 4.4); the caller may then try another reader, such
+ * as the statement import, which accepts any text file as CSV (FEAT-IMPORT-CSV 1).
  */
 export async function dropOnOpenWindow(
   path: string,
   d: {
     client: OcashClient
     platform: Platform
-    notBook: () => void
+    notBook?: () => void
     report: (error: unknown) => void
   },
-): Promise<void> {
+): Promise<boolean> {
   try {
     const source = await sourceForPath(d.client, path)
     if (source === null) {
-      d.notBook()
-      return
+      d.notBook?.()
+      return false
     }
     await d.client.call('discard_import_source', { source: source.source })
     await d.platform.openImportWindow(path)
   } catch (e) {
     d.report(e)
   }
+  return true
 }
