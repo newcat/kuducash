@@ -65,6 +65,19 @@ pub fn choose_import_file<R: Runtime>(
     Ok(to_path(b.blocking_pick_file()))
 }
 
+/// A bank statement to import (FEAT-IMPORT-BANK 2.2); `None` when cancelled.
+pub fn choose_statement_file<R: Runtime>(
+    app: &AppHandle<R>,
+    label: &str,
+    statement_files: &str,
+    all_files: &str,
+) -> Result<Option<String>, ApiError> {
+    let b = builder(app, label)?
+        .add_filter(statement_files, &["ofx", "qfx", "xml", "camt"])
+        .add_filter(all_files, &["*"]);
+    Ok(to_path(b.blocking_pick_file()))
+}
+
 /// Asks for a file name with the save dialog, suggesting `default_name`; `None` when
 /// cancelled.
 pub fn choose_save_path<R: Runtime>(

@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 ocash-api = { path = "../../crates/ocash-api" }
 ocash-app = { path = "../../crates/ocash-app" }
+ocash-import-bank = { path = "../../crates/ocash-import-bank" }
 ocash-import-gnucash = { path = "../../crates/ocash-import-gnucash" }
 ocash-domain = { path = "../../crates/ocash-domain" }
 ocash-storage-sqlite = { path = "../../crates/ocash-storage-sqlite" }

@@ -29,7 +29,9 @@ use axum::middleware::{from_fn, from_fn_with_state};
 use axum::routing::{any, post};
 use ocash_app::import::{ImportSources, PendingImports};
 use ocash_app::library::Library;
+use ocash_app::statement::StatementSources;
 use ocash_app::{Clock, RandomIds};
+use ocash_import_bank::BankStatementReader;
 use ocash_import_gnucash::GnucashReader;
 use ocash_storage_sqlite::SqliteBookFiles;
 use tower_http::services::{ServeDir, ServeFile};
@@ -53,6 +55,8 @@ pub struct Inner {
     pub limiter: limiter::Limiter,
     /// Every session's import sources, owned by `sessions::owner_of` (ADR 0012).
     pub imports: Arc<ImportSources>,
+    /// Every session's bank statement sources, owned the same way (FEAT-IMPORT-BANK).
+    pub statements: Arc<StatementSources>,
     /// The journal of imports being written and of uploads, in the books folder.
     pub pending: PendingImports,
 }
@@ -64,10 +68,15 @@ impl AppState {
     #[must_use]
     pub fn new(config: Config, clock: Arc<dyn Clock>) -> AppState {
         let imports = Arc::new(ImportSources::new(Arc::new(GnucashReader)));
-        let owned = imports.clone();
+        let statements = Arc::new(StatementSources::new(Arc::new(BankStatementReader)));
+        let (owned, owned_statements) = (imports.clone(), statements.clone());
         // A session that ends takes its uploads with it (ADR 0012 decision 5).
-        let sessions = Sessions::new(config.idle_timeout_minutes, config.session_max_hours)
-            .on_end(Box::new(move |owner| owned.discard_owner(owner)));
+        let sessions = Sessions::new(config.idle_timeout_minutes, config.session_max_hours).on_end(
+            Box::new(move |owner| {
+                owned.discard_owner(owner);
+                owned_statements.discard_owner(owner);
+            }),
+        );
         AppState(Arc::new(Inner {
             library: Library::new(SqliteBookFiles, clock.clone(), Arc::new(RandomIds)),
             gate: gate::DerivationGate::new(),
@@ -75,6 +84,7 @@ impl AppState {
             sessions,
             pending: PendingImports::new(config.books_folder.join(PENDING_IMPORTS)),
             imports,
+            statements,
             config,
             clock,
         }))

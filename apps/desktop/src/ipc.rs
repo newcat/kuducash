@@ -11,6 +11,7 @@ use ocash_api::dto::lifecycle::{
 };
 use ocash_api::dto::protection::{CopySecretRequest, SaveRecoveryKeyRequest, SavedDto};
 use ocash_api::dto::requests::EmptyRequest;
+use ocash_api::dto::statement::ChooseStatementFileRequest;
 use ocash_api::{ApiError, OPERATIONS, Scope, parse_request, to_response};
 use ocash_app::Origin;
 use serde_json::Value;
@@ -46,8 +47,7 @@ pub fn dispatch<R: Runtime>(
         Scope::Any => ocash_api::call_any(op.name, request),
         Scope::Lifecycle => desktop.lifecycle(label, op.name, request),
         Scope::Desktop => with_app(app, desktop, label, op.name, request),
-        // Task 13 wires the statement operations.
-        Scope::Statement => Err(ApiError::unknown_operation()),
+        Scope::Statement => desktop.statement(label, op.name, request),
         Scope::Web => Err(ApiError::unknown_operation()),
     }
 }
@@ -95,6 +95,16 @@ fn with_app<R: Runtime>(
             let req: ChooseImportFileRequest = parse_request(request)?;
             let path =
                 crate::dialogs::choose_import_file(app, label, &req.gnucash_files, &req.all_files)?;
+            to_response(&ChosenPathDto { path })
+        }
+        "choose_statement_file" => {
+            let req: ChooseStatementFileRequest = parse_request(request)?;
+            let path = crate::dialogs::choose_statement_file(
+                app,
+                label,
+                &req.statement_files,
+                &req.all_files,
+            )?;
             to_response(&ChosenPathDto { path })
         }
         "open_import_window" => {

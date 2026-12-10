@@ -17,14 +17,17 @@ use ocash_api::dto::requests::EmptyRequest;
 use ocash_api::import::{
     ImportCall, ImportOutcome, import_lifecycle_call, imported_response, source_response,
 };
+use ocash_api::statement::{StatementCall, statement_call, statement_source_response};
 use ocash_api::wire::RecoveryKeyText;
 use ocash_api::{ApiError, parse_request, to_response};
 use ocash_app::import::{ImportSources, PendingImports};
 use ocash_app::library::{BookHandle, Library, MigrateOutcome};
 use ocash_app::open::OpenOutcome;
 use ocash_app::secret::{BookKey, NewEncryption, RawKey};
+use ocash_app::statement::StatementSources;
 use ocash_app::{AppError, BackupReason, Clock, Origin, RandomIds, SystemClock};
 use ocash_domain::book::BookName;
+use ocash_import_bank::BankStatementReader;
 use ocash_import_gnucash::GnucashReader;
 use ocash_storage_sqlite::SqliteBookFiles;
 use serde_json::Value;
@@ -43,6 +46,8 @@ pub struct Desktop {
     keychain: Box<dyn KeyStore>,
     /// The import sources of every window, owned by the window's label (ADR 0012).
     imports: ImportSources,
+    /// The bank statement sources of every window, owned by its label (FEAT-IMPORT-BANK).
+    statements: StatementSources,
     /// The journal of imports being written, in the app data folder; set at start-up.
     pending: OnceLock<PendingImports>,
     /// Windows opened for the import, with the dropped file if any; taken by
@@ -83,6 +88,7 @@ impl Desktop {
             next_window: AtomicU64::new(1),
             keychain,
             imports: ImportSources::new(std::sync::Arc::new(GnucashReader)),
+            statements: StatementSources::new(std::sync::Arc::new(BankStatementReader)),
             pending: OnceLock::new(),
             pending_imports: Mutex::new(HashMap::new()),
         }
@@ -157,6 +163,7 @@ impl Desktop {
         lock(&self.pending_paths).remove(label);
         lock(&self.pending_imports).remove(label);
         self.imports.discard_owner(label);
+        self.statements.discard_owner(label);
         lock(&self.migrations).remove(label);
         let handle = self.windows().remove(label);
         if let Some(h) = handle {
@@ -171,12 +178,14 @@ impl Desktop {
             "close_book" => {
                 parse_request::<EmptyRequest>(request)?;
                 let h = self.windows().remove(label).ok_or_else(missing)?;
+                self.statements.discard_owner(label);
                 self.library.release(h)?;
                 to_response(&EmptyResponse {})
             }
             "lock_book" => {
                 parse_request::<EmptyRequest>(request)?;
                 let h = self.windows().remove(label).ok_or_else(missing)?;
+                self.statements.discard_owner(label);
                 // Closes the book in every window; the key leaves memory (decision 11).
                 self.library.close_all(&h.path)?;
                 to_response(&EmptyResponse {})
@@ -258,8 +267,35 @@ impl Desktop {
                     false,
                 )?)
             }
+            "statement_source_from_path" => {
+                let req: PathRequest = parse_request(request)?;
+                let h = self.handle_of(label).ok_or_else(missing)?;
+                let book = self.library.book_id_of(&h).map_err(locked)?;
+                let path = PathBuf::from(&req.path);
+                let file_name = file_name_of(&path);
+                to_response(&statement_source_response(
+                    &self.statements,
+                    label,
+                    book,
+                    path,
+                    file_name,
+                    false,
+                )?)
+            }
             _ => Err(ApiError::unknown_operation()),
         }
+    }
+
+    /// Runs a bank statement operation on window `label`'s book (FEAT-IMPORT-BANK).
+    pub fn statement(&self, label: &str, name: &str, request: Value) -> Result<Value, ApiError> {
+        let handle = self.handle_of(label).ok_or_else(missing)?;
+        let call = StatementCall {
+            sources: &self.statements,
+            library: &self.library,
+            handle: &handle,
+            owner: label,
+        };
+        statement_call(&call, name, request)
     }
 
     /// Runs a library operation on window `label`'s book, then keeps the keychain in step:
@@ -355,6 +391,8 @@ impl Desktop {
     /// Puts `handle` in window `label`, releasing the book it showed before.
     fn show(&self, label: &str, handle: BookHandle) {
         lock(&self.migrations).remove(label);
+        // A statement belongs to the book it was opened for.
+        self.statements.discard_owner(label);
         let previous = self.windows().insert(label.to_owned(), handle);
         if let Some(old) = previous {
             let _ = self.library.release(old);

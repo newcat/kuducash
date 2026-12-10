@@ -32,10 +32,16 @@ pub struct Config {
     pub upload_folder: PathBuf,
     /// The largest upload (ADR 0012 decision 4: 512 MiB). Not a setting; tests lower it.
     pub max_upload_bytes: u64,
+    /// The largest bank statement upload (FEAT-IMPORT-BANK 3.4: 64 MiB). Not a setting;
+    /// tests lower it.
+    pub max_statement_upload_bytes: u64,
 }
 
 /// The largest upload (ADR 0012 decision 4).
 pub const MAX_UPLOAD_BYTES: u64 = 512 * 1024 * 1024;
+
+/// The largest bank statement upload (FEAT-IMPORT-BANK 3.4).
+pub const MAX_STATEMENT_UPLOAD_BYTES: u64 = 64 * 1024 * 1024;
 
 /// A setting that can't be used; the message names its key.
 #[derive(Debug, thiserror::Error)]
@@ -207,6 +213,7 @@ impl Config {
                 .unwrap_or(true),
             upload_folder: std::env::temp_dir(),
             max_upload_bytes: MAX_UPLOAD_BYTES,
+            max_statement_upload_bytes: MAX_STATEMENT_UPLOAD_BYTES,
         })
     }
 }

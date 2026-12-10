@@ -10,6 +10,7 @@ use axum::extract::{ConnectInfo, Path, State};
 use axum::http::header::RETRY_AFTER;
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
+use ocash_api::statement::{StatementCall, statement_call};
 use ocash_api::{ApiError, ErrorKind, OPERATIONS, Operation, Scope};
 use ocash_app::Origin;
 use serde_json::Value;
@@ -40,6 +41,39 @@ async fn call_book(
     .await;
     match result {
         // The book was closed under the session (lock everywhere): say why.
+        Err(e) if e.code == "app.book_closed" => Err(web_ops::session(state, headers, true)
+            .await
+            .err()
+            .unwrap_or_else(|| ApiError::new("session.locked_elsewhere"))),
+        other => other,
+    }
+}
+
+/// A bank statement operation on the caller's session's book (FEAT-IMPORT-BANK). The
+/// session's sources are its own: they are named by the owner of its cookie.
+async fn call_statement(
+    state: &AppState,
+    headers: &HeaderMap,
+    name: &'static str,
+    request: Value,
+) -> Result<Value, ApiError> {
+    let background = web_ops::is_background(headers);
+    let resolved = web_ops::session(state, headers, background).await?;
+    let cookie =
+        web_ops::session_cookie(headers).ok_or_else(|| ApiError::new("session.missing"))?;
+    let owner = crate::sessions::owner_of(&cookie);
+    let s = state.clone();
+    let result = blocking(move || {
+        let call = StatementCall {
+            sources: &s.statements,
+            library: &s.library,
+            handle: &resolved.handle,
+            owner: &owner,
+        };
+        statement_call(&call, name, request)
+    })
+    .await;
+    match result {
         Err(e) if e.code == "app.book_closed" => Err(web_ops::session(state, headers, true)
             .await
             .err()
@@ -200,8 +234,7 @@ pub async fn handle(
             return lifecycle::handle(&state, client, &headers, op.name, request).await;
         }
         Scope::Web => return web_ops::handle(&state, client, &headers, op.name, request).await,
-        // Task 13 wires the statement operations.
-        Scope::Statement => Err(ApiError::unknown_operation()),
+        Scope::Statement => call_statement(&state, &headers, op.name, request).await,
         Scope::Desktop => Err(ApiError::unknown_operation()),
     };
     respond(result)

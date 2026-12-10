@@ -228,6 +228,10 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
             "import_items",
             json!({"source": "none", "list": "problems", "offset": 0, "limit": 501}),
         ),
+        (
+            "statement_lines",
+            json!({"source": "none", "filter": "all", "text": "", "offset": 0, "limit": 501}),
+        ),
     ];
     let lists: Vec<_> = ocash_api::OPERATIONS
         .iter()

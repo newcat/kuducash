@@ -14,6 +14,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use http_body_util::BodyExt;
 use ocash_api::{ApiError, to_response};
+use ocash_app::statement::StatementSources;
 use serde_json::Value;
 
 use crate::AppState;
@@ -21,6 +22,10 @@ use crate::api::{blocking, error_response, respond, too_many};
 use crate::client::Client;
 use crate::sessions::{EndReason, MAX_IMPORT_SESSIONS, SessionId, owner_of};
 use crate::web_ops::{cookie_header, session_cookie};
+
+/// The header naming what is uploaded: `book` (a GnuCash file, the default) or
+/// `statement` (a bank statement, FEAT-IMPORT-BANK).
+pub const UPLOAD_KIND_HEADER: &str = "x-ocash-upload-kind";
 
 /// The header carrying the file's name, percent-encoded.
 pub const FILE_NAME_HEADER: &str = "x-ocash-file-name";
@@ -83,6 +88,15 @@ async fn upload(
         .check(client.addr, state.clock.now())
         .map_err(too_many)?;
     let file_name = file_name(headers).ok_or_else(ApiError::bad_request)?;
+    let statement = match headers.get(UPLOAD_KIND_HEADER).map(|v| v.to_str()) {
+        None => false,
+        Some(Ok("book")) => false,
+        Some(Ok("statement")) => true,
+        Some(_) => return Err(ApiError::bad_request()),
+    };
+    if statement {
+        return upload_statement(state, headers, body, file_name).await;
+    }
     let declared = headers
         .get(CONTENT_LENGTH)
         .and_then(|v| v.to_str().ok())
@@ -92,7 +106,7 @@ async fn upload(
     }
     let owner = caller(state, headers)?;
     busy(state, owner.as_deref())?;
-    let temp = receive(state, body).await?;
+    let temp = receive(state, body, state.config.max_upload_bytes).await?;
     // Checked again: another upload may have finished meanwhile.
     busy(state, owner.as_deref())?;
     let (owner, new_session) = match owner {
@@ -127,6 +141,64 @@ async fn upload(
             Err(e)
         }
     }
+}
+
+/// A bank statement: needs a normal session with an open book, which owns the upload
+/// (FEAT-IMPORT-BANK 3.4). It never starts a session.
+async fn upload_statement(
+    state: &AppState,
+    headers: &HeaderMap,
+    body: Body,
+    file_name: String,
+) -> Result<(Value, Option<axum::http::HeaderValue>), ApiError> {
+    let limit = state.config.max_statement_upload_bytes;
+    let declared = headers
+        .get(CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse::<u64>().ok());
+    if declared.is_some_and(|n| n > limit) {
+        return Err(ApiError::new("import.too_large"));
+    }
+    let resolved = crate::web_ops::session(state, headers, false).await?;
+    let cookie = session_cookie(headers).ok_or_else(|| ApiError::new("session.missing"))?;
+    let owner = owner_of(&cookie);
+    statement_busy(state, &owner)?;
+    let temp = receive(state, body, limit).await?;
+    // Checked again: another upload may have finished meanwhile.
+    statement_busy(state, &owner)?;
+    let path = temp.keep()?;
+    let s = state.clone();
+    let p = path.clone();
+    let added = blocking(move || {
+        let book = s.library.book_id_of(&resolved.handle)?;
+        ocash_api::statement::statement_source_response(
+            &s.statements,
+            &owner,
+            book,
+            p,
+            file_name,
+            true,
+        )
+    })
+    .await;
+    match added {
+        Ok(dto) => {
+            tracing::info!(code = "import.uploaded", "upload received");
+            Ok((to_response(&dto)?, None))
+        }
+        Err(e) => {
+            // The refused file is deleted by `add`.
+            let _ = state.pending.end(&path);
+            Err(e)
+        }
+    }
+}
+
+fn statement_busy(state: &AppState, owner: &str) -> Result<(), ApiError> {
+    if state.statements.count(owner).0 >= StatementSources::MAX_PER_OWNER {
+        return Err(ApiError::new("import.busy"));
+    }
+    Ok(())
 }
 
 fn end_new(state: &AppState, id: &SessionId) {
@@ -200,7 +272,7 @@ impl Drop for Temp<'_> {
 
 /// Streams the body to a new file (mode 0600) in the upload folder, listed in the
 /// journal first so a crash leaves nothing behind after the next start.
-async fn receive(state: &AppState, body: Body) -> Result<Temp<'_>, ApiError> {
+async fn receive(state: &AppState, body: Body, limit: u64) -> Result<Temp<'_>, ApiError> {
     let path = upload_path(&state.config.upload_folder)?;
     state
         .pending
@@ -221,7 +293,7 @@ async fn receive(state: &AppState, body: Body) -> Result<Temp<'_>, ApiError> {
             continue;
         };
         received = received.saturating_add(data.len() as u64);
-        if received > state.config.max_upload_bytes {
+        if received > limit {
             return Err(ApiError::new("import.too_large"));
         }
         file.write_all(&data)
