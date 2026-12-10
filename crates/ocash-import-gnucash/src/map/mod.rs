@@ -265,14 +265,8 @@ fn not_imported(book: &GncBook, scope: &Scope<'_>) -> Vec<(NotImportedKind, u64)
     let count = |f: &dyn Fn(&GncAccount) -> bool| accounts.clone().filter(|a| f(a)).count() as u64;
     let links = count(&|a| a.slots.has_link)
         + book.transactions.iter().filter(|t| t.has_link).count() as u64;
-    let online = count(&|a| a.slots.has_online)
-        + book.transactions.iter().filter(|t| t.has_online).count() as u64
-        + book
-            .transactions
-            .iter()
-            .flat_map(|t| &t.splits)
-            .filter(|s| s.has_online)
-            .count() as u64;
+    // Online ids are imported as bank references; only import matching data is left.
+    let online = count(&|a| a.slots.has_online);
     let quotes = book.commodities.iter().filter(|c| c.quote_settings).count() as u64;
     [
         (NotImportedKind::Scheduled, n.scheduled),

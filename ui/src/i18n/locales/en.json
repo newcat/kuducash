@@ -381,6 +381,7 @@
       "already_voided": "This transaction is already voided.",
       "amount_not_equal_value": "For an account in the transaction's currency, both amounts must be the same. Correct one of them.",
       "amount_precision": "An amount has more decimal places than its account allows. Remove the extra digits.",
+      "bank_ref_length": "The bank reference must have 1 to 255 characters. Shorten it or remove it.",
       "currency_not_a_currency": "A transaction must be in a currency, not a security. Choose a currency.",
       "duplicate_split_id": "This transaction has the same line twice. Reload it and try again.",
       "empty_void_reason": "Enter a reason for voiding this transaction.",
@@ -436,6 +437,7 @@
       "cancelled": "The import was cancelled. Nothing was created.",
       "mismatch": "ocash made a mistake importing this book, so it didn't keep the result. Your GnuCash file is unchanged. Please report this problem.",
       "not_a_gnucash_book": "This isn't a GnuCash book. Choose a file saved by GnuCash.",
+      "not_a_statement": "ocash can't read this file. Choose an OFX, QFX or CAMT.053 statement from your bank.",
       "source_gone": "This file is no longer available for the import. Choose the file again.",
       "too_large": "This file is too large to import. Choose a smaller GnuCash file.",
       "unreadable": "This GnuCash file couldn't be read. It may be damaged."
@@ -1754,7 +1756,8 @@
       "empty_transaction_skipped": "Empty transactions left out",
       "prices_merged": "Prices on the same day merged",
       "price_rounded": "Prices rounded",
-      "price_skipped": "Prices left out"
+      "price_skipped": "Prices left out",
+      "bank_ref_shortened": "Bank references shortened"
     },
     "adjustment": {
       "namespace_changed": {
@@ -1794,7 +1797,8 @@
       "empty_transaction_skipped": "A transaction without any amounts was left out.",
       "prices_merged": "Several prices on the same day: the latest is kept.",
       "price_rounded": "Price rounded from {from} to {to}.",
-      "price_skipped": "A price that can't be used was left out."
+      "price_skipped": "A price that can't be used was left out.",
+      "bank_ref_shortened": "A bank reference was shortened to 255 characters."
     },
     "field": {
       "name": "Name",

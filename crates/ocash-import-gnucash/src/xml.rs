@@ -495,7 +495,7 @@ fn transaction(node: &Node) -> Result<GncTransaction, ImportError> {
         notes: flags.notes,
         void_reason: flags.void_reason,
         has_link: flags.has_link,
-        has_online: flags.has_online,
+        online_id: flags.online_id,
         splits,
     })
 }
@@ -521,7 +521,7 @@ fn split(node: &Node) -> Result<GncSplit, ImportError> {
         reconcile_date: node.timestamp("split:reconcile-date")?,
         void_former_value: flags.void_former_value,
         void_former_amount: flags.void_former_amount,
-        has_online: flags.has_online,
+        online_id: flags.online_id,
     })
 }
 

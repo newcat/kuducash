@@ -151,6 +151,7 @@ pub enum AdjustmentKind {
     PricesMerged,
     PriceRounded,
     PriceSkipped,
+    BankRefShortened,
 }
 
 /// A text field with a length limit (FEAT-IMPORT-GNUCASH 5.7).
@@ -283,7 +284,7 @@ impl ProblemKind {
 
 impl AdjustmentKind {
     /// Every kind, in report order.
-    pub const ALL: [AdjustmentKind; 29] = [
+    pub const ALL: [AdjustmentKind; 30] = [
         AdjustmentKind::NamespaceChanged,
         AdjustmentKind::SymbolChanged,
         AdjustmentKind::SymbolDeduplicated,
@@ -313,6 +314,7 @@ impl AdjustmentKind {
         AdjustmentKind::PricesMerged,
         AdjustmentKind::PriceRounded,
         AdjustmentKind::PriceSkipped,
+        AdjustmentKind::BankRefShortened,
     ];
 
     /// The kind with this `code`.
@@ -358,6 +360,7 @@ impl AdjustmentKind {
             AdjustmentKind::PricesMerged => "prices_merged",
             AdjustmentKind::PriceRounded => "price_rounded",
             AdjustmentKind::PriceSkipped => "price_skipped",
+            AdjustmentKind::BankRefShortened => "bank_ref_shortened",
         }
     }
 }

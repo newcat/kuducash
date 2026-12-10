@@ -9,6 +9,7 @@ use jiff::{SignedDuration, Timestamp};
 use ocash_app::import::{
     AdjustmentKind, ExpectedTotals, ImportEnv, ImportError, ItemRef, ProblemKind, TextField,
 };
+use ocash_app::statement::statement_eligible;
 use ocash_domain::account::Account;
 use ocash_domain::ids::{AccountId, CommodityId, SplitId, TransactionId};
 use ocash_domain::money::Commodity;
@@ -192,6 +193,8 @@ fn map_one(
     let mut originals_missing = false;
     let mut account_paths: Vec<Vec<String>> = Vec::new();
     let mut account_out = false;
+    // Indexes in `splits` of the splits in accounts that statements can be imported into.
+    let mut eligible: Vec<usize> = Vec::new();
     for s in &t.splits {
         let path = scope.path(&s.account);
         let Some(&(account, commodity)) = accounts.by_guid.get(&s.account) else {
@@ -292,6 +295,14 @@ fn map_one(
         let (Ok(value), Ok(amount)) = (value, amount) else {
             continue;
         };
+        let bank_ref = bank_ref_of(s.online_id.as_deref(), item, &s.guid, collect);
+        if ctx
+            .accounts
+            .get(&account)
+            .is_some_and(|a| statement_eligible(a, account_commodity))
+        {
+            eligible.push(splits.len());
+        }
         splits.push(Split {
             id,
             account,
@@ -300,11 +311,19 @@ fn map_one(
             memo,
             action: (!action.is_empty()).then_some(action),
             reconcile,
-            bank_ref: None,
+            bank_ref,
         });
     }
     if account_out || !found.is_empty() {
         return Ok(None);
+    }
+    // Older books keep the bank id on the transaction: it goes to the one split that a
+    // statement could have created (FEAT-IMPORT-GNUCASH 6.2).
+    if let [only] = eligible[..]
+        && splits[only].bank_ref.is_none()
+        && let Some(bank_ref) = bank_ref_of(t.online_id.as_deref(), item, &t.guid, collect)
+    {
+        splits[only].bank_ref = Some(bank_ref);
     }
 
     let number = match shorten(&t.num, 32) {
@@ -478,6 +497,30 @@ fn map_one(
         });
     }
     Ok(Some(txn))
+}
+
+/// A GnuCash `online_id` as a bank reference: empty means none; over 255 characters is
+/// shortened with an adjustment.
+fn bank_ref_of(
+    online_id: Option<&str>,
+    item: &ItemRef,
+    guid: &str,
+    collect: &mut Collect,
+) -> Option<String> {
+    let id = online_id.map(str::trim).filter(|id| !id.is_empty())?;
+    Some(match shorten(id, 255) {
+        None => id.to_owned(),
+        Some(short) => {
+            collect.adjust(
+                AdjustmentKind::BankRefShortened,
+                item.clone(),
+                None,
+                None,
+                guid,
+            );
+            short
+        }
+    })
 }
 
 fn commodity_code(ctx: &Ctx<'_>, account: AccountId) -> String {

@@ -515,3 +515,90 @@ fn expected_balances_come_from_the_file() {
     // Split order follows the file.
     assert_eq!(txn(&book, "A").splits[0].account, id("Checking"));
 }
+
+fn with_online_id(f: &mut GncFixture, t: TxnRef, split: usize, id: &str) {
+    f.tx(t).splits[split]
+        .slots
+        .push(("online_id".into(), id.into()));
+}
+
+#[test]
+fn feat_import_gnucash_ac32_online_id_becomes_bank_ref() {
+    let (mut f, checking, groceries) = eur_book();
+    let t = f.txn(
+        "2026-11-03",
+        "REWE",
+        "EUR",
+        &[
+            (checking, "-4250/100", "-4250/100"),
+            (groceries, "4250/100", "4250/100"),
+        ],
+    );
+    with_online_id(&mut f, t, 0, "20261103-0042");
+    let book = ready(&f);
+    let rewe = txn(&book, "REWE");
+    assert_eq!(rewe.splits[0].bank_ref.as_deref(), Some("20261103-0042"));
+    assert_eq!(rewe.splits[1].bank_ref, None);
+    let counts = book
+        .report
+        .not_imported
+        .iter()
+        .find(|(k, _)| *k == ocash_app::import::NotImportedKind::Online);
+    assert!(counts.is_none(), "online ids are imported now");
+}
+
+#[test]
+fn transaction_online_id_goes_to_its_only_eligible_split() {
+    let (mut f, checking, groceries) = eur_book();
+    let savings = f.account("Savings", "BANK", "EUR");
+    let one = f.txn(
+        "2026-11-03",
+        "One bank split",
+        "EUR",
+        &[
+            (checking, "-1000/100", "-1000/100"),
+            (groceries, "1000/100", "1000/100"),
+        ],
+    );
+    f.tx(one).slots.push(("online_id".into(), "T-1".into()));
+    let two = f.txn(
+        "2026-11-04",
+        "Two bank splits",
+        "EUR",
+        &[
+            (checking, "-1000/100", "-1000/100"),
+            (savings, "1000/100", "1000/100"),
+        ],
+    );
+    f.tx(two).slots.push(("online_id".into(), "T-2".into()));
+    let book = ready(&f);
+    let one = txn(&book, "One bank split");
+    assert_eq!(one.splits[0].bank_ref.as_deref(), Some("T-1"));
+    assert_eq!(one.splits[1].bank_ref, None);
+    let two = txn(&book, "Two bank splits");
+    assert!(two.splits.iter().all(|s| s.bank_ref.is_none()));
+}
+
+#[test]
+fn long_online_id_is_shortened() {
+    let (mut f, checking, groceries) = eur_book();
+    let t = f.txn(
+        "2026-11-03",
+        "REWE",
+        "EUR",
+        &[
+            (checking, "-4250/100", "-4250/100"),
+            (groceries, "4250/100", "4250/100"),
+        ],
+    );
+    with_online_id(&mut f, t, 0, &"x".repeat(300));
+    let book = ready(&f);
+    assert_eq!(
+        txn(&book, "REWE").splits[0]
+            .bank_ref
+            .as_deref()
+            .map(str::len),
+        Some(255)
+    );
+    assert_eq!(adjustments(&book.report, K::BankRefShortened).len(), 1);
+}

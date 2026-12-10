@@ -61,17 +61,16 @@ pub fn account_slots(slots: &[Slot]) -> GncAccountSlots {
         opening_balance: string(slots, "equity-type") == Some("opening-balance"),
         has_options: ACCOUNT_OPTIONS.iter().any(|k| has(slots, k)),
         has_link: has(slots, "assoc_uri"),
-        has_online: has(slots, "online_id")
-            || slots.iter().any(|s| s.path.starts_with("import-map")),
+        has_online: slots.iter().any(|s| s.path.starts_with("import-map")),
     }
 }
 
-/// A transaction's notes, void reason, link and online flags.
+/// A transaction's notes, void reason, link flag and online id.
 pub struct TransactionSlots {
     pub notes: Option<String>,
     pub void_reason: Option<String>,
     pub has_link: bool,
-    pub has_online: bool,
+    pub online_id: Option<String>,
 }
 
 #[must_use]
@@ -80,15 +79,15 @@ pub fn transaction_slots(slots: &[Slot]) -> TransactionSlots {
         notes: string(slots, "notes").map(str::to_owned),
         void_reason: string(slots, "void-reason").map(str::to_owned),
         has_link: has(slots, "assoc_uri"),
-        has_online: has(slots, "online_id"),
+        online_id: string(slots, "online_id").map(str::to_owned),
     }
 }
 
-/// A split's void originals and online flag.
+/// A split's void originals and online id.
 pub struct SplitSlots {
     pub void_former_value: Option<Rational>,
     pub void_former_amount: Option<Rational>,
-    pub has_online: bool,
+    pub online_id: Option<String>,
 }
 
 #[must_use]
@@ -96,7 +95,7 @@ pub fn split_slots(slots: &[Slot]) -> SplitSlots {
     SplitSlots {
         void_former_value: numeric(slots, "void-former-value"),
         void_former_amount: numeric(slots, "void-former-amount"),
-        has_online: has(slots, "online_id"),
+        online_id: string(slots, "online_id").map(str::to_owned),
     }
 }
 

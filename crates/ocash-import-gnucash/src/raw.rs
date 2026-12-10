@@ -61,7 +61,7 @@ pub struct GncAccountSlots {
     pub has_options: bool,
     /// An attachment link (`assoc_uri`).
     pub has_link: bool,
-    /// Online banking data: `online_id` or import matching data.
+    /// Online banking import matching data (`import-map*` slots).
     pub has_online: bool,
 }
 
@@ -90,7 +90,8 @@ pub struct GncSplit {
     pub reconcile_date: Option<Timestamp>,
     pub void_former_value: Option<Rational>,
     pub void_former_amount: Option<Rational>,
-    pub has_online: bool,
+    /// The bank's id of the imported statement line (slot `online_id`).
+    pub online_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,7 +105,8 @@ pub struct GncTransaction {
     pub notes: Option<String>,
     pub void_reason: Option<String>,
     pub has_link: bool,
-    pub has_online: bool,
+    /// Slot `online_id` of the transaction (older books keep the bank id here).
+    pub online_id: Option<String>,
     pub splits: Vec<GncSplit>,
 }
 

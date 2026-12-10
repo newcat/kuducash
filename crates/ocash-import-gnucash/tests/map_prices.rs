@@ -164,7 +164,9 @@ fn not_imported_derived_kinds() {
         book.report.not_imported,
         vec![
             (N::Links, 2),
-            (N::Online, 2),
+            // Online ids are imported as bank references; only the account's import
+            // matching data is left behind.
+            (N::Online, 1),
             (N::AccountOptions, 1),
             (N::QuoteSettings, 1),
             (N::BookOptions, 1),

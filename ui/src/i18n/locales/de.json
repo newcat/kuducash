@@ -381,6 +381,7 @@
       "already_voided": "Diese Buchung ist bereits storniert.",
       "amount_not_equal_value": "Bei einem Konto in der Währung der Buchung müssen beide Beträge gleich sein. Korrigieren Sie einen davon.",
       "amount_precision": "Ein Betrag hat mehr Nachkommastellen, als sein Konto erlaubt. Entfernen Sie die überzähligen Ziffern.",
+      "bank_ref_length": "Die Bankreferenz muss 1 bis 255 Zeichen lang sein. Kürzen Sie sie oder entfernen Sie sie.",
       "currency_not_a_currency": "Eine Buchung muss in einer Währung sein, nicht in einem Wertpapier. Wählen Sie eine Währung.",
       "duplicate_split_id": "Diese Buchung enthält dieselbe Zeile zweimal. Laden Sie sie neu und versuchen Sie es noch einmal.",
       "empty_void_reason": "Geben Sie einen Grund für das Stornieren dieser Buchung ein.",
@@ -436,6 +437,7 @@
       "cancelled": "Der Import wurde abgebrochen. Es wurde nichts angelegt.",
       "mismatch": "ocash hat beim Import dieses Buchs einen Fehler gemacht und das Ergebnis deshalb nicht behalten. Ihre GnuCash-Datei ist unverändert. Bitte melden Sie dieses Problem.",
       "not_a_gnucash_book": "Das ist kein GnuCash-Buch. Wählen Sie eine Datei, die mit GnuCash gespeichert wurde.",
+      "not_a_statement": "ocash kann diese Datei nicht lesen. Wählen Sie einen OFX-, QFX- oder CAMT.053-Kontoauszug Ihrer Bank.",
       "source_gone": "Diese Datei ist für den Import nicht mehr verfügbar. Wählen Sie die Datei erneut.",
       "too_large": "Diese Datei ist zu groß für den Import. Wählen Sie eine kleinere GnuCash-Datei.",
       "unreadable": "Diese GnuCash-Datei konnte nicht gelesen werden. Sie ist möglicherweise beschädigt."
@@ -1754,7 +1756,8 @@
       "empty_transaction_skipped": "Leere Buchungen ausgelassen",
       "prices_merged": "Kurse vom selben Tag zusammengeführt",
       "price_rounded": "Kurse gerundet",
-      "price_skipped": "Kurse ausgelassen"
+      "price_skipped": "Kurse ausgelassen",
+      "bank_ref_shortened": "Bankreferenzen gekürzt"
     },
     "adjustment": {
       "namespace_changed": {
@@ -1794,7 +1797,8 @@
       "empty_transaction_skipped": "Eine Buchung ohne Beträge wurde ausgelassen.",
       "prices_merged": "Mehrere Kurse am selben Tag: Der letzte wird behalten.",
       "price_rounded": "Kurs von {from} auf {to} gerundet.",
-      "price_skipped": "Ein unbrauchbarer Kurs wurde ausgelassen."
+      "price_skipped": "Ein unbrauchbarer Kurs wurde ausgelassen.",
+      "bank_ref_shortened": "Eine Bankreferenz wurde auf 255 Zeichen gekürzt."
     },
     "field": {
       "name": "Name",

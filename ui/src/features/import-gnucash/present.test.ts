@@ -56,6 +56,7 @@ const ADJUSTMENT_KINDS = [
   'prices_merged',
   'price_rounded',
   'price_skipped',
+  'bank_ref_shortened',
 ]
 const NOT_IMPORTED_KINDS = [
   'scheduled',

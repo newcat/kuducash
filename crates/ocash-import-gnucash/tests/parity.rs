@@ -29,7 +29,7 @@ fn everything() -> GncFixture {
         .push(("color".into(), "#ff0000".into()));
     f.acct(checking)
         .slots
-        .push(("online_id".into(), "123".into()));
+        .push(("import-map-payee".into(), "123".into()));
     f.acct(checking).lots = 2;
     let broker = f.account("Assets:Broker", "STOCK", "NASDAQ:ACME");
     let equity = f.account("Equity", "EQUITY", "EUR");
@@ -62,6 +62,7 @@ fn everything() -> GncFixture {
     f.tx(t).splits[1]
         .slots
         .push(("online_id".into(), "s1".into()));
+    f.tx(t).slots.push(("online_id".into(), "t1".into()));
     let buy = f.txn(
         "2011-05-02 00:00:00 +0200",
         "Buy",
@@ -154,6 +155,14 @@ fn feat_import_gnucash_ac2_formats_read_identically() {
         .find(|a| a.name == "Assets")
         .unwrap();
     assert!(assets.slots.placeholder && assets.slots.hidden);
+    let online = from_db
+        .transactions
+        .iter()
+        .find(|t| t.description == "Groceries & more")
+        .unwrap();
+    assert_eq!(online.online_id.as_deref(), Some("t1"));
+    assert_eq!(online.splits[1].online_id.as_deref(), Some("s1"));
+    assert_eq!(online.splits[0].online_id, None);
     let voided = from_db
         .transactions
         .iter()

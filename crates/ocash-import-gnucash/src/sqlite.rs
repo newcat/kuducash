@@ -208,7 +208,7 @@ impl SqlReader<'_> {
                 notes: flags.notes,
                 void_reason: flags.void_reason,
                 has_link: flags.has_link,
-                has_online: flags.has_online,
+                online_id: flags.online_id,
                 splits: txn_splits,
                 guid,
             });
@@ -338,7 +338,7 @@ impl SqlReader<'_> {
                     },
                     void_former_value: flags.void_former_value,
                     void_former_amount: flags.void_former_amount,
-                    has_online: flags.has_online,
+                    online_id: flags.online_id,
                     guid,
                 });
         }
