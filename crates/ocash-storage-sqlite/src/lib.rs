@@ -30,6 +30,7 @@ mod registry;
 mod repo;
 mod report_json;
 mod rewrite;
+mod statement;
 mod store;
 
 pub use book::{

@@ -26,7 +26,7 @@ use crate::book::{Book, BookReader, BookWriter};
 use crate::history_json::Scales;
 use crate::repo::{account_scale, commodity_scale};
 use crate::sql::queries;
-use crate::{StorageError, checkpoint, history, integrity, quickfill};
+use crate::{StorageError, checkpoint, history, integrity, quickfill, statement};
 
 impl BookReader<'_> {
     fn meta_state(&self) -> Result<BookMetaState, StorageError> {
@@ -223,6 +223,21 @@ macro_rules! store_read {
                 account: AccountId,
             ) -> Result<Vec<DescriptionStat>, AppError> {
                 Ok(quickfill::description_stats(self.r().conn(), account)?)
+            }
+            fn match_splits(
+                &self,
+                account: AccountId,
+                from: Date,
+                to: Date,
+            ) -> Result<Vec<ocash_app::statement::ExistingSplit>, AppError> {
+                Ok(statement::match_splits(self.r().conn(), account, from, to)?)
+            }
+            fn bank_refs_in(
+                &self,
+                account: AccountId,
+                refs: &[String],
+            ) -> Result<HashSet<String>, AppError> {
+                Ok(statement::bank_refs_in(self.r().conn(), account, refs)?)
             }
             fn latest_with_description(
                 &self,

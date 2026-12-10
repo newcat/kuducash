@@ -222,6 +222,21 @@ pub trait StoreRead {
     fn has_numbers(&self, accounts: &[AccountId]) -> Result<bool, AppError>;
     /// Every distinct non-empty description of non-voided transactions.
     fn description_stats(&self, account: AccountId) -> Result<Vec<DescriptionStat>, AppError>;
+    /// Every split of `account` posted from `from` to `to` (inclusive), in canonical order,
+    /// voided and referenced ones included; statement matching filters them
+    /// (FEAT-IMPORT-BANK 6).
+    fn match_splits(
+        &self,
+        account: AccountId,
+        from: Date,
+        to: Date,
+    ) -> Result<Vec<crate::statement::ExistingSplit>, AppError>;
+    /// Those of `refs` that some split of `account` carries as its bank reference.
+    fn bank_refs_in(
+        &self,
+        account: AccountId,
+        refs: &[String],
+    ) -> Result<std::collections::HashSet<String>, AppError>;
     /// The latest non-voided transaction in canonical order with exactly this
     /// description; with `account`, only one with a split in it.
     fn latest_with_description(

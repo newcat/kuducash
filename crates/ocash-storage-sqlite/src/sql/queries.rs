@@ -612,3 +612,18 @@ pub(crate) const LIST_TABLES: &str = "SELECT name FROM sqlite_master WHERE type 
 pub(crate) fn count_rows(table: &str) -> String {
     format!("SELECT count(*) FROM \"{}\"", table.replace('"', "\"\""))
 }
+
+// --- statement matching ---
+
+/// One account's splits in a date range, with their transactions' fields.
+pub(crate) const MATCH_SPLITS: &str = "SELECT s.id, s.txn_id, t.post_date, t.entered_at, s.amount,
+    c.scale, t.description, t.number, s.bank_ref, t.void_reason IS NOT NULL,
+    s.reconcile_state = 'reconciled'
+    FROM split s JOIN txn t ON t.id = s.txn_id
+    JOIN account a ON a.id = s.account_id JOIN commodity c ON c.id = a.commodity_id
+    WHERE s.account_id = ?1 AND s.ord_post_date >= ?2 AND s.ord_post_date <= ?3
+    ORDER BY s.ord_post_date, s.ord_entered_at, s.txn_id, s.position";
+
+/// The bank references among a JSON array of candidates that an account's splits carry.
+pub(crate) const BANK_REFS_IN: &str = "SELECT DISTINCT bank_ref FROM split
+    WHERE account_id = ?1 AND bank_ref IN (SELECT value FROM json_each(?2))";

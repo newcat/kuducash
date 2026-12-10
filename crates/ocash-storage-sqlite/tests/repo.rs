@@ -832,3 +832,127 @@ fn account_statement_ref_round_trips() {
     book.write(|w| w.update_account(&a)).unwrap();
     assert_eq!(read(&book), None);
 }
+
+fn read_store<T>(
+    book: &Book,
+    f: impl FnOnce(&dyn ocash_app::ports::StoreRead) -> Result<T, ocash_app::AppError>,
+) -> T {
+    book.read_with(|r| f(r)).unwrap()
+}
+
+/// Checking (1) with splits on 2026-03-01 .. 2026-03-03 and a voided one, plus Savings (3).
+fn statement_book() -> (tempfile::TempDir, Book) {
+    let (dir, book, eur, _usd, _acme) = seeded();
+    let mk = |n: u128, day: i8, amount: Decimal| {
+        txn(
+            n,
+            &eur,
+            date(2026, 3, day),
+            vec![
+                split(n * 10, 1, amount, amount),
+                split(n * 10 + 1, 2, -amount, -amount),
+            ],
+        )
+    };
+    let mut a = mk(1, 3, dec!(-5.00));
+    a.description = "Later".into();
+    a.number = Some("7".into());
+    a.splits[0].bank_ref = Some("REF-A".into());
+    a.splits[0].reconcile = ReconcileState::Reconciled {
+        on: date(2026, 3, 31),
+    };
+    let mut b = mk(2, 1, dec!(-7.25));
+    b.description = "Earlier".into();
+    let outside = mk(3, 20, dec!(-1.00));
+    let mut v = mk(4, 2, dec!(-9.00));
+    v.description = "Mistake".into();
+    let v = void(&v, "oops", ts("2026-03-05T12:00:00.250Z")).unwrap();
+    book.write(|w| {
+        for t in [&a, &b, &outside, &v] {
+            w.insert_transaction(t)?;
+        }
+        Ok(())
+    })
+    .unwrap();
+    (dir, book)
+}
+
+#[test]
+fn match_splits_returns_the_window_in_canonical_order() {
+    let (_dir, book) = statement_book();
+    let found = read_store(&book, |r| {
+        r.match_splits(aid(1), date(2026, 3, 1), date(2026, 3, 3))
+    });
+    let seen: Vec<_> = found
+        .iter()
+        .map(|s| (s.post_date, s.description.as_str(), s.voided, s.reconciled))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (date(2026, 3, 1), "Earlier", false, false),
+            (date(2026, 3, 2), "Mistake", true, false),
+            (date(2026, 3, 3), "Later", false, true),
+        ]
+    );
+    assert_eq!(found[2].number.as_deref(), Some("7"));
+    assert_eq!(found[2].bank_ref.as_deref(), Some("REF-A"));
+    assert_eq!(found[0].amount, dec!(-7.25));
+    assert_eq!(found[0].split, sid(20));
+    // A narrower window leaves the others out.
+    let one = read_store(&book, |r| {
+        r.match_splits(aid(1), date(2026, 3, 3), date(2026, 3, 3))
+    });
+    assert_eq!(one.len(), 1);
+}
+
+#[test]
+fn bank_refs_in_finds_only_this_account() {
+    let (_dir, book) = statement_book();
+    let refs = ["REF-A".to_owned(), "REF-X".to_owned()];
+    let found = read_store(&book, |r| r.bank_refs_in(aid(1), &refs));
+    assert_eq!(found.into_iter().collect::<Vec<_>>(), ["REF-A".to_owned()]);
+    // The same reference in another account isn't returned for Checking.
+    let (_dir, book, eur, _usd, _acme) = seeded();
+    let mut t = txn(
+        1,
+        &eur,
+        date(2026, 3, 1),
+        vec![
+            split(1, 2, dec!(5.00), dec!(5.00)),
+            split(2, 1, dec!(-5.00), dec!(-5.00)),
+        ],
+    );
+    t.splits[0].bank_ref = Some("SHARED".into());
+    book.write(|w| w.insert_transaction(&t)).unwrap();
+    let in_checking = read_store(&book, |r| r.bank_refs_in(aid(1), &["SHARED".to_owned()]));
+    assert!(in_checking.is_empty());
+    let in_groceries = read_store(&book, |r| r.bank_refs_in(aid(2), &["SHARED".to_owned()]));
+    assert_eq!(in_groceries.len(), 1);
+}
+
+#[test]
+fn bank_refs_in_handles_1200_refs() {
+    let (_dir, book, eur, _usd, _acme) = seeded();
+    book.write(|w| {
+        for n in 0..1200_u128 {
+            let mut t = txn(
+                n + 1,
+                &eur,
+                date(2026, 3, 1),
+                vec![
+                    split(n * 2 + 1, 1, dec!(1.00), dec!(1.00)),
+                    split(n * 2 + 2, 2, dec!(-1.00), dec!(-1.00)),
+                ],
+            );
+            t.splits[0].bank_ref = Some(format!("R-{n}"));
+            w.insert_transaction(&t)?;
+        }
+        Ok(())
+    })
+    .unwrap();
+    let asked: Vec<String> = (0..1500).map(|n| format!("R-{n}")).collect();
+    let found = read_store(&book, |r| r.bank_refs_in(aid(1), &asked));
+    assert_eq!(found.len(), 1200);
+    assert!(found.contains("R-0") && found.contains("R-1199") && !found.contains("R-1200"));
+}
