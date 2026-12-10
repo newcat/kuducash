@@ -77,6 +77,13 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
       meta: { state: 'open', titleKey: 'reconcile.title', view: 'reconcile' },
     },
     {
+      // FEAT-IMPORT-BANK 2.1: the import view replaces the register, like reconcile.
+      path: '/accounts/:accountId/import',
+      name: 'account-import',
+      component: () => import('@/features/accounts/AccountView.vue'),
+      meta: { state: 'open', titleKey: 'import_bank.title', view: 'import' },
+    },
+    {
       path: '/history',
       component: () => import('@/features/history/BookHistoryView.vue'),
       meta: { state: 'open', titleKey: 'history.title', view: 'history' },

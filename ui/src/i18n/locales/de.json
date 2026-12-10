@@ -134,7 +134,8 @@
       "show_hidden": "Ausgeblendete Konten zeigen",
       "unhide": "Einblenden",
       "reconcile": "Abgleichen…",
-      "continue_reconciling": "Abgleich fortsetzen"
+      "continue_reconciling": "Abgleich fortsetzen",
+      "import_statement": "Kontoauszug importieren…"
     },
     "register": {
       "clear_filters": "Filter zurücksetzen",
@@ -437,11 +438,11 @@
       "busy": "Auf diesem Server laufen zu viele Importe. Warten Sie einen Moment und versuchen Sie es erneut.",
       "cancelled": "Der Import wurde abgebrochen. Es wurde nichts angelegt.",
       "line": {
-        "date_out_of_range": "Das Datum liegt außerhalb der Jahre, die ocash unterstützt.",
-        "too_precise": "Der Betrag hat mehr Nachkommastellen, als diese Währung erlaubt."
+        "date_out_of_range": "Das Datum liegt außerhalb der Jahre, die ocash unterstützt. Prüfen Sie es im Kontoauszug.",
+        "too_precise": "Der Betrag hat mehr Nachkommastellen, als diese Währung erlaubt. Prüfen Sie ihn im Kontoauszug."
       },
       "mismatch": "ocash hat beim Import dieses Buchs einen Fehler gemacht und das Ergebnis deshalb nicht behalten. Ihre GnuCash-Datei ist unverändert. Bitte melden Sie dieses Problem.",
-      "no_match": "Für diese Zeile gibt es keine Übereinstimmung zur Auswahl.",
+      "no_match": "Für diese Zeile gibt es keine Übereinstimmung zur Auswahl. Aktualisieren Sie die Liste und versuchen Sie es erneut.",
       "not_a_gnucash_book": "Das ist kein GnuCash-Buch. Wählen Sie eine Datei, die mit GnuCash gespeichert wurde.",
       "not_a_statement": "ocash kann diese Datei nicht lesen. Wählen Sie einen OFX-, QFX- oder CAMT.053-Kontoauszug Ihrer Bank.",
       "nothing_ready": "Es ist nichts zum Importieren bereit. Geben Sie mindestens einer Zeile eine Kategorie.",
@@ -449,7 +450,7 @@
       "statement_changed": "Das Buch hat sich während der Durchsicht geändert. ocash hat den Kontoauszug erneut geprüft.",
       "too_large": "Diese Datei ist zu groß für den Import. Wählen Sie eine kleinere GnuCash-Datei.",
       "unreadable": "Diese GnuCash-Datei konnte nicht gelesen werden. Sie ist möglicherweise beschädigt.",
-      "use_bank_refused": "Diese Buchung ist abgestimmt und behält deshalb ihre eigenen Angaben."
+      "use_bank_refused": "Diese Buchung ist abgestimmt und behält deshalb ihre eigenen Angaben. Behalten Sie die eigene Buchung."
     }
   },
   "history": {
@@ -1556,7 +1557,8 @@
         "expert": "Buchungszeilen ausblenden"
       },
       "speech": "{account}, {amount}"
-    }
+    },
+    "empty_import": "Importieren…"
   },
   "reconcile": {
     "title": "Abgleichen",
@@ -1871,5 +1873,17 @@
       "accounts": "Konten mit abweichendem Stand: {n}",
       "file": "{name}-importproblem.txt"
     }
+  },
+  "import_bank": {
+    "filter_statements": "Kontoauszüge",
+    "not_eligible": "Kontoauszüge lassen sich nur in Bank-, Bargeld-, Karten- und Darlehenskonten in einer Währung importieren.",
+    "target": {
+      "cancel": "Abbrechen",
+      "label": "Konto",
+      "none": "Es gibt kein Konto, in das ein Kontoauszug importiert werden kann. Lege zuerst ein Bank-, Bargeld-, Karten- oder Darlehenskonto an.",
+      "submit": "Weiter",
+      "title": "Kontoauszug importieren"
+    },
+    "title": "Kontoauszug importieren"
   }
 }

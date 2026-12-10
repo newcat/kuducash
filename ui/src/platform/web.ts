@@ -18,6 +18,8 @@ export function createWebPlatform(): Platform {
     chooseBookFile: () => Promise.resolve(null),
     // Web mode uploads the file from the import flow instead (ADR 0012 decision 4).
     chooseImportFile: () => Promise.resolve(null),
+    // Web mode uploads the statement from the import view instead.
+    chooseStatementFile: () => Promise.resolve(null),
     openImportWindow: () => Promise.resolve(),
     onFileDrop: () => () => undefined,
     onOpenPending: () => () => undefined,

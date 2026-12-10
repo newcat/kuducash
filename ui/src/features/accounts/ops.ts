@@ -8,6 +8,9 @@ import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatMoney } from '@/i18n/format/money'
 import { canReconcile } from '@/features/reconcile/present'
+import { startStatementImport } from '@/features/import-bank/commands'
+import { useTargetAccountDialog } from '@/features/import-bank/dialog'
+import { statementEligible } from '@/features/import-bank/eligible'
 import { useReconcileDialog } from '@/features/reconcile/dialog'
 import { useFailureReport } from '@/shell/session'
 import { usePrefsStore } from '@/stores/prefs'
@@ -46,12 +49,25 @@ export function useAccountOps(): AccountOps & { actions: ReturnType<typeof useAc
   }
 
   const reconcileDialog = useReconcileDialog()
+  const targetDialog = useTargetAccountDialog()
+  const statementEligibleHere = (a: AccountDto) =>
+    statementEligible(a, commodities.data.value ?? [])
 
   return {
     actions,
     open: (id) => void router.push(`/accounts/${id}`),
     reconcile: (id) => {
       reconcileDialog.open(id)
+    },
+    statementEligible: statementEligibleHere,
+    importStatement: (id) => {
+      void startStatementImport({
+        router,
+        accountId: id,
+        ask: (source) => {
+          targetDialog.ask(source)
+        },
+      }).catch(report)
     },
     reconcilable: (a) =>
       canReconcile(

@@ -1,4 +1,11 @@
-import type { ImportSourceInput, OcashClient, OperationName, Request, Response } from './client'
+import type {
+  ImportSourceInput,
+  ImportSourceKind,
+  OcashClient,
+  OperationName,
+  Request,
+  Response,
+} from './client'
 import { OcashError } from './errors'
 import type { ImportSourceDto } from './generated/types'
 
@@ -20,9 +27,15 @@ export function createMockClient(
   const client: OcashClient & { calls: Recorded[] } = {
     mode,
     calls,
-    async createImportSource(input: ImportSourceInput): Promise<ImportSourceDto> {
-      if ('path' in input) return await client.call('import_source_from_path', { path: input.path })
-      calls.push({ name: 'upload', request: { file_name: input.file.name } })
+    async createImportSource(
+      input: ImportSourceInput,
+      kind: ImportSourceKind = 'book',
+    ): Promise<ImportSourceDto> {
+      if ('path' in input) {
+        const name = kind === 'statement' ? 'statement_source_from_path' : 'import_source_from_path'
+        return await client.call(name, { path: input.path })
+      }
+      calls.push({ name: 'upload', request: { file_name: input.file.name, kind } })
       if (!handlers.upload) throw new OcashError('api.unknown_operation')
       return await handlers.upload(input.file)
     },

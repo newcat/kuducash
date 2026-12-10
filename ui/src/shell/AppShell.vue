@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch, watchEffect 
 import { useI18n } from 'vue-i18n'
 import { RouterView, START_LOCATION, useRoute, useRouter } from 'vue-router'
 import { useClient } from '@/api'
+import type { AccountDto, CommodityDto } from '@/api/generated/types'
+import { queryKeys } from '@/api/queries'
 import { globalCommands } from '@/commands/global'
 import { historyCommands } from '@/features/history/commands'
 import { cycleRegion, installKeyboard } from '@/commands/keyboard'
@@ -33,6 +35,9 @@ import {
   isOcashFile,
   sourceForPath,
 } from '@/features/import-gnucash/commands'
+import { dropStatement } from '@/features/import-bank/commands'
+import { useTargetAccountDialog } from '@/features/import-bank/dialog'
+import { statementEligible } from '@/features/import-bank/eligible'
 import { announcement } from './announce'
 import { installTabSync } from './tabs'
 import FatalScreen from './FatalScreen.vue'
@@ -51,7 +56,8 @@ const { t } = useI18n()
 const client = useClient()
 
 // Sessions, drafts, connection and inactivity (UX-APP-SHELL 4, 11; NFR-SECURITY 3).
-const stopSessionWatch = installSessionWatch(useQueryClient())
+const queryClient = useQueryClient()
+const stopSessionWatch = installSessionWatch(queryClient)
 const connection = useConnectionStore()
 if (platform.mode === 'web') connection.attach(client)
 const drafts = useDraftsStore()
@@ -156,17 +162,40 @@ const unregister = registry.register(
 const unregisterImport = registry.register([
   importGnucashCommand({ router, shell, platform, report }),
 ])
-// A GnuCash book dropped on a window with an open book starts the import in a new window
-// (FEAT-IMPORT-GNUCASH 1.2); the start screen handles its own drops.
+// The open register's account when a statement can go into it (FEAT-IMPORT-BANK 1.4).
+function registerAccount(): string | null {
+  const id = route.params.accountId
+  if (route.meta.view !== 'register' || typeof id !== 'string') return null
+  const accounts = queryClient.getQueryData<AccountDto[]>(queryKeys.accounts) ?? []
+  const commodities = queryClient.getQueryData<CommodityDto[]>(queryKeys.commodities) ?? []
+  const a = accounts.find((x) => x.id === id)
+  return a && statementEligible(a, commodities) ? a.id : null
+}
+// A statement dropped on a window with an open book starts the bank import; a GnuCash book
+// starts the import in a new window (FEAT-IMPORT-GNUCASH 1.2). The start screen handles its
+// own drops.
 const stopOpenDrop = platform.onFileDrop((paths) => {
   const path = paths[0]
   if (shell.state.kind !== 'open' || path === undefined || isOcashFile(path)) return
-  void dropOnOpenWindow(path, {
-    client,
-    platform,
-    notBook: () => useToast().show({ text: t('book.problem.not_an_ocash_book') }),
-    report,
-  })
+  void (async () => {
+    // A statement starts the bank import; any other file is tried as a GnuCash book.
+    const handled = await dropStatement(path, {
+      client,
+      router,
+      registerAccount,
+      ask: (source) => {
+        useTargetAccountDialog().ask(source)
+      },
+      report,
+    })
+    if (handled) return
+    await dropOnOpenWindow(path, {
+      client,
+      platform,
+      notBook: () => useToast().show({ text: t('book.problem.not_an_ocash_book') }),
+      report,
+    })
+  })()
 })
 const unregisterPrefs = registry.register(prefsCommands(prefs))
 const unregisterHistory = registry.register(historyCommands({ router, shell }))

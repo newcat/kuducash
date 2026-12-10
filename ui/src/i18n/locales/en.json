@@ -134,7 +134,8 @@
       "show_hidden": "Show hidden accounts",
       "unhide": "Unhide",
       "reconcile": "Reconcile…",
-      "continue_reconciling": "Continue reconciling"
+      "continue_reconciling": "Continue reconciling",
+      "import_statement": "Import statement…"
     },
     "register": {
       "clear_filters": "Clear filters",
@@ -437,11 +438,11 @@
       "busy": "Too many imports are running on this server. Wait a moment and try again.",
       "cancelled": "The import was cancelled. Nothing was created.",
       "line": {
-        "date_out_of_range": "The date is outside the years ocash supports.",
-        "too_precise": "The amount has more decimal places than this currency allows."
+        "date_out_of_range": "The date is outside the years ocash supports. Check it in the statement.",
+        "too_precise": "The amount has more decimal places than this currency allows. Check it in the statement."
       },
       "mismatch": "ocash made a mistake importing this book, so it didn't keep the result. Your GnuCash file is unchanged. Please report this problem.",
-      "no_match": "This line has no match to choose.",
+      "no_match": "This line has no match to choose. Refresh the list and try again.",
       "not_a_gnucash_book": "This isn't a GnuCash book. Choose a file saved by GnuCash.",
       "not_a_statement": "ocash can't read this file. Choose an OFX, QFX or CAMT.053 statement from your bank.",
       "nothing_ready": "Nothing is ready to import. Give at least one line a category.",
@@ -449,7 +450,7 @@
       "statement_changed": "The book changed while you were reviewing. ocash checked the statement again.",
       "too_large": "This file is too large to import. Choose a smaller GnuCash file.",
       "unreadable": "This GnuCash file couldn't be read. It may be damaged.",
-      "use_bank_refused": "This transaction is reconciled, so it can only keep its own details."
+      "use_bank_refused": "This transaction is reconciled, so it can only keep its own details. Choose Keep mine."
     }
   },
   "history": {
@@ -1556,7 +1557,8 @@
         "expert": "Hide splits"
       },
       "speech": "{account}, {amount}"
-    }
+    },
+    "empty_import": "Import…"
   },
   "reconcile": {
     "title": "Reconcile",
@@ -1871,5 +1873,17 @@
       "accounts": "Accounts whose balance differs: {n}",
       "file": "{name}-import-problem.txt"
     }
+  },
+  "import_bank": {
+    "filter_statements": "Bank statements",
+    "not_eligible": "Statements can be imported only into bank, cash, card and loan accounts in a currency.",
+    "target": {
+      "cancel": "Cancel",
+      "label": "Account",
+      "none": "There is no account a statement can be imported into. Add a bank, cash, card or loan account first.",
+      "submit": "Continue",
+      "title": "Import a statement"
+    },
+    "title": "Import statement"
   }
 }

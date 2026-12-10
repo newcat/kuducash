@@ -147,6 +147,34 @@ describe('AppShell', () => {
     }
   })
 
+  it('FEAT-IMPORT-BANK-AC1: the import route shows the import view of the account', async () => {
+    await mountShell({ path: '/accounts/checking/import' })
+    await settle()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Import statement')
+    expect(document.title).toContain('Import statement')
+  })
+
+  it('drop_statement_starts_import: a dropped statement opens the import view of the register account', async () => {
+    let drop: (paths: string[]) => void = () => undefined
+    const { router } = await mountShell({
+      mode: 'desktop',
+      path: '/accounts/checking',
+      handlers: openBookHandlers({
+        statement_source_from_path: () => ({ source: 's1', file_name: 'k.xml', format: 'camt053' }),
+      }),
+      platform: {
+        onFileDrop: (h) => {
+          drop = h
+          return () => undefined
+        },
+      },
+    })
+    await settle()
+    drop(['/home/k.xml'])
+    await settle()
+    expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/import?source=s1')
+  })
+
   it('shell state follows book_overview', async () => {
     const open = await mountShell({ path: '/' })
     expect(open.shell.state.kind).toBe('open')

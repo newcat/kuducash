@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import type {
   CallOptions,
   ImportSourceInput,
+  ImportSourceKind,
   OcashClient,
   OperationName,
   Request,
@@ -17,9 +18,13 @@ export function createTauriClient(invokeImpl: Invoke = invoke): OcashClient {
   const client: OcashClient = {
     mode: 'desktop',
     /** The chosen file stays where it is; the core reads it (ADR 0012 decision 3). */
-    async createImportSource(input: ImportSourceInput): Promise<ImportSourceDto> {
+    async createImportSource(
+      input: ImportSourceInput,
+      kind: ImportSourceKind = 'book',
+    ): Promise<ImportSourceDto> {
       if (!('path' in input)) throw new OcashError('client.unexpected')
-      return await client.call('import_source_from_path', { path: input.path })
+      const name = kind === 'statement' ? 'statement_source_from_path' : 'import_source_from_path'
+      return await client.call(name, { path: input.path })
     },
     async call<K extends OperationName>(
       name: K,

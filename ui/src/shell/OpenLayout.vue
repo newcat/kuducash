@@ -9,6 +9,7 @@ import { useAllCommodities, useBookOverview } from '@/api/queries'
 import OIconButton from '@/design-system/components/OIconButton.vue'
 import OToastHost from '@/design-system/components/OToastHost.vue'
 import AccountDialogHost from '@/features/accounts/AccountDialogHost.vue'
+import TargetAccountDialogHost from '@/features/import-bank/TargetAccountDialogHost.vue'
 import StatementDialogHost from '@/features/reconcile/StatementDialogHost.vue'
 import { usePrefsStore } from '@/stores/prefs'
 import { NARROW_MAX, useShellStore } from '@/stores/shell'
@@ -101,6 +102,7 @@ function skipToMain(e: Event) {
     </main>
     <AccountDialogHost />
     <StatementDialogHost />
+    <TargetAccountDialogHost />
   </div>
 </template>
 

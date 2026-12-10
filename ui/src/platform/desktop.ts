@@ -59,6 +59,13 @@ export function createDesktopPlatform(client: OcashClient, t: (key: string) => s
       }
       return (await client.call('choose_import_file', req)).path
     },
+    async chooseStatementFile() {
+      const req = {
+        statement_files: t('import_bank.filter_statements'),
+        all_files: t('book.open.filter_all'),
+      }
+      return (await client.call('choose_statement_file', req)).path
+    },
     async openImportWindow(path) {
       await client.call('open_import_window', { path })
     },

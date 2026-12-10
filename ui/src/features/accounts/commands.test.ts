@@ -22,6 +22,8 @@ const fakeOps = () =>
     startingBalances: vi.fn(),
     history: vi.fn(),
     reconcile: vi.fn(),
+    importStatement: vi.fn(),
+    statementEligible: (a) => ['bank', 'cash', 'credit_card', 'loan'].includes(a.kind),
     reconcilable: (a) =>
       canReconcile(a, {
         id: a.commodity,
@@ -44,7 +46,7 @@ describe('account commands', () => {
     restore()
   })
 
-  it('context menu items are Open, Add sub-account…, Edit account…, Show account history, Reconcile…, Rename, Move to…, Merge into…, Hide, Delete account… in order', async () => {
+  it('context menu items are Open, Add sub-account…, Edit account…, Show account history, Reconcile…, Import statement…, Rename, Move to…, Merge into…, Hide, Delete account… in order', async () => {
     const { i18n } = await mountShell({ path: '/overview' })
     const t = (k: string) => i18n.global.t(k)
     const ops = fakeOps()
@@ -58,6 +60,7 @@ describe('account commands', () => {
       'Edit account…',
       'Show account history',
       'Reconcile…',
+      'Import statement…',
       'Rename',
       'Move to…',
       'Merge into…',
@@ -183,5 +186,54 @@ describe('account commands', () => {
     await useCommandRegistry().byId('account.reconcile')?.run()
     await settle()
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Reconcile Checking')
+  })
+
+  it('FEAT-IMPORT-BANK-AC1: import statement opens the view of the Checking register', async () => {
+    const { router } = await mountShell({ path: '/accounts/checking' })
+    await settle()
+    const cmd = useCommandRegistry().byId('account.importStatement')
+    expect(cmd?.available()).toBe(true)
+    await cmd?.run()
+    await settle()
+    expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/import')
+    expect(router.currentRoute.value.name).toBe('account-import')
+  })
+
+  it('FEAT-IMPORT-BANK-AC1: unavailable for categories and investment accounts, with the reason', async () => {
+    const accounts = [
+      ...ACCOUNTS,
+      { ...byId('checking'), id: 'broker', name: 'Broker', kind: 'investment' as const },
+    ]
+    const { router, i18n } = await mountShell({
+      path: '/accounts/checking',
+      handlers: openBookHandlers({
+        list_accounts: (r) => ({ total: accounts.length, offset: r.offset, rows: accounts }),
+      }),
+    })
+    await settle()
+    const cmd = useCommandRegistry().byId('account.importStatement')!
+    for (const id of ['groceries', 'food', 'broker']) {
+      await router.push(`/accounts/${id}`)
+      await settle()
+      expect(cmd.available(), id).toBe(false)
+      expect(i18n.global.t(cmd.unavailableReason!()!), id).toBe(
+        'Statements can be imported only into bank, cash, card and loan accounts in a currency.',
+      )
+    }
+    await router.push('/accounts/checking')
+    await settle()
+    expect(cmd.unavailableReason!()).toBeNull()
+  })
+
+  it('palette_without_register_asks_for_the_account', async () => {
+    const { router } = await mountShell({ path: '/overview' })
+    await settle()
+    const cmd = useCommandRegistry().byId('account.importStatement')!
+    expect(cmd.available()).toBe(true)
+    await cmd.run()
+    await settle()
+    const dialog = document.querySelector('[role="dialog"]')
+    expect(dialog?.textContent).toContain('Import a statement')
+    expect(router.currentRoute.value.path).toBe('/overview')
   })
 })

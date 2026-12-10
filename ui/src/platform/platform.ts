@@ -17,6 +17,8 @@ export interface Platform {
   chooseBookFile(): Promise<string | null>
   /** A native open dialog for GnuCash files; null when cancelled (desktop). */
   chooseImportFile(): Promise<string | null>
+  /** A native open dialog for bank statements (OFX, QFX, CAMT); null when cancelled (desktop). */
+  chooseStatementFile(): Promise<string | null>
   /** Opens the GnuCash import in a new window, at step 2 with `path` if given (desktop). */
   openImportWindow(path: string | null): Promise<void>
   /** Files dropped on the window (desktop); web never calls the handler. */

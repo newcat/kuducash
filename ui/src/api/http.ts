@@ -1,6 +1,7 @@
 import type {
   CallOptions,
   ImportSourceInput,
+  ImportSourceKind,
   OcashClient,
   OperationName,
   Request,
@@ -37,13 +38,17 @@ export function createHttpClient(
   return {
     mode: 'web',
     /** `POST /api/v1/upload` with the file as the body, streamed by the browser. */
-    async createImportSource(input: ImportSourceInput): Promise<ImportSourceDto> {
+    async createImportSource(
+      input: ImportSourceInput,
+      kind: ImportSourceKind = 'book',
+    ): Promise<ImportSourceDto> {
       if (!('file' in input)) throw new OcashError('client.unexpected')
       return (await send('/api/v1/upload', {
         headers: {
           'Content-Type': 'application/octet-stream',
           'X-Ocash-Request': '1',
           'X-Ocash-File-Name': encodeURIComponent(input.file.name),
+          'X-Ocash-Upload-Kind': kind,
         },
         body: input.file,
       })) as ImportSourceDto

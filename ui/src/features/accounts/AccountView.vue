@@ -8,6 +8,7 @@ import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import NotFoundView from '@/shell/NotFoundView.vue'
 import ReconcileView from '@/features/reconcile/ReconcileView.vue'
+import ImportView from '@/features/import-bank/ImportView.vue'
 import RegisterView from '@/features/register/RegisterView.vue'
 
 /**
@@ -37,6 +38,11 @@ const transactionId = computed(() => {
   <ReconcileView
     v-else-if="account && route.meta.view === 'reconcile'"
     :key="`reconcile-${account.id}`"
+    :account="account"
+  />
+  <ImportView
+    v-else-if="account && route.meta.view === 'import'"
+    :key="`import-${account.id}`"
     :account="account"
   />
   <RegisterView

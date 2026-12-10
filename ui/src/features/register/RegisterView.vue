@@ -1180,6 +1180,9 @@ const menuItems = computed<MenuItem[]>(() => {
   // Reconcile… first (FEAT-REGISTER 1.2), for accounts that can be reconciled.
   const reconcile = registry.byId('account.reconcile')
   if (reconcile?.available()) items.push(toMenuItem(reconcile, platform, tr))
+  // Import statement… (FEAT-IMPORT-BANK 1.1), for accounts a statement can go into.
+  const importer = registry.byId('account.importStatement')
+  if (importer?.available()) items.push(toMenuItem(importer, platform, tr))
   for (const cid of ['transaction.void', 'transaction.unvoid']) {
     const c = registry.byId(cid)
     if (c?.available()) items.push(toMenuItem(c, platform, tr))
@@ -1211,6 +1214,10 @@ const menuItems = computed<MenuItem[]>(() => {
   }
   return items
 })
+const canImport = computed(() => registry.byId('account.importStatement')?.available() === true)
+function importStatement() {
+  void registry.byId('account.importStatement')?.run()
+}
 function editAccount() {
   void registry.byId('account.edit')?.run()
 }
@@ -1291,6 +1298,9 @@ const showing = computed(() =>
     >
       <template #actions>
         <OButton variant="primary" @click="addTransaction">{{ t('register.entry.add') }}</OButton>
+        <OButton v-if="canImport" @click="importStatement">{{
+          t('register.empty_import')
+        }}</OButton>
         <OButton @click="editAccount">{{ t('command.account.edit') }}</OButton>
       </template>
     </OEmptyState>

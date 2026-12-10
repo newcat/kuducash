@@ -1,7 +1,7 @@
 import { defineCommand, type Command } from '@/commands/registry'
 import type { AccountDto } from '@/api/generated/types'
 import type { MenuItem } from '@/design-system/components/menu'
-import type { MessageKey } from '@/i18n/msg'
+import { msg, type MessageKey } from '@/i18n/msg'
 
 /** What the account commands do; the shell wires these to dialogs, actions and routes. */
 export interface AccountOps {
@@ -21,6 +21,10 @@ export interface AccountOps {
   reconcile(id: string): void
   /** Whether Reconcile… is offered for the account (FEAT-RECONCILE 1.1). */
   reconcilable(a: AccountDto): boolean
+  /** Opens the statement import for the account, or asks for one when null (FEAT-IMPORT-BANK 1). */
+  importStatement(id: string | null): void
+  /** Whether a statement can be imported into the account (FEAT-IMPORT-BANK 1.3). */
+  statementEligible(a: AccountDto): boolean
 }
 
 const isCategory = (a: AccountDto) => a.class === 'income' || a.class === 'expense'
@@ -112,6 +116,26 @@ export function accountCommands(
         },
         (a) => ops.reconcilable(a),
       )(),
+    }),
+    // Eligible account or register: that account; the palette without one asks for the
+    // account (FEAT-IMPORT-BANK 1.1–1.3).
+    defineCommand({
+      id: 'account.importStatement',
+      label: 'command.account.import_statement',
+      context: 'open',
+      available: () => {
+        const a = current()
+        return a === null || ops.statementEligible(a)
+      },
+      unavailableReason: () => {
+        const a = current()
+        return a !== null && !ops.statementEligible(a) ? msg('import_bank.not_eligible') : null
+      },
+      run: () => {
+        const a = current()
+        if (a === null) ops.importStatement(null)
+        else if (ops.statementEligible(a)) ops.importStatement(a.id)
+      },
     }),
     defineCommand({
       id: 'account.rename',
@@ -221,6 +245,14 @@ export function treeMenuItems(
       ? [
           item('account.reconcile', reconcileLabel(a), () => {
             ops.reconcile(a.id)
+          }),
+        ]
+      : []),
+    // After Reconcile… (FEAT-IMPORT-BANK 1.1).
+    ...(ops.statementEligible(a)
+      ? [
+          item('account.importStatement', 'command.account.import_statement', () => {
+            ops.importStatement(a.id)
           }),
         ]
       : []),

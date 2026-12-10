@@ -25,6 +25,7 @@ export function createFakePlatform(over: Partial<Platform> = {}): Platform & {
     chooseFolder: () => Promise.resolve(null),
     chooseBookFile: () => Promise.resolve(null),
     chooseImportFile: () => Promise.resolve(null),
+    chooseStatementFile: () => Promise.resolve(null),
     openImportWindow: () => Promise.resolve(),
     onFileDrop: () => () => undefined,
     onOpenPending: () => () => undefined,

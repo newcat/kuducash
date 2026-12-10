@@ -19,10 +19,13 @@ export interface OcashClient {
     options?: CallOptions,
   ): Promise<Response<K>>
   /**
-   * A file for the GnuCash import as an import source (ADR 0012): desktop registers a
+   * A file for the GnuCash import (or, with `kind` 'statement', for the bank statement import) as an import source (ADR 0012): desktop registers a
    * chosen path, web mode uploads the file. The other kind of input is refused.
    */
-  createImportSource(input: ImportSourceInput): Promise<ImportSourceDto>
+  createImportSource(input: ImportSourceInput, kind?: ImportSourceKind): Promise<ImportSourceDto>
 }
+
+/** What an import source is for: a GnuCash book (the default) or a bank statement. */
+export type ImportSourceKind = 'book' | 'statement'
 
 export type ImportSourceInput = { path: string } | { file: File }
