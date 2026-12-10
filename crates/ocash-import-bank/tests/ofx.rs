@@ -171,9 +171,37 @@ fn mixed_closed_and_unclosed_leaves_read_the_same() {
 }
 
 #[test]
-fn comma_amount_is_unreadable() {
-    let bytes = sgml("<STMTTRN><DTPOSTED>20261103<TRNAMT>-42,50<FITID>X<NAME>N</STMTTRN>");
-    assert_eq!(read_bytes(&bytes).unwrap_err(), ImportError::Unreadable);
+fn feat_import_bank_ac4_a_decimal_comma_reads_in_ofx() {
+    let line = first_line(&sgml(
+        "<STMTTRN><DTPOSTED>20261103<TRNAMT>-42,50<FITID>X<NAME>N</STMTTRN>",
+    ));
+    assert_eq!(line.amount, dec!(-42.50));
+    // The closing balance follows the same rule.
+    let bytes = String::from_utf8(sgml(
+        "<STMTTRN><DTPOSTED>20261103<TRNAMT>+1200,00<FITID>X</STMTTRN>",
+    ))
+    .unwrap()
+    .replace(
+        "</BANKTRANLIST>",
+        "</BANKTRANLIST><LEDGERBAL><BALAMT>1234,56<DTASOF>20261130</LEDGERBAL>",
+    );
+    let s = &read_bytes(bytes.as_bytes()).unwrap().statements[0];
+    assert_eq!(s.lines[0].amount, dec!(1200.00));
+    assert_eq!(s.closing, Some((date(2026, 11, 30), dec!(1234.56))));
+}
+
+#[test]
+fn an_ofx_amount_with_both_separators_or_two_commas_is_unreadable() {
+    for amount in ["-1,200.50", "-1.200,50", "-1,200,50", ",", "-"] {
+        let bytes = sgml(&format!(
+            "<STMTTRN><DTPOSTED>20261103<TRNAMT>{amount}<FITID>X<NAME>N</STMTTRN>"
+        ));
+        assert_eq!(
+            read_bytes(&bytes).unwrap_err(),
+            ImportError::Unreadable,
+            "{amount}"
+        );
+    }
 }
 
 #[test]
@@ -246,4 +274,53 @@ fn utf8_header_and_invalid_bytes() {
     let at = bad.windows(3).position(|w| w == b"Caf").unwrap() + 3;
     bad.insert(at, 0xE9); // a lone Latin-1 byte is invalid UTF-8
     assert_eq!(read_bytes(&bad).unwrap_err(), ImportError::Unreadable);
+}
+
+#[test]
+fn empty_unclosed_leaves_end_at_the_next_tag() {
+    // An empty MEMO or NAME left open, and an unknown empty extension element.
+    let line = first_line(&sgml(
+        "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261103<MEMO><NAME>\
+         <INTU.BID><TRNAMT>-42.50<FITID>F-1</STMTTRN>",
+    ));
+    assert_eq!(line.amount, dec!(-42.50));
+    assert_eq!(line.bank_ref.as_deref(), Some("F-1"));
+    assert_eq!((line.name.as_str(), line.memo.as_str()), ("", ""));
+    // A leaf closed elsewhere in the file is still a leaf where it is left open and empty.
+    let file = read_bytes(&sgml(
+        "<STMTTRN><DTPOSTED>20261103<TRNAMT>-1.00<MEMO>Fee</MEMO><FITID>F-1</STMTTRN>\
+         <STMTTRN><DTPOSTED>20261104<TRNAMT>-2.00<MEMO><FITID>F-2</STMTTRN>",
+    ))
+    .unwrap();
+    let lines = &file.statements[0].lines;
+    assert_eq!(lines[0].memo, "Fee");
+    assert_eq!(lines[1].amount, dec!(-2.00));
+    assert_eq!(lines[1].bank_ref.as_deref(), Some("F-2"));
+}
+
+#[test]
+fn a_truncated_file_with_empty_leaves_is_unreadable() {
+    let bytes = sgml("<STMTTRN><DTPOSTED>20261103<MEMO><TRNAMT>-1.00<FITID>F-1</STMTTRN>");
+    let text = String::from_utf8(bytes).unwrap();
+    let cut = text.find("</BANKTRANLIST>").unwrap();
+    assert_eq!(
+        read_bytes(&text.as_bytes()[..cut]).unwrap_err(),
+        ImportError::Unreadable
+    );
+}
+
+#[test]
+fn feat_import_bank_ac8_ofx_pending_transactions_are_counted() {
+    let bytes = "OFXHEADER:100\r\nDATA:OFXSGML\r\nVERSION:211\r\nENCODING:USASCII\r\nCHARSET:1252\r\n\r\n\
+         <OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR\r\n\
+         <BANKACCTFROM><ACCTID>A1</BANKACCTFROM>\r\n<BANKTRANLIST>\r\n\
+         <STMTTRN><DTPOSTED>20261103<TRNAMT>-1.00<FITID>F-1</STMTTRN>\r\n\
+         </BANKTRANLIST>\r\n<BANKTRANLISTP><DTASOF>20261130\r\n\
+         <STMTTRNP><TRNTYPE>DEBIT<DTTRAN>20261129<TRNAMT>-5.00<NAME>Pending A</STMTTRNP>\r\n\
+         <STMTTRNP><TRNTYPE>DEBIT<DTTRAN>20261130<TRNAMT>-6.00<NAME>Pending B</STMTTRNP>\r\n\
+         </BANKTRANLISTP></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>\r\n";
+    let file = read_bytes(bytes.as_bytes()).unwrap();
+    let s = &file.statements[0];
+    assert_eq!(s.lines.len(), 1);
+    assert_eq!(s.skipped_pending, 2);
 }

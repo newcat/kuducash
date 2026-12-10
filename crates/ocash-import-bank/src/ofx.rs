@@ -74,7 +74,7 @@ fn statement(node: &Node, job: &ImportJob) -> Result<RawStatement, ImportError> 
         node.text_at("LEDGERBAL/DTASOF"),
         node.text_at("LEDGERBAL/BALAMT"),
     ) {
-        (Some(on), Some(amount)) => Some((ofx_date(on)?, parse_amount(amount)?)),
+        (Some(on), Some(amount)) => Some((ofx_date(on)?, ofx_amount(amount)?)),
         _ => None,
     };
     let mut lines = Vec::new();
@@ -95,19 +95,26 @@ fn statement(node: &Node, job: &ImportJob) -> Result<RawStatement, ImportError> 
             job.advance(1);
         }
     }
+    // Pending transactions (OFX 2.1 `BANKTRANLISTP`) aren't read, only counted (4.9).
+    let pending = node.child("BANKTRANLISTP").map_or(0, |list| {
+        list.children
+            .iter()
+            .filter(|c| c.name == "STMTTRNP")
+            .count()
+    });
     Ok(RawStatement {
         account_ref,
         currency: node.text_at("CURDEF").map(str::to_owned),
         period,
         closing,
         lines,
-        skipped_pending: 0,
+        skipped_pending: u32::try_from(pending).unwrap_or(u32::MAX),
     })
 }
 
 fn line(txn: &Node) -> Result<RawLine, ImportError> {
     let date = ofx_date(txn.text_at("DTPOSTED").ok_or(ImportError::Unreadable)?)?;
-    let amount = parse_amount(txn.text_at("TRNAMT").ok_or(ImportError::Unreadable)?)?;
+    let amount = ofx_amount(txn.text_at("TRNAMT").ok_or(ImportError::Unreadable)?)?;
     let mut fields = Vec::new();
     leaves(txn, "", &mut fields);
     let text = |path: &str| txn.text_at(path).map(str::to_owned);
@@ -154,6 +161,16 @@ fn ofx_date(text: &str) -> Result<Date, ImportError> {
     let month = i8::try_from(m).map_err(|_| ImportError::Unreadable)?;
     let day = i8::try_from(d).map_err(|_| ImportError::Unreadable)?;
     Date::new(y, month, day).map_err(|_| ImportError::Unreadable)
+}
+
+/// An OFX amount (FEAT-IMPORT-BANK 4.1): OFX allows `,` as the decimal separator, so one
+/// `,` in an amount without `.` is read as it. Two commas, or both separators, could be
+/// thousands separators and are refused like anything else [`parse_amount`] refuses.
+fn ofx_amount(text: &str) -> Result<Decimal, ImportError> {
+    if !text.contains('.') && text.bytes().filter(|b| *b == b',').count() == 1 {
+        return parse_amount(&text.replace(',', "."));
+    }
+    parse_amount(text)
 }
 
 /// An amount with `.` as the decimal separator and an optional sign. A comma, a

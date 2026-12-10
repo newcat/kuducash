@@ -153,7 +153,10 @@ bank reference.
 
 1. **Amount and sign:** the amount is stored debit-positive from the target account's
    point of view (DOM-TRANSACTION rule 9), so money into the account is positive.
-   - OFX: `TRNAMT` as written (OFX signs it from the account holder's view). `-42.50` in a
+   - OFX: `TRNAMT` as written (OFX signs it from the account holder's view). OFX allows
+     `,` as the decimal separator: an amount without `.` and with exactly one `,` is read
+     with it (`-42,50` → −42.50); an amount with both, or with several `,`, makes the file
+     unreadable. The same applies to `LEDGERBAL`. `-42.50` in a
      checking account → −42.50 (money out). In a credit card account, a purchase
      `-19.99` → −19.99 (the amount owed grows); a payment `+300.00` → +300.00.
    - CAMT: `Amt` with `CdtDbtInd` `CRDT` → positive, `DBIT` → negative. A reversal
@@ -585,6 +588,11 @@ None.
   AC is added there: "Given a split with `online_id` `20261103-0042`, when imported,
   then its `bank_ref` is `20261103-0042`, and importing an OFX file with that `FITID`
   into the account shows the line as Already imported.")
+  _Proposal accepted_
+- **OFX amounts with a decimal comma.** OFX 1.x allows `,` as the decimal separator, and
+  some European banks use it. (Proposal: in OFX files only, accept exactly one `,` as the
+  decimal separator when the amount has no `.`; anything with both, or with thousands
+  separators, stays unreadable; stated in 4.1.)
   _Proposal accepted_
 - Is the bank's transaction id stored? (Decision: yes, as `bank_ref` on the split when
   the file has one, for exact duplicate detection; otherwise matching falls back to a

@@ -112,6 +112,24 @@ impl Builder {
         }
     }
 
+    /// Closes the innermost open element because an element around it ends. One without
+    /// text was an empty leaf left open, not an aggregate: what was read since it opened
+    /// follows it as its siblings (OFX 1.x leaves need no end tag).
+    fn pop_implicit(&mut self) {
+        if self.stack.len() > 1
+            && let Some(mut done) = self.stack.pop()
+            && let Some(parent) = self.stack.last_mut()
+        {
+            let followers = if done.text.is_empty() {
+                std::mem::take(&mut done.children)
+            } else {
+                Vec::new()
+            };
+            parent.children.push(done);
+            parent.children.extend(followers);
+        }
+    }
+
     fn top(&mut self) -> &mut Node {
         // The document node is never popped.
         let last = self.stack.len() - 1;
@@ -127,7 +145,8 @@ impl Builder {
 }
 
 /// Parses OFX 1.x: `text` is the file after its header lines. A leaf element (one with
-/// text) ends at the next tag, closed or not.
+/// text) ends at the next tag, closed or not; an empty one left open ends with the element
+/// around it.
 pub(crate) fn parse_sgml(text: &str) -> Result<Node, ImportError> {
     let mut b = Builder::new();
     let mut rest = &text[text.find('<').unwrap_or(text.len())..];
@@ -151,9 +170,10 @@ pub(crate) fn parse_sgml(text: &str) -> Result<Node, ImportError> {
                 .rposition(|n| n.name == name)
                 .filter(|&i| i > 0)
                 .ok_or(ImportError::Unreadable)?;
-            while b.stack.len() > index {
-                b.pop();
+            while b.stack.len() > index + 1 {
+                b.pop_implicit();
             }
+            b.pop();
         } else if !tag.starts_with('?') {
             let name = tag
                 .split_whitespace()
