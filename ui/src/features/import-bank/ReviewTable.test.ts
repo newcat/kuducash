@@ -181,7 +181,7 @@ describe('the review table', () => {
       expect(status.textContent).toBe(text)
       expect(status.querySelector('svg')).not.toBeNull()
     }
-    expect(rowOf('Treffer Zeile').textContent).toContain('3 / 4')
+    expect(rowOf('Treffer Zeile').textContent).toContain('3 of 4')
     expect(rowOf('Problem Zeile').textContent).toContain('more decimal places')
   })
 

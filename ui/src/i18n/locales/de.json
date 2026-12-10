@@ -190,7 +190,10 @@
       "set_category": "Kategorie setzen…",
       "skip": "Überspringen",
       "include": "Einbeziehen",
-      "commit": "Bereite Zeilen importieren"
+      "commit": "Bereite Zeilen importieren",
+      "keep_mine": "Meine behalten",
+      "use_bank": "Die der Bank nehmen",
+      "not_a_match": "Kein Treffer"
     }
   },
   "drafts": {
@@ -1997,6 +2000,42 @@
       "title": "Kategorie für {n} Zeilen setzen",
       "label": "Kategorie",
       "apply": "Kategorie setzen"
+    },
+    "match": {
+      "popover": "Details zum Treffer",
+      "aria": "{matching} von {available} Kriterien stimmen",
+      "score": "{matching} von {available}",
+      "loading": "Lädt …",
+      "split": "Mehrere Kategorien",
+      "existing": "Vorhandene Buchung",
+      "choices": "Was mit dieser Zeile geschehen soll",
+      "others": "Weitere mögliche Treffer ({n})",
+      "choice": {
+        "keep_mine": "Meine behalten",
+        "use_bank": "Die der Bank nehmen",
+        "not_a_match": "Kein Treffer"
+      },
+      "criterion": {
+        "amount": "Betrag",
+        "date": "Datum",
+        "description": "Beschreibung",
+        "number": "Nummer"
+      },
+      "verdict": {
+        "matches": "stimmt",
+        "does_not_match": "stimmt nicht",
+        "not_available": "nicht verfügbar"
+      },
+      "detail": {
+        "amount": "Gleicher Betrag: {amount}",
+        "same_date": "Gleiches Datum: {date}",
+        "days_apart": "{n} Tage Abstand: {file} in der Datei, {book} in ocash",
+        "in_file": "in der Datei",
+        "in_book": "in ocash",
+        "no_number_file": "Keine Nummer in der Datei",
+        "no_number_book": "Keine Nummer in ocash",
+        "numbers": "{file} in der Datei, {book} in ocash"
+      }
     }
   }
 }

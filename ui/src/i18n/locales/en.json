@@ -190,7 +190,10 @@
       "set_category": "Set category…",
       "skip": "Skip",
       "include": "Include",
-      "commit": "Import ready lines"
+      "commit": "Import ready lines",
+      "keep_mine": "Keep mine",
+      "use_bank": "Use the bank's",
+      "not_a_match": "Not a match"
     }
   },
   "drafts": {
@@ -1997,6 +2000,42 @@
       "title": "Set category for {n} lines",
       "label": "Category",
       "apply": "Set category"
+    },
+    "match": {
+      "popover": "Match details",
+      "aria": "{matching} of {available} criteria match",
+      "score": "{matching} of {available}",
+      "loading": "Loading…",
+      "split": "Several categories",
+      "existing": "Existing transaction",
+      "choices": "What to do with this line",
+      "others": "Other possible matches ({n})",
+      "choice": {
+        "keep_mine": "Keep mine",
+        "use_bank": "Use the bank's",
+        "not_a_match": "Not a match"
+      },
+      "criterion": {
+        "amount": "Amount",
+        "date": "Date",
+        "description": "Description",
+        "number": "Number"
+      },
+      "verdict": {
+        "matches": "matches",
+        "does_not_match": "doesn't match",
+        "not_available": "not available"
+      },
+      "detail": {
+        "amount": "Same amount: {amount}",
+        "same_date": "Same date: {date}",
+        "days_apart": "{n} days apart: {file} in the file, {book} in ocash",
+        "in_file": "in the file",
+        "in_book": "in ocash",
+        "no_number_file": "No number in the file",
+        "no_number_book": "No number in ocash",
+        "numbers": "{file} in the file, {book} in ocash"
+      }
     }
   }
 }

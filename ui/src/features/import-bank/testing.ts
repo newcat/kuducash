@@ -3,6 +3,7 @@ import type { MockHandlers } from '@/api/mock'
 import type {
   ImportSourceDto,
   LineRowDto,
+  MatchDetailsDto,
   ReviewSummaryDto,
   StatementInfoDto,
   StatementOpenDto,
@@ -61,7 +62,10 @@ export function statementHandlers(over: MockHandlers = {}): MockHandlers {
 }
 
 /** A review row of the fake core; `base` is what it is when not skipped. */
-export type FakeLine = LineRowDto & { base: 'new' | 'match' | 'already_imported' | 'problem' }
+export type FakeLine = LineRowDto & {
+  base: 'new' | 'match' | 'already_imported' | 'problem'
+  match?: MatchDetailsDto
+}
 
 export function aLine(over: Partial<FakeLine> & { id: number }): FakeLine {
   const status = over.status ?? 'new'
@@ -148,13 +152,30 @@ export function fakeStatement(
       return {
         total: shown.length,
         counts: counts(text),
-        rows: shown.slice(r.offset, r.offset + r.limit).map(({ base: _base, ...row }) => ({
-          ...row,
-          ready: isReady(x(row.id)),
-        })),
+        rows: shown
+          .slice(r.offset, r.offset + r.limit)
+          .map(({ base: _base, match: _match, ...row }) => ({
+            ...row,
+            ready: isReady(x(row.id)),
+          })),
       }
     },
     statement_summary: () => summary(),
+    statement_match: (r) => {
+      const m = x(r.line).match
+      if (!m) throw new Error('no match')
+      return m
+    },
+    statement_set_choice: (r) => {
+      const row = x(r.line)
+      row.choice = r.choice
+      if (r.split !== null && row.match) row.match = { ...row.match, chosen: r.split }
+      if (r.choice === 'not_a_match') {
+        row.status = 'new'
+        row.score = null
+      } else row.status = 'match'
+      return summary()
+    },
     statement_set_category: (r) => {
       for (const id of r.lines) {
         const row = x(id)

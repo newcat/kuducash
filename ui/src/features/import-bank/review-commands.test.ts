@@ -8,6 +8,8 @@ const ops = (over: Partial<ReviewOps> = {}): ReviewOps => ({
   skip: vi.fn(),
   canInclude: () => true,
   include: vi.fn(),
+  canChoose: () => true,
+  choose: vi.fn(),
   canCommit: () => true,
   commit: vi.fn(),
   ...over,
@@ -21,6 +23,9 @@ describe('the review commands', () => {
       ['import.setCategory', 'K', 'view:import'],
       ['import.skip', 'Delete', 'view:import'],
       ['import.include', 'Shift+Delete', 'view:import'],
+      ['import.keepMine', '1', 'view:import'],
+      ['import.useBank', '2', 'view:import'],
+      ['import.notAMatch', '3', 'view:import'],
       ['import.commit', 'Mod+Enter', 'view:import'],
     ])
   })

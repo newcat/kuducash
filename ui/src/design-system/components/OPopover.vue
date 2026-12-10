@@ -2,10 +2,12 @@
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 
 defineProps<{ label: string }>()
+/** Open state, for callers that open it by other means (hover); it works uncontrolled too. */
+const open = defineModel<boolean>('open', { default: false })
 </script>
 
 <template>
-  <PopoverRoot>
+  <PopoverRoot v-model:open="open">
     <PopoverTrigger as-child><slot name="trigger" /></PopoverTrigger>
     <PopoverPortal>
       <PopoverContent class="o-popover" :aria-label="label" :side-offset="4">

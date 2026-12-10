@@ -4,11 +4,17 @@ import { CircleCheck, CirclePlus, Link2, SkipForward, TriangleAlert } from '@luc
 import { computed, h, onBeforeUnmount, ref, toRef, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import type { AccountDto, LineFilterDto, LineRowDto, LineStatusDto } from '@/api/generated/types'
+import type {
+  AccountDto,
+  CategoryLabelDto,
+  LineFilterDto,
+  LineRowDto,
+  LineStatusDto,
+  MatchChoiceDto,
+} from '@/api/generated/types'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
 import OAmount from '@/design-system/components/OAmount.vue'
-import OBadge from '@/design-system/components/OBadge.vue'
 import OButton from '@/design-system/components/OButton.vue'
 import OCombobox from '@/design-system/components/OCombobox.vue'
 import OIcon from '@/design-system/components/OIcon.vue'
@@ -29,6 +35,7 @@ import { commodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
 import { formatDecimal } from '@/i18n/format/number'
 import { usePrefsStore } from '@/stores/prefs'
+import MatchBadge from './MatchBadge.vue'
 import LineDetailsDialog from './LineDetailsDialog.vue'
 import { reasonText, statementError, STATUS_KEY } from './present'
 import { reviewCommands, type ReviewOps } from './review-commands'
@@ -95,6 +102,10 @@ async function send(run: () => Promise<ReviewSummaryDto>): Promise<void> {
 }
 const setCategory = (ids: number[], category: string | null) =>
   send(() => client.call('statement_set_category', { source: props.source, lines: ids, category }))
+const choose = (line: number, choice: MatchChoiceDto, split: string | null) =>
+  send(() => client.call('statement_set_choice', { source: props.source, line, choice, split }))
+const categoryName = (c: CategoryLabelDto): string =>
+  c.kind === 'account' ? (byId.value.get(c.account)?.name ?? '') : t('import_bank.match.split')
 const setSkipped = (ids: number[], skipped: boolean) =>
   send(() => client.call('statement_set_skipped', { source: props.source, lines: ids, skipped }))
 
@@ -229,14 +240,16 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
       header: t('import_bank.column.match'),
       width: 'calc(var(--o-space-9) * 2)',
       cell: (r): VNode | string =>
-        r.score === null
+        r.status !== 'match' || r.score === null
           ? ''
-          : h(
-              OBadge,
-              {},
-              () =>
-                `${formatDecimal(String(r.score?.matching ?? 0), format.value.formats, 0)} / ${formatDecimal(String(r.score?.available ?? 0), format.value.formats, 0)}`,
-            ),
+          : h(MatchBadge, {
+              key: `${String(r.id)}:${r.choice ?? ''}`,
+              source: props.source,
+              row: r,
+              commodity: commodity.value,
+              categoryName,
+              onChoose: (c: MatchChoiceDto, s: string | null) => void choose(r.id, c, s),
+            }),
     },
   )
   return cols
@@ -245,6 +258,11 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
 // --- Commands ---
 const categoryDialog = ref(false)
 const details = ref<LineRowDto | null>(null)
+/** The one selected line that is a match, for the choice keys. */
+const matchRow = (): LineRowDto | null => {
+  const [only, ...rest] = selectedRows.value
+  return only?.status === 'match' && rest.length === 0 ? only : null
+}
 const ops: ReviewOps = {
   canSetCategory: () => idsWhere(['new']).length > 0,
   setCategory: () => {
@@ -254,6 +272,14 @@ const ops: ReviewOps = {
   skip: () => setSkipped(idsWhere(['new', 'match']), true),
   canInclude: () => idsWhere(['skipped']).length > 0,
   include: () => setSkipped(idsWhere(['skipped']), false),
+  canChoose: (choice) => {
+    const r = matchRow()
+    return r !== null && !(choice === 'use_bank' && r.reconciled_match)
+  },
+  choose: (choice) => {
+    const r = matchRow()
+    return r === null ? undefined : choose(r.id, choice, null)
+  },
   canCommit: () => summary.value.ready > 0,
   commit: () => {
     emit('commit')

@@ -181,7 +181,7 @@ function inEditor(e: Event): boolean {
   if (e.target.closest('.o-table__editor') !== null) return true
   return (
     e instanceof KeyboardEvent &&
-    e.target.closest('input, textarea, select, [role="combobox"]') !== null
+    e.target.closest('input, textarea, select, button, [role="combobox"]') !== null
   )
 }
 

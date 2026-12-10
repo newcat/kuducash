@@ -55,3 +55,26 @@ export function reasonText(
   }
   return t(`error.${reason}`)
 }
+
+/**
+ * `text` split around the character range `range` (code points, as the core counts them),
+ * so the shared word can be marked as markup. Without a valid range the text is one piece.
+ */
+export function highlight(
+  text: string,
+  range: { start: number; end: number } | undefined,
+): { text: string; marked: boolean }[] {
+  const chars = Array.from(text)
+  if (!range || range.start >= range.end || range.end > chars.length) {
+    return [{ text, marked: false }]
+  }
+  const part = (from: number, to: number, marked: boolean) => ({
+    text: chars.slice(from, to).join(''),
+    marked,
+  })
+  return [
+    part(0, range.start, false),
+    part(range.start, range.end, true),
+    part(range.end, chars.length, false),
+  ].filter((p) => p.text !== '')
+}
