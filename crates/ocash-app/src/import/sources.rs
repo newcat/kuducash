@@ -18,7 +18,7 @@ use crate::AppError;
 pub struct ImportSourceId(String);
 
 impl ImportSourceId {
-    fn random() -> Result<ImportSourceId, AppError> {
+    pub(crate) fn random() -> Result<ImportSourceId, AppError> {
         let mut bytes = [0_u8; 16];
         getrandom::fill(&mut bytes).map_err(|_| AppError::RandomSource)?;
         Ok(ImportSourceId(

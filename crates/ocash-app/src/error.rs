@@ -156,6 +156,12 @@ pub enum AppError {
     /// The written book didn't match the file, so it was removed (FEAT-IMPORT-GNUCASH 12.3).
     #[error("the imported book doesn't match the file")]
     ImportMismatch(Box<crate::import::ImportMismatch>),
+    /// Statements can't be imported into this account (FEAT-IMPORT-BANK 1.3).
+    #[error("statements can't be imported into this account")]
+    NotEligibleForStatement,
+    /// "Use the bank's" for a reconciled match (FEAT-IMPORT-BANK 6.8).
+    #[error("a reconciled transaction can't take the bank's details")]
+    UseBankRefused,
     /// A request that names neither or both of two alternatives.
     #[error("the request is invalid")]
     InvalidRequest { code: &'static str },
@@ -214,6 +220,8 @@ impl AppError {
             AppError::ReconcileDifferenceChanged => "reconcile.difference_changed",
             AppError::Import(e) => e.code(),
             AppError::ImportMismatch(_) => "import.mismatch",
+            AppError::NotEligibleForStatement => "import.account_not_eligible",
+            AppError::UseBankRefused => "import.use_bank_refused",
             AppError::InvalidRequest { code } => code,
         }
     }

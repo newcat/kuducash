@@ -4,6 +4,8 @@
 mod candidate;
 mod matching;
 mod raw;
+mod review;
+mod sources;
 
 use std::path::Path;
 
@@ -20,6 +22,11 @@ pub use matching::{
     match_lines,
 };
 pub use raw::{RawLine, RawPayment, RawStatement, RawStatementFile};
+pub use review::{
+    CategoryLabel, ClosingCheck, FilterCounts, LineFilter, LinePage, LineRow, LineStatus,
+    MatchChoice, MatchDetails, MatchOption, ReviewSummary,
+};
+pub use sources::{OpenOutcome, OpenRequest, StatementInfo, StatementSources};
 
 /// The largest statement file read (FEAT-IMPORT-BANK 3.4).
 pub const MAX_STATEMENT_BYTES: u64 = 64 * 1024 * 1024;

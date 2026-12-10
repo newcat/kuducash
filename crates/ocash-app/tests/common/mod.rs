@@ -277,3 +277,35 @@ pub fn record_statement(
     })
     .unwrap()
 }
+
+/// A statement reader that returns a given file whatever the path holds.
+pub struct FakeStatementReader {
+    pub file: Mutex<ocash_app::statement::RawStatementFile>,
+}
+
+impl FakeStatementReader {
+    pub fn new(file: ocash_app::statement::RawStatementFile) -> Arc<FakeStatementReader> {
+        Arc::new(FakeStatementReader {
+            file: Mutex::new(file),
+        })
+    }
+}
+
+impl ocash_app::statement::StatementReader for FakeStatementReader {
+    fn identify(
+        &self,
+        _path: &std::path::Path,
+    ) -> Result<Option<ocash_app::statement::StatementFormat>, ocash_app::import::ImportError> {
+        Ok(Some(self.file.lock().unwrap().format))
+    }
+
+    fn read(
+        &self,
+        _path: &std::path::Path,
+        job: &ocash_app::import::ImportJob,
+    ) -> Result<ocash_app::statement::RawStatementFile, ocash_app::import::ImportError> {
+        job.check()
+            .map_err(|_| ocash_app::import::ImportError::Cancelled)?;
+        Ok(self.file.lock().unwrap().clone())
+    }
+}
