@@ -142,8 +142,9 @@ ocash keeps the speed and QuickFill and drops the rest:
      overflow menu's **Show all splits** (expert mode only, an app preference per device,
      default on) turns that off. Expanding or collapsing a single row overrides the
      default for that row until the register is left.
-   - Editing an expanded row opens the split editor (7.1) in the same place: the lines
-     turn into fields where their text was.
+   - Editing an expanded row that has more than two splits opens the split editor (7.1)
+     in the same place: the lines turn into fields where their text was. A two-split row
+     that expands only because of its memos opens the simple edit row (7.1).
 
 ### 3. Columns
 

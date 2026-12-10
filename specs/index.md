@@ -30,7 +30,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | ID                                         | Title                                                        | Status      |
 | ------------------------------------------ | ------------------------------------------------------------ | ----------- |
 | [UX-PRINCIPLES](ux/UX-PRINCIPLES.md)       | UX principles, voice and cross-cutting interaction rules     | implemented |
-| [UX-DESIGN-SYSTEM](ux/UX-DESIGN-SYSTEM.md) | Tokens, themes, density and base components (styled Reka UI) | implemented |
+| [UX-DESIGN-SYSTEM](ux/UX-DESIGN-SYSTEM.md) | Tokens, themes, density and base components (styled Reka UI) | accepted    |
 | [UX-APP-SHELL](ux/UX-APP-SHELL.md)         | Navigation, layout, command palette, keyboard model          | implemented |
 
 ## Features (MVP)
