@@ -209,7 +209,7 @@ addition is part of `ocash-api` and exposed through both transports.
 
 - **FEAT-PRICES-AC1**: Given a book (default EUR) holding 12.375 VWCE (last price 95.20
   EUR on 2026-11-01), 40 ACME (no price), USD 1,250.00 (rate 0.92 from a transaction on
-  2026-12-05), and 0 OLDF (sold), when Prices opens on 2026-12-09, then the rows are
+  2026-12-07), and 0 OLDF (sold), when Prices opens on 2026-12-09, then the rows are
   ACME, VWCE (securities), then USD. OLDF isn't listed. VWCE shows "1 VWCE = 95.2 EUR",
   "1 Nov 2026", the stale icon and "38 days old". ACME shows "No price yet". USD shows
   "1 USD = 0.92 EUR" without the stale icon.
@@ -313,7 +313,7 @@ Prices on [09.12.2026]
                                                  9 Dec 2026
  CURRENCIES
  USD · US dollar                   USD 1,250.00  1 USD = 0.92 EUR       [        ] EUR  €1,150.00
-                                                 5 Dec 2026
+                                                 7 Dec 2026
 ```
 
 ## Out of scope
@@ -362,4 +362,10 @@ None.
 6. **Row currency.** The currency of the commodity's most recent price, otherwise the
    book's default currency (3.5)? (Proposal: yes. A fund quoted in USD keeps being
    priced in USD without asking each month.)
+   _Proposal accepted_
+7. **AC1's USD rate was stale by DOM-PRICE's own rule.** AC1 dated the rate 2026-12-05
+   and opened Prices on 2026-12-09: 4 days, more than the default currency threshold of
+   3 days (DOM-PRICE rule 11), so the result is `Stale`, yet AC1 said "without the stale
+   icon". (Proposal: date the rate 2026-12-07 in AC1 and the illustrative layout, which
+   keeps the criterion's intent: a fresh rate next to a stale price.)
    _Proposal accepted_
