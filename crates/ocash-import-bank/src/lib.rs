@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 mod camt;
+mod csv;
 mod detect;
 mod encoding;
 mod ofx;
@@ -14,8 +15,9 @@ use std::path::Path;
 
 use ocash_app::import::{ImportError, ImportJob};
 use ocash_app::statement::{
-    MAX_STATEMENT_BYTES, RawStatementFile, StatementFormat, StatementReader,
+    CsvTable, MAX_STATEMENT_BYTES, RawStatementFile, StatementFormat, StatementReader,
 };
+use ocash_domain::account::CsvFileSettings;
 
 /// The [`StatementReader`] for every supported format.
 #[derive(Debug, Clone, Copy, Default)]
@@ -25,6 +27,19 @@ impl StatementReader for BankStatementReader {
     fn identify(&self, path: &Path) -> Result<Option<StatementFormat>, ImportError> {
         let head = detect::load_head(path, MAX_STATEMENT_BYTES)?;
         Ok(detect::detect(&head))
+    }
+
+    fn load(&self, path: &Path) -> Result<Vec<u8>, ImportError> {
+        detect::load(path, MAX_STATEMENT_BYTES)
+    }
+
+    fn csv_table(
+        &self,
+        bytes: &[u8],
+        settings: &CsvFileSettings,
+        job: &ImportJob,
+    ) -> Result<CsvTable, ImportError> {
+        csv::split_table(bytes, settings, job)
     }
 
     fn read(&self, path: &Path, job: &ImportJob) -> Result<RawStatementFile, ImportError> {
@@ -42,6 +57,8 @@ impl StatementReader for BankStatementReader {
                 let text = encoding::decode(&bytes, encoding::xml_charset(&bytes)?)?;
                 camt::read_camt(&text, job)
             }
+            // A CSV file is read through `csv_table` and a layout, not as a statement.
+            StatementFormat::Csv => Err(ImportError::NotAStatement),
         }
     }
 }

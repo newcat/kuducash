@@ -60,9 +60,19 @@ pub(crate) fn detect(bytes: &[u8]) -> Option<StatementFormat> {
         if let Some(format) = detect_ofx2(trimmed) {
             return Some(format);
         }
-        return detect_camt(head);
+        if let Some(format) = detect_camt(head) {
+            return Some(format);
+        }
     }
-    None
+    readable_as_text(&bytes[..bytes.len().min(HEAD_BYTES)]).then_some(StatementFormat::Csv)
+}
+
+/// Whether a file's head is text for the CSV import (FEAT-IMPORT-CSV 2.1): it has a
+/// UTF-16 byte order mark, or contains no NUL byte. A NUL found later while splitting
+/// refuses the file too.
+fn readable_as_text(head: &[u8]) -> bool {
+    !head.is_empty()
+        && (head.starts_with(b"\xFF\xFE") || head.starts_with(b"\xFE\xFF") || !head.contains(&0))
 }
 
 /// OFX 2.x: the `<?OFX ...?>` processing instruction and an `<OFX>` root.
@@ -118,7 +128,11 @@ mod tests {
     fn ofx_2_needs_the_processing_instruction_and_root() {
         let ok = b"<?xml version=\"1.0\"?>\n<?OFX OFXHEADER=\"200\" VERSION=\"220\"?>\n<OFX></OFX>";
         assert_eq!(detect(ok), Some(StatementFormat::Ofx2));
-        assert_eq!(detect(b"<?xml version=\"1.0\"?>\n<OFX></OFX>"), None);
+        // Without them it is just text.
+        assert_eq!(
+            detect(b"<?xml version=\"1.0\"?>\n<OFX></OFX>"),
+            Some(StatementFormat::Csv)
+        );
     }
 
     #[test]
@@ -134,7 +148,8 @@ mod tests {
         }
         for v in ["01", "14", "xx"] {
             let xml = format!("<Document xmlns=\"{CAMT_NAMESPACE}{v}\"></Document>");
-            assert_eq!(detect(xml.as_bytes()), None, "{v}");
+            // Another schema version is just text.
+            assert_eq!(detect(xml.as_bytes()), Some(StatementFormat::Csv), "{v}");
         }
     }
 
@@ -150,10 +165,21 @@ mod tests {
     }
 
     #[test]
+    fn text_is_csv_and_a_utf_16_bom_counts_as_text() {
+        assert_eq!(detect(b"a;b\n1;2\n"), Some(StatementFormat::Csv));
+        assert_eq!(
+            detect(b"<xml>not a statement</xml>"),
+            Some(StatementFormat::Csv)
+        );
+        assert_eq!(detect(b"\xFF\xFEa\0,\0b\0"), Some(StatementFormat::Csv));
+        assert_eq!(detect(b"a\0b"), None);
+    }
+
+    #[test]
     fn other_documents_are_not_statements() {
-        assert_eq!(detect(b"%PDF-1.4"), None);
+        assert_eq!(detect(b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n1 0 obj\0"), None);
         assert_eq!(detect(b"SQLite format 3\0"), None);
-        assert_eq!(detect(b"a;b\n1;2\n"), None);
+        assert_eq!(detect(b"PK\x03\x04\0\0"), None);
         assert_eq!(detect(b""), None);
     }
 }

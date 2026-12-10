@@ -240,7 +240,9 @@ async fn statement_upload_over_the_limit_is_too_large() {
 async fn statement_upload_of_something_else_is_refused_and_removed() {
     let w = web_with(None);
     let cookie = w.session().await;
-    let r = w.upload(Some(&cookie), b"just some text".to_vec()).await;
+    let r = w
+        .upload(Some(&cookie), b"%PDF-1.4\n\0\x01\x02".to_vec())
+        .await;
     assert_eq!(r.code(), "import.not_a_statement", "{}", r.text());
     assert!(files(&w.uploads).is_empty());
 }

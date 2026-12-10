@@ -36,7 +36,8 @@ fn feat_import_bank_ac3_other_files_are_not_statements() {
             path.display()
         );
     }
-    assert_eq!(seen, 5);
+    // A PDF and an ocash book; every text file is a CSV file now (FEAT-IMPORT-CSV 1.1).
+    assert_eq!(seen, 2);
 }
 
 #[test]

@@ -10,7 +10,24 @@ pub(crate) enum Charset {
     Ascii,
     Windows1252,
     Latin1,
+    /// ISO-8859-15: Latin-1 with eight other characters (CSV files).
+    Latin9,
+    /// UTF-16 with or without its byte order mark (CSV files).
+    Utf16Le,
+    Utf16Be,
 }
+
+/// ISO-8859-15's differences from ISO-8859-1.
+const LATIN9_DIFFERENCES: [(u8, char); 8] = [
+    (0xA4, '\u{20AC}'),
+    (0xA6, '\u{0160}'),
+    (0xA8, '\u{0161}'),
+    (0xB4, '\u{017D}'),
+    (0xB8, '\u{017E}'),
+    (0xBC, '\u{0152}'),
+    (0xBD, '\u{0153}'),
+    (0xBE, '\u{0178}'),
+];
 
 /// Windows-1252 code points for the bytes 0x80..=0x9F; `None` marks the five unassigned.
 const WINDOWS_1252_HIGH: [Option<char>; 32] = [
@@ -66,6 +83,33 @@ pub(crate) fn decode(bytes: &[u8], charset: Charset) -> Result<String, ImportErr
             }
         }
         Charset::Latin1 => Ok(bytes.iter().map(|&b| char::from(b)).collect()),
+        Charset::Latin9 => Ok(bytes
+            .iter()
+            .map(|&b| {
+                LATIN9_DIFFERENCES
+                    .iter()
+                    .find(|(from, _)| *from == b)
+                    .map_or(char::from(b), |(_, c)| *c)
+            })
+            .collect()),
+        Charset::Utf16Le | Charset::Utf16Be => {
+            let little = charset == Charset::Utf16Le;
+            let bom: &[u8] = if little { b"\xFF\xFE" } else { b"\xFE\xFF" };
+            let bytes = bytes.strip_prefix(bom).unwrap_or(bytes);
+            if !bytes.len().is_multiple_of(2) {
+                return Err(ImportError::Unreadable);
+            }
+            let units = bytes.as_chunks::<2>().0.iter().map(|p| {
+                if little {
+                    u16::from_le_bytes([p[0], p[1]])
+                } else {
+                    u16::from_be_bytes([p[0], p[1]])
+                }
+            });
+            char::decode_utf16(units)
+                .collect::<Result<String, _>>()
+                .map_err(|_| ImportError::Unreadable)
+        }
         Charset::Windows1252 => bytes
             .iter()
             .map(|&b| match b {

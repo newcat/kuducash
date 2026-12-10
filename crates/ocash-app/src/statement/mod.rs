@@ -10,7 +10,7 @@ mod sources;
 
 use std::path::Path;
 
-use ocash_domain::account::{Account, AccountKind};
+use ocash_domain::account::{Account, AccountKind, CsvFileSettings};
 use ocash_domain::money::Commodity;
 
 use crate::import::{ImportError, ImportJob};
@@ -21,6 +21,7 @@ pub use crate::commands::bank_import::{
 pub use candidate::{
     Candidates, ImportCandidate, LineId, LineProblem, StatementTexts, to_candidates,
 };
+pub use csv::{CsvGuess, CsvHints, CsvTable};
 pub use matching::{
     Comparison, Criterion, ExistingSplit, LineMatch, MatchStatus, Score, Verdict, compare,
     match_lines,
@@ -48,6 +49,8 @@ pub enum StatementFormat {
     Ofx2,
     /// CAMT.053, with the version number of its schema (`camt.053.001.NN`).
     Camt053 { version: u8 },
+    /// A CSV file: any other file readable as text (FEAT-IMPORT-CSV 1.1).
+    Csv,
 }
 
 impl StatementFormat {
@@ -57,6 +60,7 @@ impl StatementFormat {
             StatementFormat::Ofx1 => "ofx1",
             StatementFormat::Ofx2 => "ofx2",
             StatementFormat::Camt053 { .. } => "camt053",
+            StatementFormat::Csv => "csv",
         }
     }
 
@@ -66,6 +70,7 @@ impl StatementFormat {
         match self {
             StatementFormat::Ofx1 | StatementFormat::Ofx2 => "ofx",
             StatementFormat::Camt053 { .. } => "camt053",
+            StatementFormat::Csv => "csv",
         }
     }
 }
@@ -78,6 +83,32 @@ pub trait StatementReader: Send + Sync {
 
     /// Reads every statement of the file.
     fn read(&self, path: &Path, job: &ImportJob) -> Result<RawStatementFile, ImportError>;
+
+    /// The whole file's bytes, within the size limit (FEAT-IMPORT-BANK 3.4). A CSV source
+    /// keeps them, because the encoding is a setting the user can change.
+    fn load(&self, _path: &Path) -> Result<Vec<u8>, ImportError> {
+        Err(ImportError::Unreadable)
+    }
+
+    /// Decodes and splits a CSV file with the given settings (FEAT-IMPORT-CSV 2).
+    fn csv_table(
+        &self,
+        _bytes: &[u8],
+        _settings: &CsvFileSettings,
+        _job: &ImportJob,
+    ) -> Result<CsvTable, ImportError> {
+        Err(ImportError::Unreadable)
+    }
+
+    /// Guesses the file settings of a CSV file (FEAT-IMPORT-CSV 4).
+    fn csv_guess(
+        &self,
+        _bytes: &[u8],
+        _hints: &CsvHints,
+        _job: &ImportJob,
+    ) -> Result<CsvGuess, ImportError> {
+        Err(ImportError::Unreadable)
+    }
 }
 
 /// Whether statements can be imported into `account` (FEAT-IMPORT-BANK 1.3): a

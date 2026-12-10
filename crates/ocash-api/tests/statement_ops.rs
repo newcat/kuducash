@@ -224,8 +224,8 @@ fn statement_errors_use_stable_codes() {
         &e.sources,
         "w1",
         e.book_id(),
-        fixture("not-a-statement/camt052.xml"),
-        "camt052.xml".into(),
+        fixture("not-a-statement/statement.pdf"),
+        "statement.pdf".into(),
         false,
     )
     .err()
