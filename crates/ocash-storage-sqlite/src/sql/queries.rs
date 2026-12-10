@@ -195,6 +195,33 @@ pub(crate) const SELECT_PRICES_FOR_TXN: &str =
     "SELECT id, commodity_id, currency_id, date, value, source, txn_id, entered_at
      FROM price WHERE txn_id = ?1 ORDER BY id";
 
+/// The prices a commodity's list shows (FEAT-PRICES 4.3): its own, and those of a
+/// currency against it. `?2` is 1 to keep only `User` prices.
+pub(crate) const COUNT_COMMODITY_PRICES: &str =
+    "SELECT count(*) FROM price WHERE (commodity_id = ?1
+         OR (currency_id = ?1
+             AND commodity_id IN (SELECT id FROM commodity WHERE namespace = 'CURRENCY')))
+     AND (?2 = 0 OR source = 'user')";
+
+pub(crate) const SELECT_COMMODITY_PRICES: &str =
+    "SELECT id, commodity_id, currency_id, date, value, source, txn_id, entered_at
+     FROM price WHERE (commodity_id = ?1
+         OR (currency_id = ?1
+             AND commodity_id IN (SELECT id FROM commodity WHERE namespace = 'CURRENCY')))
+     AND (?2 = 0 OR source = 'user')
+     ORDER BY date DESC, (commodity_id <> ?1),
+         CASE source WHEN 'user' THEN 0 WHEN 'transaction' THEN 1 WHEN 'import' THEN 2 ELSE 3 END,
+         entered_at DESC, id
+     LIMIT ?3 OFFSET ?4";
+
+/// Every price of the list on one date (`?2`), all sources.
+pub(crate) const SELECT_COMMODITY_PRICES_ON: &str =
+    "SELECT id, commodity_id, currency_id, date, value, source, txn_id, entered_at
+     FROM price WHERE (commodity_id = ?1
+         OR (currency_id = ?1
+             AND commodity_id IN (SELECT id FROM commodity WHERE namespace = 'CURRENCY')))
+     AND date = ?2 ORDER BY id";
+
 pub(crate) const SELECT_BOOK_ID: &str = "SELECT book_id FROM book_meta WHERE id = 1";
 
 // --- history (DOM-HISTORY, DOM-DATA-MODEL 2.8 and 2.9) ---

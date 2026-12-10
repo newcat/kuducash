@@ -114,6 +114,31 @@ macro_rules! store_read {
             ) -> Result<Option<Price>, AppError> {
                 Ok(self.r().price_by_key(commodity, currency, date, source)?)
             }
+            fn commodity_prices_len(
+                &self,
+                commodity: CommodityId,
+                user_only: bool,
+            ) -> Result<u64, AppError> {
+                Ok(self.r().commodity_prices_len(commodity, user_only)?)
+            }
+            fn commodity_prices(
+                &self,
+                commodity: CommodityId,
+                user_only: bool,
+                offset: u64,
+                limit: u32,
+            ) -> Result<Vec<Price>, AppError> {
+                Ok(self
+                    .r()
+                    .commodity_prices(commodity, user_only, offset, limit)?)
+            }
+            fn commodity_prices_on(
+                &self,
+                commodity: CommodityId,
+                dates: &[Date],
+            ) -> Result<Vec<Price>, AppError> {
+                Ok(self.r().commodity_prices_on(commodity, dates)?)
+            }
             fn commodity_in_use(&self, id: CommodityId) -> Result<bool, AppError> {
                 Ok(self.r().commodity_in_use(id)?)
             }

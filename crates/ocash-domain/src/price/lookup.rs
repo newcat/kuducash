@@ -87,7 +87,9 @@ impl Candidate<'_> {
     }
 }
 
-fn source_rank(source: PriceSource) -> u8 {
+/// The rank of a source in DOM-PRICE rule 9.3: smaller wins.
+#[must_use]
+pub fn source_rank(source: PriceSource) -> u8 {
     match source {
         PriceSource::User => 0,
         PriceSource::Transaction => 1,

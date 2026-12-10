@@ -100,6 +100,55 @@ impl BookReader<'_> {
             .next())
     }
 
+    /// The number of prices on a commodity's list (FEAT-PRICES 4.3).
+    pub fn commodity_prices_len(
+        &self,
+        commodity: CommodityId,
+        user_only: bool,
+    ) -> Result<u64, StorageError> {
+        let n: i64 = self.conn().query_row(
+            queries::COUNT_COMMODITY_PRICES,
+            params![commodity.to_string(), i64::from(user_only)],
+            |r| r.get(0),
+        )?;
+        Ok(u64::try_from(n).unwrap_or(0))
+    }
+
+    /// A page of a commodity's list, in list order.
+    pub fn commodity_prices(
+        &self,
+        commodity: CommodityId,
+        user_only: bool,
+        offset: u64,
+        limit: u32,
+    ) -> Result<Vec<Price>, StorageError> {
+        self.query_prices(
+            queries::SELECT_COMMODITY_PRICES,
+            params![
+                commodity.to_string(),
+                i64::from(user_only),
+                i64::from(limit),
+                i64::try_from(offset).unwrap_or(i64::MAX),
+            ],
+        )
+    }
+
+    /// The prices of a commodity's list dated on any of `dates`, all sources.
+    pub fn commodity_prices_on(
+        &self,
+        commodity: CommodityId,
+        dates: &[jiff::civil::Date],
+    ) -> Result<Vec<Price>, StorageError> {
+        let mut out = Vec::new();
+        for date in dates {
+            out.extend(self.query_prices(
+                queries::SELECT_COMMODITY_PRICES_ON,
+                params![commodity.to_string(), codec::format_date(*date)],
+            )?);
+        }
+        Ok(out)
+    }
+
     /// The prices derived from one transaction.
     pub fn prices_for_transaction(&self, id: TransactionId) -> Result<Vec<Price>, StorageError> {
         self.query_prices(queries::SELECT_PRICES_FOR_TXN, [id.to_string()])

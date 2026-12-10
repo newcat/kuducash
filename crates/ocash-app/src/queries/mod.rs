@@ -5,6 +5,7 @@ pub mod catalog;
 pub mod conversion;
 pub mod entry;
 pub mod history;
+pub mod prices;
 pub mod quickfill;
 pub mod reconcile;
 pub mod register;

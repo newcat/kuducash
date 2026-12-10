@@ -6,7 +6,7 @@ mod model;
 mod valuation;
 
 pub use derive::{TransactionPrice, transaction_prices};
-pub use lookup::{PriceLookup, PriceTable, PriceUse, Rate};
+pub use lookup::{PriceLookup, PriceTable, PriceUse, Rate, source_rank};
 pub use model::{Price, PriceSource, validate_price};
 pub use valuation::{AggregateValuation, Valuation, ValuationStatus};
 

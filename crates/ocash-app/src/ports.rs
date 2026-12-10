@@ -161,6 +161,29 @@ pub trait StoreRead {
         date: Date,
         source: PriceSource,
     ) -> Result<Option<Price>, AppError>;
+    /// The number of prices on a commodity's list: its own, and those of a currency
+    /// against it (FEAT-PRICES 4.3). `user_only` keeps the `User` ones.
+    fn commodity_prices_len(
+        &self,
+        commodity: CommodityId,
+        user_only: bool,
+    ) -> Result<u64, AppError>;
+    /// Rows `offset .. offset + limit` of that list: date descending; on one date direct
+    /// before inverse, then source (`User`, `Transaction`, `Import`, `Online`), newest
+    /// entry first, then id.
+    fn commodity_prices(
+        &self,
+        commodity: CommodityId,
+        user_only: bool,
+        offset: u64,
+        limit: u32,
+    ) -> Result<Vec<Price>, AppError>;
+    /// The prices of that list dated on any of `dates`, all sources.
+    fn commodity_prices_on(
+        &self,
+        commodity: CommodityId,
+        dates: &[Date],
+    ) -> Result<Vec<Price>, AppError>;
     /// Whether an account, transaction, price or the settings refer to the commodity.
     fn commodity_in_use(&self, id: CommodityId) -> Result<bool, AppError>;
     /// Every amount and value stored in the commodity, with its transaction (for scale
