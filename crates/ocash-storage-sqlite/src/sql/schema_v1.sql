@@ -52,6 +52,7 @@ CREATE TABLE account (
     pending_statement_date TEXT,
     pending_statement_balance TEXT,
     statement_ref TEXT,
+    csv_layout TEXT,
     UNIQUE (parent_id, name_key),
     CHECK ((last_statement_date IS NULL) = (last_statement_balance IS NULL)),
     CHECK ((pending_statement_date IS NULL) = (pending_statement_balance IS NULL))

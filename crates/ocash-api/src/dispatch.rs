@@ -281,8 +281,12 @@ pub(crate) fn update_account<S: BookStore>(
     o: Origin,
     r: UpdateAccountRequest,
 ) -> Out<AccountDto> {
+    let forget = r.account.forget_csv_layout;
     let account = Account::try_from(r.account)?;
-    Ok(CommittedDto::map(s.update_account(o, account)?, Into::into))
+    Ok(CommittedDto::map(
+        s.update_account_edit(o, account, forget)?,
+        Into::into,
+    ))
 }
 
 pub(crate) fn delete_account<S: BookStore>(s: &Session<S>, o: Origin, r: IdRequest) -> Out<()> {

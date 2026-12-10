@@ -43,6 +43,8 @@ function acct(
     last_statement: null,
     pending_statement: null,
     statement_ref: null,
+    csv_layout_saved: false,
+    forget_csv_layout: false,
     ...extra,
   }
 }

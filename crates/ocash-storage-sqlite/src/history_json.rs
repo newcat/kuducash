@@ -12,6 +12,7 @@ use ocash_domain::transaction::{ReconcileState, Split, SplitOriginal, Transactio
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
+use crate::csv_layout_json::CsvLayoutJson;
 pub(crate) use crate::report_json::{decode_details, encode_details};
 use crate::{StorageError, codec};
 
@@ -45,6 +46,7 @@ struct AccountJson {
     pending_statement_date: Option<String>,
     pending_statement_balance: Option<String>,
     statement_ref: Option<String>,
+    csv_layout: Option<CsvLayoutJson>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -184,6 +186,7 @@ pub(crate) fn encode(state: &EntityState, scales: &Scales) -> Result<String, Sto
                 pending_statement_date: pending_date,
                 pending_statement_balance: pending_balance,
                 statement_ref: a.statement_ref.clone(),
+                csv_layout: a.csv_layout.as_ref().map(CsvLayoutJson::from_domain),
             })
         }
         EntityState::Commodity(c) => to_text(&CommodityJson {
@@ -340,6 +343,10 @@ pub(crate) fn decode(entity: EntityType, text: &str) -> Result<EntityState, Stor
                 description: j.description,
                 notes: j.notes,
                 statement_ref: j.statement_ref,
+                csv_layout: j
+                    .csv_layout
+                    .map(|l| l.into_domain("history", "state"))
+                    .transpose()?,
                 last_statement: read_statement(j.last_statement_date, j.last_statement_balance)?,
                 pending_statement: read_statement(
                     j.pending_statement_date,
@@ -471,7 +478,10 @@ pub(crate) fn decode_params(text: &str) -> Result<BTreeMap<String, String>, Stor
 mod tests {
     use super::*;
     use jiff::civil::date;
-    use ocash_domain::account::AccountClass;
+    use ocash_domain::account::{
+        AccountClass, CsvDateFormat, CsvEncoding, CsvFileSettings, CsvLayout, CsvRole,
+        CsvSeparator, DecimalSeparator,
+    };
     use ocash_domain::price::PriceSource;
     use rust_decimal_macros::dec;
     use uuid::Uuid;
@@ -519,6 +529,25 @@ mod tests {
             bank_ref: None,
         }
     }
+    fn sample_layout() -> CsvLayout {
+        CsvLayout {
+            settings: CsvFileSettings {
+                encoding: CsvEncoding::Utf16Le,
+                separator: CsvSeparator::Tab,
+                skip_top: 2,
+                skip_bottom: 0,
+                header: false,
+            },
+            roles: vec![CsvRole::Date, CsvRole::MoneyIn, CsvRole::MoneyOut],
+            header_texts: None,
+            reverse_signs: false,
+            direction_in: String::new(),
+            direction_out: String::new(),
+            date_format: CsvDateFormat::MdySlashShort,
+            decimal: DecimalSeparator::Point,
+        }
+    }
+
     fn rewe() -> Transaction {
         Transaction {
             id: TransactionId::from_uuid(u(7)),
@@ -569,6 +598,7 @@ mod tests {
         checking.notes = Some("main".into());
         checking.hidden = true;
         checking.statement_ref = Some("DE89370400440532013000".into());
+        checking.csv_layout = Some(sample_layout());
         checking.last_statement = Some(Statement {
             date: date(2026, 2, 28),
             ending_balance: dec!(10.5),

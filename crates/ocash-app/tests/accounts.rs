@@ -531,3 +531,64 @@ fn statement_ref_is_stored_and_empty_means_none() {
     let err = f.session.update_account(Origin::Desktop, a).unwrap_err();
     assert_eq!(err.code(), "account.field_too_long");
 }
+
+fn sample_layout() -> ocash_domain::account::CsvLayout {
+    use ocash_domain::account::*;
+    CsvLayout {
+        settings: CsvFileSettings {
+            encoding: CsvEncoding::Utf8,
+            separator: CsvSeparator::Semicolon,
+            skip_top: 1,
+            skip_bottom: 0,
+            header: false,
+        },
+        roles: vec![CsvRole::Date, CsvRole::Amount],
+        header_texts: None,
+        reverse_signs: false,
+        direction_in: String::new(),
+        direction_out: String::new(),
+        date_format: CsvDateFormat::Ymd,
+        decimal: DecimalSeparator::Point,
+    }
+}
+
+fn checking(f: &Fixture) -> ocash_domain::account::Account {
+    f.book()
+        .read(|r| r.accounts())
+        .unwrap()
+        .into_iter()
+        .find(|a| a.id == f.checking)
+        .unwrap()
+}
+
+#[test]
+fn update_account_keeps_csv_layout() {
+    let f = Fixture::new();
+    let mut a = checking(&f);
+    a.csv_layout = Some(sample_layout());
+    f.session.update_account(Origin::Desktop, a).unwrap();
+    // An edit that doesn't mention the layout (it can't carry one) keeps the stored one.
+    let mut edit = checking(&f);
+    edit.csv_layout = None;
+    edit.name = AccountName::parse("Main account").unwrap();
+    f.session
+        .update_account_edit(Origin::Desktop, edit, false)
+        .unwrap();
+    assert_eq!(checking(&f).csv_layout, Some(sample_layout()));
+}
+
+#[test]
+fn feat_import_csv_ac22_forget_layout_is_undoable() {
+    let f = Fixture::new();
+    let mut a = checking(&f);
+    a.csv_layout = Some(sample_layout());
+    f.session.update_account(Origin::Desktop, a).unwrap();
+    let mut edit = checking(&f);
+    edit.csv_layout = None;
+    f.session
+        .update_account_edit(Origin::Desktop, edit, true)
+        .unwrap();
+    assert_eq!(checking(&f).csv_layout, None);
+    f.session.undo(Origin::Desktop).unwrap();
+    assert_eq!(checking(&f).csv_layout, Some(sample_layout()));
+}

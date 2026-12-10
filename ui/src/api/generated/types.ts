@@ -4,7 +4,17 @@ export type AccountClassDto = "asset" | "liability" | "equity" | "income" | "exp
 
 export type AccountDraftDto = { name: string, class: AccountClassDto, kind: AccountKindDto | null, commodity: CommodityChoiceDto, parent: IdText | null, placeholder: boolean, hidden: boolean, code: string | null, description: string | null, notes: string | null, statement_ref: string | null, };
 
-export type AccountDto = { id: IdText, name: string, class: AccountClassDto, kind: AccountKindDto, commodity: IdText, parent: IdText | null, placeholder: boolean, hidden: boolean, code: string | null, description: string | null, notes: string | null, last_statement: StatementDto | null, pending_statement: StatementDto | null, statement_ref: string | null, };
+export type AccountDto = { id: IdText, name: string, class: AccountClassDto, kind: AccountKindDto, commodity: IdText, parent: IdText | null, placeholder: boolean, hidden: boolean, code: string | null, description: string | null, notes: string | null, last_statement: StatementDto | null, pending_statement: StatementDto | null, statement_ref: string | null, 
+/**
+ * Whether the account has a saved CSV layout (the layout itself never travels in
+ * account DTOs); ignored when sent.
+ */
+csv_layout_saved: boolean, 
+/**
+ * When sent to `update_account`, removes the saved CSV layout with this edit; without
+ * it the stored layout stays. Always false when read.
+ */
+forget_csv_layout: boolean, };
 
 export type AccountKindDto = "bank" | "cash" | "investment" | "receivable" | "credit_card" | "loan" | "payable" | "opening_balance" | "category" | "other";
 

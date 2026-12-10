@@ -5,7 +5,7 @@ use std::fmt;
 use jiff::civil::Date;
 use rust_decimal::Decimal;
 
-use super::AccountError;
+use super::{AccountError, CsvLayout};
 use crate::ids::{AccountId, CommodityId};
 use crate::money::Commodity;
 use crate::text::{char_len, check_name, normalized_key};
@@ -127,6 +127,8 @@ pub struct Account {
     pub pending_statement: Option<Statement>,
     /// The account number the bank's statements name (an IBAN, say); 1–64 chars when set.
     pub statement_ref: Option<String>,
+    /// How this account's bank CSV files are read, saved by a CSV import (FEAT-IMPORT-CSV 5).
+    pub csv_layout: Option<CsvLayout>,
 }
 
 impl Account {
@@ -154,6 +156,7 @@ impl Account {
             last_statement: None,
             pending_statement: None,
             statement_ref: None,
+            csv_layout: None,
         };
         account.validate_fields(commodity)?;
         Ok(account)

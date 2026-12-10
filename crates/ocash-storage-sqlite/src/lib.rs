@@ -18,6 +18,7 @@ mod backup;
 mod book;
 mod checkpoint;
 mod connection;
+mod csv_layout_json;
 mod files;
 mod history;
 mod history_json;

@@ -7,6 +7,7 @@ use super::{account_scale, commodity_scale, corrupt, expect_one, parse_id, scale
 use crate::StorageError;
 use crate::book::{BookReader, BookWriter};
 use crate::codec;
+use crate::csv_layout_json::CsvLayoutJson;
 use crate::sql::queries;
 
 fn statement_columns(
@@ -66,6 +67,7 @@ struct AccountRow {
     pending_balance: Option<String>,
     scale: u8,
     statement_ref: Option<String>,
+    csv_layout: Option<String>,
 }
 
 fn account_row(r: &Row<'_>) -> rusqlite::Result<AccountRow> {
@@ -87,6 +89,7 @@ fn account_row(r: &Row<'_>) -> rusqlite::Result<AccountRow> {
         pending_balance: r.get(14)?,
         scale: r.get(15)?,
         statement_ref: r.get(16)?,
+        csv_layout: r.get(17)?,
     })
 }
 
@@ -113,6 +116,11 @@ fn decode(row: AccountRow) -> Result<Account, StorageError> {
         description: row.description,
         notes: row.notes,
         statement_ref: row.statement_ref,
+        csv_layout: row
+            .csv_layout
+            .as_deref()
+            .map(CsvLayoutJson::decode)
+            .transpose()?,
         last_statement: read_statement(
             row.last_date,
             row.last_balance,
@@ -187,6 +195,11 @@ impl BookWriter<'_> {
         let (last_date, last_balance) = statement_columns(a.last_statement.as_ref(), scale)?;
         let (pending_date, pending_balance) =
             statement_columns(a.pending_statement.as_ref(), scale)?;
+        let csv_layout = a
+            .csv_layout
+            .as_ref()
+            .map(CsvLayoutJson::encode)
+            .transpose()?;
         Ok(self.conn().execute(
             sql,
             params![
@@ -207,6 +220,7 @@ impl BookWriter<'_> {
                 pending_date,
                 pending_balance,
                 a.statement_ref,
+                csv_layout,
             ],
         )?)
     }

@@ -3,7 +3,8 @@ use common::*;
 use jiff::Timestamp;
 use jiff::civil::{Date, date};
 use ocash_domain::account::{
-    Account, AccountClass, AccountKind, AccountName, Statement, own_balance,
+    Account, AccountClass, AccountKind, AccountName, CsvDateFormat, CsvEncoding, CsvFileSettings,
+    CsvLayout, CsvRole, CsvSeparator, DecimalSeparator, Statement, own_balance,
 };
 use ocash_domain::ids::{AccountId, CommodityId, PriceId, SplitId, TransactionId};
 use ocash_domain::money::Commodity;
@@ -831,6 +832,55 @@ fn account_statement_ref_round_trips() {
     a.statement_ref = None;
     book.write(|w| w.update_account(&a)).unwrap();
     assert_eq!(read(&book), None);
+}
+
+#[test]
+fn account_csv_layout_round_trips() {
+    use AccountClass::*;
+    use AccountKind::*;
+    let (dir, book, eur, _usd, _acme) = seeded();
+    let layout = CsvLayout {
+        settings: CsvFileSettings {
+            encoding: CsvEncoding::Windows1252,
+            separator: CsvSeparator::Semicolon,
+            skip_top: 4,
+            skip_bottom: 1,
+            header: true,
+        },
+        roles: vec![CsvRole::Date, CsvRole::Description, CsvRole::Amount],
+        header_texts: Some(vec!["Tag".into(), "Text".into(), "Betrag".into()]),
+        reverse_signs: true,
+        direction_in: "H".into(),
+        direction_out: "S".into(),
+        date_format: CsvDateFormat::DmyDot,
+        decimal: DecimalSeparator::Comma,
+    };
+    let mut a = account(7, "Giro", Asset, Bank, &eur, None);
+    a.csv_layout = Some(layout.clone());
+    book.write(|w| w.insert_account(&a)).unwrap();
+    let read = |book: &Book| {
+        book.read(|r| r.account(aid(7)))
+            .unwrap()
+            .unwrap()
+            .csv_layout
+    };
+    assert_eq!(read(&book), Some(layout.clone()));
+    a.csv_layout = None;
+    book.write(|w| w.update_account(&a)).unwrap();
+    assert_eq!(read(&book), None);
+    // Written again, the stored text is a JSON document with a version.
+    a.csv_layout = Some(layout);
+    book.write(|w| w.update_account(&a)).unwrap();
+    book.close().unwrap();
+    let stored: String = raw(&book_path(dir.path(), "B"))
+        .query_row(
+            "SELECT csv_layout FROM account WHERE name = 'Giro'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let json: serde_json::Value = serde_json::from_str(&stored).unwrap();
+    assert_eq!(json["version"], 1);
 }
 
 fn read_store<T>(

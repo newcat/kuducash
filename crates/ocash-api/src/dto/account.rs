@@ -142,6 +142,12 @@ pub struct AccountDto {
     pub last_statement: Option<StatementDto>,
     pub pending_statement: Option<StatementDto>,
     pub statement_ref: Option<String>,
+    /// Whether the account has a saved CSV layout (the layout itself never travels in
+    /// account DTOs); ignored when sent.
+    pub csv_layout_saved: bool,
+    /// When sent to `update_account`, removes the saved CSV layout with this edit; without
+    /// it the stored layout stays. Always false when read.
+    pub forget_csv_layout: bool,
 }
 
 impl From<&Account> for AccountDto {
@@ -161,6 +167,8 @@ impl From<&Account> for AccountDto {
             last_statement: a.last_statement.as_ref().map(StatementDto::from),
             pending_statement: a.pending_statement.as_ref().map(StatementDto::from),
             statement_ref: a.statement_ref.clone(),
+            csv_layout_saved: a.csv_layout.is_some(),
+            forget_csv_layout: false,
         }
     }
 }
@@ -202,6 +210,8 @@ impl TryFrom<AccountDto> for Account {
                 .map(|s| s.parse("pending_statement"))
                 .transpose()?,
             statement_ref: a.statement_ref,
+            // The edit keeps the stored layout (`update_account`).
+            csv_layout: None,
         })
     }
 }

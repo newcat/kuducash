@@ -86,14 +86,14 @@ pub(crate) const DELETE_CHECKPOINTS_IN_COMMODITY: &str = "DELETE FROM account_ch
 pub(crate) const INSERT_ACCOUNT: &str = "INSERT INTO account
     (id, parent_id, name, name_key, class, kind, commodity_id, placeholder, hidden, code,
      description, notes, last_statement_date, last_statement_balance, pending_statement_date,
-     pending_statement_balance, statement_ref)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)";
+     pending_statement_balance, statement_ref, csv_layout)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)";
 
 pub(crate) const UPDATE_ACCOUNT: &str = "UPDATE account SET
     parent_id = ?2, name = ?3, name_key = ?4, class = ?5, kind = ?6, commodity_id = ?7,
     placeholder = ?8, hidden = ?9, code = ?10, description = ?11, notes = ?12,
     last_statement_date = ?13, last_statement_balance = ?14, pending_statement_date = ?15,
-    pending_statement_balance = ?16, statement_ref = ?17
+    pending_statement_balance = ?16, statement_ref = ?17, csv_layout = ?18
     WHERE id = ?1";
 
 pub(crate) const DELETE_ACCOUNT: &str = "DELETE FROM account WHERE id = ?1";
@@ -101,13 +101,13 @@ pub(crate) const DELETE_ACCOUNT: &str = "DELETE FROM account WHERE id = ?1";
 pub(crate) const SELECT_ACCOUNTS: &str = "SELECT a.id, a.parent_id, a.name, a.class, a.kind,
     a.commodity_id, a.placeholder, a.hidden, a.code, a.description, a.notes,
     a.last_statement_date, a.last_statement_balance, a.pending_statement_date,
-    a.pending_statement_balance, c.scale, a.statement_ref
+    a.pending_statement_balance, c.scale, a.statement_ref, a.csv_layout
     FROM account a JOIN commodity c ON c.id = a.commodity_id ORDER BY a.id";
 
 pub(crate) const SELECT_ACCOUNT: &str = "SELECT a.id, a.parent_id, a.name, a.class, a.kind,
     a.commodity_id, a.placeholder, a.hidden, a.code, a.description, a.notes,
     a.last_statement_date, a.last_statement_balance, a.pending_statement_date,
-    a.pending_statement_balance, c.scale, a.statement_ref
+    a.pending_statement_balance, c.scale, a.statement_ref, a.csv_layout
     FROM account a JOIN commodity c ON c.id = a.commodity_id WHERE a.id = ?1";
 
 pub(crate) const SELECT_ACCOUNTS_WITH_SPLITS: &str =

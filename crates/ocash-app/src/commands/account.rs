@@ -129,7 +129,29 @@ impl<S: BookStore> BookSession<S> {
     pub fn update_account(
         &self,
         origin: Origin,
+        account: Account,
+    ) -> Result<Committed<Account>, AppError> {
+        self.update_account_inner(origin, account, None)
+    }
+
+    /// An account edit from a form, which can't carry the CSV layout: the stored layout
+    /// stays, unless `forget_csv_layout` removes it (FEAT-IMPORT-CSV 5.4), in the same
+    /// undoable change.
+    pub fn update_account_edit(
+        &self,
+        origin: Origin,
+        account: Account,
+        forget_csv_layout: bool,
+    ) -> Result<Committed<Account>, AppError> {
+        self.update_account_inner(origin, account, Some(forget_csv_layout))
+    }
+
+    /// `edit` is `Some(forget)` for a form edit, `None` when `account` carries the layout.
+    fn update_account_inner(
+        &self,
+        origin: Origin,
         mut account: Account,
+        edit: Option<bool>,
     ) -> Result<Committed<Account>, AppError> {
         // An empty statement account number means none.
         account.statement_ref = account.statement_ref.take().filter(|r| !r.is_empty());
@@ -139,6 +161,13 @@ impl<S: BookStore> BookSession<S> {
                 .get(account.id)
                 .cloned()
                 .ok_or(AccountError::NotFound)?;
+            if let Some(forget) = edit {
+                account.csv_layout = if forget {
+                    None
+                } else {
+                    existing.csv_layout.clone()
+                };
+            }
             // Opening-balance accounts are made and kept by ocash (FEAT-ACCOUNTS 1.2).
             if (existing.kind == AccountKind::OpeningBalance)
                 != (account.kind == AccountKind::OpeningBalance)
