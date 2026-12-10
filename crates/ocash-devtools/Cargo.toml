@@ -16,4 +16,5 @@ uuid.workspace = true
 rust_decimal.workspace = true
 
 [dev-dependencies]
+ocash-import-bank = { path = "../ocash-import-bank" }
 tempfile.workspace = true

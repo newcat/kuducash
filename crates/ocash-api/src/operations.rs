@@ -57,6 +57,12 @@ use crate::dto::setup::{
     SetUpAccountsRequest, SetUpCategoriesRequest, StarterTemplateDto, StarterTemplateRequest,
 };
 use crate::dto::sidebar::SidebarBalancesDto;
+use crate::dto::statement::{
+    ChooseStatementFileRequest, ImportBankFileDto, MatchDetailsDto, ReviewSummaryDto,
+    StatementLineRequest, StatementLinesDto, StatementLinesRequest, StatementOpenDto,
+    StatementOpenRequest, StatementSetCategoryRequest, StatementSetChoiceRequest,
+    StatementSetSkippedRequest,
+};
 use crate::dto::transaction::{TransactionDto, TransactionEditDto};
 use crate::error::ApiError;
 use crate::wire::IdText;
@@ -76,6 +82,9 @@ pub enum Scope {
     Library,
     /// Creating and migrating books; each transport handles these itself.
     Lifecycle,
+    /// The bank statement import on an open book; the transport holds the sources and
+    /// calls `statement_call`.
+    Statement,
 }
 
 /// One operation's metadata.
@@ -157,6 +166,7 @@ macro_rules! operations {
         any { $( $a:ident $([$($af:ident),*])? : $areq:ty => $aresp:ty ; )* }
         library { $( $l:ident $([$($lf:ident),*])? : $lreq:ty => $lresp:ty ; )* }
         lifecycle { $( $c:ident $([$($cf:ident),*])? : $creq:ty => $cresp:ty ; )* }
+        statement { $( $s:ident $([$($sf:ident),*])? : $sreq:ty => $sresp:ty ; )* }
         web { $( $w:ident $([$($wf:ident),*])? : $wreq:ty => $wresp:ty ; )* }
         desktop { $( $d:ident $([$($df:ident),*])? : $dreq:ty => $dresp:ty ; )* }
     ) => {
@@ -166,6 +176,7 @@ macro_rules! operations {
             $( op!($a, Scope::Any, [$($($af),*)?]), )*
             $( op!($l, Scope::Library, [$($($lf),*)?]), )*
             $( op!($c, Scope::Lifecycle, [$($($cf),*)?]), )*
+            $( op!($s, Scope::Statement, [$($($sf),*)?]), )*
             $( op!($w, Scope::Web, [$($($wf),*)?]), )*
             $( op!($d, Scope::Desktop, [$($($df),*)?]), )*
         ];
@@ -231,6 +242,8 @@ macro_rules! operations {
             $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
                 stringify!($c), <$creq as TS>::name(cfg), <$cresp as TS>::name(cfg))); )*
             $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
+                stringify!($s), <$sreq as TS>::name(cfg), <$sresp as TS>::name(cfg))); )*
+            $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
                 stringify!($w), <$wreq as TS>::name(cfg), <$wresp as TS>::name(cfg))); )*
             $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
                 stringify!($d), <$dreq as TS>::name(cfg), <$dresp as TS>::name(cfg))); )*
@@ -246,6 +259,7 @@ macro_rules! operations {
                 $( (<$areq as TS>::ident(cfg), <$areq as TS>::decl(cfg)), )*
                 $( (<$lreq as TS>::ident(cfg), <$lreq as TS>::decl(cfg)), )*
                 $( (<$creq as TS>::ident(cfg), <$creq as TS>::decl(cfg)), )*
+                $( (<$sreq as TS>::ident(cfg), <$sreq as TS>::decl(cfg)), )*
                 $( (<$wreq as TS>::ident(cfg), <$wreq as TS>::decl(cfg)), )*
                 $( (<$dreq as TS>::ident(cfg), <$dreq as TS>::decl(cfg)), )*
             ]
@@ -259,6 +273,7 @@ macro_rules! operations {
             vec![
                 $( (<$lresp as TS>::ident(cfg), <$lresp as TS>::decl(cfg)), )*
                 $( (<$cresp as TS>::ident(cfg), <$cresp as TS>::decl(cfg)), )*
+                $( (<$sresp as TS>::ident(cfg), <$sresp as TS>::decl(cfg)), )*
                 $( (<$wresp as TS>::ident(cfg), <$wresp as TS>::decl(cfg)), )*
                 $( (<$dresp as TS>::ident(cfg), <$dresp as TS>::decl(cfg)), )*
             ]
@@ -357,6 +372,19 @@ operations! {
         discard_import_source: ImportSourceRequest => EmptyResponse;
         import_gnucash [secret]: ImportGnucashRequest => ImportGnucashDto;
     }
+    statement {
+        statement_open: StatementOpenRequest => StatementOpenDto;
+        statement_lines [list]: StatementLinesRequest => StatementLinesDto;
+        statement_summary: ImportSourceRequest => ReviewSummaryDto;
+        statement_match: StatementLineRequest => MatchDetailsDto;
+        statement_set_category: StatementSetCategoryRequest => ReviewSummaryDto;
+        statement_set_skipped: StatementSetSkippedRequest => ReviewSummaryDto;
+        statement_set_choice: StatementSetChoiceRequest => ReviewSummaryDto;
+        statement_progress: ImportSourceRequest => ImportProgressDto;
+        cancel_statement: ImportSourceRequest => EmptyResponse;
+        discard_statement_source: ImportSourceRequest => EmptyResponse;
+        import_bank_file: ImportSourceRequest => ImportBankFileDto;
+    }
     web {
         server_info: EmptyRequest => ServerInfoDto;
         list_books: EmptyRequest => BookListDto;
@@ -388,5 +416,7 @@ operations! {
         import_source_from_path: PathRequest => ImportSourceDto;
         choose_import_file: ChooseImportFileRequest => ChosenPathDto;
         open_import_window: OpenImportWindowRequest => EmptyResponse;
+        statement_source_from_path: PathRequest => ImportSourceDto;
+        choose_statement_file: ChooseStatementFileRequest => ChosenPathDto;
     }
 }

@@ -19,6 +19,7 @@ rust_decimal.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+ocash-import-bank = { path = "../ocash-import-bank" }
 ocash-import-gnucash = { path = "../ocash-import-gnucash" }
 ocash-storage-sqlite = { path = "../ocash-storage-sqlite" }
 tempfile.workspace = true

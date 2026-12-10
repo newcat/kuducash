@@ -73,10 +73,11 @@ serve *ARGS:
 gen-reference-book *ARGS:
     cargo run --release -p ocash-devtools --bin gen-reference-book -- {{ARGS}}
 
-# The hot-path tests P1-P4, the reference-book check (NFR-PERFORMANCE 4) and the
+# The hot-path tests P1-P4, the reference-book check (NFR-PERFORMANCE 4), the bank
+# statement import (FEAT-IMPORT-BANK-AC29) and the
 # GnuCash import check (FEAT-IMPORT-GNUCASH), in release mode. Run it once at the end of a
 # feature branch (AGENTS.md 4.3).
 perf:
-    cargo test --release -p ocash-devtools --test hot_paths --test refbook -- --ignored --nocapture --test-threads=1
+    cargo test --release -p ocash-devtools --test hot_paths --test refbook --test statement_perf -- --ignored --nocapture --test-threads=1
     cargo test --release -p ocash-import-gnucash --test perf -- --ignored --nocapture
     pnpm -C ui test:perf

@@ -18,6 +18,7 @@ use crate::dto::reconcile::*;
 use crate::dto::register::*;
 use crate::dto::setup::*;
 use crate::dto::sidebar::*;
+use crate::dto::statement::*;
 use crate::dto::transaction::*;
 use crate::dto::{CommittedDto, SummaryDto};
 use crate::error::ApiError;
@@ -75,6 +76,10 @@ pub fn types_ts() -> String {
         KeyInput, BookInfoDto, FailedAttemptsDto, BookOverviewDto, AccountPageDto, CommodityPageDto, OpenResultDto, BookFileStatusDto, BookFileDto, StrengthDto,
         ImportTextsDto, ImportListDto, KindCountDto, ItemRefDto, ImportAmountDto, AdjustmentDto,
         ProblemDto, ImportCountsDto, ImportReportDto, ImportItemDto, ImportPhaseDto,
+        StatementTextsDto, LineFilterDto, MatchChoiceDto, StatementInfoDto, ClosingCheckDto,
+        ReviewSummaryDto, StatementOpenDto, LineStatusDto, ScoreDto, LineRowDto, FilterCountsDto,
+        StatementLinesDto, VerdictDto, CharRangeDto, SharedWordDto, ComparisonDto,
+        CategoryLabelDto, MatchOptionDto, MatchDetailsDto, ImportBankFileDto,
     ];
     decls.extend(crate::operations::request_declarations(&cfg));
     decls.extend(crate::operations::transport_response_declarations(&cfg));

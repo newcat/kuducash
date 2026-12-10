@@ -44,7 +44,7 @@ fn nfr_performance_ac3_every_list_operation_takes_a_page_size() {
         "start_reconciliation",
         json!({"account": account, "input": {"date": "2026-03-31", "balance": "0", "sign": "plain"}}),
     );
-    // Lifecycle list operations (import_items) are covered by their own tests.
+    // Lifecycle and statement list operations (import_items, statement_lines) are covered by their own tests.
     for op in OPERATIONS
         .iter()
         .filter(|o| o.list && o.scope == Scope::Book)
@@ -66,7 +66,7 @@ fn nfr_performance_ac3_every_list_operation_takes_a_page_size() {
         )
         .unwrap_or_else(|e| panic!("{}: {e:?}", op.name));
     }
-    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 9);
+    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 10);
 }
 
 #[test]

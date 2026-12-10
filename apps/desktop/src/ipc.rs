@@ -46,6 +46,8 @@ pub fn dispatch<R: Runtime>(
         Scope::Any => ocash_api::call_any(op.name, request),
         Scope::Lifecycle => desktop.lifecycle(label, op.name, request),
         Scope::Desktop => with_app(app, desktop, label, op.name, request),
+        // Task 13 wires the statement operations.
+        Scope::Statement => Err(ApiError::unknown_operation()),
         Scope::Web => Err(ApiError::unknown_operation()),
     }
 }

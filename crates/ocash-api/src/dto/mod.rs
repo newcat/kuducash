@@ -19,6 +19,7 @@ pub mod register;
 pub mod requests;
 pub mod setup;
 pub mod sidebar;
+pub mod statement;
 pub mod transaction;
 
 use std::collections::BTreeMap;

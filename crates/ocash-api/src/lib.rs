@@ -12,6 +12,7 @@ pub mod import;
 pub mod message_keys;
 pub mod operations;
 pub mod security;
+pub mod statement;
 pub mod typescript;
 pub mod wire;
 

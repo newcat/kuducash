@@ -200,6 +200,8 @@ pub async fn handle(
             return lifecycle::handle(&state, client, &headers, op.name, request).await;
         }
         Scope::Web => return web_ops::handle(&state, client, &headers, op.name, request).await,
+        // Task 13 wires the statement operations.
+        Scope::Statement => Err(ApiError::unknown_operation()),
         Scope::Desktop => Err(ApiError::unknown_operation()),
     };
     respond(result)

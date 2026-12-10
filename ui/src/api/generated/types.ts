@@ -46,6 +46,8 @@ export type BookSettingsDto = { default_currency: IdText,
  */
 fiscal_year_start: string, price_policy: PricePolicyDto, stale_securities_days: number, stale_currencies_days: number, };
 
+export type CategoryLabelDto = { "kind": "account", account: IdText, } | { "kind": "split" };
+
 export type CategoryPeriodDto = "this_month" | "this_year" | "none";
 
 export type ChangeCountDto = { 
@@ -68,13 +70,19 @@ derived_from: IdText | null, before_shown: Array<ShownLineDto>, after_shown: Arr
 
 export type ChangedStartDto = { was: DecimalText, now: DecimalText, };
 
+export type CharRangeDto = { start: number, end: number, };
+
 export type ChooseBookFileRequest = { book_files: string, all_files: string, };
 
 export type ChooseFolderRequest = { current: string, };
 
 export type ChooseImportFileRequest = { gnucash_files: string, all_files: string, };
 
+export type ChooseStatementFileRequest = { statement_files: string, all_files: string, };
+
 export type ChosenPathDto = { path: string | null, };
+
+export type ClosingCheckDto = { date: DateText, statement: DecimalText, after_import: DecimalText, };
 
 export type CommittedDto<T> = { value: T, seq: number, };
 
@@ -91,6 +99,12 @@ export type CommodityPageDto = { total: number, offset: number, rows: Array<Comm
 export type CompactHistoryRequest = { before: DateText, cutoff: TimestampText, };
 
 export type CompactionDto = { backup: string, removed: number, };
+
+export type ComparisonDto = { split: IdText, score: ScoreDto, verdicts: Array<VerdictDto>, 
+/**
+ * The line's date minus the split's, in days.
+ */
+days_apart: number, shared: SharedWordDto | null, };
 
 export type ConversionDto = { rate: DecimalText, rate_date: DateText, value: DecimalText, amount: DecimalText, };
 
@@ -159,6 +173,8 @@ export type ExistsDto = { exists: Array<boolean>, };
 
 export type FailedAttemptsDto = { count: number, latest_at: TimestampText, latest_address: string, };
 
+export type FilterCountsDto = { all: number, needs_category: number, matches: number, already_imported: number, skipped: number, problems: number, };
+
 export type HistoryCountBeforeRequest = { before: DateText, 
 /**
  * The start of `before` in the user's time zone.
@@ -210,6 +226,8 @@ export type IdRequest = { id: IdText, };
 export type IdText = string;
 
 export type ImportAmountDto = { amount: DecimalText, commodity: string, };
+
+export type ImportBankFileDto = { "kind": "done", added: number, matched: number, left: number, summary: ReviewSummaryDto, } | { "kind": "changed", summary: ReviewSummaryDto, };
 
 export type ImportCheckDto = { ready: boolean, report: ImportReportDto, counts_by_kind: Array<KindCountDto>, };
 
@@ -274,6 +292,22 @@ export type KeychainAvailableDto = { available: boolean, };
 export type KindCountDto = { kind: string, count: number, };
 
 export type LastReconciliationRequest = { account: IdText, };
+
+export type LineFilterDto = "all" | "needs_category" | "matches" | "already_imported" | "skipped" | "problems";
+
+export type LineRowDto = { id: number, status: LineStatusDto, 
+/**
+ * A problem's code, or `duplicate:<date of the first line>`.
+ */
+reason: string | null, date: DateText, description: string, memo: string, number: string | null, amount: DecimalText, category: IdText | null, choice: MatchChoiceDto | null, score: ScoreDto | null, ready: boolean, reconciled_match: boolean, };
+
+export type LineStatusDto = "new" | "match" | "already_imported" | "skipped" | "problem";
+
+export type MatchChoiceDto = "keep_mine" | "use_bank" | "not_a_match";
+
+export type MatchDetailsDto = { line: number, chosen: IdText | null, options: Array<MatchOptionDto>, };
+
+export type MatchOptionDto = { comparison: ComparisonDto, date: DateText, description: string, category: CategoryLabelDto, number: string | null, amount: DecimalText, };
 
 export type MigrateResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "failed", backup: string, } | { "kind": "other", result: OpenResultDto, };
 
@@ -405,6 +439,8 @@ export type RepairDto = { "kind": "ordering_copies", splits: number, } | { "kind
 
 export type RequestOpenDto = { "kind": "here" } | { "kind": "focused", label: string, } | { "kind": "new_window", label: string, };
 
+export type ReviewSummaryDto = { lines: number, new: number, matches: number, already_imported: number, skipped: number, problems: number, ready: number, money_in: DecimalText, money_out: DecimalText, skipped_zero: number, skipped_pending: number, closing: ClosingCheckDto | null, };
+
 export type RewriteDoneDto = { recovery_key: RecoveryKeyText | null, };
 
 export type RewritePhaseDto = "checking_space" | "writing" | "verifying" | "replacing" | "done";
@@ -423,6 +459,8 @@ cleared: boolean, };
 export type SaveRecoveryKeyRequest = { default_name: string, contents: SecretText, };
 
 export type SavedDto = { saved: boolean, };
+
+export type ScoreDto = { matching: number, available: number, };
 
 export type SecretText = string;
 
@@ -453,6 +491,8 @@ export type SetUpAccountRowDto = { name: string, class: AccountClassDto, kind: A
 export type SetUpAccountsRequest = { rows: Array<SetUpAccountRowDto>, as_of: DateText, labels: StartingBalanceLabelsDto, };
 
 export type SetUpCategoriesRequest = { template: TemplateKeyDto, categories: Array<TemplateCategoryDto>, };
+
+export type SharedWordDto = { in_file: CharRangeDto, in_book: CharRangeDto, };
 
 export type ShowRecoveryKeyRequest = { passphrase: SecretText, };
 
@@ -492,7 +532,39 @@ export type StartingBalanceRowDto = { account: IdText, transaction: IdText, amou
 
 export type StatementDto = { date: DateText, ending_balance: DecimalText, };
 
+export type StatementInfoDto = { index: number, account_ref: string | null, currency: string | null, period: [DateText, DateText] | null, lines: number, };
+
 export type StatementInputDto = { date: DateText, balance: DecimalText, sign: SignModeDto, };
+
+export type StatementLineRequest = { source: string, line: number, };
+
+export type StatementLinesDto = { total: number, counts: FilterCountsDto, rows: Array<LineRowDto>, };
+
+export type StatementLinesRequest = { source: string, filter: LineFilterDto, 
+/**
+ * Matches description and memo; empty means no text filter.
+ */
+text: string, offset: number, limit: number, };
+
+export type StatementOpenDto = { "kind": "choose", statements: Array<StatementInfoDto>, } | { "kind": "propose_account", account: IdText, } | { "kind": "wrong_currency", statement: string, account: string, } | { "kind": "review", summary: ReviewSummaryDto, };
+
+export type StatementOpenRequest = { source: string, account: IdText, 
+/**
+ * Which statement of a file with several.
+ */
+statement: number | null, 
+/**
+ * Review into `account` although another account remembers the file's number.
+ */
+keep_account: boolean, texts: StatementTextsDto, };
+
+export type StatementSetCategoryRequest = { source: string, lines: Array<number>, category: IdText | null, };
+
+export type StatementSetChoiceRequest = { source: string, line: number, choice: MatchChoiceDto, split: IdText | null, };
+
+export type StatementSetSkippedRequest = { source: string, lines: Array<number>, skipped: boolean, };
+
+export type StatementTextsDto = { payments: string, in_statement: string, labels: Array<string>, };
 
 export type StrengthDto = { score: number, 
 /**
@@ -533,6 +605,8 @@ export type UpdateTransactionRequest = { id: IdText, draft: TransactionDraftDto,
 export type ValuationDto = { status: ValuationStatusDto, amount: MoneyDto | null, prices_used: Array<PriceUseDto>, };
 
 export type ValuationStatusDto = "exact" | "converted" | "stale" | "missing";
+
+export type VerdictDto = "matches" | "does_not_match" | "not_available";
 
 export type VerifyKeyRequest = { current: KeyInput, };
 
@@ -630,6 +704,17 @@ export interface Operations {
   cancel_import: { request: ImportSourceRequest; response: EmptyResponse };
   discard_import_source: { request: ImportSourceRequest; response: EmptyResponse };
   import_gnucash: { request: ImportGnucashRequest; response: ImportGnucashDto };
+  statement_open: { request: StatementOpenRequest; response: StatementOpenDto };
+  statement_lines: { request: StatementLinesRequest; response: StatementLinesDto };
+  statement_summary: { request: ImportSourceRequest; response: ReviewSummaryDto };
+  statement_match: { request: StatementLineRequest; response: MatchDetailsDto };
+  statement_set_category: { request: StatementSetCategoryRequest; response: ReviewSummaryDto };
+  statement_set_skipped: { request: StatementSetSkippedRequest; response: ReviewSummaryDto };
+  statement_set_choice: { request: StatementSetChoiceRequest; response: ReviewSummaryDto };
+  statement_progress: { request: ImportSourceRequest; response: ImportProgressDto };
+  cancel_statement: { request: ImportSourceRequest; response: EmptyResponse };
+  discard_statement_source: { request: ImportSourceRequest; response: EmptyResponse };
+  import_bank_file: { request: ImportSourceRequest; response: ImportBankFileDto };
   server_info: { request: EmptyRequest; response: ServerInfoDto };
   list_books: { request: EmptyRequest; response: BookListDto };
   unlock: { request: UnlockRequest; response: UnlockResultDto };
@@ -658,4 +743,6 @@ export interface Operations {
   import_source_from_path: { request: PathRequest; response: ImportSourceDto };
   choose_import_file: { request: ChooseImportFileRequest; response: ChosenPathDto };
   open_import_window: { request: OpenImportWindowRequest; response: EmptyResponse };
+  statement_source_from_path: { request: PathRequest; response: ImportSourceDto };
+  choose_statement_file: { request: ChooseStatementFileRequest; response: ChosenPathDto };
 }
