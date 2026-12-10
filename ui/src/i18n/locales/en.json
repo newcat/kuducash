@@ -2220,6 +2220,26 @@
       "save": "Save",
       "title_add": "Add a price",
       "title_edit": "Edit price"
+    },
+    "list": {
+      "add": "Add price",
+      "columns": {
+        "actions": "Actions",
+        "date": "Date",
+        "entered_at": {
+          "expert": "Entered at"
+        },
+        "price": "Price",
+        "source": "Source"
+      },
+      "deleted": "Deleted the price of {date}",
+      "empty": "No prices for {symbol} yet. Prices are needed to show what your {symbol} is worth.",
+      "held": "Held: {quantity}",
+      "label": "Prices of {name}",
+      "only_mine": "Show only prices I entered",
+      "row_actions": "Actions for the price of {date}",
+      "transaction_tip": "Change the transaction to change this price.",
+      "used": "Used"
     }
   }
 }

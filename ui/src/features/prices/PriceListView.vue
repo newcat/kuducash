@@ -1,5 +1,347 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { Check, Ellipsis, TriangleAlert } from '@lucide/vue'
+import { useQueryClient } from '@tanstack/vue-query'
+import { computed, h, onBeforeUnmount, ref, type VNode } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { useClient } from '@/api'
+import { OcashError } from '@/api/errors'
+import type { PriceListRowDto } from '@/api/generated/types'
+import { localToday, queryKeys, useAllCommodities } from '@/api/queries'
+import { showUndoToast } from '@/commands/undo'
+import { toMenuItem, useCommandRegistry } from '@/commands/registry'
+import type { MenuItem } from '@/design-system/components/menu'
+import type { OColumn } from '@/design-system/components/table'
+import OBadge from '@/design-system/components/OBadge.vue'
+import OButton from '@/design-system/components/OButton.vue'
+import ODate from '@/design-system/components/ODate.vue'
+import OContextMenu from '@/design-system/components/OContextMenu.vue'
+import OEmptyState from '@/design-system/components/OEmptyState.vue'
+import OIcon from '@/design-system/components/OIcon.vue'
+import OIconButton from '@/design-system/components/OIconButton.vue'
+import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import OMenu from '@/design-system/components/OMenu.vue'
+import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import OTable from '@/design-system/components/OTable.vue'
+import { useFormat } from '@/i18n/context'
+import { commodityView } from '@/i18n/format/commodity'
+import { formatDate, formatTimestamp } from '@/i18n/format/date'
+import { formatMoney } from '@/i18n/format/money'
+import { usePlatform } from '@/platform/platform'
+import NotFoundView from '@/shell/NotFoundView.vue'
+import ViewHeader from '@/shell/ViewHeader.vue'
+import { useConnectionStore } from '@/stores/connection'
+import { usePrefsStore } from '@/stores/prefs'
+import { priceListCommands } from './commands'
+import { usePriceDialog } from './dialog'
+import { commodityTitle, priceText, rowActions, sourceLabel, type RowAction } from './present'
+import { pricesKeys, usePriceListPages, usePriceRow } from './queries'
+
+/** The price list of one security or currency (FEAT-PRICES 4). */
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const client = useClient()
+const ctx = useFormat()
+const prefs = usePrefsStore()
+const platform = usePlatform()
+const registry = useCommandRegistry()
+const connection = useConnectionStore()
+const queryClient = useQueryClient()
+const dialog = usePriceDialog()
+const commodities = useAllCommodities()
+
+const commodityId = computed(() => String(route.params.commodityId ?? ''))
+const userOnly = ref(false)
+const today = localToday()
+const pages = usePriceListPages(commodityId, userOnly)
+const summary = usePriceRow(commodityId, ref(today))
+const byId = computed(() => new Map((commodities.data.value ?? []).map((c) => [c.id, c])))
+const commodity = computed(() => byId.value.get(commodityId.value))
+const expert = computed(() => prefs.prefs.expert)
+const notFound = computed(() => {
+  const e = pages.error.value
+  return e instanceof OcashError && e.code === 'app.not_found'
+})
+
+const title = computed(() =>
+  commodity.value ? commodityTitle(commodity.value, expert.value) : t('prices.title'),
+)
+
+const selected = ref<string | null>(null)
+const rowKey = (r: PriceListRowDto) => r.price.id
+const selectedRow = computed(
+  () => pages.rows.value.find((r) => r !== null && rowKey(r) === selected.value) ?? null,
+)
+
+async function remove(row: PriceListRowDto): Promise<void> {
+  await client.call('delete_price', { id: row.price.id })
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: pricesKeys.all }),
+    queryClient.invalidateQueries({ queryKey: ['sidebar'] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.peekUndo }),
+  ])
+  showUndoToast(t('prices.list.deleted', { date: formatDate(row.price.date, ctx.value, 'medium') }))
+}
+function run(action: RowAction, row: PriceListRowDto): void {
+  switch (action) {
+    case 'edit':
+      dialog.openEdit(row)
+      break
+    case 'delete':
+      void remove(row)
+      break
+    case 'goToTransaction':
+      if (row.go_to_account !== null && row.price.transaction !== null)
+        void router.push(`/accounts/${row.go_to_account}/transactions/${row.price.transaction}`)
+      break
+    case 'history':
+      void router.push(`/history/prices/${row.price.id}`)
+      break
+  }
+}
+
+const unregister = registry.register(
+  priceListCommands({
+    selected: () => selectedRow.value,
+    run,
+    readOnly: () => connection.readOnly,
+  }),
+)
+onBeforeUnmount(unregister)
+
+const ACTION_COMMAND: Record<RowAction, string> = {
+  edit: 'price.edit',
+  delete: 'price.delete',
+  goToTransaction: 'price.goToTransaction',
+  history: 'price.history',
+}
+const tr = (key: string, params?: Record<string, string>) => t(key, params ?? {})
+/** The menu of a price: the commands' labels, shortcuts and runs, for that row. */
+function itemsFor(row: PriceListRowDto): MenuItem[] {
+  return rowActions(row).flatMap((action) => {
+    const c = registry.byId(ACTION_COMMAND[action])
+    if (!c) return []
+    const item = toMenuItem(c, platform, tr)
+    return [
+      {
+        ...item,
+        disabled: (action === 'edit' || action === 'delete') && connection.readOnly ? true : false,
+        run: () => {
+          run(action, row)
+        },
+      },
+    ]
+  })
+}
+const rowMenuItems = computed(() => (selectedRow.value ? itemsFor(selectedRow.value) : []))
+
+function priceCell(row: PriceListRowDto): VNode | string {
+  const a = byId.value.get(row.price.commodity)
+  const b = byId.value.get(row.price.currency)
+  const text =
+    a && b ? priceText({ commodity: a, currency: b, value: row.price.value }, ctx.value) : ''
+  return row.price.source === 'transaction'
+    ? h('span', { title: t('prices.list.transaction_tip') }, text)
+    : text
+}
+const columns = computed<OColumn<PriceListRowDto>[]>(() => [
+  {
+    id: 'date',
+    header: t('prices.list.columns.date'),
+    width: 'calc(var(--o-space-9) * 3)',
+    cell: (r) => h(ODate, { value: r.price.date }),
+  },
+  {
+    id: 'price',
+    header: t('prices.list.columns.price'),
+    minWidth: 'calc(var(--o-space-9) * 3)',
+    cell: priceCell,
+  },
+  {
+    id: 'source',
+    header: t('prices.list.columns.source'),
+    minWidth: 'calc(var(--o-space-9) * 2)',
+    cell: (r) =>
+      h('span', {}, [
+        t(sourceLabel(r.price.source)),
+        r.used
+          ? h(OBadge, { tone: 'info', class: 'price-list__used' }, () => t('prices.list.used'))
+          : null,
+      ]),
+  },
+  ...(expert.value
+    ? [
+        {
+          id: 'entered_at',
+          header: t('prices.list.columns.entered_at.expert'),
+          minWidth: 'calc(var(--o-space-9) * 3)',
+          cell: (r: PriceListRowDto) => formatTimestamp(r.price.entered_at, ctx.value),
+        },
+      ]
+    : []),
+  {
+    id: 'actions',
+    header: t('prices.list.columns.actions'),
+    width: 'var(--o-space-9)',
+    cell: (r) =>
+      h(
+        OMenu,
+        {
+          items: itemsFor(r),
+          label: t('prices.list.row_actions', {
+            date: formatDate(r.price.date, ctx.value, 'medium'),
+          }),
+        },
+        {
+          trigger: () =>
+            h(OIconButton, {
+              icon: Ellipsis,
+              label: t('prices.list.row_actions', {
+                date: formatDate(r.price.date, ctx.value, 'medium'),
+              }),
+            }),
+        },
+      ),
+  },
+])
+
+function onSelect(key: string): void {
+  selected.value = key
+}
+function onActivate(row: PriceListRowDto): void {
+  const first = rowActions(row)[0]
+  if (first === 'edit') run('edit', row)
+  else if (first === 'goToTransaction') run('goToTransaction', row)
+}
+
+const menuItems = computed<MenuItem[]>(() => [
+  {
+    id: 'prices.onlyMine',
+    label: t('prices.list.only_mine'),
+    checked: userOnly.value,
+    run: () => {
+      userOnly.value = !userOnly.value
+    },
+  },
+])
+
+const quantityText = computed(() => {
+  const c = commodity.value
+  const row = summary.data.value
+  return c && row
+    ? formatMoney(row.quantity, commodityView(c), ctx.value, { expert: expert.value })
+    : ''
+})
+const lastText = computed(() => {
+  const row = summary.data.value
+  const c = commodity.value
+  const cur = row ? byId.value.get(row.currency) : undefined
+  return row?.last && c && cur
+    ? priceText({ commodity: c, currency: cur, value: row.last.rate }, ctx.value)
+    : ''
+})
+</script>
 
 <template>
-  <div />
+  <NotFoundView v-if="notFound" />
+  <section v-else class="price-list">
+    <ViewHeader :title="title">
+      <template #primary>
+        <OButton
+          variant="primary"
+          :disabled="connection.readOnly"
+          @click="dialog.openAdd({ commodity: commodityId })"
+          >{{ t('prices.list.add') }}</OButton
+        >
+      </template>
+      <template #menu>
+        <OMenu :items="menuItems" :label="t('prices.menu.more')">
+          <template #trigger>
+            <OIconButton :label="t('prices.menu.more')" :icon="Ellipsis" />
+          </template>
+        </OMenu>
+      </template>
+    </ViewHeader>
+
+    <p v-if="summary.data.value" class="price-list__summary">
+      <span>{{ t('prices.list.held', { quantity: quantityText }) }}</span>
+      <template v-if="summary.data.value.last">
+        <span>{{ lastText }}</span>
+        <template v-if="summary.data.value.last.stale">
+          <OIcon :icon="TriangleAlert" :label="t('prices.old_icon')" />
+          <span>{{
+            t(
+              'prices.days_old',
+              { count: summary.data.value.last.age_days },
+              summary.data.value.last.age_days,
+            )
+          }}</span>
+        </template>
+        <OIcon v-else :icon="Check" />
+      </template>
+      <template v-else>
+        <OIcon :icon="TriangleAlert" />
+        <span>{{ t('prices.no_price_yet') }}</span>
+      </template>
+    </p>
+
+    <OInlineMessage v-if="pages.isError.value" tone="danger">
+      {{ t('prices.load_error') }}
+      <template #action>
+        <OButton @click="pages.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+      </template>
+    </OInlineMessage>
+    <OSkeleton v-else-if="pages.isPending.value" :rows="8" />
+    <OEmptyState
+      v-else-if="pages.total.value === 0"
+      :title="t('prices.list.empty', { symbol: commodity?.symbol ?? '' })"
+      text=""
+    >
+      <template #actions>
+        <OButton variant="primary" @click="dialog.openAdd({ commodity: commodityId })">{{
+          t('prices.list.add')
+        }}</OButton>
+      </template>
+    </OEmptyState>
+    <div v-else class="price-list__table">
+      <OContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
+        <OTable
+          :rows="pages.rows.value"
+          :columns="columns"
+          :row-key="rowKey"
+          :label="t('prices.list.label', { name: title })"
+          :selected="selected"
+          @select="onSelect"
+          @activate="onActivate"
+          @range="pages.setRange"
+        />
+      </OContextMenu>
+    </div>
+  </section>
 </template>
+
+<style scoped>
+.price-list {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  block-size: 100%;
+}
+.price-list__summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--o-space-3);
+  margin: 0 0 var(--o-space-4);
+}
+.price-list__table {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+}
+.price-list__used {
+  margin-inline-start: var(--o-space-3);
+}
+</style>

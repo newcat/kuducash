@@ -1,8 +1,10 @@
 import type { Router } from 'vue-router'
+import type { PriceListRowDto } from '@/api/generated/types'
 import { defineCommand, type Command } from '@/commands/registry'
 import { useConnectionStore } from '@/stores/connection'
 import type { useShellStore } from '@/stores/shell'
 import { usePriceDialog } from './dialog'
+import { rowActions, type RowAction } from './present'
 
 /** The book-wide prices commands of FEAT-PRICES' UX notes. */
 export function pricesCommands(d: {
@@ -52,5 +54,46 @@ export function pricesViewCommands(o: { showAll: () => boolean; toggle: () => vo
       available: () => true,
       run: o.toggle,
     }),
+  ]
+}
+
+/** Commands of one commodity's price list: each applies to the selected price's actions. */
+export function priceListCommands(o: {
+  selected: () => PriceListRowDto | null
+  run: (action: RowAction, row: PriceListRowDto) => void
+  readOnly: () => boolean
+}): Command[] {
+  const view = 'view:price-list'
+  const can = (action: RowAction): boolean => {
+    const row = o.selected()
+    if (row === null || !rowActions(row).includes(action)) return false
+    return action === 'edit' || action === 'delete' ? !o.readOnly() : true
+  }
+  const make = (
+    id: string,
+    label: Command['label'],
+    action: RowAction,
+    shortcut?: Command['shortcut'],
+  ): Command =>
+    defineCommand({
+      id,
+      label,
+      ...(shortcut === undefined ? {} : { shortcut }),
+      context: view,
+      group: 'view',
+      available: () => can(action),
+      run: () => {
+        const row = o.selected()
+        if (row) o.run(action, row)
+      },
+    })
+  return [
+    make('price.edit', 'command.price.edit', 'edit', 'Enter'),
+    make('price.delete', 'command.price.delete', 'delete', {
+      other: 'Delete',
+      mac: 'Mod+Backspace',
+    }),
+    make('price.goToTransaction', 'command.price.go_to_transaction', 'goToTransaction', 'J'),
+    make('price.history', 'command.price.history', 'history'),
   ]
 }

@@ -2220,6 +2220,26 @@
       "save": "Speichern",
       "title_add": "Kurs hinzufügen",
       "title_edit": "Kurs bearbeiten"
+    },
+    "list": {
+      "add": "Kurs hinzufügen",
+      "columns": {
+        "actions": "Aktionen",
+        "date": "Datum",
+        "entered_at": {
+          "expert": "Eingegeben am"
+        },
+        "price": "Kurs",
+        "source": "Quelle"
+      },
+      "deleted": "Kurs vom {date} gelöscht",
+      "empty": "Noch keine Kurse für {symbol}. Kurse werden gebraucht, um zu zeigen, was Ihre {symbol} wert sind.",
+      "held": "Bestand: {quantity}",
+      "label": "Kurse von {name}",
+      "only_mine": "Nur von mir eingegebene Kurse zeigen",
+      "row_actions": "Aktionen für den Kurs vom {date}",
+      "transaction_tip": "Ändern Sie die Buchung, um diesen Kurs zu ändern.",
+      "used": "Verwendet"
     }
   }
 }
