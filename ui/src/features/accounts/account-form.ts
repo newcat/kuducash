@@ -35,6 +35,8 @@ export interface AccountForm {
   code: string
   description: string
   notes: string
+  /** The account number a bank statement names (FEAT-IMPORT-BANK 3.1); expert only. */
+  statementRef: string
   hidden: boolean
 }
 
@@ -86,6 +88,7 @@ export function initialForm(opts: {
       code: a.code ?? '',
       description: a.description ?? '',
       notes: a.notes ?? '',
+      statementRef: a.statement_ref ?? '',
       hidden: a.hidden,
     }
   }
@@ -112,6 +115,7 @@ export function initialForm(opts: {
     code: '',
     description: '',
     notes: '',
+    statementRef: '',
     hidden: false,
   }
 }
@@ -168,7 +172,7 @@ export function toDraft(f: AccountForm): AccountDraftDto {
     code: text(f.code),
     description: text(f.description),
     notes: text(f.notes),
-    statement_ref: null,
+    statement_ref: text(f.statementRef),
   }
 }
 
@@ -197,5 +201,6 @@ export function toUpdated(f: AccountForm, account: AccountDto): AccountDto {
     code: d.code,
     description: d.description,
     notes: d.notes,
+    statement_ref: d.statement_ref,
   }
 }

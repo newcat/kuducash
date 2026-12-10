@@ -2,8 +2,10 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OcashError } from '@/api/errors'
+import { resetToasts } from '@/design-system/components/toast'
 import { mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
-import { anInfo, review, statementHandlers } from './testing'
+import type { ImportBankFileDto } from '@/api/generated/types'
+import { aLine, aSummary, anInfo, fakeStatement, review, statementHandlers } from './testing'
 
 const PATH = '/home/me/Kontoauszug.xml'
 
@@ -13,6 +15,7 @@ beforeEach(() => {
   restore = stubLayout()
 })
 afterEach(() => {
+  resetToasts()
   vi.useRealTimers()
   cleanup()
   restore()
@@ -236,5 +239,156 @@ describe('the statement import view', () => {
     expect(direct.client.calls.find((c) => c.name === 'statement_open')?.request).toMatchObject({
       source: 's9',
     })
+  })
+
+  /** A review of five categorised lines whose import answers `answer`. */
+  async function reviewing(answer: ImportBankFileDto | ((n: number) => ImportBankFileDto)) {
+    const fake = fakeStatement(
+      [0, 1, 2, 3, 4].map((id) => aLine({ id, description: `Shop ${String(id)}` })),
+    )
+    let calls = 0
+    const m = await desktop(
+      {
+        statement_open: () => ({ kind: 'review', summary: fake.summary() }),
+        ...fake.handlers,
+        import_bank_file: () => (typeof answer === 'function' ? answer(++calls) : answer),
+      },
+      'checking',
+      { undo: () => ({}) as never },
+    )
+    await choose()
+    return { ...m, fake }
+  }
+  /** Gives the first line a category through the table's keys. */
+  async function categorise() {
+    const row = within(screen.getByRole('grid', { name: 'Statement lines' }))
+      .getAllByRole('row')
+      .find((r) => r.textContent.includes('Shop 0'))!
+    await userEvent.click(within(row).getAllByRole('gridcell')[1]!)
+    await userEvent.keyboard('k')
+    await settle()
+    const dialog = screen.getByRole('dialog')
+    const box = within(dialog).getByRole('combobox', { name: 'Category' })
+    await userEvent.click(box)
+    await userEvent.type(box, 'Groceries')
+    await userEvent.click(await screen.findByRole('option', { name: /Groceries/ }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Set category' }))
+    await settle()
+  }
+  const importReady = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Import ready lines' }))
+    await settle()
+  }
+  const done = (over: Partial<Extract<ImportBankFileDto, { kind: 'done' }>> = {}) =>
+    ({
+      kind: 'done',
+      added: 3,
+      matched: 1,
+      left: 2,
+      summary: aSummary({ lines: 2, new: 2, ready: 0 }),
+      ...over,
+    }) as ImportBankFileDto
+
+  it('FEAT-IMPORT-BANK-AC13: after the import the result offers Continue reviewing (2 left)', async () => {
+    const { client } = await reviewing(done())
+    await categorise()
+    await importReady()
+    expect(client.calls.filter((c) => c.name === 'import_bank_file').map((c) => c.request)).toEqual(
+      [{ source: 's1' }],
+    )
+    expect(
+      screen.getAllByText('Import finished: 3 transactions added, 1 matched.').length,
+    ).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Show in register' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Continue reviewing (2 left)' }))
+    await settle()
+    expect(screen.getByText('Ready to import: 0')).toBeTruthy()
+    expect(screen.getByRole('grid', { name: 'Statement lines' })).toBeTruthy()
+  })
+
+  it('FEAT-IMPORT-BANK-AC13: with no lines left, Show in register opens the account', async () => {
+    const m = await reviewing(done({ left: 0 }))
+    await categorise()
+    await importReady()
+    expect(screen.queryByRole('button', { name: /Continue reviewing/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Show in register' }))
+    await settle()
+    expect(m.router.currentRoute.value.path).toBe('/accounts/checking')
+  })
+
+  it('FEAT-IMPORT-BANK-AC23: Undo in the result toast undoes the import once', async () => {
+    const { client } = await reviewing(done())
+    await categorise()
+    await importReady()
+    const toast = document.querySelector<HTMLElement>('.o-toast')!
+    await userEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
+    await settle()
+    expect(client.calls.filter((c) => c.name === 'undo')).toHaveLength(1)
+  })
+
+  it('FEAT-IMPORT-BANK-AC24: a changed account is said and the lines are checked again', async () => {
+    const { client } = await reviewing({
+      kind: 'changed',
+      summary: aSummary({ lines: 5, new: 5, ready: 1 }),
+    })
+    await categorise()
+    const before = client.calls.filter((c) => c.name === 'statement_lines').length
+    await importReady()
+    expect(
+      screen.getByText(
+        'Checking changed while you were reviewing. ocash checked the statement again.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByText('Ready to import: 1')).toBeTruthy()
+    expect(client.calls.filter((c) => c.name === 'statement_lines').length).toBeGreaterThan(before)
+    expect(screen.getByRole('grid', { name: 'Statement lines' })).toBeTruthy()
+  })
+
+  it('FEAT-IMPORT-BANK-AC26: leaving with decisions asks first; Keep working stays, Discard leaves and drops the source', async () => {
+    const m = await reviewing(done())
+    await categorise()
+    const leave = m.router.push('/overview')
+    await settle()
+    const ask = screen.getByRole('dialog')
+    expect(within(ask).getByText('Discard this import?')).toBeTruthy()
+    expect(within(ask).getByText('The categories you chose will be lost.')).toBeTruthy()
+    await userEvent.click(within(ask).getByRole('button', { name: 'Keep working' }))
+    await settle()
+    await leave
+    expect(m.router.currentRoute.value.path).toBe('/accounts/checking/import')
+    expect(m.client.calls.some((c) => c.name === 'discard_statement_source')).toBe(false)
+
+    const again = m.router.push('/overview')
+    await settle()
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard' }),
+    )
+    await settle()
+    await again
+    expect(m.router.currentRoute.value.path).toBe('/overview')
+    expect(
+      m.client.calls.filter((c) => c.name === 'discard_statement_source').map((c) => c.request),
+    ).toEqual([{ source: 's1' }])
+  })
+
+  it('no_leave_question_without_decisions (FEAT-IMPORT-BANK-AC26)', async () => {
+    const m = await reviewing(done())
+    await m.router.push('/overview')
+    await settle()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(m.router.currentRoute.value.path).toBe('/overview')
+  })
+
+  it('Import ready lines is disabled while the connection is lost (web mode)', async () => {
+    const { connection } = await import('@/stores/connection').then((m) => ({
+      connection: m.useConnectionStore,
+    }))
+    await reviewing(done())
+    await categorise()
+    connection().online = false
+    await settle()
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Import ready lines' }).disabled,
+    ).toBe(true)
   })
 })

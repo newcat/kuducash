@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
-import type { AccountDto } from '@/api/generated/types'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import type { AccountDto, ImportBankFileDto } from '@/api/generated/types'
 import OButton from '@/design-system/components/OButton.vue'
 import OEmptyState from '@/design-system/components/OEmptyState.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import ImportProgressView from '@/features/import-gnucash/ImportProgressView.vue'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useAllAccounts } from '@/api/queries'
+import { showUndoToast } from '@/commands/undo'
+import { useFormat } from '@/i18n/context'
+import { formatDecimal } from '@/i18n/format/number'
+import DiscardImportDialog from './DiscardImportDialog.vue'
 import { useStatementFlow } from './flow'
+import { confirmDiscardImport, importGuard } from './guard'
+import ImportResult from './ImportResult.vue'
 import ReviewTable from './ReviewTable.vue'
 import StatementPicker from './StatementPicker.vue'
 import StepChooseStatement from './StepChooseStatement.vue'
@@ -23,6 +29,8 @@ import TargetAccountDialog from './TargetAccountDialog.vue'
 const props = defineProps<{ account: AccountDto }>()
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
+const format = useFormat()
 const accounts = useAllAccounts()
 const querySource = () => (typeof route.query.source === 'string' ? route.query.source : null)
 const flow = useStatementFlow(props.account.id, querySource())
@@ -37,6 +45,37 @@ const nameOf = (id: string) => byId.value.get(id)?.name ?? ''
 watch(querySource, (source) => {
   if (source !== null && state.value.kind !== 'reading') void flow.start(source)
 })
+
+// --- Importing and leaving (FEAT-IMPORT-BANK 2.5, 8) ---
+/** Decisions are only kept in the review; any other state has nothing to lose. */
+watch(
+  () => state.value.kind,
+  (kind) => {
+    if (kind !== 'review') importGuard.dirty.value = false
+  },
+)
+onBeforeRouteLeave(() => confirmDiscardImport())
+onBeforeUnmount(() => {
+  importGuard.dirty.value = false
+  importGuard.request.value?.answer(false)
+})
+
+function imported(source: string, done: Extract<ImportBankFileDto, { kind: 'done' }>): void {
+  flow.go({ kind: 'result', source, done })
+  const n = (v: number) => formatDecimal(String(v), format.value.formats, 0)
+  showUndoToast(
+    t(
+      'import_bank.result.finished',
+      { added: n(done.added), matched: n(done.matched) },
+      done.added,
+    ),
+  )
+}
+/** Back to the lines that are left, with the summary the import answered. */
+function keepReviewing(): void {
+  const s = state.value
+  if (s.kind === 'result') flow.go({ kind: 'review', source: s.source, summary: s.done.summary })
+}
 
 const choosingAccount = ref(false)
 function chose(id: string): void {
@@ -136,7 +175,16 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
       :source="state.source"
       :target="target"
       :seed="state.summary"
+      @decided="importGuard.dirty.value = true"
+      @imported="(done) => imported(state.kind === 'review' ? state.source : '', done)"
     />
+    <ImportResult
+      v-else-if="state.kind === 'result'"
+      :done="state.done"
+      @register="router.push(`/accounts/${target.id}`)"
+      @continue="keepReviewing()"
+    />
+    <DiscardImportDialog />
   </section>
 </template>
 

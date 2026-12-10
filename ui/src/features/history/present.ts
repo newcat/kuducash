@@ -74,11 +74,16 @@ export function summaryText(summary: SummaryDto, t: Translate, format?: FormatCo
       if (count >= 0) params[k] = n.format(count)
     }
   }
+  // A message with plural forms picks one by the number `n` (vue-i18n); `count` stays the
+  // text shown, formatted for the locale.
+  const plural = parseCount(summary.params.count ?? '', -1)
+  const tn = t as unknown as (key: string, params?: Record<string, string | number>) => string
+  const named: Record<string, string | number> = plural >= 0 ? { ...params, n: plural } : params
   const target = params.target_key
   if ((summary.key === 'history.undo' || summary.key === 'history.redo') && target) {
     return t(summary.key, { ...params, target: t(target, params) })
   }
-  return t(summary.key, params)
+  return tn(summary.key, named)
 }
 
 function originText(origin: string, t: Translate): string {

@@ -30,7 +30,7 @@ export type ImportFlowState =
   /** Nothing to review: no lines at all, or every line is already in the book. */
   | { kind: 'empty'; source: string; why: 'no_lines' | 'all_imported' }
   | { kind: 'review'; source: string; summary: ReviewSummaryDto }
-  | { kind: 'result'; done: Extract<ImportBankFileDto, { kind: 'done' }> }
+  | { kind: 'result'; source: string; done: Extract<ImportBankFileDto, { kind: 'done' }> }
 
 /** The source a state holds, if any. */
 export function sourceOf(s: ImportFlowState): string | null {

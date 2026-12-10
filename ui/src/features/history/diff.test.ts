@@ -193,6 +193,27 @@ describe('field diffs', () => {
     ])
   })
 
+  it('FEAT-IMPORT-BANK-AC22: expert history shows the statement account number and the bank reference', () => {
+    const before = account('groceries', 'Groceries')
+    const after = { ...before, statement_ref: 'DE02 1203' }
+    expect(rows(diffChange(change(acc(before), acc(after)), ctx({ expert: true })))).toEqual([
+      'Statement account number: – → DE02 1203',
+    ])
+    expect(rows(diffChange(change(acc(before), acc(after)), ctx()))).toEqual([])
+    const imported = txn({
+      splits: [
+        split('s1', 'groceries', '42.50'),
+        split('s2', 'checking', '-42.50', { bank_ref: 'REF-9' }),
+      ],
+    })
+    const r = rows(
+      diffChange(change(null, tx(imported), { after: shown4250 }), ctx({ expert: true })),
+    )
+    expect(r.some((row) => row.includes('Bank reference – → REF-9'))).toBe(true)
+    const plain = rows(diffChange(change(null, tx(imported), { after: shown4250 }), ctx()))
+    expect(plain.some((row) => row.includes('Bank reference'))).toBe(false)
+  })
+
   it("FEAT-HISTORY-AC9: a deleted account reads 'Coffee (deleted)'", () => {
     const deleted: DeletedRefDto[] = [
       { entity: { kind: 'account', id: 'coffee' }, name: 'Coffee', account: null },

@@ -503,6 +503,9 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
           <OField :label="t('accounts.dialog.notes')">
             <OTextInput v-model="form.notes" />
           </OField>
+          <OField v-if="expert" :label="t('accounts.dialog.statement_ref')">
+            <OTextInput v-model="form.statementRef" maxlength="64" />
+          </OField>
         </template>
       </div>
       <OCheckbox

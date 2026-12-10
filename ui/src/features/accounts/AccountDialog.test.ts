@@ -293,6 +293,34 @@ describe('Add / Edit account dialog', () => {
     })
   })
 
+  it('FEAT-IMPORT-BANK-AC22: expert mode shows the statement account number, which can be set and cleared; plain mode hides it', async () => {
+    const checking = { ...ACCOUNTS.find((a) => a.id === 'checking')!, statement_ref: 'DE02 1203' }
+    const { client } = await open({
+      account_usage: () => ({ transactions: 0, children: 0, balances: [] }),
+      list_accounts: () => ({
+        total: ACCOUNTS.length,
+        offset: 0,
+        rows: ACCOUNTS.map((a) => (a.id === 'checking' ? checking : a)),
+      }),
+      update_account: (r) => committed(r.account),
+    })
+    useAccountDialogs().openEdit('checking')
+    await settle()
+    expect(within(dialog()).queryByLabelText('Statement account number')).toBeNull()
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+    await settle()
+    usePrefsStore().set('expert', true)
+    useAccountDialogs().openEdit('checking')
+    await settle()
+    const input = field('Statement account number')
+    expect(val(input)).toBe('DE02 1203')
+    await userEvent.clear(input)
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
+    await settle()
+    const update = client.calls.find((c) => c.name === 'update_account')
+    expect(update?.request).toMatchObject({ account: { id: 'checking', statement_ref: null } })
+  })
+
   it('duplicate name hint from account_name_free after the debounce, one call per pause', async () => {
     const { client } = await open({ account_name_free: (r) => r.name.toLowerCase() !== 'savings' })
     await runCommand('account.new')

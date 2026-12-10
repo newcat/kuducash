@@ -94,6 +94,16 @@ describe('history row presentation', () => {
     expect(summaryText(described, t, ctx)).toBe("Added transaction '12345'")
   })
 
+  it('FEAT-IMPORT-BANK-AC22: a bank import reads "Imported 180 transactions into Checking, matched 25"', () => {
+    const imported = {
+      key: 'history.import_bank_file',
+      params: { count: '180', account: 'Checking', matched: '25' },
+    }
+    expect(summaryText(imported, t, ctx)).toBe(
+      'Imported 180 transactions into Checking, matched 25',
+    )
+  })
+
   it('FEAT-HISTORY-AC18: plain mode hides non-import origins, and expert mode shows #seq and the command', () => {
     const desktop = row(1234, '2026-12-09T09:00:00Z')
     const imported = row(7, '2026-12-09T09:00:00Z', { origin: 'import:gnucash' })

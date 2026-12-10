@@ -186,6 +186,7 @@ function lineFields(
     ])
   }
   fields.push(['history.field.memo', text(s.memo)])
+  if (ctx.expert) fields.push(['history.field.bank_ref', text(s.bank_ref)])
   fields.push(['history.field.status', status ? { kind: 'key', key: status } : null])
   if (ctx.expert)
     fields.push([
@@ -265,6 +266,7 @@ function accountFields(a: AccountDto, ctx: DiffContext): Fields {
     ['history.field.code', text(a.code)],
     ['history.field.description', text(a.description)],
     ['history.field.notes', text(a.notes)],
+    ['history.field.statement_ref', ctx.expert ? text(a.statement_ref) : null],
     ['history.field.hidden', yesNo(a.hidden)],
     [ctx.expert ? 'history.field.placeholder.expert' : 'history.field.group', yesNo(a.placeholder)],
     ['history.field.last_statement', statement(a.last_statement, a, ctx)],

@@ -546,6 +546,7 @@
     },
     "field": {
       "amount": "Amount",
+      "bank_ref": "Bank reference",
       "code": "Code",
       "currency": "Currency",
       "date": "Date",
@@ -579,6 +580,7 @@
       },
       "stale_currencies_days": "Exchange rates are out of date after (days)",
       "stale_securities_days": "Security prices are out of date after (days)",
+      "statement_ref": "Statement account number",
       "status": "Status",
       "symbol": "Symbol",
       "type": "Type",
@@ -1273,7 +1275,8 @@
       "notes": "Notes",
       "hidden": "Hide from lists",
       "save": "Save",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "statement_ref": "Statement account number"
     },
     "class": {
       "asset": {
@@ -2036,6 +2039,18 @@
         "no_number_book": "No number in ocash",
         "numbers": "{file} in the file, {book} in ocash"
       }
-    }
+    },
+    "discard": {
+      "title": "Discard this import?",
+      "text": "The categories you chose will be lost.",
+      "keep": "Keep working",
+      "discard": "Discard"
+    },
+    "result": {
+      "finished": "Import finished: {added} transaction added, {matched} matched. | Import finished: {added} transactions added, {matched} matched.",
+      "show": "Show in register",
+      "continue": "Continue reviewing ({n} left)"
+    },
+    "changed": "{account} changed while you were reviewing. ocash checked the statement again."
   }
 }

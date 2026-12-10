@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { OcashError } from '@/api/errors'
 import { presentError } from '@/api/present'
 import { useToast } from '@/design-system/components/toast'
+import { confirmDiscardImport } from '@/features/import-bank/guard'
 import { useDraftsStore } from '@/stores/drafts'
 import { useShellStore } from '@/stores/shell'
 
@@ -11,9 +12,11 @@ import { useShellStore } from '@/stores/shell'
 export const discardRequest = shallowRef<{ answer: (discard: boolean) => void } | null>(null)
 
 /** Asks before drafts would be lost: true to go on (drafts discarded), false to keep them. */
-export function confirmDiscard(): Promise<boolean> {
+export async function confirmDiscard(): Promise<boolean> {
+  // A bank import under review asks first, in its own words (FEAT-IMPORT-BANK 2.5).
+  if (!(await confirmDiscardImport())) return false
   const drafts = useDraftsStore()
-  if (drafts.count === 0) return Promise.resolve(true)
+  if (drafts.count === 0) return true
   discardRequest.value?.answer(false)
   return new Promise((resolve) => {
     discardRequest.value = {

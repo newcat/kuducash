@@ -10,6 +10,7 @@ import type {
   LineFilterDto,
   LineRowDto,
   LineStatusDto,
+  ImportBankFileDto,
   MatchChoiceDto,
 } from '@/api/generated/types'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
@@ -34,12 +35,14 @@ import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
 import { formatDecimal } from '@/i18n/format/number'
+import { useToast } from '@/design-system/components/toast'
+import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
 import MatchBadge from './MatchBadge.vue'
 import LineDetailsDialog from './LineDetailsDialog.vue'
 import { reasonText, statementError, STATUS_KEY } from './present'
 import { reviewCommands, type ReviewOps } from './review-commands'
-import { useReviewLines, useReviewSummary } from './review'
+import { reviewKeys, useReviewLines, useReviewSummary } from './review'
 import ReviewFilterBar from './ReviewFilterBar.vue'
 import ReviewSummaryBar from './ReviewSummaryBar.vue'
 import SetCategoryDialog from './SetCategoryDialog.vue'
@@ -51,7 +54,12 @@ import type { ReviewSummaryDto } from '@/api/generated/types'
  * this only asks for pages and sends changes.
  */
 const props = defineProps<{ source: string; target: AccountDto; seed: ReviewSummaryDto }>()
-const emit = defineEmits<{ commit: [] }>()
+const emit = defineEmits<{
+  /** A decision was made (a category, a choice or a skip), so leaving needs asking. */
+  decided: []
+  /** The lines were imported; `left` of them remain. */
+  imported: [done: Extract<ImportBankFileDto, { kind: 'done' }>]
+}>()
 const i18n = useI18n()
 const { t } = i18n
 const client = useClient()
@@ -61,6 +69,8 @@ const format = useFormat()
 const accounts = useAllAccounts()
 const commodities = useAllCommodities()
 const registry = useCommandRegistry()
+const toast = useToast()
+const connection = useConnectionStore()
 
 const source = toRef(props, 'source')
 const filter = ref<LineFilterDto>('all')
@@ -96,8 +106,37 @@ async function send(run: () => Promise<ReviewSummaryDto>): Promise<void> {
   error.value = null
   try {
     await changed(await run())
+    emit('decided')
   } catch (e) {
     fail(e)
+  }
+}
+
+/** Import ready lines (section 7): saved, or the account changed and the lines are matched again. */
+const committing = ref(false)
+const canCommit = () => summary.value.ready > 0 && !committing.value && !connection.readOnly
+async function commit(): Promise<void> {
+  if (!canCommit()) return
+  committing.value = true
+  error.value = null
+  try {
+    const dto = await client.call('import_bank_file', { source: props.source })
+    if (dto.kind === 'changed') {
+      toast.show({ text: t('import_bank.changed', { account: props.target.name }) })
+      await changed(dto.summary)
+      return
+    }
+    // The statement's own queries start over for what is left; everything else changed too.
+    queryClient.removeQueries({ queryKey: reviewKeys.lines(props.source) })
+    queryClient.removeQueries({ queryKey: reviewKeys.summary(props.source) })
+    await queryClient.invalidateQueries({
+      predicate: (q) => !String(q.queryKey[0]).startsWith('statement_'),
+    })
+    emit('imported', dto)
+  } catch (e) {
+    fail(e)
+  } finally {
+    committing.value = false
   }
 }
 const setCategory = (ids: number[], category: string | null) =>
@@ -280,10 +319,8 @@ const ops: ReviewOps = {
     const r = matchRow()
     return r === null ? undefined : choose(r.id, choice, null)
   },
-  canCommit: () => summary.value.ready > 0,
-  commit: () => {
-    emit('commit')
-  },
+  canCommit,
+  commit,
 }
 onBeforeUnmount(registry.register(reviewCommands(ops)))
 
@@ -308,7 +345,8 @@ const filtering = computed(() => filter.value !== 'all' || text.value !== '')
       :summary="summary"
       :account-name="target.name"
       :commodity="commodity"
-      @commit="emit('commit')"
+      :busy="committing || connection.readOnly"
+      @commit="commit()"
     />
     <ReviewFilterBar v-model:filter="filter" v-model:text="text" :counts="lines.counts.value" />
     <div class="review__selection" role="toolbar" :aria-label="t('import_bank.review.toolbar')">

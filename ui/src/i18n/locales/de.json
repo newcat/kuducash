@@ -546,6 +546,7 @@
     },
     "field": {
       "amount": "Betrag",
+      "bank_ref": "Bankreferenz",
       "code": "Kennung",
       "currency": "Währung",
       "date": "Datum",
@@ -579,6 +580,7 @@
       },
       "stale_currencies_days": "Wechselkurse veralten nach (Tagen)",
       "stale_securities_days": "Wertpapierkurse veralten nach (Tagen)",
+      "statement_ref": "Kontonummer im Kontoauszug",
       "status": "Status",
       "symbol": "Symbol",
       "type": "Art",
@@ -1273,7 +1275,8 @@
       "notes": "Notizen",
       "hidden": "In Listen ausblenden",
       "save": "Speichern",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "statement_ref": "Kontonummer im Kontoauszug"
     },
     "class": {
       "asset": {
@@ -2036,6 +2039,18 @@
         "no_number_book": "Keine Nummer in ocash",
         "numbers": "{file} in der Datei, {book} in ocash"
       }
-    }
+    },
+    "discard": {
+      "title": "Diesen Import verwerfen?",
+      "text": "Die gewählten Kategorien gehen verloren.",
+      "keep": "Weiterarbeiten",
+      "discard": "Verwerfen"
+    },
+    "result": {
+      "finished": "Import abgeschlossen: {added} Buchung hinzugefügt, {matched} zugeordnet. | Import abgeschlossen: {added} Buchungen hinzugefügt, {matched} zugeordnet.",
+      "show": "Im Register anzeigen",
+      "continue": "Weiter prüfen ({n} übrig)"
+    },
+    "changed": "{account} hat sich geändert, während Sie geprüft haben. ocash hat den Kontoauszug erneut abgeglichen."
   }
 }
