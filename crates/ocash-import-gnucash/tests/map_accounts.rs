@@ -372,3 +372,49 @@ fn account_with_missing_parent_or_commodity_blocks() {
     assert_eq!(problems.len(), 1);
     assert_eq!(problems[0].kind, ProblemKind::MissingReference);
 }
+
+#[test]
+fn legacy_account_types_map_to_modern_ones() {
+    // Section 5.2: types GnuCash still reads but no longer creates.
+    let mut f = GncFixture::new();
+    f.currency("EUR");
+    let table = [
+        (
+            "Checking",
+            "CHECKING",
+            AccountClass::Asset,
+            AccountKind::Bank,
+        ),
+        ("Savings", "SAVINGS", AccountClass::Asset, AccountKind::Bank),
+        (
+            "Money market",
+            "MONEYMRKT",
+            AccountClass::Asset,
+            AccountKind::Bank,
+        ),
+        (
+            "Credit line",
+            "CREDITLINE",
+            AccountClass::Liability,
+            AccountKind::CreditCard,
+        ),
+    ];
+    for (name, ty, _, _) in table {
+        f.account(name, ty, "EUR");
+    }
+    let book = ready(&f);
+    for (name, _, class, kind) in table {
+        let a = acct(&book, name);
+        assert_eq!((a.class, a.kind), (class, kind), "{name}");
+    }
+}
+
+#[test]
+fn unknown_account_type_blocks_as_damaged() {
+    let mut f = GncFixture::new();
+    f.currency("EUR");
+    f.account("Odd", "WALLET", "EUR");
+    let (problems, _) = blocked(&f);
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0].kind, ProblemKind::MissingReference);
+}

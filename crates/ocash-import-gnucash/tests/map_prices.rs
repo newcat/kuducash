@@ -25,9 +25,8 @@ fn base() -> (GncFixture, AccountRef, AccountRef) {
 #[test]
 fn feat_import_gnucash_ac16_prices() {
     let (mut f, _, _) = base();
-    // AC16 says 09:00 and 17:00. Section 7.1 dates prices as in 6.3 (UTC date of the
-    // timestamp plus 12 hours), which puts 17:00 UTC on the next day; that conflict is
-    // an open question of the spec. Both times here are before noon UTC.
+    // Section 7.1 dates prices as in 6.3 (UTC date of the timestamp plus 12 hours), so
+    // both times are before noon UTC, as in AC16.
     f.price("NASDAQ:ACME", "EUR", "2024-01-05 09:00:00 +0000", "200/1");
     f.prices.last_mut().unwrap().source = "Finance::Quote".into();
     f.price("NASDAQ:ACME", "EUR", "2024-01-05 11:00:00 +0000", "201/1");
@@ -253,33 +252,59 @@ fn suggested_name_strips_every_extension() {
 }
 
 #[test]
-fn feat_import_gnucash_ac4_counts_and_dates_builder() {
-    let (mut f, checking, groceries) = base();
-    f.account("Salary", "INCOME", "EUR");
-    f.account("Savings", "BANK", "EUR");
-    f.txn(
-        "1998-03-01",
-        "First",
-        "EUR",
-        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
-    );
-    f.txn(
-        "2026-11-30",
-        "Last",
-        "EUR",
-        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
-    );
-    f.txn(
-        "2010-06-15",
-        "Middle",
-        "EUR",
-        &[(checking, "1/1", "1/1"), (groceries, "-1/1", "-1/1")],
-    );
-    f.price("NASDAQ:ACME", "EUR", "2024-01-05", "2/1");
-    let book = ready(&f);
-    let c = book.report.counts;
-    assert_eq!((c.accounts, c.categories), (2, 2));
-    assert_eq!((c.transactions, c.prices, c.securities), (3, 1, 1));
-    assert_eq!(c.first_date, Some(date(1998, 3, 1)));
-    assert_eq!(c.last_date, Some(date(2026, 11, 30)));
+fn feat_import_gnucash_ac4_counts_and_dates() {
+    // The book of AC4, built rather than saved by GnuCash (no committed fixtures):
+    // 87 accounts (50 accounts, 37 categories), 12,412 transactions from 1998-03-01 to
+    // 2026-11-30, 3,210 prices and 4 securities.
+    let mut f = GncFixture::new();
+    f.currency("EUR");
+    let securities = ["AAA", "BBB", "CCC", "DDD"];
+    for s in securities {
+        f.security("NASDAQ", s, s, 100);
+    }
+    let mut accounts = Vec::new();
+    for s in securities {
+        accounts.push(f.account(&format!("Depot {s}"), "STOCK", &format!("NASDAQ:{s}")));
+    }
+    for i in accounts.len()..50 {
+        accounts.push(f.account(&format!("Account {i}"), "BANK", "EUR"));
+    }
+    let categories: Vec<_> = (0..37)
+        .map(|i| f.account(&format!("Category {i}"), "EXPENSE", "EUR"))
+        .collect();
+
+    let first = date(1998, 3, 1);
+    let last = date(2026, 11, 30);
+    let span = i64::from((last - first).get_days());
+    let n: i64 = 12_412;
+    for i in 0..n {
+        let day = first + jiff::Span::new().days(i * span / (n - 1));
+        let bank = accounts[4 + usize::try_from(i).unwrap() % 46];
+        let category = categories[usize::try_from(i).unwrap() % 37];
+        f.txn(
+            &day.to_string(),
+            "Payment",
+            "EUR",
+            &[
+                (bank, "-1250/100", "-1250/100"),
+                (category, "1250/100", "1250/100"),
+            ],
+        );
+    }
+    for i in 0..3_210_usize {
+        let day = first + jiff::Span::new().days(i64::try_from(i / 4).unwrap());
+        f.price(
+            &format!("NASDAQ:{}", securities[i % 4]),
+            "EUR",
+            &day.to_string(),
+            "101/1",
+        );
+    }
+
+    let c = ready(&f).report.counts;
+    assert_eq!(c.accounts + c.categories, 87);
+    assert_eq!((c.accounts, c.categories), (50, 37));
+    assert_eq!((c.transactions, c.prices, c.securities), (12_412, 3_210, 4));
+    assert_eq!(c.first_date, Some(first));
+    assert_eq!(c.last_date, Some(last));
 }

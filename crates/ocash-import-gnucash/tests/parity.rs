@@ -189,3 +189,102 @@ fn feat_import_gnucash_ac23_lock_flags() {
     f.write_sqlite(&db2);
     assert!(read(&db2).0.locked);
 }
+
+/// Ids from a counter, so two checks of the same content give the same ids and the
+/// imported books can be compared whole ("ids aside", AC2).
+struct CountingIds(std::sync::Mutex<u64>);
+
+impl ocash_app::IdSource for CountingIds {
+    fn new_uuid(&self, now: jiff::Timestamp) -> Result<uuid::Uuid, ocash_app::AppError> {
+        let mut n = self.0.lock().unwrap();
+        *n += 1;
+        let millis = u64::try_from(now.as_millisecond()).unwrap();
+        let mut random = [0_u8; 10];
+        random[..8].copy_from_slice(&n.to_be_bytes());
+        Ok(uuid::Builder::from_unix_timestamp_millis(millis, &random).into_uuid())
+    }
+}
+
+#[test]
+fn feat_import_gnucash_ac2_check_results_books_and_reports_identical() {
+    use ocash_app::import::{CheckOutcome, ForeignBookReader, ImportEnv, ImportTexts};
+    use ocash_app::library::Library;
+    use ocash_app::secret::NewEncryption;
+    use ocash_app::{Origin, RandomIds, SystemClock};
+    use ocash_domain::book::BookName;
+    use ocash_import_gnucash::GnucashReader;
+    use ocash_storage_sqlite::SqliteBookFiles;
+    use std::sync::Arc;
+
+    let f = everything();
+    let dir = tempfile::tempdir().unwrap();
+    let mut results = Vec::new();
+    for (kind, write) in [
+        (
+            "gz",
+            &(|p: &std::path::Path| f.write_xml(p, true)) as &dyn Fn(&std::path::Path),
+        ),
+        ("xml", &|p: &std::path::Path| f.write_xml(p, false)),
+        ("sqlite", &|p: &std::path::Path| f.write_sqlite(p)),
+    ] {
+        // The same file name in each case: the name feeds the suggested book name.
+        let folder = dir.path().join(kind);
+        std::fs::create_dir(&folder).unwrap();
+        let path = folder.join("Household.gnucash");
+        write(&path);
+        let ids = CountingIds(std::sync::Mutex::new(0));
+        let env = ImportEnv {
+            clock: &support::FixedClock,
+            ids: &ids,
+            texts: ImportTexts::english(),
+        };
+        let CheckOutcome::Ready(book) = GnucashReader
+            .check(&path, "Household.gnucash", &env, &ImportJob::new())
+            .unwrap()
+        else {
+            panic!("{kind}: expected ready");
+        };
+        let checked = (
+            book.commodities.clone(),
+            book.accounts.clone(),
+            book.transactions.clone(),
+            book.prices.clone(),
+            book.expected.clone(),
+            book.report.clone(),
+        );
+        let library = Library::new(SqliteBookFiles, Arc::new(SystemClock), Arc::new(RandomIds));
+        let target = folder.join("books");
+        std::fs::create_dir(&target).unwrap();
+        let done = library
+            .import_book(
+                &target,
+                BookName::parse("Household").unwrap(),
+                "EUR",
+                NewEncryption::None,
+                Origin::Import("gnucash".into()),
+                *book,
+                &ImportJob::new(),
+                &ocash_app::import::PendingImports::new(folder.join("pending")),
+            )
+            .unwrap();
+        results.push((kind, checked, done.report));
+    }
+
+    let (_, first_checked, first_report) = &results[0];
+    for (kind, checked, report) in &results[1..] {
+        // The format is the one thing that differs, by design.
+        let mut c = checked.clone();
+        c.5.format = first_checked.5.format;
+        assert!(c.0 == first_checked.0, "{kind}: commodities differ");
+        assert!(c.1 == first_checked.1, "{kind}: accounts differ");
+        assert!(c.2 == first_checked.2, "{kind}: transactions differ");
+        assert!(c.3 == first_checked.3, "{kind}: prices differ");
+        assert!(c.4 == first_checked.4, "{kind}: expected totals differ");
+        assert!(c.5 == first_checked.5, "{kind}: check reports differ");
+        let mut r = report.clone();
+        r.format = first_report.format;
+        r.imported_at = first_report.imported_at;
+        assert!(&r == first_report, "{kind}: import reports differ");
+    }
+    assert!(first_report.balances_checked.is_some_and(|n| n > 0));
+}

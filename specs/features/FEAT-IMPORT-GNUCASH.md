@@ -1,7 +1,7 @@
 ---
 id: FEAT-IMPORT-GNUCASH
 title: Import a GnuCash book (XML and SQLite)
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-BOOK, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-HISTORY, DOM-DATA-MODEL, NFR-SECURITY, NFR-PERFORMANCE, NFR-I18N, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, FEAT-BOOK-CREATE, FEAT-BOOK-ENCRYPTION, FEAT-HISTORY]
 ---
 
@@ -171,6 +171,11 @@ those features arrive, importing the same GnuCash file again carries more of it 
    | `TRADING` | Equity | `other` (always reported, DOM-ACCOUNT resolved question) |
    | `INCOME` | Income | `category` |
    | `EXPENSE` | Expense | `category` |
+   | `CHECKING`, `SAVINGS`, `MONEYMRKT` (legacy) | Asset | `bank` |
+   | `CREDITLINE` (legacy) | Liability | `credit_card` |
+
+   The legacy types are ones GnuCash still reads but no longer creates. Any other type
+   blocks the check as a damaged file.
 
 3. **Kind and commodity (DOM-ACCOUNT rule 3):** an Asset or Liability account whose kind
    requires a currency but whose commodity is a security gets kind `other`
@@ -255,7 +260,8 @@ those features arrive, importing the same GnuCash file again carries more of it 
 
 1. Every price in the GnuCash price database becomes a price with source **`Import`**
    (DOM-PRICE rule 1), with its commodity, currency, value and date (converted as in
-   section 6.3). GnuCash's own source label (user, Finance::Quote, transfer dialog, …)
+   section 6.3, also for prices: a price at 12:00 UTC or later lands on the next UTC
+   date). GnuCash's own source label (user, Finance::Quote, transfer dialog, …)
    is not kept.
 2. **Several prices for the same commodity, currency and date** (DOM-PRICE rule 2): the
    one with the latest GnuCash timestamp is kept, and the others are counted as merged
@@ -263,7 +269,8 @@ those features arrive, importing the same GnuCash file again carries more of it 
 3. **Values:** an exact decimal when possible; otherwise rounded `HalfEven` to 16
    significant digits (as DOM-PRICE rule 4), counted as an adjustment. `1/3` →
    `0.3333333333333333`. Prices of zero or less, and prices whose commodity equals their
-   currency, are skipped (adjustment, counted).
+   currency, and prices whose currency isn't a currency (e.g. a security priced in
+   another security), are skipped (adjustment, counted).
 4. Prices in or of a skipped `template` commodity are skipped silently. Prices of an
    unsupported currency block the check (section 4.2).
 
@@ -394,8 +401,11 @@ those features arrive, importing the same GnuCash file again carries more of it 
    backends are out of scope.
 2. **Test fixtures:** synthetic books saved by real GnuCash 3.x and 5.x, in compressed
    XML, uncompressed XML and SQLite, are built from one scripted description with
-   GnuCash's Python bindings. The resulting files are committed with the script under
-   `tests/fixtures/gnucash/`; blocked and damaged cases are hand-edited copies.
+   GnuCash's Python bindings. ~~The resulting files are committed with the script under
+   `tests/fixtures/gnucash/`; blocked and damaged cases are hand-edited copies.~~
+   Amended: no files saved by real GnuCash are committed. The automated tests use books
+   written by a test builder in GnuCash's XML and SQLite formats; books saved by real
+   GnuCash 3.x and 5.x are checked by hand.
 
 ### 15. Commands
 
@@ -410,8 +420,8 @@ those features arrive, importing the same GnuCash file again carries more of it 
   mode an upload field is shown. Given a GnuCash file dropped on the start screen, then
   the flow opens at step 2 with that file. Given a PDF dropped, then the message of
   FEAT-BOOK-CREATE 4.4 appears.
-- **FEAT-IMPORT-GNUCASH-AC2**: Given the same synthetic book saved by GnuCash as
-  compressed XML, uncompressed XML and SQLite, when each is checked and imported, then
+- **FEAT-IMPORT-GNUCASH-AC2**: Given the same synthetic book in GnuCash's formats
+  (section 14.2) as compressed XML, uncompressed XML and SQLite, when each is checked and imported, then
   the three check results, imported books (ids aside) and reports are identical.
 - **FEAT-IMPORT-GNUCASH-AC3**: Given an `.ocash` book, a plain SQLite database, a text
   file renamed to `.gnucash`, and a truncated GnuCash XML file, when chosen, then the
@@ -461,7 +471,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
   balances are zero, and unvoiding it restores Checking −42.50 and Groceries +42.50.
   With an empty reason, then the reason is "Voided in GnuCash", reported.
 - **FEAT-IMPORT-GNUCASH-AC16**: Given GnuCash prices ACME→EUR on 2024-01-05 of 200 (from
-  Finance::Quote at 09:00) and 201 (by hand at 17:00), a price of `1/3` and a price of 0,
+  Finance::Quote at 09:00 UTC) and 201 (by hand at 11:00 UTC), a price of `1/3` and a price of 0,
   when imported, then one ACME price for that date exists with value 201 and source
   `Import`, the `1/3` price is `0.3333333333333333`, the zero price is skipped, and each
   is counted in the report.
@@ -580,27 +590,26 @@ those features arrive, importing the same GnuCash file again carries more of it 
 
 ## Open questions
 
-- **A price whose currency isn't a currency** (e.g. a security priced in another
-  security). Section 7 is silent; GnuCash's UI doesn't create such prices, but a file can
-  hold them. (Proposal, as implemented: skip it like the other skipped prices of 7.3,
-  counted as an adjustment.)
-- **Price dates and the 12-hour rule.** Section 7.1 dates prices "as in section 6.3"
-  (the UTC date of the timestamp plus 12 hours). That suits post dates, but price
-  timestamps carry a real time of day: a Finance::Quote price at 17:00 UTC (or at
-  16:00 New York time) lands on the next day, which contradicts AC16 ("200 at 09:00 and
-  201 at 17:00 … one price for that date"). Using the plain UTC date instead would put
-  prices entered by hand in GnuCash's price editor (stored at local midnight, e.g.
-  23:00 UTC for Berlin) on the previous day. (Implemented for now: rule 7.1 as written;
-  the AC16 test uses times before noon UTC. Options: keep 6.3; take the UTC date for
-  prices; or take the UTC date of timestamps between 12:00 and 23:59 UTC only when they
-  aren't a whole hour, which still guesses.)
-- **Legacy GnuCash account types** `CHECKING`, `SAVINGS`, `MONEYMRKT` and `CREDITLINE`
-  aren't in the table of 5.2. GnuCash still reads them but no longer creates them.
-  (Implemented: the first three as Asset `bank`, `CREDITLINE` as Liability
-  `credit_card`; any other unknown type blocks the check as a damaged file.)
+None.
 
 ## Resolved questions
 
+- A price whose currency isn't a currency (e.g. a security priced in another security)?
+  (Proposal: skip it like the other skipped prices of 7.3, counted as an adjustment.
+  Now section 7.3.)
+  _Proposal accepted_
+- Price dates and the 12-hour rule: section 7.1 dates prices as in section 6.3 (the UTC
+  date of the timestamp plus 12 hours), which puts a price at 17:00 UTC on the next day.
+  (Decision: keep rule 6.3 for prices; AC16's times are now 09:00 and 11:00 UTC.)
+  _Decided_
+- Legacy GnuCash account types `CHECKING`, `SAVINGS`, `MONEYMRKT` and `CREDITLINE`?
+  (Proposal: the first three as Asset `bank`, `CREDITLINE` as Liability `credit_card`;
+  any other unknown type blocks the check as a damaged file. Now section 5.2.)
+  _Proposal accepted_
+- Committed fixtures saved by real GnuCash (section 14.2)? (Decision: none are
+  committed; real GnuCash files are tested by hand, the automated tests use the test
+  builder.)
+  _Decided_
 - What happens to GnuCash data that ocash can't hold yet (scheduled transactions,
   budgets, business records, lots, linked documents)? (Proposal: skip it and report each
   kind with a count. More of it will be importable once those features exist; until

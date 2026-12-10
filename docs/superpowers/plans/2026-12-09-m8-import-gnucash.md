@@ -75,8 +75,8 @@ The spec's amendments to the glossary and to DOM-DATA-MODEL are already applied.
 
 ## Questions for the human (not blocking Tasks 1–8)
 
-- **Q1: Fixture size.** The AC4 book (12,412 transactions) as uncompressed XML is roughly 15 MB per GnuCash version, and the three formats for two versions come to roughly 40 MB in git. Is that acceptable? The alternative is the AC4 book from 5.x only, with the feature books from both versions.
-- **Q2: A price whose currency isn't a currency.** The spec is silent on this. GnuCash's UI doesn't create one, but a file can contain it. The proposal is to skip it like the other skipped prices of §7.3. That's a spec edit, so it goes into the spec's Open questions in Task 7.
+- **Q1: Fixture size.** _Settled: no real-GnuCash fixtures are committed (see Task 15)._ The AC4 book (12,412 transactions) as uncompressed XML is roughly 15 MB per GnuCash version, and the three formats for two versions come to roughly 40 MB in git. Is that acceptable? The alternative is the AC4 book from 5.x only, with the feature books from both versions.
+- **Q2: A price whose currency isn't a currency.** _Settled: skipped, as proposed._ The spec is silent on this. GnuCash's UI doesn't create one, but a file can contain it. The proposal is to skip it like the other skipped prices of §7.3. That's a spec edit, so it goes into the spec's Open questions in Task 7.
 
 ## Review Focus
 
@@ -571,6 +571,8 @@ Behaviour:
 - [ ] **Step 5: Commit.** Message: `FEAT-IMPORT-GNUCASH: book, protection, import, result and report (AC21, AC24–AC26, AC29, AC31 UI)`.
 
 ### Task 15: Fixtures from real GnuCash (needs Docker or podman)
+
+> **Skipped (decided by the human on 2026-12-10):** no files saved by real GnuCash are committed; real GnuCash books are tested by hand. Spec 14.2 is amended. AC2 and AC4 are covered with the test builder instead (`parity.rs`, `map_prices.rs`).
 
 **Files:**
 - Create:
