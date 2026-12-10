@@ -7,8 +7,10 @@ use std::fmt;
 
 use jiff::civil::Date;
 use ocash_domain::account::AccountClass;
-use ocash_domain::ids::{AccountId, CommodityId};
-use ocash_domain::price::{Price, source_rank};
+use ocash_domain::ids::{AccountId, CommodityId, PriceId};
+use ocash_domain::money::{Commodity, Money, MoneyError};
+use ocash_domain::price::{Price, PriceLookup, PriceTable, source_rank};
+use rust_decimal::Decimal;
 
 use super::register::check_limit;
 use crate::AppError;
@@ -167,4 +169,335 @@ fn go_to_account(
     Ok(first(&|a| a.commodity == commodity)
         .or_else(|| first(&|a| !is_category(a.class)))
         .or_else(|| ids.first().copied()))
+}
+
+// --- the update rows (FEAT-PRICES 3) ---
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum RowGroup {
+    Security,
+    Currency,
+}
+
+/// A price a rate came from, and whether it was used as `1 / value`.
+#[derive(Clone, PartialEq, Eq)]
+pub struct UsedPrice {
+    pub price: Price,
+    pub inverse: bool,
+}
+
+impl fmt::Debug for UsedPrice {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("UsedPrice")
+            .field("price", &self.price)
+            .field("inverse", &self.inverse)
+            .finish()
+    }
+}
+
+/// The price a row shows: the rate on the chosen date, the date of the oldest price it
+/// came from and its age.
+#[derive(Clone, PartialEq, Eq)]
+pub struct LastPrice {
+    pub rate: Decimal,
+    pub date: Date,
+    pub age_days: u32,
+    pub stale: bool,
+    /// One price, or two through an intermediate currency (DOM-PRICE rule 10).
+    pub used: Vec<UsedPrice>,
+}
+
+impl fmt::Debug for LastPrice {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LastPrice")
+            .field("rate", &"[redacted]")
+            .field("date", &self.date)
+            .field("age_days", &self.age_days)
+            .field("stale", &self.stale)
+            .field("used", &self.used)
+            .finish()
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct PriceUpdateRow {
+    pub commodity: CommodityId,
+    pub group: RowGroup,
+    pub held: bool,
+    /// In the commodity, at its scale; negative when overdrawn.
+    pub quantity: Decimal,
+    /// The currency the row is priced in (decision 2 of the M11 plan).
+    pub currency: CommodityId,
+    /// `None`: no price yet.
+    pub last: Option<LastPrice>,
+    /// `None` when `last` is.
+    pub value: Option<Money>,
+}
+
+impl fmt::Debug for PriceUpdateRow {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PriceUpdateRow")
+            .field("commodity", &self.commodity)
+            .field("group", &self.group)
+            .field("held", &self.held)
+            .field("quantity", &"[redacted]")
+            .field("currency", &self.currency)
+            .field("last", &self.last)
+            .field("value", &"[redacted]")
+            .finish()
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct PriceUpdateQuery {
+    pub date: Date,
+    pub show_all: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PriceUpdatePage {
+    /// Rows the query lists.
+    pub total: u64,
+    /// Held rows among them.
+    pub held_total: u64,
+    /// The book has a security or foreign currency at all (the empty state, 3.9).
+    pub has_priceable: bool,
+    pub offset: u64,
+    pub rows: Vec<PriceUpdateRow>,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct RowPosition {
+    pub position: u64,
+    pub held: bool,
+}
+
+/// One book read, shared by the update queries.
+struct UpdateCtx {
+    default: CommodityId,
+    commodities: HashMap<CommodityId, Commodity>,
+    quantities: HashMap<CommodityId, Decimal>,
+    in_accounts: BTreeSet<CommodityId>,
+    prices: Vec<Price>,
+    table: PriceTable,
+    policy: ocash_domain::book::PricePolicy,
+}
+
+impl UpdateCtx {
+    fn load(r: &dyn StoreRead, date: Date) -> Result<UpdateCtx, AppError> {
+        let settings = r.settings()?;
+        let commodities: HashMap<CommodityId, Commodity> =
+            r.commodities()?.into_iter().map(|c| (c.id(), c)).collect();
+        let balances = r.own_balances_as_of(date)?;
+        let mut quantities: HashMap<CommodityId, Decimal> = HashMap::new();
+        let mut in_accounts = BTreeSet::new();
+        for a in r.accounts()? {
+            in_accounts.insert(a.commodity);
+            let own = balances.get(&a.id).copied().unwrap_or_default();
+            let total = quantities.entry(a.commodity).or_default();
+            *total = total
+                .checked_add(own)
+                .ok_or(AppError::Money(MoneyError::Overflow))?;
+        }
+        let prices = r.prices()?;
+        let policy = settings.price_policy;
+        let default = settings.default_currency;
+        let table = PriceTable::new(prices.clone(), commodities.clone(), settings);
+        Ok(UpdateCtx {
+            default,
+            commodities,
+            quantities,
+            in_accounts,
+            prices,
+            table,
+            policy,
+        })
+    }
+
+    fn quantity(&self, c: CommodityId) -> Decimal {
+        self.quantities.get(&c).copied().unwrap_or_default()
+    }
+
+    fn held(&self, c: CommodityId) -> bool {
+        !self.quantity(c).is_zero()
+    }
+
+    /// The rows a query lists, in order: held, then (with `show_all`) not held; in each
+    /// part securities, then currencies, by symbol (decision 1).
+    fn candidates(&self, show_all: bool) -> Vec<CommodityId> {
+        let priced: BTreeSet<CommodityId> = self
+            .prices
+            .iter()
+            .flat_map(|p| [p.commodity, p.currency])
+            .collect();
+        let mut listed: Vec<&Commodity> = self
+            .commodities
+            .values()
+            .filter(|c| c.id() != self.default)
+            .filter(|c| {
+                self.held(c.id())
+                    || (show_all
+                        && (priced.contains(&c.id()) || self.in_accounts.contains(&c.id())))
+            })
+            .collect();
+        listed.sort_by(|a, b| {
+            (
+                !self.held(a.id()),
+                a.is_currency(),
+                a.symbol().as_bytes(),
+                a.id(),
+            )
+                .cmp(&(
+                    !self.held(b.id()),
+                    b.is_currency(),
+                    b.symbol().as_bytes(),
+                    b.id(),
+                ))
+        });
+        listed.into_iter().map(Commodity::id).collect()
+    }
+
+    /// A security's row currency: the currency of its best direct price on any date
+    /// (decision 2); a currency's is the default currency.
+    fn row_currency(&self, c: &Commodity) -> CommodityId {
+        if c.is_currency() {
+            return self.default;
+        }
+        self.prices
+            .iter()
+            .filter(|p| p.commodity == c.id())
+            .min_by_key(|p| {
+                (
+                    Reverse(p.date),
+                    source_rank(p.source),
+                    Reverse(p.entered_at),
+                    Reverse(p.transaction),
+                )
+            })
+            .map_or(self.default, |p| p.currency)
+    }
+
+    fn row(&self, id: CommodityId, date: Date) -> Result<PriceUpdateRow, AppError> {
+        let c = &self.commodities[&id];
+        let currency = self.row_currency(c);
+        let mut quantity = self.quantity(id);
+        quantity.rescale(u32::from(c.scale().get()));
+        let by_id: HashMap<PriceId, &Price> = self.prices.iter().map(|p| (p.id, p)).collect();
+        let last = match self.table.price_at(id, currency, date, self.policy) {
+            PriceLookup::Missing => None,
+            PriceLookup::Found(rate) => {
+                let oldest = rate
+                    .prices_used
+                    .iter()
+                    .map(|u| u.date)
+                    .min()
+                    .unwrap_or(date);
+                let days = date.duration_since(oldest).as_hours() / 24;
+                Some(LastPrice {
+                    rate: rate.value,
+                    date: oldest,
+                    age_days: u32::try_from(days.abs()).unwrap_or(u32::MAX),
+                    stale: rate.stale,
+                    used: rate
+                        .prices_used
+                        .iter()
+                        .filter_map(|u| {
+                            by_id.get(&u.id).map(|p| UsedPrice {
+                                price: (*p).clone(),
+                                inverse: u.inverse,
+                            })
+                        })
+                        .collect(),
+                })
+            }
+        };
+        let value = if last.is_some() {
+            self.table
+                .value_of(Money::new(quantity, id), currency, date, self.policy)
+                .map_err(|e| AppError::Price(vec![e]))?
+                .amount
+        } else {
+            None
+        };
+        Ok(PriceUpdateRow {
+            commodity: id,
+            group: if c.is_currency() {
+                RowGroup::Currency
+            } else {
+                RowGroup::Security
+            },
+            held: self.held(id),
+            quantity,
+            currency,
+            last,
+            value,
+        })
+    }
+}
+
+impl<S: BookStore> BookSession<S> {
+    /// A page of the Update prices rows (FEAT-PRICES 3).
+    pub fn price_update_page(
+        &self,
+        q: &PriceUpdateQuery,
+        offset: u64,
+        limit: u32,
+    ) -> Result<PriceUpdatePage, AppError> {
+        check_limit(limit)?;
+        self.store().read(|r| {
+            let ctx = UpdateCtx::load(r, q.date)?;
+            let all = ctx.candidates(q.show_all);
+            let held_total = all.iter().filter(|c| ctx.held(**c)).count() as u64;
+            let start = usize::try_from(offset).unwrap_or(usize::MAX).min(all.len());
+            let end = start.saturating_add(limit as usize).min(all.len());
+            let rows = all[start..end]
+                .iter()
+                .map(|c| ctx.row(*c, q.date))
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(PriceUpdatePage {
+                total: all.len() as u64,
+                held_total,
+                has_priceable: ctx.commodities.keys().any(|c| *c != ctx.default),
+                offset,
+                rows,
+            })
+        })
+    }
+
+    /// One commodity's row, held or not (the price list's summary line, FEAT-PRICES 4.2).
+    pub fn price_update_row(
+        &self,
+        commodity: CommodityId,
+        date: Date,
+    ) -> Result<PriceUpdateRow, AppError> {
+        self.store().read(|r| {
+            let ctx = UpdateCtx::load(r, date)?;
+            if commodity == ctx.default || !ctx.commodities.contains_key(&commodity) {
+                return Err(AppError::NotFound {
+                    entity: EntityType::Commodity,
+                });
+            }
+            ctx.row(commodity, date)
+        })
+    }
+
+    /// Where a commodity's row is, for `focus` (decision 13). `None` for the default
+    /// currency, an unknown id, or a commodity the query doesn't list.
+    pub fn price_update_position(
+        &self,
+        q: &PriceUpdateQuery,
+        commodity: CommodityId,
+    ) -> Result<Option<RowPosition>, AppError> {
+        self.store().read(|r| {
+            let ctx = UpdateCtx::load(r, q.date)?;
+            Ok(ctx
+                .candidates(q.show_all)
+                .iter()
+                .position(|c| *c == commodity)
+                .map(|i| RowPosition {
+                    position: i as u64,
+                    held: ctx.held(commodity),
+                }))
+        })
+    }
 }

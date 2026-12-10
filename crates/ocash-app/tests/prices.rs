@@ -369,3 +369,355 @@ fn feat_prices_ac17_unknown_commodity_is_not_found() {
         .unwrap_err();
     assert_eq!(err.code(), "app.not_found");
 }
+
+// --- the update rows (FEAT-PRICES 3) ---
+
+use ocash_app::queries::prices::{PriceUpdateQuery, RowGroup};
+use ocash_domain::account::{Account, AccountClass, AccountKind, AccountName};
+use ocash_domain::ids::AccountId;
+use ocash_domain::money::Commodity;
+use uuid::Uuid;
+
+/// A security with its own account; returns both ids.
+fn add_security(f: &Fixture, n: u128, symbol: &str) -> (CommodityId, AccountId) {
+    let c = Commodity::security(
+        CommodityId::from_uuid(Uuid::from_u128(300 + n)),
+        "XETRA",
+        symbol,
+        symbol,
+        3,
+    )
+    .unwrap();
+    let a = Account::new(
+        AccountId::from_uuid(Uuid::from_u128(300 + n)),
+        AccountName::parse(symbol).unwrap(),
+        AccountClass::Asset,
+        Some(AccountKind::Investment),
+        &c,
+        None,
+    )
+    .unwrap();
+    f.book()
+        .write(|w| {
+            w.insert_commodity(&c)?;
+            w.insert_account(&a)
+        })
+        .unwrap();
+    (c.id(), a.id)
+}
+
+fn add_currency(f: &Fixture, n: u128, code: &str) -> (CommodityId, AccountId) {
+    let c = Commodity::currency(CommodityId::from_uuid(Uuid::from_u128(300 + n)), code).unwrap();
+    let a = Account::new(
+        AccountId::from_uuid(Uuid::from_u128(300 + n)),
+        AccountName::parse(code).unwrap(),
+        AccountClass::Asset,
+        Some(AccountKind::Bank),
+        &c,
+        None,
+    )
+    .unwrap();
+    f.book()
+        .write(|w| {
+            w.insert_commodity(&c)?;
+            w.insert_account(&a)
+        })
+        .unwrap();
+    (c.id(), a.id)
+}
+
+/// Moves `quantity` of a security into `account` for no money, so no price derives from it.
+fn hold(f: &Fixture, account: AccountId, date: jiff::civil::Date, quantity: rust_decimal::Decimal) {
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.eur,
+                date,
+                "Gift",
+                &[(account, dec!(0), quantity), (f.checking, dec!(0), dec!(0))],
+            ),
+        )
+        .unwrap();
+}
+
+fn q(date: jiff::civil::Date, show_all: bool) -> PriceUpdateQuery {
+    PriceUpdateQuery { date, show_all }
+}
+
+/// The AC1 book: 12.375 VWCE (95.20 EUR on 2026-11-01), 40 ACME, USD 1,250.00 (0.92 on
+/// 2026-12-07), and OLDF bought and sold.
+struct Ac1 {
+    f: Fixture,
+    vwce: CommodityId,
+    oldf: CommodityId,
+}
+
+fn ac1_book() -> Ac1 {
+    let f = Fixture::new();
+    let (vwce, vwce_acct) = add_security(&f, 1, "VWCE");
+    let (oldf, oldf_acct) = add_security(&f, 2, "OLDF");
+    hold(&f, vwce_acct, d(2026, 10, 1), dec!(12.375));
+    hold(&f, f.acme_shares, d(2026, 10, 1), dec!(40));
+    hold(&f, oldf_acct, d(2026, 9, 1), dec!(5));
+    hold(&f, oldf_acct, d(2026, 9, 2), dec!(-5));
+    put(
+        &f,
+        vwce,
+        f.eur,
+        d(2026, 11, 1),
+        dec!(95.20),
+        PriceSource::User,
+    );
+    usd_transfer(&f, d(2026, 12, 7), dec!(0.92));
+    // USD 1,250.00 in total
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.eur,
+                d(2026, 12, 7),
+                "More USD",
+                &[
+                    (f.savings_us, dec!(1058.00), dec!(1150.00)),
+                    (f.checking, dec!(-1058.00), dec!(-1058.00)),
+                ],
+            ),
+        )
+        .unwrap();
+    Ac1 { f, vwce, oldf }
+}
+
+fn update(
+    f: &Fixture,
+    date: jiff::civil::Date,
+    show_all: bool,
+) -> ocash_app::queries::prices::PriceUpdatePage {
+    f.session
+        .price_update_page(&q(date, show_all), 0, 100)
+        .unwrap()
+}
+
+#[test]
+fn feat_prices_ac1_rows_and_last_prices() {
+    let Ac1 { f, vwce, .. } = ac1_book();
+    let page = update(&f, d(2026, 12, 9), false);
+    let order: Vec<_> = page.rows.iter().map(|r| r.commodity).collect();
+    assert_eq!(order, vec![f.acme, vwce, f.usd]);
+    assert_eq!(page.rows[0].group, RowGroup::Security);
+    assert_eq!(page.rows[2].group, RowGroup::Currency);
+    let acme = &page.rows[0];
+    assert!(acme.last.is_none() && acme.value.is_none());
+    assert_eq!(acme.currency, f.eur);
+    let v = page.rows[1].last.as_ref().unwrap();
+    assert_eq!(
+        (v.rate, v.date, v.age_days, v.stale),
+        (dec!(95.2), d(2026, 11, 1), 38, true)
+    );
+    assert_eq!(page.rows[1].quantity, dec!(12.375));
+    let u = page.rows[2].last.as_ref().unwrap();
+    assert_eq!((u.rate, u.stale), (dec!(0.92), false));
+}
+
+#[test]
+fn feat_prices_ac5_as_of_date() {
+    let Ac1 { f, vwce, .. } = ac1_book();
+    put(
+        &f,
+        vwce,
+        f.eur,
+        d(2026, 10, 14),
+        dec!(90),
+        PriceSource::User,
+    );
+    let page = update(&f, d(2026, 10, 15), false);
+    let row = page.rows.iter().find(|r| r.commodity == vwce).unwrap();
+    assert_eq!(row.last.as_ref().unwrap().rate, dec!(90));
+}
+
+#[test]
+fn feat_prices_ac7_show_all_lists_oldf_not_held() {
+    let Ac1 { f, oldf, .. } = ac1_book();
+    let page = update(&f, d(2026, 12, 9), true);
+    assert_eq!((page.held_total, page.total), (3, 4));
+    let last = page.rows.last().unwrap();
+    assert_eq!((last.commodity, last.held), (oldf, false));
+    assert!(page.rows[..3].iter().all(|r| r.held));
+}
+
+#[test]
+fn feat_prices_ac7_empty_book() {
+    let f = Fixture::new();
+    // the fixture has USD and ACME; use a book with neither held and none priceable
+    let page = update(&f, d(2026, 12, 9), false);
+    assert_eq!(page.total, 0);
+    assert!(page.has_priceable);
+    let bare = {
+        let dir = tempfile::tempdir().unwrap();
+        let clock = std::sync::Arc::new(common::TestClock::new("2026-03-01T08:00:00Z"));
+        let book = ocash_storage_sqlite::create_book(
+            ocash_storage_sqlite::NewBook {
+                path: &dir.path().join("Bare.ocash"),
+                name: None,
+                default_currency: "EUR",
+                encryption: ocash_storage_sqlite::Encryption::None,
+                origin: Origin::Desktop,
+            },
+            clock.as_ref(),
+        )
+        .unwrap();
+        let s = ocash_app::session::BookSession::new(
+            book,
+            clock,
+            std::sync::Arc::new(ocash_app::RandomIds),
+        );
+        s.price_update_page(&q(d(2026, 12, 9), true), 0, 10)
+            .unwrap()
+    };
+    assert_eq!((bare.total, bare.has_priceable), (0, false));
+}
+
+#[test]
+fn feat_prices_ac16_row_currency_from_latest_price() {
+    let f = Fixture::new();
+    let (vwce, acct) = add_security(&f, 1, "VWCE");
+    hold(&f, acct, d(2026, 10, 1), dec!(12.375));
+    hold(&f, f.acme_shares, d(2026, 10, 1), dec!(1));
+    put(
+        &f,
+        vwce,
+        f.usd,
+        d(2026, 12, 1),
+        dec!(105),
+        PriceSource::User,
+    );
+    put(
+        &f,
+        f.usd,
+        f.eur,
+        d(2026, 12, 1),
+        dec!(0.92),
+        PriceSource::User,
+    );
+    let page = update(&f, d(2026, 12, 9), false);
+    let row = page.rows.iter().find(|r| r.commodity == vwce).unwrap();
+    assert_eq!(row.currency, f.usd);
+    let value = row.value.clone().unwrap();
+    assert_eq!((value.commodity(), value.amount()), (f.usd, dec!(1299.38)));
+    let acme = page.rows.iter().find(|r| r.commodity == f.acme).unwrap();
+    assert_eq!(acme.currency, f.eur);
+}
+
+#[test]
+fn intermediate_currency_lists_both_prices() {
+    let f = Fixture::new();
+    let (gbp, _) = add_currency(&f, 3, "GBP");
+    hold(&f, f.savings_us, d(2026, 12, 1), dec!(100.00));
+    put(
+        &f,
+        f.usd,
+        gbp,
+        d(2026, 12, 9),
+        dec!(0.79),
+        PriceSource::User,
+    );
+    put(
+        &f,
+        gbp,
+        f.eur,
+        d(2026, 12, 9),
+        dec!(1.17),
+        PriceSource::User,
+    );
+    let page = update(&f, d(2026, 12, 9), true);
+    let row = page.rows.iter().find(|r| r.commodity == f.usd).unwrap();
+    let last = row.last.as_ref().unwrap();
+    assert_eq!(last.used.len(), 2);
+    assert_eq!(last.rate, dec!(0.9243));
+}
+
+#[test]
+fn held_follows_the_chosen_date() {
+    let f = Fixture::new();
+    let (_, acct) = add_security(&f, 1, "VWCE");
+    hold(&f, acct, d(2026, 6, 1), dec!(10));
+    hold(&f, acct, d(2026, 7, 1), dec!(-10));
+    hold(&f, acct, d(2026, 8, 1), dec!(3));
+    assert_eq!(update(&f, d(2026, 6, 15), false).total, 1);
+    assert_eq!(update(&f, d(2026, 7, 15), false).total, 0);
+    assert_eq!(update(&f, d(2026, 8, 15), false).total, 1);
+}
+
+#[test]
+fn negative_quantity_is_held() {
+    let f = Fixture::new();
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.eur,
+                d(2026, 12, 1),
+                "Overdraft",
+                &[
+                    (f.savings_us, dec!(-92.00), dec!(-100.00)),
+                    (f.checking, dec!(92.00), dec!(92.00)),
+                ],
+            ),
+        )
+        .unwrap();
+    let page = update(&f, d(2026, 12, 9), false);
+    let row = &page.rows[0];
+    assert!(row.held && row.quantity < dec!(0));
+    assert!(row.value.clone().unwrap().amount() < dec!(0));
+}
+
+#[test]
+fn default_currency_is_never_a_row() {
+    let f = Fixture::new();
+    let page = update(&f, d(2026, 12, 9), true);
+    assert!(page.rows.iter().all(|r| r.commodity != f.eur));
+}
+
+#[test]
+fn position_of_not_held_commodity() {
+    let Ac1 { f, oldf, .. } = ac1_book();
+    let pos = f
+        .session
+        .price_update_position(&q(d(2026, 12, 9), true), oldf)
+        .unwrap();
+    assert_eq!(
+        pos,
+        Some(ocash_app::queries::prices::RowPosition {
+            position: 3,
+            held: false
+        })
+    );
+    assert_eq!(
+        f.session
+            .price_update_position(&q(d(2026, 12, 9), true), f.eur)
+            .unwrap(),
+        None
+    );
+    let unknown = CommodityId::from_uuid(Uuid::from_u128(999));
+    assert_eq!(
+        f.session
+            .price_update_position(&q(d(2026, 12, 9), true), unknown)
+            .unwrap(),
+        None
+    );
+}
+
+#[test]
+fn price_update_row_of_not_held_commodity() {
+    let Ac1 { f, oldf, .. } = ac1_book();
+    let row = f.session.price_update_row(oldf, d(2026, 12, 9)).unwrap();
+    assert_eq!((row.quantity, row.held), (dec!(0), false));
+    let unknown = CommodityId::from_uuid(Uuid::from_u128(999));
+    assert_eq!(
+        f.session
+            .price_update_row(unknown, d(2026, 12, 9))
+            .unwrap_err()
+            .code(),
+        "app.not_found"
+    );
+}
