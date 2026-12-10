@@ -1,6 +1,7 @@
 //! Bank statement import (FEAT-IMPORT-BANK): the reader port, the raw statement model,
 //! matching and the review state.
 
+mod candidate;
 mod raw;
 
 use std::path::Path;
@@ -10,6 +11,9 @@ use ocash_domain::money::Commodity;
 
 use crate::import::{ImportError, ImportJob};
 
+pub use candidate::{
+    Candidates, ImportCandidate, LineId, LineProblem, StatementTexts, to_candidates,
+};
 pub use raw::{RawLine, RawPayment, RawStatement, RawStatementFile};
 
 /// The largest statement file read (FEAT-IMPORT-BANK 3.4).
