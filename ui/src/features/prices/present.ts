@@ -9,6 +9,7 @@ import { commodityView } from '@/i18n/format/commodity'
 import { formatPrice } from '@/i18n/format/money'
 import { msg, type MessageKey } from '@/i18n/msg'
 import { parseAmount } from '@/i18n/parse/amount'
+import { separatorsFor } from '@/i18n/parse/separators'
 
 /** "VWCE · Vanguard FTSE All-World"; in expert mode a security carries its namespace. */
 export function commodityTitle(c: CommodityDto, expert: boolean): string {
@@ -51,6 +52,16 @@ function trimZeros(value: DecimalText): DecimalText {
   return value.replace(/0+$/, '').replace(/\.$/, '')
 }
 
+/** Keeps the decimals the user typed ("98.50" stays 98.50, not 98.5): prices show their digits. */
+function withTypedDecimals(value: DecimalText, text: string, formats: string): DecimalText {
+  if (!/^[\d\s.,'’-]+$/.test(text)) return value
+  const at = text.lastIndexOf(separatorsFor(formats).decimal)
+  const typed = at < 0 ? 0 : text.slice(at + 1).replace(/\D/g, '').length
+  const have = value.split('.')[1]?.length ?? 0
+  if (typed <= have) return value
+  return `${value.includes('.') ? value : `${value}.`}${'0'.repeat(typed - have)}`
+}
+
 /**
  * The live check of a typed price (P8): locale parsing, then greater than zero. The core stays
  * authoritative (FEAT-PRICES 3.6).
@@ -64,7 +75,7 @@ export function parseNewPrice(text: string, ctx: Pick<FormatContext, 'formats'>)
     [],
   )
   if (!p.ok) return { kind: 'invalid' }
-  const value = trimZeros(p.value)
+  const value = withTypedDecimals(trimZeros(p.value), text, ctx.formats)
   if (value.startsWith('-') || !/[1-9]/.test(value)) return { kind: 'invalid' }
   return { kind: 'ok', value }
 }

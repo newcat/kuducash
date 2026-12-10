@@ -62,6 +62,9 @@ describe('parseNewPrice', () => {
     expect(parseNewPrice('1.234,5', de)).toEqual({ kind: 'ok', value: '1234.5' })
     expect(parseNewPrice('98.41', en)).toEqual({ kind: 'ok', value: '98.41' })
     expect(parseNewPrice('105', en)).toEqual({ kind: 'ok', value: '105' })
+    // The typed decimals stay: a price shows its digits.
+    expect(parseNewPrice('98.50', en)).toEqual({ kind: 'ok', value: '98.50' })
+    expect(parseNewPrice('100,00', de)).toEqual({ kind: 'ok', value: '100.00' })
   })
 })
 

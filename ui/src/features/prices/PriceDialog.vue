@@ -1,0 +1,322 @@
+<script setup lang="ts">
+import { useQueryClient } from '@tanstack/vue-query'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useClient } from '@/api'
+import { OcashError } from '@/api/errors'
+import type { DateText, PriceDto } from '@/api/generated/types'
+import { presentError } from '@/api/present'
+import { localToday, queryKeys, useAllCommodities, useBookOverview } from '@/api/queries'
+import type { ComboOption } from '@/design-system/components/menu'
+import OButton from '@/design-system/components/OButton.vue'
+import OCombobox from '@/design-system/components/OCombobox.vue'
+import ODateInput from '@/design-system/components/ODateInput.vue'
+import ODialog from '@/design-system/components/ODialog.vue'
+import OField from '@/design-system/components/OField.vue'
+import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import OTextInput from '@/design-system/components/OTextInput.vue'
+import { useFormat } from '@/i18n/context'
+import { commodityView } from '@/i18n/format/commodity'
+import { formatPrice } from '@/i18n/format/money'
+import { formatDecimal } from '@/i18n/format/number'
+import { debounce } from '@/lib/debounce'
+import { useConnectionStore } from '@/stores/connection'
+import { usePrefsStore } from '@/stores/prefs'
+import type { PriceDialogRequest } from './dialog'
+import { commodityTitle, parseNewPrice } from './present'
+import { pricesKeys } from './queries'
+
+/**
+ * Add a price / Edit price (FEAT-PRICES 5): the replace warning comes from the core, and the
+ * core's validation is authoritative; the checks here only save a round trip (P8).
+ */
+const props = defineProps<{ request: PriceDialogRequest }>()
+const emit = defineEmits<{ close: [] }>()
+const i18n = useI18n()
+const { t } = i18n
+const client = useClient()
+const ctx = useFormat()
+const prefs = usePrefsStore()
+const connection = useConnectionStore()
+const queryClient = useQueryClient()
+const commodities = useAllCommodities()
+const overview = useBookOverview()
+
+const edit = computed(() => (props.request.mode === 'edit' ? props.request.row : null))
+const initial = props.request
+const open = ref(true)
+const commodity = ref<string | null>(
+  initial.mode === 'edit' ? initial.row.price.commodity : initial.commodity,
+)
+const currency = ref<string | null>(initial.mode === 'edit' ? initial.row.price.currency : null)
+const date = ref<DateText | null>(
+  initial.mode === 'edit' ? initial.row.price.date : (initial.date ?? localToday()),
+)
+const text = ref(
+  initial.mode === 'edit'
+    ? formatDecimal(
+        initial.row.price.value,
+        ctx.value.formats,
+        initial.row.price.value.split('.')[1]?.length ?? 0,
+      )
+    : '',
+)
+/** Fixed when opened from a price list or an existing price (5.1). */
+const fixed = initial.mode === 'edit' || initial.commodity !== null
+
+const expert = computed(() => prefs.prefs.expert)
+const all = computed(() => commodities.data.value ?? [])
+const byId = computed(() => new Map(all.value.map((c) => [c.id, c])))
+const commodityOptions = computed<ComboOption<string>[]>(() =>
+  all.value.map((c) => ({ value: c.id, label: commodityTitle(c, expert.value) })),
+)
+const currencyOptions = computed<ComboOption<string>[]>(() =>
+  all.value
+    .filter((c) => c.is_currency)
+    .map((c) => ({ value: c.id, label: `${c.symbol} · ${c.name}` })),
+)
+
+// The default of "Price in" (3.5): the row currency of the commodity, else the book's.
+let currencyTouched = initial.mode === 'edit'
+async function defaultCurrency(id: string): Promise<void> {
+  let chosen: string | null = null
+  try {
+    chosen = (await client.call('price_update_row', { commodity: id, date: localToday() })).currency
+  } catch {
+    chosen = overview.data.value?.settings.default_currency ?? null
+  }
+  if (!currencyTouched && commodity.value === id) currency.value = chosen
+}
+watch(
+  commodity,
+  (id) => {
+    if (id !== null && initial.mode === 'add') void defaultCurrency(id)
+  },
+  { immediate: true },
+)
+watch(
+  () => overview.data.value,
+  (o) => {
+    if (currency.value === null && !currencyTouched && commodity.value === null)
+      currency.value = o?.settings.default_currency ?? null
+  },
+  { immediate: true },
+)
+
+const parsed = computed(() => parseNewPrice(text.value, ctx.value))
+const future = computed(() => date.value !== null && date.value > localToday())
+
+// The replace warning (5.2, 6.4), asked of the core whenever the four fields are valid.
+const existing = ref<PriceDto | null>(null)
+async function runCheck(): Promise<void> {
+  const p = parsed.value
+  if (
+    commodity.value === null ||
+    currency.value === null ||
+    commodity.value === currency.value ||
+    date.value === null ||
+    future.value ||
+    p.kind !== 'ok'
+  ) {
+    existing.value = null
+    return
+  }
+  try {
+    existing.value = await client.call(
+      'user_price_on',
+      {
+        commodity: commodity.value,
+        currency: currency.value,
+        date: date.value,
+        except: edit.value?.price.id ?? null,
+      },
+      { background: true },
+    )
+  } catch {
+    existing.value = null
+  }
+}
+const check = debounce(() => {
+  void runCheck()
+}, 250)
+watch(
+  [commodity, currency, date, parsed],
+  () => {
+    check()
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  check.cancel()
+})
+const replaceText = computed(() => {
+  const e = existing.value
+  const cur = currency.value === null ? undefined : byId.value.get(currency.value)
+  return e && cur
+    ? t('prices.dialog.replace', { price: formatPrice(e.value, commodityView(cur), ctx.value) })
+    : null
+})
+
+const errors = ref<{
+  commodity?: string
+  currency?: string
+  date?: string
+  price?: string
+  general?: string
+}>({})
+const saving = ref(false)
+
+function validate(): boolean {
+  const e: typeof errors.value = {}
+  if (commodity.value === null) e.commodity = t('prices.dialog.commodity_required')
+  if (commodity.value !== null && commodity.value === currency.value)
+    e.currency = t('error.price.same_commodity')
+  if (parsed.value.kind !== 'ok') e.price = t('prices.invalid')
+  if (date.value === null || future.value) e.date = t('prices.future')
+  errors.value = e
+  return Object.keys(e).length === 0
+}
+
+const FIELD_OF: Record<string, 'currency' | 'date' | 'price'> = {
+  'price.same_commodity': 'currency',
+  'price.currency_not_a_currency': 'currency',
+  'price.future_date': 'date',
+  'price.date_out_of_range': 'date',
+  'price.too_many_digits': 'price',
+  'price.not_positive': 'price',
+  'price.overflow': 'price',
+  'price.invalid': 'price',
+}
+
+async function save(): Promise<void> {
+  if (saving.value || !validate()) return
+  const p = parsed.value
+  if (p.kind !== 'ok' || commodity.value === null || currency.value === null || date.value === null)
+    return
+  saving.value = true
+  try {
+    if (connection.readOnly) throw new OcashError(connection.blockedCode)
+    const notAfter = localToday()
+    const row = edit.value
+    if (row)
+      await client.call('edit_price', {
+        id: row.price.id,
+        currency: currency.value,
+        date: date.value,
+        value: p.value,
+        not_after: notAfter,
+      })
+    else
+      await client.call('set_price', {
+        draft: {
+          commodity: commodity.value,
+          currency: currency.value,
+          date: date.value,
+          value: p.value,
+          source: 'user',
+        },
+        not_after: notAfter,
+      })
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: pricesKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ['sidebar'] }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.peekUndo }),
+    ])
+    open.value = false
+    emit('close')
+  } catch (e) {
+    const err = OcashError.from(e)
+    const message = presentError(
+      err,
+      (k, p2) => t(k, p2 ?? {}),
+      (k) => i18n.te(k),
+    ).message
+    const field = FIELD_OF[err.code]
+    errors.value = field ? { [field]: message } : { general: message }
+  } finally {
+    saving.value = false
+  }
+}
+
+function onOpen(value: boolean): void {
+  open.value = value
+  if (!value) emit('close')
+}
+const title = computed(() =>
+  edit.value ? t('prices.dialog.title_edit') : t('prices.dialog.title_add'),
+)
+const commodityLabel = computed(() =>
+  expert.value ? t('prices.dialog.commodity.expert') : t('prices.dialog.commodity.plain'),
+)
+const symbol = computed(() =>
+  commodity.value ? (byId.value.get(commodity.value)?.symbol ?? '') : '',
+)
+const affix = computed(() => (currency.value ? (byId.value.get(currency.value)?.symbol ?? '') : ''))
+</script>
+
+<template>
+  <ODialog :open="open" :title="title" @update:open="onOpen">
+    <form class="price-dialog" novalidate @submit.prevent="save">
+      <OInlineMessage v-if="edit?.price.source === 'import'" tone="info">
+        {{ t('prices.dialog.import_note') }}
+      </OInlineMessage>
+      <OField :label="commodityLabel" :error="errors.commodity ?? ''">
+        <OCombobox
+          v-model="commodity"
+          :options="commodityOptions"
+          :label="commodityLabel"
+          :disabled="fixed"
+        />
+      </OField>
+      <OField :label="t('prices.dialog.price_in')" :error="errors.currency ?? ''">
+        <OCombobox
+          :model-value="currency"
+          :options="currencyOptions"
+          :label="t('prices.dialog.price_in')"
+          @update:model-value="
+            (v) => {
+              currencyTouched = true
+              currency = v
+            }
+          "
+        />
+      </OField>
+      <OField :label="t('prices.dialog.date')" :error="errors.date ?? ''">
+        <ODateInput v-model="date" :label="t('prices.dialog.date')" />
+      </OField>
+      <OField :label="t('prices.dialog.price')" :error="errors.price ?? ''">
+        <div class="price-dialog__price">
+          <span v-if="symbol">{{ t('prices.dialog.equals', { symbol }) }}</span>
+          <OTextInput v-model="text" />
+          <span>{{ affix }}</span>
+        </div>
+      </OField>
+      <OInlineMessage v-if="replaceText" tone="warning">{{ replaceText }}</OInlineMessage>
+      <OInlineMessage v-if="errors.general" tone="danger">{{ errors.general }}</OInlineMessage>
+      <footer class="price-dialog__footer">
+        <OButton @click="onOpen(false)">{{ t('prices.dialog.cancel') }}</OButton>
+        <OButton variant="primary" type="submit" :pending="saving">{{
+          t('prices.dialog.save')
+        }}</OButton>
+      </footer>
+    </form>
+  </ODialog>
+</template>
+
+<style scoped>
+.price-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o-space-5);
+}
+.price-dialog__price {
+  display: flex;
+  align-items: center;
+  gap: var(--o-space-3);
+}
+.price-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--o-space-3);
+}
+</style>

@@ -76,6 +76,8 @@
   "parse.amount.too_many_decimals": "Plural by {scale}: 0 | 1 | more decimal places allowed.",
   "parse.date.invalid": "{example}: today's date in the user's short format.",
   "prices.days_old": "Plural: singular | plural. {count}: days since the price's date.",
+  "prices.dialog.equals": "Written before the price field: {symbol} is the security or currency, e.g. VWCE. Reads \"1 VWCE = [98.41] EUR\".",
+  "prices.dialog.replace": "{price}: the existing price, e.g. 98.10 EUR.",
   "prices.new_price_for": "Accessible name of a price field. {symbol}: the security or currency, e.g. VWCE; {currency}: the currency of the price, e.g. EUR.",
   "prices.replaced": "{price}: the price that was replaced, e.g. 98.10 EUR.",
   "prices.through": "{first} and {second}: the two prices a rate was worked out from, e.g. 1 USD = 0.79 GBP.",

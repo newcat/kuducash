@@ -2203,6 +2203,23 @@
       "user": "Entered by you"
     },
     "through": "Worked out from two prices: {first} and {second}",
-    "title": "Prices"
+    "title": "Prices",
+    "dialog": {
+      "cancel": "Cancel",
+      "commodity": {
+        "expert": "Commodity",
+        "plain": "Security or currency"
+      },
+      "commodity_required": "Choose a security or currency.",
+      "date": "Date",
+      "equals": "1 {symbol} =",
+      "import_note": "After you change it, this price counts as entered by you.",
+      "price": "Price",
+      "price_in": "Price in",
+      "replace": "There's already a price for this date ({price}). Saving replaces it.",
+      "save": "Save",
+      "title_add": "Add a price",
+      "title_edit": "Edit price"
+    }
   }
 }

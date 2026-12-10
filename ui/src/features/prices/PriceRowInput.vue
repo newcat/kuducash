@@ -8,6 +8,7 @@ import { presentError } from '@/api/present'
 import { localToday } from '@/api/queries'
 import OFieldError from '@/design-system/components/OFieldError.vue'
 import { useFormat } from '@/i18n/context'
+import { useConnectionStore } from '@/stores/connection'
 import { parseNewPrice } from './present'
 
 /**
@@ -31,6 +32,7 @@ const i18n = useI18n()
 const { t } = i18n
 const client = useClient()
 const ctx = useFormat()
+const connection = useConnectionStore()
 
 const text = ref('')
 const error = ref<string | null>(null)
@@ -56,6 +58,8 @@ async function commit(): Promise<boolean> {
   error.value = null
   saving.value = true
   try {
+    // Edits are refused while the server can't be reached (UX-APP-SHELL 11.2).
+    if (connection.readOnly) throw new OcashError(connection.blockedCode)
     const result = await client.call('set_price', {
       draft: {
         commodity: props.commodity.id,

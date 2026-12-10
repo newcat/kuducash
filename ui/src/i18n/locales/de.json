@@ -2203,6 +2203,23 @@
       "user": "Von Ihnen eingegeben"
     },
     "through": "Aus zwei Kursen berechnet: {first} und {second}",
-    "title": "Kurse"
+    "title": "Kurse",
+    "dialog": {
+      "cancel": "Abbrechen",
+      "commodity": {
+        "expert": "Ware",
+        "plain": "Wertpapier oder Währung"
+      },
+      "commodity_required": "Wählen Sie ein Wertpapier oder eine Währung.",
+      "date": "Datum",
+      "equals": "1 {symbol} =",
+      "import_note": "Nachdem Sie ihn geändert haben, gilt dieser Kurs als von Ihnen eingegeben.",
+      "price": "Kurs",
+      "price_in": "Kurs in",
+      "replace": "Für dieses Datum gibt es schon einen Kurs ({price}). Beim Speichern wird er ersetzt.",
+      "save": "Speichern",
+      "title_add": "Kurs hinzufügen",
+      "title_edit": "Kurs bearbeiten"
+    }
   }
 }
