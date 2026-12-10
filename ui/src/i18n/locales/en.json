@@ -346,7 +346,9 @@
     "price": {
       "currency_not_a_currency": "A price must be stated in a currency. Choose a currency.",
       "date_out_of_range": "That date is out of range. Use a date between 1900 and 9999.",
+      "future_date": "Prices can't be dated in the future.",
       "invalid": "That isn't a valid price. Enter a number greater than zero.",
+      "not_editable": "This price can't be edited. Delete it and add a new one.",
       "not_positive": "A price must be greater than zero. Enter a positive number.",
       "overflow": "This price is too large to calculate exactly. Check the number.",
       "same_commodity": "A price compares two different currencies or securities. Choose another currency.",
@@ -548,6 +550,7 @@
       "line_removed": "Removed line",
       "was_now": "was {before}, now {after}"
     },
+    "edit_price": "Changed a price",
     "entry": {
       "audit": "This is a change to the book file itself. It isn't kept in a form that can be undone.",
       "error": "This change couldn't be loaded. Check the connection and try again.",

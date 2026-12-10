@@ -10,7 +10,7 @@ use ocash_app::Origin;
 use serde_json::{Value, json};
 
 /// The smallest valid request of each list operation, with page size `limit`.
-fn list_request(name: &str, account: &str, limit: u32) -> Value {
+fn list_request(name: &str, account: &str, commodity: &str, limit: u32) -> Value {
     match name {
         "register_page" => {
             json!({"query": {"scope": {"account": account, "include_subaccounts": false}, "order": "newest_first", "sign": "plain", "filter": null}, "offset": 0, "limit": limit})
@@ -26,6 +26,12 @@ fn list_request(name: &str, account: &str, limit: u32) -> Value {
         }
         "reconcile_page" => {
             json!({"query": {"account": account, "sign": "plain", "include_later": false, "text": null, "amount": null}, "offset": 0, "limit": limit})
+        }
+        "price_update_page" => {
+            json!({"date": "2026-12-09", "show_all": false, "offset": 0, "limit": limit})
+        }
+        "price_list" => {
+            json!({"commodity": commodity, "user_only": false, "offset": 0, "limit": limit})
         }
         "list_accounts" | "list_commodities" => json!({"offset": 0, "limit": limit}),
         "description_suggestions" => {
@@ -54,7 +60,7 @@ fn nfr_performance_ac3_every_list_operation_takes_a_page_size() {
                 .call(
                     Origin::Desktop,
                     op.name,
-                    list_request(op.name, &account, limit),
+                    list_request(op.name, &account, &f.eur, limit),
                 )
                 .unwrap_err();
             assert_eq!(err.code, "app.page_size", "{} limit {limit}", op.name);
@@ -62,11 +68,11 @@ fn nfr_performance_ac3_every_list_operation_takes_a_page_size() {
         f.call(
             Origin::Desktop,
             op.name,
-            list_request(op.name, &account, 500),
+            list_request(op.name, &account, &f.eur, 500),
         )
         .unwrap_or_else(|e| panic!("{}: {e:?}", op.name));
     }
-    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 10);
+    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 12);
 }
 
 #[test]

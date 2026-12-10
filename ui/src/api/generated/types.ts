@@ -208,6 +208,8 @@ export type DesktopOpenDto = { result: OpenResultDto, remembered_key_failed: boo
 
 export type DeviceStatusDto = { remembered: boolean, keychain_available: boolean, };
 
+export type EditPriceRequest = { id: IdText, currency: IdText, date: DateText, value: DecimalText, not_after: DateText | null, };
+
 export type EmptyRequest = Record<symbol, never>;
 
 export type EmptyResponse = Record<symbol, never>;
@@ -357,6 +359,8 @@ export type KeychainAvailableDto = { available: boolean, };
 
 export type KindCountDto = { kind: string, count: number, };
 
+export type LastPriceDto = { rate: DecimalText, date: DateText, age_days: number, stale: boolean, used: Array<UsedPriceDto>, };
+
 export type LastReconciliationRequest = { account: IdText, };
 
 export type LineFilterDto = "all" | "needs_category" | "matches" | "already_imported" | "skipped" | "problems";
@@ -417,9 +421,27 @@ export type PriceDraftDto = { commodity: IdText, currency: IdText, date: DateTex
 
 export type PriceDto = { id: IdText, commodity: IdText, currency: IdText, date: DateText, value: DecimalText, source: PriceSourceDto, transaction: IdText | null, entered_at: TimestampText, };
 
+export type PriceListPageDto = { total: number, offset: number, rows: Array<PriceListRowDto>, };
+
+export type PriceListRequest = { commodity: IdText, user_only: boolean, offset: number, limit: number, };
+
+export type PriceListRowDto = { price: PriceDto, inverse: boolean, used: boolean, go_to_account: IdText | null, };
+
 export type PricePolicyDto = "nearest_in_time" | "latest_on_or_before";
 
+export type PriceSetDto = { price: PriceDto, replaced: PriceDto | null, };
+
 export type PriceSourceDto = "user" | "transaction" | "import" | "online";
+
+export type PriceUpdatePageDto = { total: number, held_total: number, has_priceable: boolean, offset: number, rows: Array<PriceUpdateRowDto>, };
+
+export type PriceUpdatePageRequest = { date: DateText, show_all: boolean, offset: number, limit: number, };
+
+export type PriceUpdatePositionRequest = { date: DateText, show_all: boolean, commodity: IdText, };
+
+export type PriceUpdateRowDto = { commodity: IdText, group: RowGroupDto, held: boolean, quantity: DecimalText, currency: IdText, last: LastPriceDto | null, value: MoneyDto | null, };
+
+export type PriceUpdateRowRequest = { commodity: IdText, date: DateText, };
 
 export type PriceUseDto = { id: IdText, date: DateText, inverse: boolean, };
 
@@ -529,6 +551,10 @@ export type RewritePhaseDto = "checking_space" | "writing" | "verifying" | "repl
 
 export type RewriteProgressDto = { phase: RewritePhaseDto | null, };
 
+export type RowGroupDto = "security" | "currency";
+
+export type RowPositionDto = { position: number, held: boolean, };
+
 export type RowStatusDto = "not_reconciled" | "cleared" | "reconciled";
 
 export type SaveEntryRequest = { form: EntryFormDto, 
@@ -564,7 +590,11 @@ export type SetClearedRequest = { account: IdText, transactions: Array<IdText>, 
 
 export type SetCommodityScaleRequest = { id: IdText, scale: number, };
 
-export type SetPriceRequest = { draft: PriceDraftDto, };
+export type SetPriceRequest = { draft: PriceDraftDto, 
+/**
+ * The device's local date: a later price date is refused (FEAT-PRICES 5.1).
+ */
+not_after: DateText | null, };
 
 export type SetStartingBalanceRequest = { account: IdText, transaction: IdText | null, amount: DecimalText, as_of: DateText, labels: StartingBalanceLabelsDto, };
 
@@ -694,6 +724,10 @@ export type UpdateSettingsRequest = { settings: BookSettingsDto, };
 
 export type UpdateTransactionRequest = { id: IdText, draft: TransactionDraftDto, };
 
+export type UsedPriceDto = { price: PriceDto, inverse: boolean, };
+
+export type UserPriceOnRequest = { commodity: IdText, currency: IdText, date: DateText, except: IdText | null, };
+
 export type ValuationDto = { status: ValuationStatusDto, amount: MoneyDto | null, prices_used: Array<PriceUseDto>, };
 
 export type ValuationStatusDto = "exact" | "converted" | "stale" | "missing";
@@ -735,7 +769,13 @@ export interface Operations {
   create_security: { request: CreateSecurityRequest; response: CommittedDto<CommodityDto> };
   set_commodity_scale: { request: SetCommodityScaleRequest; response: CommittedDto<CommodityDto> };
   delete_commodity: { request: IdRequest; response: CommittedDto<null> };
-  set_price: { request: SetPriceRequest; response: CommittedDto<PriceDto> };
+  set_price: { request: SetPriceRequest; response: CommittedDto<PriceSetDto> };
+  edit_price: { request: EditPriceRequest; response: CommittedDto<PriceSetDto> };
+  user_price_on: { request: UserPriceOnRequest; response: PriceDto | null };
+  price_update_page: { request: PriceUpdatePageRequest; response: PriceUpdatePageDto };
+  price_update_row: { request: PriceUpdateRowRequest; response: PriceUpdateRowDto };
+  price_update_position: { request: PriceUpdatePositionRequest; response: RowPositionDto | null };
+  price_list: { request: PriceListRequest; response: PriceListPageDto };
   delete_price: { request: IdRequest; response: CommittedDto<null> };
   update_settings: { request: UpdateSettingsRequest; response: CommittedDto<BookSettingsDto> };
   rename_book: { request: RenameBookRequest; response: CommittedDto<null> };

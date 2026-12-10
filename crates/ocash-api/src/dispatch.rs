@@ -10,7 +10,7 @@ use ocash_app::queries::entry::EntryForm;
 use ocash_app::reconcile::{ReconcileQuery, StatementInput};
 use ocash_app::rewrite::{RewriteDone, RewriteKind};
 use ocash_app::session::{
-    AccountDraft, BookSession, PriceDraft, SetUpAccountRow, TransactionDraft,
+    AccountDraft, BookSession, PriceDraft, PriceEdit, SetUpAccountRow, TransactionDraft,
 };
 use ocash_app::templates::template;
 use ocash_app::{Origin, strength};
@@ -32,7 +32,9 @@ use crate::dto::history::{
     LastReconciliationRequest, PreviewDto, ReconciliationPointDto,
 };
 use crate::dto::lifecycle::{EmptyResponse, StrengthDto};
-use crate::dto::price::PriceDto;
+use crate::dto::price::{
+    PriceDto, PriceListPageDto, PriceSetDto, PriceUpdatePageDto, PriceUpdateRowDto, RowPositionDto,
+};
 use crate::dto::protection::{
     BackupCountDto, ChangePassphraseRequest, ProtectBookRequest, RecoveryKeyDto,
     RemoveProtectionRequest, RewriteDoneDto, RewriteProgressDto, ShowRecoveryKeyRequest,
@@ -54,6 +56,7 @@ use crate::dto::transaction::{TransactionDto, TransactionEditDto};
 use crate::dto::{CommittedDto, SummaryDto, id};
 use crate::error::ApiError;
 use crate::wire::{IdText, RecoveryKeyText};
+use ocash_app::queries::prices::{PriceListQuery, PriceUpdateQuery};
 
 type Session<S> = BookSession<S>;
 type Out<T> = Result<CommittedDto<T>, ApiError>;
@@ -332,9 +335,99 @@ pub(crate) fn set_price<S: BookStore>(
     s: &Session<S>,
     o: Origin,
     r: SetPriceRequest,
-) -> Out<PriceDto> {
+) -> Out<PriceSetDto> {
     let draft = PriceDraft::try_from(r.draft)?;
-    Ok(CommittedDto::map(s.set_price(o, draft)?, Into::into))
+    let not_after = r.not_after.map(|d| d.parse("not_after")).transpose()?;
+    Ok(CommittedDto::map(
+        s.set_price(o, draft, not_after)?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn edit_price<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: EditPriceRequest,
+) -> Out<PriceSetDto> {
+    let edit = PriceEdit {
+        currency: id(&r.currency, "currency", CommodityId::from_uuid)?,
+        date: r.date.parse("date")?,
+        value: r.value.parse("value")?,
+    };
+    let not_after = r.not_after.map(|d| d.parse("not_after")).transpose()?;
+    Ok(CommittedDto::map(
+        s.edit_price(o, id(&r.id, "id", PriceId::from_uuid)?, edit, not_after)?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn user_price_on<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: UserPriceOnRequest,
+) -> Result<Option<PriceDto>, ApiError> {
+    let except = r
+        .except
+        .map(|e| id(&e, "except", PriceId::from_uuid))
+        .transpose()?;
+    Ok(s.user_price_on(
+        id(&r.commodity, "commodity", CommodityId::from_uuid)?,
+        id(&r.currency, "currency", CommodityId::from_uuid)?,
+        r.date.parse("date")?,
+        except,
+    )?
+    .map(Into::into))
+}
+
+pub(crate) fn price_update_page<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: PriceUpdatePageRequest,
+) -> Result<PriceUpdatePageDto, ApiError> {
+    let q = PriceUpdateQuery {
+        date: r.date.parse("date")?,
+        show_all: r.show_all,
+    };
+    Ok(s.price_update_page(&q, r.offset, r.limit)?.into())
+}
+
+pub(crate) fn price_update_row<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: PriceUpdateRowRequest,
+) -> Result<PriceUpdateRowDto, ApiError> {
+    Ok(s.price_update_row(
+        id(&r.commodity, "commodity", CommodityId::from_uuid)?,
+        r.date.parse("date")?,
+    )?
+    .into())
+}
+
+pub(crate) fn price_update_position<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: PriceUpdatePositionRequest,
+) -> Result<Option<RowPositionDto>, ApiError> {
+    let q = PriceUpdateQuery {
+        date: r.date.parse("date")?,
+        show_all: r.show_all,
+    };
+    Ok(
+        s.price_update_position(&q, id(&r.commodity, "commodity", CommodityId::from_uuid)?)?
+            .map(Into::into),
+    )
+}
+
+pub(crate) fn price_list<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: PriceListRequest,
+) -> Result<PriceListPageDto, ApiError> {
+    let q = PriceListQuery {
+        commodity: id(&r.commodity, "commodity", CommodityId::from_uuid)?,
+        user_only: r.user_only,
+    };
+    Ok(s.price_list(&q, r.offset, r.limit)?.into())
 }
 
 pub(crate) fn delete_price<S: BookStore>(s: &Session<S>, o: Origin, r: IdRequest) -> Out<()> {

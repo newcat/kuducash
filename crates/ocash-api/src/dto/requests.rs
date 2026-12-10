@@ -149,6 +149,60 @@ pub struct SetCommodityScaleRequest {
 #[serde(deny_unknown_fields)]
 pub struct SetPriceRequest {
     pub draft: PriceDraftDto,
+    /// The device's local date: a later price date is refused (FEAT-PRICES 5.1).
+    pub not_after: Option<DateText>,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct EditPriceRequest {
+    pub id: IdText,
+    pub currency: IdText,
+    pub date: DateText,
+    pub value: DecimalText,
+    pub not_after: Option<DateText>,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct UserPriceOnRequest {
+    pub commodity: IdText,
+    pub currency: IdText,
+    pub date: DateText,
+    pub except: Option<IdText>,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PriceUpdatePageRequest {
+    pub date: DateText,
+    pub show_all: bool,
+    pub offset: u64,
+    pub limit: u32,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PriceUpdateRowRequest {
+    pub commodity: IdText,
+    pub date: DateText,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PriceUpdatePositionRequest {
+    pub date: DateText,
+    pub show_all: bool,
+    pub commodity: IdText,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PriceListRequest {
+    pub commodity: IdText,
+    pub user_only: bool,
+    pub offset: u64,
+    pub limit: u32,
 }
 
 #[derive(Serialize, Deserialize, TS)]

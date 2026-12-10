@@ -53,7 +53,7 @@ pub fn types_ts() -> String {
         AccountDraftDto, StartingBalanceDto, StartingBalanceRowDto, AccountUsageDto,
         TargetPurposeDto, ParentChoiceDto, HoldingDto,
         CommodityDto, SecurityDraftDto,
-        PriceSourceDto, PriceDto, PriceDraftDto,
+        PriceSourceDto, PriceDto, PriceDraftDto, PriceSetDto, PriceListRowDto, PriceListPageDto, RowGroupDto, UsedPriceDto, LastPriceDto, PriceUpdateRowDto, PriceUpdatePageDto, RowPositionDto,
         PricePolicyDto, BookSettingsDto, BookMetaDto,
         HistoryKindDto, EntityRefDto, EntityStateDto, ChangeDto, HistoryEntryDto,
         HistoryQueryDto, HistoryFilterDto, HistoryTypeDto, HistoryRowDto, HistoryNewerCountRequest,

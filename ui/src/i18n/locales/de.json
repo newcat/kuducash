@@ -346,7 +346,9 @@
     "price": {
       "currency_not_a_currency": "Ein Kurs muss in einer Währung angegeben sein. Wählen Sie eine Währung.",
       "date_out_of_range": "Dieses Datum liegt außerhalb des erlaubten Bereichs. Verwenden Sie ein Datum zwischen 1900 und 9999.",
+      "future_date": "Kurse dürfen nicht in der Zukunft liegen.",
       "invalid": "Das ist kein gültiger Kurs. Geben Sie eine Zahl größer als null ein.",
+      "not_editable": "Dieser Kurs lässt sich nicht bearbeiten. Löschen Sie ihn und fügen Sie einen neuen hinzu.",
       "not_positive": "Ein Kurs muss größer als null sein. Geben Sie eine positive Zahl ein.",
       "overflow": "Dieser Kurs ist zu groß, um ihn exakt zu berechnen. Prüfen Sie die Zahl.",
       "same_commodity": "Ein Kurs vergleicht zwei verschiedene Währungen oder Wertpapiere. Wählen Sie eine andere Währung.",
@@ -548,6 +550,7 @@
       "line_removed": "Zeile entfernt",
       "was_now": "war {before}, jetzt {after}"
     },
+    "edit_price": "Kurs geändert",
     "entry": {
       "audit": "Dies ist eine Änderung an der Buchdatei selbst. Sie wird nicht in einer Form aufbewahrt, die rückgängig gemacht werden kann.",
       "error": "Diese Änderung konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",

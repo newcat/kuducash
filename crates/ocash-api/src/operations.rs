@@ -39,7 +39,9 @@ use crate::dto::lifecycle::{
     PreviewBookFileDto, PreviewBookFileRequest, RequestOpenDto, ServerInfoDto, SessionStatusDto,
     StrengthDto, UnlockRequest, UnlockResultDto, WindowStartDto,
 };
-use crate::dto::price::PriceDto;
+use crate::dto::price::{
+    PriceDto, PriceListPageDto, PriceSetDto, PriceUpdatePageDto, PriceUpdateRowDto, RowPositionDto,
+};
 use crate::dto::protection::{
     BackupCountDto, ChangePassphraseRequest, CopySecretRequest, DeviceStatusDto,
     ProtectBookRequest, RecoveryKeyDto, RememberDeviceRequest, RemoveProtectionRequest,
@@ -304,7 +306,13 @@ operations! {
         create_security: CreateSecurityRequest => CommittedDto<CommodityDto>;
         set_commodity_scale: SetCommodityScaleRequest => CommittedDto<CommodityDto>;
         delete_commodity: IdRequest => CommittedDto<()>;
-        set_price: SetPriceRequest => CommittedDto<PriceDto>;
+        set_price: SetPriceRequest => CommittedDto<PriceSetDto>;
+        edit_price: EditPriceRequest => CommittedDto<PriceSetDto>;
+        user_price_on: UserPriceOnRequest => Option<PriceDto>;
+        price_update_page [list]: PriceUpdatePageRequest => PriceUpdatePageDto;
+        price_update_row: PriceUpdateRowRequest => PriceUpdateRowDto;
+        price_update_position: PriceUpdatePositionRequest => Option<RowPositionDto>;
+        price_list [list]: PriceListRequest => PriceListPageDto;
         delete_price: IdRequest => CommittedDto<()>;
         update_settings: UpdateSettingsRequest => CommittedDto<BookSettingsDto>;
         rename_book: RenameBookRequest => CommittedDto<()>;
