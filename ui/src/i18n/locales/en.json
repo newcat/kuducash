@@ -799,6 +799,9 @@
       "too_large": "This amount is too large. Use at most 28 digits.",
       "too_many_decimals": "This amount can't have decimal places. | This amount can have at most one decimal place. | This amount can have at most {scale} decimal places."
     },
+    "price": {
+      "invalid": "Enter a price greater than zero."
+    },
     "date": {
       "invalid": "That isn't a valid date. Enter it like {example}.",
       "out_of_range": "Use a date between 1900 and 9999."

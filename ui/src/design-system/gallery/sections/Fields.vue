@@ -14,6 +14,7 @@ const empty = ref('')
 const search = ref('')
 const amount = ref<string | null>('1234.50')
 const other = ref<string | null>(null)
+const price = ref<string | null>('98.41')
 const date = ref<string | null>('2026-11-28')
 </script>
 
@@ -35,6 +36,9 @@ const date = ref<string | null>('2026-11-28')
       <div class="gallery-row">
         <OField label="Amount"><OAmountInput v-model="amount" :commodity="eur" /></OField>
         <OField label="Amount in USD"><OAmountInput v-model="other" :commodity="usd" /></OField>
+        <OField label="Price in EUR"
+          ><OAmountInput v-model="price" :commodity="eur" price
+        /></OField>
       </div>
     </section>
     <section class="gallery-component" data-component="ODateInput">

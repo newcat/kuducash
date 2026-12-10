@@ -73,6 +73,46 @@ describe('OAmountInput', () => {
     expect((w.get('input').element as HTMLInputElement).value).toBe('1,234.50')
   })
 
+  it('UX-DESIGN-SYSTEM-AC19: in price mode, scale is free, typed decimals stay, zero is refused', async () => {
+    const price = (modelValue: string | null = null) =>
+      mount(OAmountInput, {
+        props: { modelValue, commodity: eur, label: 'Price', price: true },
+        global: testGlobal(),
+      })
+    const field = (w: VueWrapper) => w.get('input').element as HTMLInputElement
+    const a = price()
+    // The default currency is still shown by its code: "1 VWCE = [98.41] EUR".
+    expect(a.get('.o-amount-input__affix').text()).toBe('EUR')
+    await a.get('input').setValue('0.9234')
+    await a.get('input').trigger('blur')
+    expect(a.emitted('update:modelValue')?.at(-1)).toEqual(['0.9234'])
+    expect(field(a).value).toBe('0.9234')
+    const b = price()
+    await b.get('input').setValue('98.50')
+    await b.get('input').trigger('blur')
+    expect(b.emitted('update:modelValue')?.at(-1)).toEqual(['98.50'])
+    expect(field(b).value).toBe('98.50')
+    for (const text of ['0', '-5', 'abc']) {
+      const c = price()
+      await c.get('input').setValue(text)
+      await c.get('input').trigger('blur')
+      expect(field(c).value).toBe(text)
+      expect(c.emitted('update:modelValue')).toBeUndefined()
+      expect(c.text()).toContain('Enter a price greater than zero.')
+    }
+    expect(field(price('1.087')).value).toBe('1.087')
+  })
+
+  it('validate() shows the error of invalid text before the field is left', async () => {
+    const w = input()
+    await w.get('input').trigger('focus')
+    await w.get('input').setValue('abc')
+    expect(w.text()).not.toContain("doesn't look like an amount")
+    expect((w.vm as unknown as { validate: () => boolean }).validate()).toBe(false)
+    await w.vm.$nextTick()
+    expect(w.text()).toContain("doesn't look like an amount")
+  })
+
   it('NFR-I18N-AC5: invalid input keeps the text and emits nothing', async () => {
     const w = input({ formats: 'de-DE' })
     await w.get('input').setValue('12.34,5')

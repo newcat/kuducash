@@ -799,6 +799,9 @@
       "too_large": "Dieser Betrag ist zu groß. Verwenden Sie höchstens 28 Ziffern.",
       "too_many_decimals": "Dieser Betrag kann keine Nachkommastellen haben. | Dieser Betrag kann höchstens eine Nachkommastelle haben. | Dieser Betrag kann höchstens {scale} Nachkommastellen haben."
     },
+    "price": {
+      "invalid": "Geben Sie einen Kurs größer als null ein."
+    },
     "date": {
       "invalid": "Das ist kein gültiges Datum. Geben Sie es so ein: {example}.",
       "out_of_range": "Verwenden Sie ein Datum zwischen 1900 und 9999."

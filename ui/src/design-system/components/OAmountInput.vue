@@ -7,6 +7,7 @@ import type { CommodityView } from '@/i18n/format/commodity'
 import { commodityMarker } from '@/i18n/format/money'
 import { formatDecimal } from '@/i18n/format/number'
 import { parseAmount, type AmountParse } from '@/i18n/parse/amount'
+import { parsePrice, type PriceParse } from '@/i18n/parse/price'
 import { separatorsFor } from '@/i18n/parse/separators'
 import type { OAmountInputEmits } from './amount'
 import { fieldKey } from './field'
@@ -18,6 +19,11 @@ const props = defineProps<{
   label?: string
   /** `exceptZero` shows "+" on positive values once the field is left (FEAT-REGISTER 5.3). */
   signDisplay?: 'negative' | 'exceptZero'
+  /**
+   * Price mode (UX-DESIGN-SYSTEM §5): a price or rate in `commodity`, the currency it is stated
+   * in. Not bound to that currency's scale, keeps the decimals typed, greater than zero.
+   */
+  price?: boolean
 }>()
 const emit = defineEmits<OAmountInputEmits>()
 const { t } = useI18n()
@@ -26,10 +32,14 @@ const field = inject(fieldKey, null)
 const ownId = useId()
 const errorId = `amount-${ownId}-error`
 
+/** The decimals a value shows: the commodity's scale, or in price mode its own digits. */
+const decimalsOf = (v: DecimalText) =>
+  props.price ? (v.split('.')[1]?.length ?? 0) : props.commodity.scale
+
 const formatted = (v: DecimalText | null) =>
   v === null
     ? ''
-    : formatDecimal(v, ctx.value.formats, props.commodity.scale, props.signDisplay ?? 'negative')
+    : formatDecimal(v, ctx.value.formats, decimalsOf(v), props.signDisplay ?? 'negative')
 
 const text = ref(formatted(props.modelValue))
 const focused = ref(false)
@@ -58,22 +68,32 @@ watch(
   },
 )
 
-const parsed = computed<AmountParse | null>(() =>
-  text.value.trim() === '' ? null : parseAmount(text.value, ctx.value.formats, props.commodity),
-)
+const parsed = computed<AmountParse | PriceParse | null>(() => {
+  if (text.value.trim() === '') return null
+  return props.price
+    ? parsePrice(text.value, ctx.value.formats, props.commodity)
+    : parseAmount(text.value, ctx.value.formats, props.commodity)
+})
 
 /** The live result of an expression (NFR-I18N 4.8); the core's result is authoritative. */
 const preview = computed(() => {
   const p = parsed.value
   if (!focused.value || !p?.ok || !p.expression) return null
-  const value = formatDecimal(p.value, ctx.value.formats, props.commodity.scale)
+  const value = formatDecimal(p.value, ctx.value.formats, decimalsOf(p.value))
   return t(p.rounded ? 'parse.amount.preview_rounded' : 'parse.amount.preview', { value })
 })
 
-const marker = computed(() => commodityMarker(props.commodity, ctx.value))
+// A price reads "1 VWCE = 98.41 EUR" (NFR-I18N 3.4): its currency is shown by code.
+const marker = computed(() =>
+  props.price && props.commodity.kind === 'currency'
+    ? props.commodity.code
+    : commodityMarker(props.commodity, ctx.value),
+)
 
-function message(p: Extract<AmountParse, { ok: false }>): string {
+function message(p: Extract<AmountParse | PriceParse, { ok: false }>): string {
   const scale = props.commodity.scale
+  if (props.price && (p.error === 'invalid' || p.error === 'not_positive'))
+    return t('parse.price.invalid')
   switch (p.error) {
     case 'too_many_decimals':
       return t('parse.amount.too_many_decimals', { scale: String(scale) }, Math.min(scale, 2))
@@ -131,6 +151,19 @@ function onBlur() {
       text.value = formatted(props.modelValue)
   })
 }
+
+/**
+ * Shows the error of invalid text now, as leaving the field would (a form saved with Enter);
+ * true when the text is empty or valid.
+ */
+function validate(): boolean {
+  const p = parsed.value
+  if (p === null || p.ok) return true
+  error.value = message(p)
+  emit('update:valid', false)
+  return false
+}
+defineExpose({ validate })
 
 const describedBy = computed(
   () =>
