@@ -311,3 +311,88 @@ mod filtered_register {
         }
     }
 }
+
+mod statement_matching {
+    use std::collections::HashSet;
+
+    use jiff::Timestamp;
+    use jiff::civil::date;
+    use ocash_app::statement::{
+        ExistingSplit, ImportCandidate, LineId, MATCH_WINDOW_DAYS, MatchStatus, match_lines,
+    };
+    use ocash_domain::ids::{SplitId, TransactionId};
+    use proptest::prelude::*;
+    use rust_decimal::Decimal;
+    use uuid::Uuid;
+
+    const TEXTS: [&str; 4] = ["Shop", "Bakery", "Rent", "x"];
+
+    fn amount(i: usize) -> Decimal {
+        [
+            Decimal::new(-500, 2),
+            Decimal::new(-1000, 2),
+            Decimal::new(500, 2),
+        ][i]
+    }
+
+    fn day(offset: i8) -> jiff::civil::Date {
+        date(2026, 11, 10).saturating_add(jiff::Span::new().days(i64::from(offset)))
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 128, ..ProptestConfig::default() })]
+
+        /// FEAT-IMPORT-BANK-AC17: an existing split is proposed for at most one line, and
+        /// every proposal has the line's amount and lies within the window.
+        #[test]
+        fn match_is_one_to_one(
+            lines in proptest::collection::vec((0..3_usize, -12..12_i8, 0..4_usize), 0..12),
+            splits in proptest::collection::vec((0..3_usize, -12..12_i8, 0..4_usize, any::<bool>()), 0..12),
+        ) {
+            let candidates: Vec<ImportCandidate> = lines
+                .iter()
+                .enumerate()
+                .map(|(i, (a, d, t))| ImportCandidate {
+                    id: LineId(u32::try_from(i).unwrap()),
+                    date: day(*d),
+                    amount: amount(*a),
+                    description: TEXTS[*t].into(),
+                    memo: String::new(),
+                    number: None,
+                    bank_ref: None,
+                    notes: None,
+                    problem: None,
+                })
+                .collect();
+            let existing: Vec<ExistingSplit> = splits
+                .iter()
+                .enumerate()
+                .map(|(i, (a, d, t, voided))| ExistingSplit {
+                    split: SplitId::from_uuid(Uuid::from_u128(i as u128 + 1)),
+                    txn: TransactionId::from_uuid(Uuid::from_u128(1000 + i as u128)),
+                    post_date: day(*d),
+                    entered_at: Timestamp::from_second(i as i64).unwrap(),
+                    amount: amount(*a),
+                    description: TEXTS[*t].into(),
+                    number: None,
+                    bank_ref: None,
+                    voided: *voided,
+                    reconciled: false,
+                })
+                .collect();
+            let matches = match_lines(&candidates, &HashSet::new(), &existing, &HashSet::new());
+            prop_assert_eq!(matches.len(), candidates.len());
+            let mut seen = HashSet::new();
+            for (line, m) in candidates.iter().zip(&matches) {
+                prop_assert_eq!(m.status == MatchStatus::Match, m.proposed.is_some());
+                if let Some(id) = m.proposed {
+                    prop_assert!(seen.insert(id), "split proposed twice");
+                    let s = existing.iter().find(|s| s.split == id).unwrap();
+                    prop_assert_eq!(s.amount, line.amount);
+                    prop_assert!(!s.voided);
+                    prop_assert!((line.date - s.post_date).get_days().abs() <= MATCH_WINDOW_DAYS);
+                }
+            }
+        }
+    }
+}

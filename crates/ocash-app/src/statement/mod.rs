@@ -2,6 +2,7 @@
 //! matching and the review state.
 
 mod candidate;
+mod matching;
 mod raw;
 
 use std::path::Path;
@@ -13,6 +14,10 @@ use crate::import::{ImportError, ImportJob};
 
 pub use candidate::{
     Candidates, ImportCandidate, LineId, LineProblem, StatementTexts, to_candidates,
+};
+pub use matching::{
+    Comparison, Criterion, ExistingSplit, LineMatch, MatchStatus, Score, Verdict, compare,
+    match_lines,
 };
 pub use raw::{RawLine, RawPayment, RawStatement, RawStatementFile};
 
