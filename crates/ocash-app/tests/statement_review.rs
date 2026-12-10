@@ -541,3 +541,78 @@ fn owned_file_deleted_on_discard() {
 
 #[allow(dead_code)]
 fn _types(_: &BookSession<Book>, _: Arc<()>) {}
+
+#[test]
+fn feat_import_bank_ac17_a_line_whose_match_is_picked_elsewhere_gets_its_next_best() {
+    let s = setup(file(vec![statement(
+        None,
+        Some("EUR"),
+        None,
+        vec![
+            line(d(2026, 11, 3), dec!(-9.99), "Shop", None),
+            line(d(2026, 11, 6), dec!(-9.99), "Shop", None),
+        ],
+    )]));
+    let near = spend(&s.f, d(2026, 11, 3), "Shop", dec!(-9.99));
+    let late = spend(&s.f, d(2026, 11, 6), "Shop", dec!(-9.99));
+    let checking = |t: &ocash_domain::transaction::Transaction| {
+        t.splits
+            .iter()
+            .find(|x| x.account == s.f.checking)
+            .unwrap()
+            .id
+    };
+    s.review(s.f.checking);
+    let chosen = |line: u32| {
+        s.sources
+            .match_details(OWNER, &s.id, &s.f.session, LineId(line))
+            .unwrap()
+            .chosen
+    };
+    assert_eq!(chosen(0), Some(checking(&near)));
+    assert_eq!(chosen(1), Some(checking(&late)));
+    // The first line takes the second line's match; the second gets the one left over.
+    let summary = s
+        .sources
+        .set_choice(
+            OWNER,
+            &s.id,
+            &s.f.session,
+            LineId(0),
+            MatchChoice::KeepMine,
+            Some(checking(&late)),
+        )
+        .unwrap();
+    assert_eq!((summary.new, summary.matches), (0, 2));
+    assert_eq!(chosen(0), Some(checking(&late)));
+    assert_eq!(chosen(1), Some(checking(&near)));
+}
+
+#[test]
+fn feat_import_bank_ac26_decisions_count_what_leaving_would_lose() {
+    let mut lines = five_lines();
+    // The fifth line repeats the first one's reference, so it starts out skipped.
+    lines[4].bank_ref = Some("F-1".into());
+    let s = setup(file(vec![statement(None, Some("EUR"), None, lines)]));
+    let start = s.review(s.f.checking);
+    assert_eq!((start.skipped, start.decisions), (1, 0));
+    s.set_category(&[0, 1], Some(s.f.groceries));
+    let skip = |ids: &[u32], skipped: bool| {
+        let ids: Vec<LineId> = ids.iter().map(|n| LineId(*n)).collect();
+        s.sources
+            .set_skipped(OWNER, &s.id, &s.f.session, &ids, skipped)
+            .unwrap()
+    };
+    assert_eq!(skip(&[2], true).decisions, 3);
+    // Including the repeated line is a decision too; clearing a category takes one away.
+    assert_eq!(skip(&[4], false).decisions, 4);
+    assert_eq!(s.set_category(&[1], None).decisions, 3);
+    // After importing the ready line, the skip and the inclusion are still decisions.
+    let after = s.sources.commit(OWNER, &s.id, &s.f.session).unwrap();
+    match after {
+        ocash_app::statement::CommitOutcome::Done { summary, .. } => {
+            assert_eq!(summary.decisions, 2);
+        }
+        other => panic!("{other:?}"),
+    }
+}

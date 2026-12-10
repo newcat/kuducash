@@ -224,6 +224,8 @@ pub struct ReviewSummaryDto {
     pub skipped_zero: u32,
     pub skipped_pending: u32,
     pub closing: Option<ClosingCheckDto>,
+    /// Lines with a decision not imported yet; leaving asks first when there are any.
+    pub decisions: u64,
 }
 
 impl From<&ReviewSummary> for ReviewSummaryDto {
@@ -241,6 +243,7 @@ impl From<&ReviewSummary> for ReviewSummaryDto {
             skipped_zero: s.skipped_zero,
             skipped_pending: s.skipped_pending,
             closing: s.closing.as_ref().map(Into::into),
+            decisions: s.decisions,
         }
     }
 }

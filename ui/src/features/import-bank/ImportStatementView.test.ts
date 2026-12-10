@@ -371,6 +371,37 @@ describe('the statement import view', () => {
     ).toEqual([{ source: 's1' }])
   })
 
+  it('FEAT-IMPORT-BANK-AC26: after a partial import, decisions still left (a skip) ask before leaving', async () => {
+    const m = await reviewing(
+      done({ summary: aSummary({ lines: 2, new: 1, skipped: 1, ready: 0, decisions: 1 }) }),
+    )
+    await categorise()
+    await importReady()
+    await userEvent.click(screen.getByRole('button', { name: 'Continue reviewing (2 left)' }))
+    await settle()
+    const leave = m.router.push('/overview')
+    await settle()
+    expect(within(screen.getByRole('dialog')).getByText('Discard this import?')).toBeTruthy()
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Keep working' }),
+    )
+    await settle()
+    await leave
+    expect(m.router.currentRoute.value.path).toBe('/accounts/checking/import')
+  })
+
+  it('FEAT-IMPORT-BANK-AC26: after an import that leaves no decisions, leaving asks nothing', async () => {
+    const m = await reviewing(done())
+    await categorise()
+    await importReady()
+    await userEvent.click(screen.getByRole('button', { name: 'Continue reviewing (2 left)' }))
+    await settle()
+    await m.router.push('/overview')
+    await settle()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(m.router.currentRoute.value.path).toBe('/overview')
+  })
+
   it('no_leave_question_without_decisions (FEAT-IMPORT-BANK-AC26)', async () => {
     const m = await reviewing(done())
     await m.router.push('/overview')

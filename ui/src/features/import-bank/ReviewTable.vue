@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
 import { CircleCheck, CirclePlus, Link2, SkipForward, TriangleAlert } from '@lucide/vue'
-import { computed, h, onBeforeUnmount, ref, toRef, type VNode } from 'vue'
+import { computed, h, onBeforeUnmount, ref, toRef, watch, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import type {
@@ -55,8 +55,8 @@ import type { ReviewSummaryDto } from '@/api/generated/types'
  */
 const props = defineProps<{ source: string; target: AccountDto; seed: ReviewSummaryDto }>()
 const emit = defineEmits<{
-  /** A decision was made (a category, a choice or a skip), so leaving needs asking. */
-  decided: []
+  /** How many lines carry a decision not imported yet (2.5); leaving asks while any do. */
+  decisions: [count: number]
   /** The lines were imported; `left` of them remain. */
   imported: [done: Extract<ImportBankFileDto, { kind: 'done' }>]
 }>()
@@ -77,6 +77,13 @@ const filter = ref<LineFilterDto>('all')
 const text = ref('')
 const lines = useReviewLines(source, filter, text)
 const { summary, changed } = useReviewSummary(source, props.seed)
+watch(
+  () => summary.value.decisions,
+  (n) => {
+    emit('decisions', n)
+  },
+  { immediate: true },
+)
 const expert = computed(() => prefs.prefs.expert)
 
 const commodity = computed(() => {
@@ -106,7 +113,6 @@ async function send(run: () => Promise<ReviewSummaryDto>): Promise<void> {
   error.value = null
   try {
     await changed(await run())
-    emit('decided')
   } catch (e) {
     fail(e)
   }

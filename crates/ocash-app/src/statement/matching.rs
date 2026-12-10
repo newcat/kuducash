@@ -66,10 +66,12 @@ pub struct Score {
 }
 
 impl Score {
-    /// Orders by the ratio, compared exactly (no division).
-    fn cmp_ratio(self, other: Score) -> Ordering {
+    /// Orders scores, better last (6.4): by the share of matching criteria, compared
+    /// exactly (no division), then by the number of matching criteria.
+    fn cmp_best(self, other: Score) -> Ordering {
         (u16::from(self.matching) * u16::from(other.available))
             .cmp(&(u16::from(other.matching) * u16::from(self.available)))
+            .then(self.matching.cmp(&other.matching))
     }
 }
 
@@ -296,7 +298,7 @@ pub fn match_lines(
             .collect();
         candidates.sort_by(|(a, sa), (b, sb)| {
             b.score
-                .cmp_ratio(a.score)
+                .cmp_best(a.score)
                 .then(a.days_apart.abs().cmp(&b.days_apart.abs()))
                 .then((sa.post_date, sa.entered_at, sa.txn).cmp(&(
                     sb.post_date,
@@ -314,7 +316,7 @@ pub fn match_lines(
     order.sort_by(|&x, &y| {
         let (a, b) = (&out[x].ranked[0], &out[y].ranked[0]);
         b.score
-            .cmp_ratio(a.score)
+            .cmp_best(a.score)
             .then(a.days_apart.abs().cmp(&b.days_apart.abs()))
             .then(x.cmp(&y))
     });
@@ -402,6 +404,37 @@ mod tests {
             }
         );
         assert_eq!(c.verdicts[3], Verdict::NotAvailable);
+    }
+
+    #[test]
+    fn scores_compare_by_share_then_by_matching_criteria() {
+        let two_of_two = Score {
+            matching: 2,
+            available: 2,
+        };
+        let three_of_four = Score {
+            matching: 3,
+            available: 4,
+        };
+        let three_of_three = Score {
+            matching: 3,
+            available: 3,
+        };
+        assert_eq!(two_of_two.cmp_best(three_of_four), Ordering::Greater);
+        // The same share: more matching criteria are better.
+        assert_eq!(three_of_three.cmp_best(two_of_two), Ordering::Greater);
+        assert_eq!(two_of_two.cmp_best(two_of_two), Ordering::Equal);
+    }
+
+    #[test]
+    fn same_share_more_criteria_is_proposed() {
+        // "2 of 2": no description in ocash, same date. "3 of 3": description too, same date.
+        let l = line(0, date(2026, 11, 3), dec!(-5.00), "Shop");
+        let existing = [
+            split(1, date(2026, 11, 3), dec!(-5.00), ""),
+            split(2, date(2026, 11, 3), dec!(-5.00), "Shop"),
+        ];
+        assert_eq!(run(&[l], &existing)[0].proposed, Some(sid(2)));
     }
 
     #[test]

@@ -8,7 +8,7 @@ use jiff::civil::Date;
 use ocash_domain::account::{AccountClass, plain_display};
 use ocash_domain::ids::{AccountId, SplitId, TransactionId};
 use ocash_domain::text::search_key;
-use ocash_domain::transaction::Transaction;
+use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 
 use super::candidate::{Candidates, ImportCandidate, LineId};
@@ -112,6 +112,9 @@ pub struct ReviewSummary {
     pub skipped_zero: u32,
     pub skipped_pending: u32,
     pub closing: Option<ClosingCheck>,
+    /// Lines not imported that carry a decision of the user: a category, a match choice
+    /// or pick, or a skip that differs from how the line started. Leaving loses them (2.5).
+    pub decisions: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -179,6 +182,22 @@ pub(crate) struct StatementReview {
     pub(crate) created_splits: HashSet<SplitId>,
     /// The matched transactions as they were when matched (plan decision 8).
     pub(crate) snapshots: HashMap<TransactionId, Transaction>,
+}
+
+/// Whether transaction `t` is still what matching saw of its split `e`.
+fn agrees(e: &ExistingSplit, t: &Transaction) -> bool {
+    t.id == e.txn
+        && t.post_date == e.post_date
+        && t.entered_at == e.entered_at
+        && t.description == e.description
+        && t.number == e.number
+        && t.void.is_some() == e.voided
+        && t.splits.iter().any(|s| {
+            s.id == e.split
+                && s.amount == e.amount
+                && s.bank_ref == e.bank_ref
+                && matches!(s.reconcile, ReconcileState::Reconciled { .. }) == e.reconciled
+        })
 }
 
 fn invalid(code: &'static str) -> AppError {
@@ -314,26 +333,57 @@ impl StatementReview {
                 st.chosen = None;
             }
         }
-        self.load_snapshots(session)
+        // Only Keep mine is offered for a reconciled split (6.8), also when it became
+        // reconciled since the choice was made.
+        let effective = self.effective();
+        for (i, split) in effective.iter().enumerate() {
+            if self.state[i].choice == Some(MatchChoice::UseBank)
+                && split
+                    .and_then(|s| self.existing_split(s))
+                    .is_some_and(|e| e.reconciled)
+            {
+                self.state[i].choice = Some(MatchChoice::KeepMine);
+            }
+        }
+        // Snapshots date from the match: every one is read again, so the check at import
+        // compares against what the review just saw.
+        self.snapshots.clear();
+        self.load_snapshots(session)?;
+        Ok(())
     }
 
-    /// Reads the transactions of the splits now matched, unless already held.
-    fn load_snapshots<S: BookStore>(&mut self, session: &BookSession<S>) -> Result<(), AppError> {
-        let wanted: Vec<TransactionId> = self
+    /// Reads the transactions of the splits now matched that aren't held yet. A held one
+    /// is kept as it was when matched, so a change made since is found at import (7.4).
+    /// Returns false when a transaction read now no longer agrees with what matching saw:
+    /// the book changed and the lines must be matched again.
+    fn load_snapshots<S: BookStore>(&mut self, session: &BookSession<S>) -> Result<bool, AppError> {
+        let matched: Vec<ExistingSplit> = self
             .effective()
             .into_iter()
             .flatten()
-            .filter_map(|s| self.existing.iter().find(|e| e.split == s).map(|e| e.txn))
+            .filter_map(|s| self.existing_split(s).cloned())
             .collect();
-        // Snapshots date from the match; an older one is replaced so the check compares
-        // against what the review just saw.
-        self.snapshots.clear();
-        if wanted.is_empty() {
-            return Ok(());
+        let wanted: HashSet<TransactionId> = matched.iter().map(|e| e.txn).collect();
+        self.snapshots.retain(|id, _| wanted.contains(id));
+        let missing: Vec<TransactionId> = wanted
+            .iter()
+            .filter(|id| !self.snapshots.contains_key(id))
+            .copied()
+            .collect();
+        if missing.is_empty() {
+            return Ok(true);
         }
-        let txns = session.store().read(|r| r.transactions(&wanted))?;
-        self.snapshots = txns.into_iter().map(|t| (t.id, t)).collect();
-        Ok(())
+        let txns = session.store().read(|r| r.transactions(&missing))?;
+        let agree = missing.iter().all(|id| {
+            txns.iter().find(|t| t.id == *id).is_some_and(|t| {
+                matched
+                    .iter()
+                    .filter(|e| e.txn == *id)
+                    .all(|e| agrees(e, t))
+            })
+        });
+        self.snapshots.extend(txns.into_iter().map(|t| (t.id, t)));
+        Ok(agree)
     }
 
     /// The split each line is matched with now. A split the user picked goes to that
@@ -359,6 +409,20 @@ impl StatementReview {
                 && claimed.insert(p)
             {
                 out[i] = Some(p);
+            }
+        }
+        // A line whose proposal went elsewhere gets its next best split that no line has
+        // (6.5). Proposals don't overlap, so this only takes splits nobody holds.
+        for i in 0..self.lines.len() {
+            if out[i].is_none()
+                && open(i)
+                && let Some(c) = self.matches[i]
+                    .ranked
+                    .iter()
+                    .find(|c| !claimed.contains(&c.split))
+            {
+                claimed.insert(c.split);
+                out[i] = Some(c.split);
             }
         }
         out
@@ -388,6 +452,18 @@ impl StatementReview {
             LineStatus::New => self.state[i].category.is_some(),
             _ => false,
         }
+    }
+
+    /// Whether line `i` carries a decision not imported yet (2.5).
+    fn has_decision(&self, i: usize, status: LineStatus) -> bool {
+        let st = &self.state[i];
+        if matches!(status, LineStatus::AlreadyImported | LineStatus::Problem) {
+            return false;
+        }
+        st.category.is_some()
+            || st.chosen.is_some()
+            || st.choice.is_some_and(|c| c != MatchChoice::KeepMine)
+            || st.skipped != self.duplicate_of[i].is_some()
     }
 
     fn existing_split(&self, split: SplitId) -> Option<&ExistingSplit> {
@@ -497,6 +573,7 @@ impl StatementReview {
             skipped_zero: self.skipped_zero,
             skipped_pending: self.skipped_pending,
             closing: None,
+            decisions: 0,
         };
         // What the ready lines add to the balance on the statement's date (plan decision 7).
         let mut shift = Decimal::ZERO;
@@ -510,6 +587,7 @@ impl StatementReview {
                 LineStatus::Skipped => s.skipped += 1,
                 LineStatus::Problem => s.problems += 1,
             }
+            s.decisions += u64::from(self.has_decision(i, status));
             if !self.is_ready(i, status) {
                 continue;
             }
@@ -618,7 +696,15 @@ impl StatementReview {
             self.state[i].chosen = Some(s);
         }
         self.state[i].choice = Some(choice);
-        self.load_snapshots(session)
+        if !self.load_snapshots(session)? {
+            // A transaction now matched changed since matching (another window).
+            self.rematch(session)?;
+            if choice == MatchChoice::UseBank && self.state[i].choice != Some(MatchChoice::UseBank)
+            {
+                return Err(AppError::UseBankRefused);
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn match_details<S: BookStore>(

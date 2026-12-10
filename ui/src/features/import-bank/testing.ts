@@ -29,6 +29,7 @@ export function aSummary(over: Partial<ReviewSummaryDto> = {}): ReviewSummaryDto
     skipped_zero: 0,
     skipped_pending: 0,
     closing: null,
+    decisions: 0,
     ...over,
   }
 }
@@ -129,6 +130,14 @@ export function fakeStatement(
         .abs()
         .toFixed(2),
       closing: opts.closing?.(ready) ?? null,
+      decisions: rows.filter(
+        (r) =>
+          r.status !== 'already_imported' &&
+          r.status !== 'problem' &&
+          (r.category !== null ||
+            (r.choice !== null && r.choice !== 'keep_mine') ||
+            r.status === 'skipped'),
+      ).length,
     })
   }
   const counts = (text: string) => {

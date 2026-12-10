@@ -255,7 +255,9 @@ Matching runs in the core when the file is read, against the target account's sp
    of {available}", e.g. "3 of 4" or "2 of 3".
 
 4. **Proposed match:** the candidate split with the highest score; on a tie the one with
-   the closer date, then the earlier one in canonical order. Every split that passes rule
+   the closer date, then the earlier one in canonical order. Scores are compared by the
+   share of matching criteria, then by the number of matching criteria: "2 of 2" is higher
+   than "3 of 4", and "3 of 3" higher than "2 of 2". Every split that passes rule
    2 is proposed, whatever its score; the score tells the user how much to trust it.
 5. **One to one:** an existing split is proposed for at most one line. Lines are assigned
    in order of their best score (highest first), then date difference, then file order;
@@ -588,6 +590,10 @@ None.
   AC is added there: "Given a split with `online_id` `20261103-0042`, when imported,
   then its `bank_ref` is `20261103-0042`, and importing an OFX file with that `FITID`
   into the account shows the line as Already imported.")
+  _Proposal accepted_
+- **How are scores compared?** "2 of 2" and "3 of 4" can be compared by ratio or by the
+  number of matching criteria. (Proposal: by ratio, then by the number of matching
+  criteria, then the tie-breaks of 6.4; stated in 6.4.)
   _Proposal accepted_
 - **OFX amounts with a decimal comma.** OFX 1.x allows `,` as the decimal separator, and
   some European banks use it. (Proposal: in OFX files only, accept exactly one `,` as the

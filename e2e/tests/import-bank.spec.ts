@@ -116,8 +116,12 @@ test('FEAT-IMPORT-BANK-AC30: keyboard-only statement import with Undo, and Disca
   await expect(page.locator('.o-toast').getByRole('button', { name: 'Undo' })).toHaveCount(0)
 
   // The undo took the new transactions out again. Show in register leaves in the app (a
-  // reload would leave the first upload behind until the session ends).
+  // reload would leave the first upload behind until the session ends). The skipped line
+  // is a decision not imported yet, so leaving asks first (2.5).
   await page.getByRole('button', { name: 'Show in register' }).focus()
+  await page.keyboard.press('Enter')
+  const leave = page.getByRole('dialog', { name: 'Discard this import?' })
+  await leave.getByRole('button', { name: 'Discard' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Checking' })).toBeVisible()
   await expect(

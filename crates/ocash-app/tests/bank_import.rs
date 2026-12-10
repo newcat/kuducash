@@ -422,6 +422,92 @@ fn feat_import_bank_ac24_changed_while_reviewing() {
     assert!(matches!(s2.commit(), CommitOutcome::Changed(_)));
 }
 
+/// Changes the Checking amount of `t` (and its other side) in another window.
+fn change_amount(f: &Fixture, t: &Transaction, amount: rust_decimal::Decimal) {
+    let mut edited = draft(
+        f.eur,
+        t.post_date,
+        &t.description,
+        &[
+            (f.checking, amount, amount),
+            (f.groceries, -amount, -amount),
+        ],
+    );
+    for (dr, old) in edited.splits.iter_mut().zip(&t.splits) {
+        dr.id = Some(old.id);
+    }
+    f.session
+        .update_transaction(Origin::Web, t.id, edited)
+        .unwrap();
+}
+
+#[test]
+fn feat_import_bank_ac24_a_choice_after_the_change_still_refuses_the_import() {
+    let s = setup(one_statement(vec![line(
+        d(2026, 11, 3),
+        dec!(-42.50),
+        "REWE",
+        Some("R1"),
+    )]));
+    let existing = spend(&s.f, d(2026, 11, 3), "REWE Markt", dec!(-42.50));
+    s.review(s.f.checking);
+    // Another window changes the amount; then the user confirms Keep mine.
+    change_amount(&s.f, &existing, dec!(-99.00));
+    s.sources
+        .set_choice(
+            OWNER,
+            &s.id,
+            &s.f.session,
+            LineId(0),
+            MatchChoice::KeepMine,
+            None,
+        )
+        .unwrap();
+    assert!(matches!(s.commit(), CommitOutcome::Changed(_)));
+    assert_eq!(
+        checking_split(&find(&s.f, existing.id), &s.f).bank_ref,
+        None
+    );
+    assert_eq!(s.status_of(0), LineStatus::New);
+}
+
+#[test]
+fn feat_import_bank_ac24_picking_a_changed_match_matches_again() {
+    let s = setup(one_statement(vec![line(
+        d(2026, 11, 3),
+        dec!(-5.00),
+        "Shop",
+        Some("R1"),
+    )]));
+    let near = spend(&s.f, d(2026, 11, 3), "Shop", dec!(-5.00));
+    let far = spend(&s.f, d(2026, 11, 6), "Shop", dec!(-5.00));
+    s.review(s.f.checking);
+    // Another window voids the other possible match; then the user picks it.
+    s.f.session
+        .void_transaction(Origin::Web, far.id, "wrong")
+        .unwrap();
+    let far_split = checking_split(&far, &s.f).id;
+    s.sources
+        .set_choice(
+            OWNER,
+            &s.id,
+            &s.f.session,
+            LineId(0),
+            MatchChoice::KeepMine,
+            Some(far_split),
+        )
+        .unwrap();
+    // It is no longer a candidate, so the line keeps its proposal.
+    assert_eq!(done(s.commit()), (0, 1, 0));
+    assert_eq!(
+        checking_split(&find(&s.f, near.id), &s.f)
+            .bank_ref
+            .as_deref(),
+        Some("R1")
+    );
+    assert_eq!(checking_split(&find(&s.f, far.id), &s.f).bank_ref, None);
+}
+
 #[test]
 fn a_reference_that_appeared_meanwhile_refuses_the_import() {
     let s = setup(one_statement(vec![line(

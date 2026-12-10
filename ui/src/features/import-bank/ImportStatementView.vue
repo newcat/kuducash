@@ -47,11 +47,11 @@ watch(querySource, (source) => {
 })
 
 // --- Importing and leaving (FEAT-IMPORT-BANK 2.5, 8) ---
-/** Decisions are only kept in the review; any other state has nothing to lose. */
+/** Decisions are only kept in the review and its result; other states have nothing to lose. */
 watch(
   () => state.value.kind,
   (kind) => {
-    if (kind !== 'review') importGuard.dirty.value = false
+    if (kind !== 'review' && kind !== 'result') importGuard.dirty.value = false
   },
 )
 onBeforeRouteLeave(() => confirmDiscardImport())
@@ -62,6 +62,8 @@ onBeforeUnmount(() => {
 
 function imported(source: string, done: Extract<ImportBankFileDto, { kind: 'done' }>): void {
   flow.go({ kind: 'result', source, done })
+  // Skips and inclusions stay with the lines that are left (2.5).
+  importGuard.dirty.value = done.summary.decisions > 0
   const n = (v: number) => formatDecimal(String(v), format.value.formats, 0)
   showUndoToast(
     t(
@@ -175,7 +177,7 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
       :source="state.source"
       :target="target"
       :seed="state.summary"
-      @decided="importGuard.dirty.value = true"
+      @decisions="(n) => (importGuard.dirty.value = n > 0)"
       @imported="(done) => imported(state.kind === 'review' ? state.source : '', done)"
     />
     <ImportResult

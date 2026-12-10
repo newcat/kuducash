@@ -439,7 +439,11 @@ export type RepairDto = { "kind": "ordering_copies", splits: number, } | { "kind
 
 export type RequestOpenDto = { "kind": "here" } | { "kind": "focused", label: string, } | { "kind": "new_window", label: string, };
 
-export type ReviewSummaryDto = { lines: number, new: number, matches: number, already_imported: number, skipped: number, problems: number, ready: number, money_in: DecimalText, money_out: DecimalText, skipped_zero: number, skipped_pending: number, closing: ClosingCheckDto | null, };
+export type ReviewSummaryDto = { lines: number, new: number, matches: number, already_imported: number, skipped: number, problems: number, ready: number, money_in: DecimalText, money_out: DecimalText, skipped_zero: number, skipped_pending: number, closing: ClosingCheckDto | null, 
+/**
+ * Lines with a decision not imported yet; leaving asks first when there are any.
+ */
+decisions: number, };
 
 export type RewriteDoneDto = { recovery_key: RecoveryKeyText | null, };
 
