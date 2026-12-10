@@ -215,4 +215,93 @@ describe('OTable', () => {
       'calc(var(--o-space-9) + var(--o-space-8))',
     )
   })
+
+  describe('multiple selection', () => {
+    const mountMultiple = async (selectedKeys = new Set<string>()) => {
+      const w = mount(OTable<Row>, {
+        props: {
+          rows: rows.slice(0, 8),
+          columns,
+          rowKey: (r: Row) => r.id,
+          label: 'Rows',
+          rowHeight: ROW,
+          selection: 'multiple' as const,
+          selectedKeys,
+          'onUpdate:selectedKeys': (keys: ReadonlySet<string>) =>
+            w.setProps({ selectedKeys: keys }),
+        },
+        attachTo: document.body,
+        global: testGlobal(),
+      })
+      await flushPromises()
+      return w
+    }
+    const keys = (w: Awaited<ReturnType<typeof mountMultiple>>) =>
+      (w.emitted('update:selectedKeys')?.at(-1)?.[0] as ReadonlySet<string> | undefined) ??
+      new Set<string>()
+    const selectedRows = (w: Awaited<ReturnType<typeof mountMultiple>>) =>
+      w.findAll('[role="row"][aria-selected="true"]').map((r) => r.attributes('data-index'))
+
+    it('multiple_selection_keys: Space toggles, Shift+arrows extend, plain arrows select one', async () => {
+      const w = await mountMultiple()
+      const grid = w.get('[role="grid"]')
+      expect(grid.attributes('aria-multiselectable')).toBe('true')
+      await grid.trigger('keydown', { key: ' ' })
+      expect([...keys(w)]).toEqual(['r0'])
+      await grid.trigger('keydown', { key: 'ArrowDown', shiftKey: true })
+      await grid.trigger('keydown', { key: 'ArrowDown', shiftKey: true })
+      expect([...keys(w)].sort()).toEqual(['r0', 'r1', 'r2'])
+      expect(selectedRows(w)).toEqual(['0', '1', '2'])
+      // Shift+arrow back shrinks the range to the anchor.
+      await grid.trigger('keydown', { key: 'ArrowUp', shiftKey: true })
+      expect([...keys(w)].sort()).toEqual(['r0', 'r1'])
+      // A plain arrow collapses to the row moved to.
+      await grid.trigger('keydown', { key: 'ArrowDown' })
+      expect([...keys(w)]).toEqual(['r2'])
+      // Space toggles the active row off and on again.
+      await grid.trigger('keydown', { key: ' ' })
+      expect([...keys(w)]).toEqual([])
+      await grid.trigger('keydown', { key: ' ' })
+      expect([...keys(w)]).toEqual(['r2'])
+    })
+
+    it('multiple_selection_keys: Ctrl+click and Cmd+click toggle a row; a plain click selects only that row', async () => {
+      const w = await mountMultiple()
+      const cell = (row: number) =>
+        w.get(`[role="row"][data-index="${String(row)}"] [role="gridcell"]`)
+      await cell(1).trigger('click')
+      expect([...keys(w)]).toEqual(['r1'])
+      await cell(3).trigger('click', { ctrlKey: true })
+      expect([...keys(w)].sort()).toEqual(['r1', 'r3'])
+      await cell(4).trigger('click', { metaKey: true })
+      expect([...keys(w)].sort()).toEqual(['r1', 'r3', 'r4'])
+      await cell(3).trigger('click', { ctrlKey: true })
+      expect([...keys(w)].sort()).toEqual(['r1', 'r4'])
+      await cell(6).trigger('click')
+      expect([...keys(w)]).toEqual(['r6'])
+    })
+
+    it('a right-click inside the selection keeps it; outside it selects that row', async () => {
+      const w = await mountMultiple(new Set(['r1', 'r2']))
+      const cell = (row: number) =>
+        w.get(`[role="row"][data-index="${String(row)}"] [role="gridcell"]`)
+      await cell(2).trigger('contextmenu')
+      expect(w.emitted('update:selectedKeys')).toBeUndefined()
+      await cell(5).trigger('contextmenu')
+      expect([...keys(w)]).toEqual(['r5'])
+    })
+
+    it('single selection stays the default: no aria-multiselectable, Space does nothing', async () => {
+      const w = mount(OTable<Row>, {
+        props: { rows: rows.slice(0, 4), columns, rowKey: (r: Row) => r.id, label: 'Rows' },
+        attachTo: document.body,
+        global: testGlobal(),
+      })
+      await flushPromises()
+      const grid = w.get('[role="grid"]')
+      expect(grid.attributes('aria-multiselectable')).toBeUndefined()
+      await grid.trigger('keydown', { key: ' ' })
+      expect(w.emitted('update:selectedKeys')).toBeUndefined()
+    })
+  })
 })

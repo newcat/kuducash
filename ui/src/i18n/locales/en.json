@@ -185,6 +185,12 @@
       "finish": "Finish reconciling",
       "later": "Finish later",
       "stop": "Stop reconciling"
+    },
+    "import": {
+      "set_category": "Set category…",
+      "skip": "Skip",
+      "include": "Include",
+      "commit": "Import ready lines"
     }
   },
   "drafts": {
@@ -1929,8 +1935,68 @@
       "no_lines": "This statement has no transactions.",
       "all_imported": "Everything in this statement is already in {account}."
     },
+    "status": {
+      "new": "New",
+      "match": "Match",
+      "already_imported": "Already imported",
+      "skipped": "Skipped",
+      "problem": "Problem"
+    },
+    "reason": {
+      "duplicate": "Same bank reference as the line of {date}"
+    },
+    "column": {
+      "status": "Status",
+      "date": "Date",
+      "description": "Description",
+      "category": "Category",
+      "amount": "Amount",
+      "match": "Match"
+    },
+    "filter": {
+      "label": "Filter lines",
+      "group": "Show",
+      "search": "Search description and memo",
+      "all": "All",
+      "needs_category": "Needs a category",
+      "matches": "Matches",
+      "already_imported": "Already imported",
+      "skipped": "Skipped",
+      "problems": "Problems"
+    },
+    "summary": {
+      "label": "Summary",
+      "lines": "{lines} lines: {new} new, {matches} matches, {already} already imported",
+      "ready": "Ready to import: {n}",
+      "money": "Money in {in} · Money out {out}",
+      "closing": "The statement says {balance} on {date}. After this import, {account} will be {after} on that date.",
+      "commit": "Import ready lines",
+      "nothing_ready": "Give at least one line a category."
+    },
     "review": {
-      "ready": "Ready to import: {n}"
+      "category_for": "Category for {description}",
+      "toolbar": "Selected lines",
+      "selected": "{n} selected",
+      "error": "The lines couldn't be loaded. Try again.",
+      "no_results": "No lines match these filters.",
+      "show_all": "Show all lines",
+      "table": "Statement lines"
+    },
+    "details": {
+      "title": "Line from the statement",
+      "date": "Date",
+      "amount": "Amount",
+      "description": "Description",
+      "memo": "Memo",
+      "number": "Number",
+      "bank_ref": "Bank reference",
+      "reason": "Note",
+      "close": "Close"
+    },
+    "set_category": {
+      "title": "Set category for {n} lines",
+      "label": "Category",
+      "apply": "Set category"
     }
   }
 }

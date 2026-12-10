@@ -11,6 +11,12 @@ const props = withDefaults(
     rowKey: (row: Row) => string
     label: string
     selected?: string | null
+    /**
+     * `multiple` (opt-in, FEAT-IMPORT-BANK 5.4): the selection is `selectedKeys`, changed
+     * with Space, Shift+arrows and Ctrl/Cmd+click; `selected` and `select` are not used.
+     */
+    selection?: 'single' | 'multiple'
+    selectedKeys?: ReadonlySet<string>
     /** The estimate in px before rows are measured; rows follow --o-row-height. */
     rowHeight?: number
     /** A full-width heading row in place of cells (e.g. "Upcoming"); null for a normal row. */
@@ -31,6 +37,8 @@ const props = withDefaults(
   }>(),
   {
     selected: null,
+    selection: 'single',
+    selectedKeys: () => new Set<string>(),
     rowHeight: 36,
     divider: () => null,
     muted: () => false,
@@ -42,6 +50,7 @@ defineSlots<{ editor?: (props: { row: Row }) => unknown }>()
 const emit = defineEmits<{
   activate: [row: Row, at: ActivateAt]
   select: [key: string]
+  'update:selectedKeys': [keys: ReadonlySet<string>]
   /** The first and last rendered row index (with overscan), whenever they change. */
   range: [start: number, end: number]
 }>()
@@ -50,6 +59,10 @@ const id = useId()
 // The grid itself scrolls, so the scroll region is keyboard-reachable (WCAG 2.1.1).
 const scroller = ref<HTMLElement | null>(null)
 const active = ref<CellPosition>({ row: 0, col: 0 })
+
+const multiple = computed(() => props.selection === 'multiple')
+/** Where a Shift+arrow range starts: the row last selected on its own or toggled. */
+let anchor = 0
 
 const virtualizer = useVirtualizer(
   computed(() => ({
@@ -109,9 +122,39 @@ function pageSize(): number {
   return Math.max(Math.floor(height / props.rowHeight), 1)
 }
 
-async function moveTo(next: CellPosition) {
+/** The keys of the loaded rows from `a` to `b`, in either order. */
+function keysBetween(a: number, b: number): Set<string> {
+  const keys = new Set<string>()
+  for (let i = Math.min(a, b); i <= Math.max(a, b); i++) {
+    const row = props.rows[i]
+    if (row !== null && row !== undefined && props.divider(row) === null)
+      keys.add(props.rowKey(row))
+  }
+  return keys
+}
+function selectOnly(index: number) {
+  anchor = index
+  emit('update:selectedKeys', keysBetween(index, index))
+}
+function toggle(index: number) {
+  const row = props.rows[index]
+  if (row === null || row === undefined) return
+  anchor = index
+  const keys = new Set(props.selectedKeys)
+  const key = props.rowKey(row)
+  if (!keys.delete(key)) keys.add(key)
+  emit('update:selectedKeys', keys)
+}
+
+async function moveTo(next: CellPosition, extend = false) {
   active.value = next
   virtualizer.value.scrollToIndex(next.row, { align: 'auto' })
+  if (multiple.value) {
+    if (extend) emit('update:selectedKeys', keysBetween(anchor, next.row))
+    else selectOnly(next.row)
+    await nextTick()
+    return
+  }
   const row = props.rows[next.row]
   // The active row starts at the first row before anything is selected: a click there selects.
   if (row !== undefined && row !== null && props.rowKey(row) !== props.selected)
@@ -129,9 +172,17 @@ function scrollToIndex(index: number, align: 'start' | 'center' | 'auto' = 'auto
 
 defineExpose({ scrollToIndex })
 
-/** Keys and clicks inside an edit row belong to its fields, not to the grid. */
+/**
+ * Keys and clicks inside an edit row belong to its fields, not to the grid; so do the keys
+ * of a text field or combobox placed in a cell.
+ */
 function inEditor(e: Event): boolean {
-  return e.target instanceof Element && e.target.closest('.o-table__editor') !== null
+  if (!(e.target instanceof Element)) return false
+  if (e.target.closest('.o-table__editor') !== null) return true
+  return (
+    e instanceof KeyboardEvent &&
+    e.target.closest('input, textarea, select, [role="combobox"]') !== null
+  )
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -142,6 +193,11 @@ function onKeydown(e: KeyboardEvent) {
     e.preventDefault()
     return
   }
+  if (multiple.value && e.key === ' ') {
+    e.preventDefault()
+    toggle(active.value.row)
+    return
+  }
   const next = moveCell(active.value, e, {
     rows: props.rows.length,
     cols: props.columns.length,
@@ -149,7 +205,7 @@ function onKeydown(e: KeyboardEvent) {
   })
   if (next) {
     e.preventDefault()
-    void moveTo(next)
+    void moveTo(next, e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))
   }
 }
 
@@ -167,9 +223,23 @@ function onDblclick(e: MouseEvent, index: number, line: { column: string; line: 
 /** A line's content in a column, if it has any. */
 const lineCell = (line: Readonly<Record<string, string | VNode>>, column: string) => line[column]
 
-/** A click or a right-click (before a context menu opens) makes the cell active. */
-function onClick(row: number, col: number) {
-  void moveTo({ row, col })
+/**
+ * A click makes the cell active. With multiple selection a plain click selects only that
+ * row and Ctrl/Cmd+click toggles it; a right-click (before a context menu opens) keeps a
+ * selection it is inside of.
+ */
+function onClick(row: number, col: number, e?: MouseEvent) {
+  if (!multiple.value) {
+    void moveTo({ row, col })
+    return
+  }
+  active.value = { row, col }
+  if (e?.type === 'contextmenu') {
+    const r = props.rows[row]
+    if (r !== null && r !== undefined && props.selectedKeys.has(props.rowKey(r))) return
+    selectOnly(row)
+  } else if (e?.ctrlKey === true || e?.metaKey === true) toggle(row)
+  else selectOnly(row)
 }
 </script>
 
@@ -183,6 +253,7 @@ function onClick(row: number, col: number) {
     :aria-rowcount="rows.length + 1"
     :aria-colcount="columns.length"
     :aria-activedescendant="activeId"
+    :aria-multiselectable="multiple ? 'true' : undefined"
     @keydown="onKeydown"
   >
     <div class="o-table__head" role="rowgroup" :style="{ minInlineSize: minInline }">
@@ -219,7 +290,13 @@ function onClick(row: number, col: number) {
           role="row"
           :data-index="item.index"
           :aria-rowindex="item.index + 2"
-          :aria-selected="selected !== null ? keyOf(item.index) === selected : undefined"
+          :aria-selected="
+            multiple
+              ? selectedKeys.has(keyOf(item.index))
+              : selected !== null
+                ? keyOf(item.index) === selected
+                : undefined
+          "
           :aria-busy="rows[item.index] === null ? 'true' : undefined"
           :style="{
             '--o-table-columns': template,
@@ -259,8 +336,8 @@ function onClick(row: number, col: number) {
               }"
               role="gridcell"
               :data-column="col.id"
-              @click="onClick(item.index, c)"
-              @contextmenu="onClick(item.index, c)"
+              @click="(e: MouseEvent) => onClick(item.index, c, e)"
+              @contextmenu="(e: MouseEvent) => onClick(item.index, c, e)"
             >
               <span
                 v-if="rows[item.index] == null"
@@ -280,8 +357,8 @@ function onClick(row: number, col: number) {
                   aria-hidden="true"
                   :data-column="col.id"
                   :data-line="l"
-                  @click="onClick(item.index, c)"
-                  @contextmenu="onClick(item.index, c)"
+                  @click="(e: MouseEvent) => onClick(item.index, c, e)"
+                  @contextmenu="(e: MouseEvent) => onClick(item.index, c, e)"
                   @dblclick.stop="
                     (e: MouseEvent) => onDblclick(e, item.index, { column: col.id, line: l })
                   "

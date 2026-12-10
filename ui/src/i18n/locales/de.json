@@ -185,6 +185,12 @@
       "finish": "Abgleich abschließen",
       "later": "Später abschließen",
       "stop": "Abgleich abbrechen"
+    },
+    "import": {
+      "set_category": "Kategorie setzen…",
+      "skip": "Überspringen",
+      "include": "Einbeziehen",
+      "commit": "Bereite Zeilen importieren"
     }
   },
   "drafts": {
@@ -1929,8 +1935,68 @@
       "no_lines": "Dieser Kontoauszug enthält keine Buchungen.",
       "all_imported": "Alles in diesem Kontoauszug ist bereits in {account}."
     },
+    "status": {
+      "new": "Neu",
+      "match": "Treffer",
+      "already_imported": "Bereits importiert",
+      "skipped": "Übersprungen",
+      "problem": "Problem"
+    },
+    "reason": {
+      "duplicate": "Gleiche Bankreferenz wie die Zeile vom {date}"
+    },
+    "column": {
+      "status": "Status",
+      "date": "Datum",
+      "description": "Beschreibung",
+      "category": "Kategorie",
+      "amount": "Betrag",
+      "match": "Treffer"
+    },
+    "filter": {
+      "label": "Zeilen filtern",
+      "group": "Anzeigen",
+      "search": "Beschreibung und Memo durchsuchen",
+      "all": "Alle",
+      "needs_category": "Braucht Kategorie",
+      "matches": "Treffer",
+      "already_imported": "Bereits importiert",
+      "skipped": "Übersprungen",
+      "problems": "Probleme"
+    },
+    "summary": {
+      "label": "Zusammenfassung",
+      "lines": "{lines} Zeilen: {new} neu, {matches} Treffer, {already} bereits importiert",
+      "ready": "Bereit zum Import: {n}",
+      "money": "Eingang {in} · Ausgang {out}",
+      "closing": "Der Kontoauszug nennt {balance} am {date}. Nach diesem Import hat {account} an diesem Tag {after}.",
+      "commit": "Bereite Zeilen importieren",
+      "nothing_ready": "Geben Sie mindestens einer Zeile eine Kategorie."
+    },
     "review": {
-      "ready": "Bereit zum Import: {n}"
+      "category_for": "Kategorie für {description}",
+      "toolbar": "Ausgewählte Zeilen",
+      "selected": "{n} ausgewählt",
+      "error": "Die Zeilen konnten nicht geladen werden. Versuchen Sie es erneut.",
+      "no_results": "Keine Zeile passt zu diesen Filtern.",
+      "show_all": "Alle Zeilen anzeigen",
+      "table": "Zeilen des Kontoauszugs"
+    },
+    "details": {
+      "title": "Zeile aus dem Kontoauszug",
+      "date": "Datum",
+      "amount": "Betrag",
+      "description": "Beschreibung",
+      "memo": "Memo",
+      "number": "Nummer",
+      "bank_ref": "Bankreferenz",
+      "reason": "Hinweis",
+      "close": "Schließen"
+    },
+    "set_category": {
+      "title": "Kategorie für {n} Zeilen setzen",
+      "label": "Kategorie",
+      "apply": "Kategorie setzen"
     }
   }
 }

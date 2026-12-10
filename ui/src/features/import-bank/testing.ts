@@ -1,6 +1,8 @@
+import Decimal from 'decimal.js'
 import type { MockHandlers } from '@/api/mock'
 import type {
   ImportSourceDto,
+  LineRowDto,
   ReviewSummaryDto,
   StatementInfoDto,
   StatementOpenDto,
@@ -56,4 +58,126 @@ export function statementHandlers(over: MockHandlers = {}): MockHandlers {
     discard_statement_source: () => ({}),
     ...over,
   }
+}
+
+/** A review row of the fake core; `base` is what it is when not skipped. */
+export type FakeLine = LineRowDto & { base: 'new' | 'match' | 'already_imported' | 'problem' }
+
+export function aLine(over: Partial<FakeLine> & { id: number }): FakeLine {
+  const status = over.status ?? 'new'
+  return {
+    status,
+    reason: null,
+    date: '2026-11-03',
+    description: `Line ${String(over.id)}`,
+    memo: '',
+    number: null,
+    bank_ref: null,
+    amount: '-10.00',
+    category: null,
+    choice: null,
+    score: null,
+    ready: false,
+    reconciled_match: false,
+    base: status === 'skipped' ? 'new' : status,
+    ...over,
+  }
+}
+
+/**
+ * A fake core for the review: the lines are kept here, and `statement_lines`,
+ * `statement_set_category` and `statement_set_skipped` behave as the real ones do for
+ * filters, counts and the ready count. `closing` computes the closing check.
+ */
+export function fakeStatement(
+  initial: FakeLine[],
+  opts: { closing?: (ready: FakeLine[]) => ReviewSummaryDto['closing'] } = {},
+) {
+  const rows = initial
+  const isReady = (r: FakeLine) =>
+    r.status === 'match' || (r.status === 'new' && r.category !== null)
+  const visible = (r: FakeLine, filter: string): boolean =>
+    ({
+      all: r.status !== 'already_imported',
+      needs_category: r.status === 'new' && r.category === null,
+      matches: r.status === 'match',
+      already_imported: r.status === 'already_imported',
+      skipped: r.status === 'skipped',
+      problems: r.status === 'problem',
+    })[filter] ?? true
+  const summary = (): ReviewSummaryDto => {
+    const ready = rows.filter(isReady)
+    const sum = (f: (a: Decimal) => boolean) =>
+      ready
+        .map((r) => new Decimal(r.amount))
+        .filter(f)
+        .reduce((a, b) => a.plus(b), new Decimal(0))
+    return aSummary({
+      lines: rows.length,
+      new: rows.filter((r) => r.status === 'new').length,
+      matches: rows.filter((r) => r.status === 'match').length,
+      already_imported: rows.filter((r) => r.status === 'already_imported').length,
+      skipped: rows.filter((r) => r.status === 'skipped').length,
+      problems: rows.filter((r) => r.status === 'problem').length,
+      ready: ready.length,
+      money_in: sum((a) => a.isPositive()).toFixed(2),
+      money_out: sum((a) => a.isNegative())
+        .abs()
+        .toFixed(2),
+      closing: opts.closing?.(ready) ?? null,
+    })
+  }
+  const counts = (text: string) => {
+    const matching = rows.filter((r) => `${r.description} ${r.memo}`.toLowerCase().includes(text))
+    const n = (f: string) => matching.filter((r) => visible(r, f)).length
+    return {
+      all: n('all'),
+      needs_category: n('needs_category'),
+      matches: n('matches'),
+      already_imported: n('already_imported'),
+      skipped: n('skipped'),
+      problems: n('problems'),
+    }
+  }
+  const handlers: MockHandlers = {
+    statement_lines: (r) => {
+      const text = r.text.toLowerCase()
+      const shown = rows.filter(
+        (x) => visible(x, r.filter) && `${x.description} ${x.memo}`.toLowerCase().includes(text),
+      )
+      return {
+        total: shown.length,
+        counts: counts(text),
+        rows: shown.slice(r.offset, r.offset + r.limit).map(({ base: _base, ...row }) => ({
+          ...row,
+          ready: isReady(x(row.id)),
+        })),
+      }
+    },
+    statement_summary: () => summary(),
+    statement_set_category: (r) => {
+      for (const id of r.lines) {
+        const row = x(id)
+        if (row.status === 'new') row.category = r.category
+      }
+      return summary()
+    },
+    statement_set_skipped: (r) => {
+      for (const id of r.lines) {
+        const row = x(id)
+        if (r.skipped && (row.status === 'new' || row.status === 'match')) row.status = 'skipped'
+        else if (!r.skipped && row.status === 'skipped') {
+          row.status = row.base
+          row.reason = null
+        }
+      }
+      return summary()
+    },
+  }
+  function x(id: number): FakeLine {
+    const row = rows.find((l) => l.id === id)
+    if (!row) throw new Error(`no line ${String(id)}`)
+    return row
+  }
+  return { rows, handlers, summary }
 }

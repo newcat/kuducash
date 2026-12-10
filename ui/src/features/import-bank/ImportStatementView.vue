@@ -10,6 +10,7 @@ import ImportProgressView from '@/features/import-gnucash/ImportProgressView.vue
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useAllAccounts } from '@/api/queries'
 import { useStatementFlow } from './flow'
+import ReviewTable from './ReviewTable.vue'
 import StatementPicker from './StatementPicker.vue'
 import StepChooseStatement from './StepChooseStatement.vue'
 import TargetAccountDialog from './TargetAccountDialog.vue'
@@ -129,9 +130,13 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
         }}</OButton>
       </template>
     </OEmptyState>
-    <p v-else-if="state.kind === 'review'" class="import-bank__text">
-      {{ t('import_bank.review.ready', { n: String(state.summary.ready) }) }}
-    </p>
+    <ReviewTable
+      v-else-if="state.kind === 'review'"
+      :key="state.source"
+      :source="state.source"
+      :target="target"
+      :seed="state.summary"
+    />
   </section>
 </template>
 
