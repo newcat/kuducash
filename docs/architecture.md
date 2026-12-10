@@ -56,17 +56,17 @@ adapter differs.
 
 ## Dependency rules
 
-| Crate / package        | May depend on                         | Must not depend on |
-|------------------------|---------------------------------------|--------------------|
-| `ocash-domain`         | std, `rust_decimal`, small pure crates | I/O, clock, SQL, serde-for-transport, Tauri, axum |
-| `ocash-app`            | `ocash-domain`                        | concrete storage, Tauri, axum |
-| `ocash-storage-sqlite` | `ocash-app` (ports), `ocash-domain`, rusqlite | Tauri, axum |
-| `ocash-api`            | `ocash-app`, `ocash-domain`, serde, ts-rs | Tauri, axum, rusqlite |
-| `ocash-import-*`       | `ocash-app` (ports and the import model), `ocash-domain`, parsing crates (`quick-xml`, `flate2`), `rusqlite` (read-only use of foreign files) (ADR 0012) | Tauri, axum, `ocash-storage-sqlite`, `ocash-api` |
-| `ocash-devtools`       | `ocash-app`, `ocash-storage-sqlite`, `ocash-domain` (nothing depends on it) | Tauri, axum |
-| `apps/desktop`         | `ocash-api`, `ocash-storage-sqlite`, `ocash-import-*`, Tauri | axum |
-| `apps/server`          | `ocash-api`, `ocash-storage-sqlite`, `ocash-import-*`, axum | Tauri |
-| `ui`                   | generated API types, Vue ecosystem    | Tauri APIs outside `api/` and `platform/` (ESLint `no-restricted-imports`); floats for amounts (ESLint `no-restricted-syntax`) |
+| Crate / package        | May depend on                                                                                                                                            | Must not depend on                                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `ocash-domain`         | std, `rust_decimal`, small pure crates                                                                                                                   | I/O, clock, SQL, serde-for-transport, Tauri, axum                                                                              |
+| `ocash-app`            | `ocash-domain`                                                                                                                                           | concrete storage, Tauri, axum                                                                                                  |
+| `ocash-storage-sqlite` | `ocash-app` (ports), `ocash-domain`, rusqlite                                                                                                            | Tauri, axum                                                                                                                    |
+| `ocash-api`            | `ocash-app`, `ocash-domain`, serde, ts-rs                                                                                                                | Tauri, axum, rusqlite                                                                                                          |
+| `ocash-import-*`       | `ocash-app` (ports and the import model), `ocash-domain`, parsing crates (`quick-xml`, `flate2`), `rusqlite` (read-only use of foreign files) (ADR 0012) | Tauri, axum, `ocash-storage-sqlite`, `ocash-api`                                                                               |
+| `ocash-devtools`       | `ocash-app`, `ocash-storage-sqlite`, `ocash-domain` (nothing depends on it)                                                                              | Tauri, axum                                                                                                                    |
+| `apps/desktop`         | `ocash-api`, `ocash-storage-sqlite`, `ocash-import-*`, Tauri                                                                                             | axum                                                                                                                           |
+| `apps/server`          | `ocash-api`, `ocash-storage-sqlite`, `ocash-import-*`, axum                                                                                              | Tauri                                                                                                                          |
+| `ui`                   | generated API types, Vue ecosystem                                                                                                                       | Tauri APIs outside `api/` and `platform/` (ESLint `no-restricted-imports`); floats for amounts (ESLint `no-restricted-syntax`) |
 
 Changing these rules requires an ADR.
 
@@ -92,6 +92,20 @@ it, `Library` keeps one `BookSession` per open book, keyed by canonical path, an
 to the same session, so they share one history (DOM-HISTORY rule 12). An open encrypted
 book is handed out only with its key. The last handle released, or `close_all` (Lock
 everywhere, desktop Lock book), closes the book cleanly, which drops its key.
+
+### Statement import
+
+Bank statements (FEAT-IMPORT-BANK) are read by `ocash-import-bank`, a pure parser crate
+behind the `BankStatementReader` port: OFX 1.x and 2.x, QFX and CAMT.053 versions 02 to 13
+become raw statements, and `ocash-app::statement` turns those into candidates, matches them
+against the target account's splits and keeps the **review state** (categories, match
+choices, skips) per window (desktop) or session (web). The review state lives in the core,
+not in the UI: the UI asks for pages of lines and sends decisions. A file is held by a
+`StatementSources` registry (at most two per owner) until it is imported or discarded; on the
+web, `POST /api/v1/upload` with `X-Ocash-Upload-Kind: statement` stores it in the upload
+folder and the temp file goes with the source. `import_bank_file` writes all ready lines in
+one transaction and one history entry, so Undo takes the whole import back. Both transports
+expose the same `statement_*` operations through `ocash_api::statement::statement_call`.
 
 ### Operation scopes
 
@@ -121,7 +135,7 @@ Protect, change passphrase and remove protection (FEAT-BOOK-ENCRYPTION 7) all ru
 3. In `replacing`, `Library` waits for calls in flight, closes the store, renames the
    files, reopens the book and puts a new `BookSession` under the same generation, so every
    handle on the book stays valid.
-4. Web mode then ends every *other* session on the book after a passphrase change
+4. Web mode then ends every _other_ session on the book after a passphrase change
    (FEAT-BOOK-ENCRYPTION 5.4). Desktop replaces the keychain entry if the book is
    remembered.
 
@@ -129,7 +143,7 @@ Protect, change passphrase and remove protection (FEAT-BOOK-ENCRYPTION 7) all ru
 
 When unlocking or opening returns `NeedsMigration` (DOM-BOOK rule 17), the key stays in
 the transport, never in the UI. Desktop keeps a `PendingMigration` per window. The server
-keeps a *pending* session behind the session cookie, which only `migrate_book`,
+keeps a _pending_ session behind the session cookie, which only `migrate_book`,
 `cancel_migration` and `lock` accept, and which expires with the idle timeout. The backup
 name shown on the migration screen is computed from the same timestamp the migration's
 backup uses.
@@ -138,12 +152,12 @@ backup uses.
 
 Importing a GnuCash book (FEAT-IMPORT-GNUCASH, ADR 0012) never sends file content
 through the contract. Each transport keeps an `ImportSources` registry of opaque
-*import source* tokens: per window on desktop, per session in web mode. Desktop turns a
+_import source_ tokens: per window on desktop, per session in web mode. Desktop turns a
 chosen path into a token with `import_source_from_path`; the file is only read. Web mode
 has one route outside the JSON pattern, `POST /api/v1/upload`: the raw body is streamed
 to a temporary file (mode 0600) in the system's temporary folder, at most 512 MiB, behind
 the same CSRF, plain-HTTP and rate-limit gate as `create_book`. An upload without a
-session starts a *pending import session*, which accepts only the import operations,
+session starts a _pending import session_, which accepts only the import operations,
 `lock` and `session_status`; a session that ends deletes its uploads, and a successful
 import turns the session into one on the new book. The import operations are
 `lifecycle` scope; both transports call the shared helper `ocash_api::import`.

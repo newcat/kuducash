@@ -1,7 +1,7 @@
 ---
 id: FEAT-IMPORT-GNUCASH
 title: Import a GnuCash book (XML and SQLite)
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,

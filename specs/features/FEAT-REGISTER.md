@@ -470,8 +470,7 @@ Credit.
 
 1. **Empty account** (`OEmptyState`): "No transactions yet. Add one, or import a bank
    statement." with **Add transaction** (primary) and **Import…** (FEAT-IMPORT-BANK).
-   **Import…** is shown only once FEAT-IMPORT-BANK is implemented; until then the text
-   reads "No transactions yet." and only **Add transaction** is offered.
+   **Import…** opens the statement import for this account.
 2. **Filter with no results:** "No transactions match these filters." with **Clear
    filters**.
 3. **Disconnected** (web mode, UX-APP-SHELL 11.2): the register is read-only, the entry
@@ -483,8 +482,8 @@ Credit.
 ## Acceptance criteria
 
 - **FEAT-REGISTER-AC1**: Given Checking (EUR, bank) with no transactions, when the register
-  opens, then the empty state with "Add transaction" (and "Import…" once FEAT-IMPORT-BANK is
-  implemented, section 12.1) is shown, and the
+  opens, then the empty state with "Add transaction" and "Import…" (section 12.1) is
+  shown, and the
   summary strip shows a balance of €0.00.
 - **FEAT-REGISTER-AC2**: Given the Checking register, when the user presses `N`, types
   "REWE Markt", Tab, "Groceries", Tab, "42,50" (de-DE) and Enter, then a transaction is

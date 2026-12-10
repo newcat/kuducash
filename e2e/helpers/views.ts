@@ -105,6 +105,17 @@ export const SHELL_VIEWS: ShellView[] = [
     },
   },
   {
+    // FEAT-IMPORT-BANK: the first step. The review needs an upload (the server keeps only two),
+    // so the journey in import-bank.spec.ts checks that with axe.
+    name: 'statement import',
+    open: async (page) => {
+      await unlock(page)
+      await page.goto(`/accounts/${IDS.checking}/import`)
+      await page.locator('input[type="file"]').waitFor({ state: 'attached' })
+      await settle(page)
+    },
+  },
+  {
     name: 'history',
     open: async (page) => {
       await unlock(page)

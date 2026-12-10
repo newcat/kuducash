@@ -17,7 +17,21 @@ test('NFR-SECURITY-AC18: server log holds none of the passphrase, recovery key, 
     'quartz meadow falcon ribbon',
     'not the passphrase',
   ]
-  const bookData = ['Household', 'Journey book', 'Protection journey', 'Checking', 'Fees and charges', '1250.00', '1,250']
+  const bookData = [
+    'Household',
+    'Journey book',
+    'Protection journey',
+    'Checking',
+    'Fees and charges',
+    '1250.00',
+    '1,250',
+    // The statement journey's fixture (FEAT-IMPORT-BANK-AC28): the account number and the names.
+    'DE89370400440532013000',
+    'REWE SAGT DANKE',
+    'Acme Corp',
+    'Streaming Service',
+    'Salary November',
+  ]
   for (const text of [...secrets, ...bookData]) expect(log, text).not.toContain(text)
   // The amount as a bare number too, but not inside a timestamp's fraction of a second.
   expect(log).not.toMatch(/[^.\d]1250(?!\d)/)
