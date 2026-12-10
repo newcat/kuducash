@@ -359,7 +359,7 @@
     "price": {
       "currency_not_a_currency": "A price must be stated in a currency. Choose a currency.",
       "date_out_of_range": "That date is out of range. Use a date between 1900 and 9999.",
-      "future_date": "Prices can't be dated in the future.",
+      "future_date": "Prices can't be dated in the future. Choose today or an earlier date.",
       "invalid": "That isn't a valid price. Enter a number greater than zero.",
       "not_editable": "This price can't be edited. Delete it and add a new one.",
       "not_positive": "A price must be greater than zero. Enter a positive number.",

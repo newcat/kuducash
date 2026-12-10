@@ -1,7 +1,7 @@
 ---
 id: FEAT-PRICES
 title: "Prices: update prices, view, add and correct prices"
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,

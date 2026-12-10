@@ -268,3 +268,85 @@ fn feat_reconcile_ac15_reconcile_list_on_the_reference_book() {
     );
     assert_eq!(summary.balanced, summary.difference.is_zero());
 }
+
+#[test]
+#[ignore = "run by just perf"]
+fn feat_prices_ac13_reference_book() {
+    use ocash_app::Origin;
+    use ocash_app::queries::prices::{PriceListQuery, PriceUpdateQuery};
+    use ocash_app::session::PriceDraft;
+    use ocash_domain::price::PriceSource;
+    use rust_decimal::Decimal;
+
+    let source = cached_reference_book(DEFAULT_SEED).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("reference.ocash");
+    std::fs::copy(source, &path).unwrap();
+    let OpenOutcome::Opened(book) = open_book(&path, None).unwrap() else {
+        panic!("expected Opened");
+    };
+    let s = BookSession::new(book, Arc::new(SystemClock), Arc::new(RandomIds));
+
+    // Update prices on the reference book opens within a second.
+    let today = jiff::civil::date(2026, 12, 9);
+    let started = Instant::now();
+    let page = s
+        .price_update_page(
+            &PriceUpdateQuery {
+                date: today,
+                show_all: true,
+            },
+            0,
+            100,
+        )
+        .unwrap();
+    let update_ms = started.elapsed().as_secs_f64() * 1000.0;
+    println!(
+        "FEAT-PRICES-AC13: first {} Update prices rows (of {}) in {update_ms:.0} ms (target 1000 ms)",
+        page.rows.len(),
+        page.total
+    );
+    assert!(update_ms < 1000.0);
+
+    // A currency with 7,300 daily prices: its list shows its first rows within a second.
+    let (commodity, currency) = BookStore::read(s.store(), |r| {
+        let all = r.commodities()?;
+        let currency = all.iter().find(|c| c.is_currency()).unwrap().id();
+        let other = all.iter().find(|c| c.id() != currency).unwrap().id();
+        Ok((other, currency))
+    })
+    .unwrap();
+    for i in 0..7_300_i64 {
+        let day = jiff::civil::date(2006, 1, 1)
+            .checked_add(jiff::Span::new().days(i))
+            .unwrap();
+        s.set_price(
+            Origin::System,
+            PriceDraft {
+                commodity,
+                currency,
+                date: day,
+                value: Decimal::new(100 + i % 50, 2),
+                source: PriceSource::Import,
+            },
+            None,
+        )
+        .unwrap();
+    }
+    let query = PriceListQuery {
+        commodity,
+        user_only: false,
+    };
+    let started = Instant::now();
+    let list = s.price_list(&query, 0, 100).unwrap();
+    let list_ms = started.elapsed().as_secs_f64() * 1000.0;
+    println!(
+        "FEAT-PRICES-AC13: first {} of {} prices in {list_ms:.0} ms (target 1000 ms)",
+        list.rows.len(),
+        list.total
+    );
+    assert!(list.total >= 7_300);
+    assert_eq!(list.rows.len(), 100);
+    assert!(list_ms < 1000.0);
+    assert!(s.price_list(&query, 0, 501).is_err());
+}

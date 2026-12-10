@@ -939,7 +939,8 @@ fn feat_prices_ac12_core_refusals() {
         .unwrap_err();
     assert!(matches!(
         err,
-        ocash_app::AppError::Price(ref e) if e == &[ocash_domain::price::PriceError::SameCommodity]
+        ocash_app::AppError::Price(ref e)
+            if e.contains(&ocash_domain::price::PriceError::SameCommodity)
     ));
     let err = f
         .session

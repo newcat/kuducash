@@ -359,7 +359,7 @@
     "price": {
       "currency_not_a_currency": "Ein Kurs muss in einer Währung angegeben sein. Wählen Sie eine Währung.",
       "date_out_of_range": "Dieses Datum liegt außerhalb des erlaubten Bereichs. Verwenden Sie ein Datum zwischen 1900 und 9999.",
-      "future_date": "Kurse dürfen nicht in der Zukunft liegen.",
+      "future_date": "Kurse dürfen nicht in der Zukunft liegen. Wählen Sie heute oder ein früheres Datum.",
       "invalid": "Das ist kein gültiger Kurs. Geben Sie eine Zahl größer als null ein.",
       "not_editable": "Dieser Kurs lässt sich nicht bearbeiten. Löschen Sie ihn und fügen Sie einen neuen hinzu.",
       "not_positive": "Ein Kurs muss größer als null sein. Geben Sie eine positive Zahl ein.",
