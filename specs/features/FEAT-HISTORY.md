@@ -1,7 +1,7 @@
 ---
 id: FEAT-HISTORY
 title: "History views: book-wide list and per-entity changes"
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-HISTORY, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-BOOK, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, NFR-PERFORMANCE, FEAT-REGISTER, FEAT-ACCOUNTS, FEAT-RECONCILE]
 ---
 
@@ -49,8 +49,8 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
 
 ### 1. Where history is reached
 
-1. **Book-wide history:** **History** in the book menu (UX-APP-SHELL 3.2), and the
-   palette command `history.open`. UX-APP-SHELL resolved question 5 keeps History out of
+1. **Book-wide history:** **Show book history** in the book menu (UX-APP-SHELL 3.2),
+   and the palette command `history.open`, with the same label in both (UX-APP-SHELL-AC12). UX-APP-SHELL resolved question 5 keeps History out of
    the sidebar's main areas.
 2. **A transaction's history:** *Show history* in the register row's action menu and
    context menu, and the command `transaction.history` (FEAT-REGISTER 1.2 and its UX
@@ -96,7 +96,8 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
      changed the account itself, or a transaction that had a split in the account before
      or after the change. Sub-accounts aren't included.
    - **Clear filters** appears while any filter is set.
-   The filters combine with AND.
+   The filters combine with AND. The URL keeps a preset's dates, not its name, so a
+   shared or reloaded link shows the same changes on a later day.
 3. **The list** is an `OTable`, newest first, with day headings ("Today", "Yesterday",
    then the date per NFR-I18N) in the user's time zone. Each row shows:
    - the **time** of `recorded_at`. Within the last hour it is relative ("5 minutes
@@ -184,6 +185,9 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
      a transaction and appears in that transaction's history.
    - **Price:** Date, Price (with both commodities), and in expert mode its source and
      type (DOM-PRICE).
+   - **Book:** the book's name; the book settings' default currency, fiscal year start,
+     price policy and the two staleness limits.
+   - **Commodity:** its symbol and smallest unit.
 4. **References to other items** (a split's account, an account's parent, a price's
    commodity) are shown by their current name. If that item no longer exists, by its
    name in the most recent recorded state, followed by "(deleted)".
@@ -208,7 +212,9 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
    change. That covers edits, deletions, voids, unreconciling, and restoring by undo.
 3. The filter bar shows it as a removable chip: "Reconciled transactions in {account}
    changed since your last reconciliation on {statement date}". The other filters still
-   apply.
+   apply. When the account has never been reconciled, it reads "Reconciled transactions
+   in {account} changed since an earlier reconciliation", and in expert mode "…
+   changed since entry #{seq}".
 4. If the entry that finished the last reconciliation was removed by shortening, the
    filter starts at the oldest remaining entry, and the chip adds "(older changes were
    removed)".
@@ -353,7 +359,9 @@ to the schema directly, without a migration or a new book format version.
 - **FEAT-HISTORY-AC19**: Given the NFR-PERFORMANCE reference book (history of 100,000
   transactions), then the first page of the book-wide history, the same page with the
   Account filter on its busiest account, and a transaction's history each appear within
-  1 s, and every history query returns at most one page (≤ 500 items).
+  1 s, and every history query returns at most one page (≤ 500 items). The times are
+  measured and printed by `just perf`; only the page sizes are asserted, because
+  NFR-PERFORMANCE section 4 limits timed assertions to its hot paths.
 - **FEAT-HISTORY-AC20**: Given any history view, then it can be used with the keyboard
   alone: arrow keys move through rows, Enter opens an entry, Back returns with the
   selection restored, the filter bar and links are reachable with Tab, and the palette
@@ -438,29 +446,7 @@ Go to transaction
 
 ## Open questions
 
-Raised while implementing M7c. None blocks the accepted criteria; each has a proposal.
-
-1. **Fields of book settings, book meta and commodities.** Section 4 lists the fields
-   shown for transactions, accounts and prices only. (Proposal: as built in M7c: the
-   book's name; the book settings' default currency, fiscal year start, price policy and
-   the two staleness limits; a commodity's symbol and smallest unit.)
-2. **Reconcile chip without a reconciliation.** When the account has never been
-   reconciled and no shortened history hides one, section 6 doesn't say what the chip
-   reads. (Proposal: as built, "Reconciled transactions in {account} changed since an
-   earlier reconciliation", and in expert mode "… changed since entry #{seq}".)
-3. **Period after a reload on another day.** The URL keeps the dates of a preset, so
-   "Last 7 days" opened from a link on a later day shows the same dates as Custom.
-   (Proposal: keep this: a shared or reloaded link shows the same changes. A preset
-   could be stored by name instead if users expect it to move with the day.)
-4. **AC19 is measured, not asserted.** NFR-PERFORMANCE section 4 limits the timed tests
-   to its hot paths, so `just perf` prints AC19's timings on the reference book and
-   asserts only page sizes. (Proposal: keep it so, or add the history list as a hot path
-   to NFR-PERFORMANCE.)
-5. **The book menu's label.** Section 1.1 names the book menu item "History", but the
-   UX notes' command table labels `history.open` "Show book history", and
-   UX-APP-SHELL-AC12 requires a command to have the same label in every menu. (Proposal:
-   as built, the book menu reads "Show book history"; or label the command "History"
-   everywhere.)
+None.
 
 ## Resolved questions
 
@@ -506,3 +492,29 @@ Raised while implementing M7c. None blocks the accepted criteria; each has a pro
 9. **Shortcut.** Is `G` then `H` for the book-wide history wanted? It's the only new
    shortcut. (Proposal: yes, consistent with `G O`, `G R`, `G I`.)
    _Proposal accepted_
+10. **Fields of book settings, book meta and commodities.** Section 4 lists the fields
+    shown for transactions, accounts and prices only. (Proposal: as built in M7c: the
+    book's name; the book settings' default currency, fiscal year start, price policy and
+    the two staleness limits; a commodity's symbol and smallest unit.)
+    _Proposal accepted_
+11. **Reconcile chip without a reconciliation.** When the account has never been
+    reconciled and no shortened history hides one, section 6 doesn't say what the chip
+    reads. (Proposal: as built, "Reconciled transactions in {account} changed since an
+    earlier reconciliation", and in expert mode "… changed since entry #{seq}".)
+    _Proposal accepted_
+12. **Period after a reload on another day.** The URL keeps the dates of a preset, so
+    "Last 7 days" opened from a link on a later day shows the same dates as Custom.
+    (Proposal: keep this: a shared or reloaded link shows the same changes. A preset
+    could be stored by name instead if users expect it to move with the day.)
+    _Proposal accepted_
+13. **AC19 is measured, not asserted.** NFR-PERFORMANCE section 4 limits the timed tests
+    to its hot paths, so `just perf` prints AC19's timings on the reference book and
+    asserts only page sizes. (Proposal: keep it so, or add the history list as a hot path
+    to NFR-PERFORMANCE.)
+    _Proposal accepted: keep it so (AC19 amended to say so)._
+14. **The book menu's label.** Section 1.1 names the book menu item "History", but the
+    UX notes' command table labels `history.open` "Show book history", and
+    UX-APP-SHELL-AC12 requires a command to have the same label in every menu. (Proposal:
+    as built, the book menu reads "Show book history"; or label the command "History"
+    everywhere.)
+    _Proposal accepted: the book menu reads "Show book history" (section 1.1 amended)._

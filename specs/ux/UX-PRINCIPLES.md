@@ -1,7 +1,7 @@
 ---
 id: UX-PRINCIPLES
 title: UX principles, voice and cross-cutting interaction rules
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-HISTORY]
 ---
 
@@ -52,7 +52,8 @@ Each principle has rules (**must**) that feature specs and reviews check against
 - Plain mode uses the plain labels from the glossary (e.g. "Category", "Money in /
   Money out", "Starting balances"). These words do **not** appear in plain-mode UI
   text: *debit, credit, split, ledger, journal, equity, placeholder, commodity*.
-  "Credit card", the product, is allowed.
+  "Credit card", the product, is allowed, and so is the verb "split" where FEAT-REGISTER
+  uses it (the **Split** button, "Split across several categories"); the noun stays out.
 - Expert mode additionally shows: debit/credit columns and raw signs, account classes,
   all splits expanded (FEAT-REGISTER 2.7), commodity namespaces, price sources, and
   history details.

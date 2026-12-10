@@ -1,7 +1,7 @@
 ---
 id: DOM-BOOK
 title: Book identity, settings and file lifecycle
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-MONEY]
 ---
 

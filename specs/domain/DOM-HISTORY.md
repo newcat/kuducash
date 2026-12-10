@@ -1,7 +1,7 @@
 ---
 id: DOM-HISTORY
 title: Change history, undo/redo and audit
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-BOOK, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE]
 ---
 

@@ -1,7 +1,7 @@
 ---
 id: FEAT-REGISTER
 title: Account register — view, enter, edit, split, void and delete transactions
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N]
 ---
 
@@ -231,7 +231,8 @@ Credit.
    hidden by the current filter." with a **Show** action that clears the filter.
 6. **What gets saved** (two splits, DOM-TRANSACTION):
    - Transaction currency: this account's currency. For a security account, the book's
-     default currency.
+     default currency. Duplicate (10.8) and QuickFill (6.2) instead keep the transaction
+     currency of the transaction they copy, because its values are in that currency.
    - This account's split: the amount with the sign from section 4.2.
    - The other account's split: the negated value.
    - If the other account uses a different commodity, its amount comes from the
@@ -297,8 +298,9 @@ Credit.
 
 1. While the Description field is typed in, it suggests previous descriptions from the
    whole book. Matching is by word prefix, case- and accent-insensitive (NFR-I18N 8.3).
-   Ranking prefers descriptions used in this account, then frequency, then recency. At
-   most 8 are shown. The core computes the suggestions, so they work at book scale.
+   Ranking puts first a previous description equal to what was typed (ignoring case and
+   accents), so `Tab` on "Rent" doesn't take a more frequent "Rent garage". After it come
+   descriptions used in this account, then frequency, then recency. At most 8 are shown. The core computes the suggestions, so they work at book scale.
 2. **Choosing a suggestion** (`Enter` or `Tab` on a highlighted suggestion, or a click)
    sets the description. If the user hasn't typed anything into the other fields of this
    entry yet, it also copies these fields from the **most recent transaction with that
@@ -690,22 +692,7 @@ The same transaction in the edit row: every value stays where it was.
 
 ## Open questions
 
-Raised while implementing M7b (2026-12-08). The implementation follows each proposal.
-
-16. **The verb "Split" in plain mode.** The plain-mode term list (UX-PRINCIPLES-AC5)
-    forbids "split", while §5.2.6 names the button "Split" with the description "Split
-    across several categories". (Proposal: the verb is allowed where §5.2.6 and the
-    Commands table use it; the noun stays forbidden in plain mode. Record the exception in
-    UX-PRINCIPLES' term list.)
-17. **What the final review of M7b added.** Two refinements:
-    - **Ranking (§6.1).** A previous description equal to what was typed (ignoring case and
-      accents) comes first, before descriptions used in this account. `Tab` takes the
-      first suggestion, and would otherwise turn "Rent" into a more frequent "Rent garage"
-      and QuickFill from it. (Proposal: add it to §6.1.)
-    - **Currency of a copy (§5.6, §10.8).** Duplicate and QuickFill keep the transaction
-      currency of the transaction they copy. Its values are in that currency, and a
-      register in another currency would otherwise store them as its own. (Proposal: add
-      it to §5.6.)
+None.
 
 ## Resolved questions
 
@@ -785,6 +772,22 @@ Raised while implementing M7b (2026-12-08). The implementation follows each prop
     preference "Suggest from previous transactions" (§6.4) has the description "Choosing a
     suggested description fills in the category, amount and note from the last
     transaction with that description.")
+    _Proposal accepted_
+16. **The verb "Split" in plain mode.** The plain-mode term list (UX-PRINCIPLES-AC5)
+    forbids "split", while §5.2.6 names the button "Split" with the description "Split
+    across several categories". (Proposal: the verb is allowed where §5.2.6 and the
+    Commands table use it; the noun stays forbidden in plain mode. Record the exception in
+    UX-PRINCIPLES' term list.)
+    _Proposal accepted_
+17. **What the final review of M7b added.** Two refinements:
+    - **Ranking (§6.1).** A previous description equal to what was typed (ignoring case and
+      accents) comes first, before descriptions used in this account. `Tab` takes the
+      first suggestion, and would otherwise turn "Rent" into a more frequent "Rent garage"
+      and QuickFill from it. (Proposal: add it to §6.1.)
+    - **Currency of a copy (§5.6, §10.8).** Duplicate and QuickFill keep the transaction
+      currency of the transaction they copy. Its values are in that currency, and a
+      register in another currency would otherwise store them as its own. (Proposal: add
+      it to §5.6.)
     _Proposal accepted_
 18. **Expand split transactions, and the layout of the entry and edit rows.** (Raised
     2026-12-09.) Split transactions could only be seen by editing them, UX-PRINCIPLES P2's

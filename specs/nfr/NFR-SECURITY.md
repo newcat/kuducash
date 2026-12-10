@@ -1,7 +1,7 @@
 ---
 id: NFR-SECURITY
 title: Security — passphrases, recovery keys, sessions, rate limits, transport, logging
-status: accepted
+status: implemented
 depends_on: [DOM-BOOK, DOM-HISTORY, UX-PRINCIPLES, UX-APP-SHELL, NFR-I18N]
 ---
 

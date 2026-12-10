@@ -1,7 +1,7 @@
 ---
 id: NFR-I18N
 title: Localisation — languages, number, money and date formatting and parsing
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-TRANSACTION, DOM-BOOK, UX-PRINCIPLES, UX-DESIGN-SYSTEM]
 ---
 

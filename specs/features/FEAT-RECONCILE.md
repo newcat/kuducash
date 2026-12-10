@@ -1,7 +1,7 @@
 ---
 id: FEAT-RECONCILE
 title: Reconcile an account against a statement
-status: accepted
+status: implemented
 depends_on: [DOM-MONEY, DOM-ACCOUNT, DOM-TRANSACTION, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, FEAT-REGISTER]
 ---
 
@@ -108,15 +108,17 @@ when the reconciled starting point has changed since last time.
      colour rules, FEAT-REGISTER 4).
    - **Initially ticked:** rows whose splits in this account are `Cleared`.
    - A toggle **Show transactions after the statement date** adds the later ones,
-     visually separated by a divider labelled "After the statement date".
-   - A text filter (like FEAT-REGISTER 9) helps find amounts or payees. It never changes
-     the sums.
+     visually separated by a divider labelled "After the statement date". While they're
+     shown, ticked later rows count in Ticked and the Difference, and Finish reconciles
+     them too. While they're hidden, they don't count and stay `Cleared`.
+   - A text filter ("Find a payee or amount", like FEAT-REGISTER 9) helps find amounts or
+     payees. It never changes the sums.
 5. **Ticking** a row (click on the row or the box, or `Space` on the focused row) sets this
    account's splits in that transaction to `Cleared`. Unticking sets them back to
    `NotReconciled`. Each tick is an ordinary command (the same as `C` in the register,
    FEAT-REGISTER 10.9), so `Mod+Z` undoes it. The tick box updates immediately (within
    100 ms, UX-PRINCIPLES P6), and the summary updates when the core confirms.
-6. **Tick all** and **Untick all** (toolbar buttons and palette commands) act on the rows
+6. **Tick all shown** and **Untick all shown** (toolbar buttons and palette commands) act on the rows
    currently shown (respecting the filter), as one command each.
 
 ### 5. Fixing things while reconciling
@@ -127,11 +129,12 @@ when the reconciled starting point has changed since last time.
 2. **Editing a row:** `Enter` on a focused row opens the register's edit row in place
    (FEAT-REGISTER 10.2). Saving updates the list and the sums.
 3. **Add an adjustment…:** while the difference isn't zero, a button next to it opens a
-   short `ODialog`:
+   short `ODialog` titled "Add an adjustment":
    - "Book the difference of €4.20 as a transaction?"
    - a **Category** picker (no default);
    - the description, pre-filled with "Reconciliation adjustment" and editable;
-   - the date, which is the statement date.
+   - the date, which is the statement date, shown as "Dated {date}, the statement date";
+   - the button **Book the difference**.
    Saving creates a ticked transaction for exactly the difference, so the difference
    becomes zero. ocash never books a difference automatically.
 
@@ -147,16 +150,20 @@ when the reconciled starting point has changed since last time.
 2. **Finish later** (a secondary button, and Back or leaving the view in any other way)
    keeps `pending_statement` and every tick. **Reconcile…** later, on any device, resumes
    with the dialog pre-filled. The register shows a subtle `OBadge` "Reconciliation in
-   progress" in its summary strip, with a **Continue** action.
+   progress" in its summary strip, with a **Continue** action. **Continue** opens the
+   reconcile view directly; **Reconcile…** / **Continue reconciling** always opens the
+   statement dialog, pre-filled.
 3. **Stop reconciling** (in the overflow menu) clears `pending_statement`, after an
    explanation in a short `ODialog`: "Your ticks stay as 'cleared'. Only the statement
-   details are forgotten." This is undoable, so no `OConfirmDialog` is used.
+   details are forgotten." This is undoable, so no `OConfirmDialog` is used. A toast
+   "Stopped reconciling {account}." offers **Undo**.
 
 ### 7. Expert mode
 
 1. The list shows Debit and Credit instead of the signed amount (FEAT-REGISTER 3.2). The
    ending-balance field is labelled "Ending balance (debit positive)" and uses raw signs.
-   The dialog shows both the raw and the plain interpretation as a hint.
+   The dialog shows both the raw and the plain interpretation: below the raw field, a hint
+   reads "Amount owed: {amount}" for a liability and "Balance: {amount}" otherwise.
 2. Expert mode adds no other functions. Reverting past reconciliations happens through
    undo or the split editor's R field (FEAT-REGISTER 10.9).
 
@@ -233,7 +240,17 @@ browser-reserved (UX-APP-SHELL 7.4).
   "Amount owed on statement", "Starting from {amount}, reconciled on {date}", "Statement
   of {date}", "Difference", "Balanced", "Ticked", "Show transactions after the statement
   date", "Add an adjustment…", "Reconciliation adjustment", "Finish", "Finish later",
-  "Stop reconciling", "Reconciliation in progress".
+  "Stop reconciling", "Reconciliation in progress", "Ticked" (the tick column's header),
+  "Tick all shown", "Untick all shown", "Find a payee or amount", "Add an adjustment",
+  "Dated {date}, the statement date", "Book the difference", "Stopped reconciling
+  {account}.".
+- Errors: "This reconciliation was finished or stopped, perhaps on another device. Choose
+  Reconcile… to start a new one.", "The difference isn't zero any more. Tick the missing
+  transactions or add an adjustment, then finish.", "There's no difference to book. You
+  can finish now.", "This account can't be reconciled. Only bank, cash, card and loan
+  accounts in a currency can."
+- History summaries: "Started reconciling '{name}' to {date}", "Stopped reconciling
+  '{name}'", "Reconciled '{name}' to {date}".
 - Empty list: "Nothing to reconcile up to this date. If the difference isn't zero, add the
   missing transactions." with **Add transaction**.
 
@@ -247,29 +264,7 @@ browser-reserved (UX-APP-SHELL 7.4).
 
 ## Open questions
 
-Raised while implementing M7d. None blocks the accepted criteria; each has a proposal.
-
-1. **Later rows count while shown.** With **Show transactions after the statement date**
-   on, ticked later rows count in Ticked and the Difference, and Finish reconciles them
-   too; with it off they don't count and stay Cleared. Section 4.4 says only that the
-   text filter never changes the sums. (Proposal: as built.)
-2. **The expert hint's copy** (section 7.1). (Proposal: "Amount owed: {amount}" for a
-   liability and "Balance: {amount}" otherwise, below the raw ending-balance field.)
-3. **New error messages and history summaries.** "This reconciliation was finished or
-   stopped, perhaps on another device. Choose Reconcile… to start a new one.", "The
-   difference isn't zero any more. Tick the missing transactions or add an adjustment,
-   then finish.", "There's no difference to book. You can finish now.", "This account
-   can't be reconciled. Only bank, cash, card and loan accounts in a currency can.", and
-   the summaries "Started reconciling '{name}' to {date}", "Stopped reconciling
-   '{name}'" and "Reconciled '{name}' to {date}". (Proposal: as built.)
-4. **Continue versus Reconcile….** The register badge's **Continue** opens the reconcile
-   view directly, while **Reconcile…** / **Continue reconciling** always opens the
-   statement dialog, pre-filled (section 6.2, AC7). (Proposal: as built.)
-5. **Copy the spec doesn't fix.** The toast after Stop reconciling ("Stopped reconciling
-   {account}." with Undo), the adjustment dialog's title "Add an adjustment", its date
-   line "Dated {date}, the statement date" and its button "Book the difference", the
-   filter's label "Find a payee or amount", the buttons "Tick all shown" and "Untick all
-   shown", and the tick column's header "Ticked". (Proposal: as built.)
+None.
 
 ## Resolved questions
 
@@ -292,3 +287,29 @@ Raised while implementing M7d. None blocks the accepted criteria; each has a pro
 5. **No automatic adjustment.** Finish only at a zero difference, with an explicit "Add an
    adjustment…" (section 5.3)? (Proposal: yes.)
    _Proposal accepted_
+6. **Later rows count while shown.** With **Show transactions after the statement date**
+   on, ticked later rows count in Ticked and the Difference, and Finish reconciles them
+   too; with it off they don't count and stay Cleared. Section 4.4 says only that the
+   text filter never changes the sums. (Proposal: as built.)
+   _Proposal accepted_
+7. **The expert hint's copy** (section 7.1). (Proposal: "Amount owed: {amount}" for a
+   liability and "Balance: {amount}" otherwise, below the raw ending-balance field.)
+   _Proposal accepted_
+8. **New error messages and history summaries.** "This reconciliation was finished or
+   stopped, perhaps on another device. Choose Reconcile… to start a new one.", "The
+   difference isn't zero any more. Tick the missing transactions or add an adjustment,
+   then finish.", "There's no difference to book. You can finish now.", "This account
+   can't be reconciled. Only bank, cash, card and loan accounts in a currency can.", and
+   the summaries "Started reconciling '{name}' to {date}", "Stopped reconciling
+   '{name}'" and "Reconciled '{name}' to {date}". (Proposal: as built.)
+   _Proposal accepted_
+9. **Continue versus Reconcile….** The register badge's **Continue** opens the reconcile
+   view directly, while **Reconcile…** / **Continue reconciling** always opens the
+   statement dialog, pre-filled (section 6.2, AC7). (Proposal: as built.)
+   _Proposal accepted_
+10. **Copy the spec doesn't fix.** The toast after Stop reconciling ("Stopped reconciling
+    {account}." with Undo), the adjustment dialog's title "Add an adjustment", its date
+    line "Dated {date}, the statement date" and its button "Book the difference", the
+    filter's label "Find a payee or amount", the buttons "Tick all shown" and "Untick all
+    shown", and the tick column's header "Ticked". (Proposal: as built.)
+    _Proposal accepted_

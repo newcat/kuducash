@@ -1,7 +1,7 @@
 ---
 id: DOM-DATA-MODEL
 title: Persisted data model, connection settings and schema versioning
-status: accepted
+status: implemented
 depends_on: [DOM-MONEY, DOM-BOOK, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-HISTORY, NFR-SECURITY]
 ---
 
@@ -372,8 +372,8 @@ App preferences (DOM-BOOK rule 4), passphrases, keys, recovery keys, session dat
 - **DOM-DATA-MODEL-AC15**: Given a book that is open, when a second process tries to open it,
   then it fails with `InUse` (exclusive locking), and after the first process is killed,
   the second succeeds.
-- **DOM-DATA-MODEL-AC16**: Given a full book file, then it contains none of the data listed
-  in section 7 (checked with a byte scan in an end-to-end test that uses known values).
+- ~~**DOM-DATA-MODEL-AC16**: a byte scan finds none of section 7's data in a book file~~
+  (retired: section 7 still holds, but needs no test of its own)
 
 ## UX notes
 

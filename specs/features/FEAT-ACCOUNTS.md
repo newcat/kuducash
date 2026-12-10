@@ -1,7 +1,7 @@
 ---
 id: FEAT-ACCOUNTS
 title: Manage accounts and categories — create, edit, move, hide, delete, starting balances
-status: accepted
+status: implemented
 depends_on: [DOM-GLOSSARY, DOM-MONEY, DOM-ACCOUNT, DOM-TRANSACTION, DOM-PRICE, DOM-HISTORY, UX-PRINCIPLES, UX-DESIGN-SYSTEM, UX-APP-SHELL, NFR-I18N, FEAT-REGISTER]
 ---
 
