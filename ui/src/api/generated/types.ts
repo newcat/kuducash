@@ -309,7 +309,19 @@ export type LineRowDto = { id: number, status: LineStatusDto,
 /**
  * A problem's code, or `duplicate:<date of the first line>`.
  */
-reason: string | null, date: DateText, description: string, memo: string, number: string | null, bank_ref: string | null, amount: DecimalText, category: IdText | null, choice: MatchChoiceDto | null, score: ScoreDto | null, ready: boolean, reconciled_match: boolean, };
+reason: string | null, 
+/**
+ * The parameters of the reason's text.
+ */
+reason_params: { [key in string]: string }, 
+/**
+ * Empty only for a line that couldn't be read.
+ */
+date: DateText | null, description: string, memo: string, number: string | null, bank_ref: string | null, 
+/**
+ * Empty only for a line that couldn't be read.
+ */
+amount: DecimalText | null, category: IdText | null, choice: MatchChoiceDto | null, score: ScoreDto | null, ready: boolean, reconciled_match: boolean, };
 
 export type LineStatusDto = "new" | "match" | "already_imported" | "skipped" | "problem";
 

@@ -49,12 +49,12 @@ fn feat_import_bank_ac2_ofx_1_2_and_qfx_give_the_same_12_lines() {
 #[test]
 fn feat_import_bank_ac4_ofx_signs_are_kept() {
     let checking = candidates(&read_fixture("twelve/ofx1-cp1252.ofx"), 0);
-    assert_eq!(checking.lines[0].amount, dec!(-42.50));
-    assert_eq!(checking.lines[1].amount, dec!(1200.00));
+    assert_eq!(checking.lines[0].amount, Some(dec!(-42.50)));
+    assert_eq!(checking.lines[1].amount, Some(dec!(1200.00)));
     let card = read_fixture("ofx-card.ofx");
     let card = candidates(&card, 0);
-    assert_eq!(card.lines[0].amount, dec!(-19.99));
-    assert_eq!(card.lines[1].amount, dec!(300.00));
+    assert_eq!(card.lines[0].amount, Some(dec!(-19.99)));
+    assert_eq!(card.lines[1].amount, Some(dec!(300.00)));
 }
 
 #[test]
@@ -68,7 +68,7 @@ fn feat_import_bank_ac5_dtposted_date_is_as_written() {
         let line = first_line(&sgml(&format!(
             "<STMTTRN><DTPOSTED>{posted}<TRNAMT>-1.00<FITID>X<NAME>N</STMTTRN>"
         )));
-        assert_eq!(line.date, expected, "{posted}");
+        assert_eq!(line.date, Some(expected), "{posted}");
     }
 }
 
@@ -175,7 +175,7 @@ fn feat_import_bank_ac4_a_decimal_comma_reads_in_ofx() {
     let line = first_line(&sgml(
         "<STMTTRN><DTPOSTED>20261103<TRNAMT>-42,50<FITID>X<NAME>N</STMTTRN>",
     ));
-    assert_eq!(line.amount, dec!(-42.50));
+    assert_eq!(line.amount, Some(dec!(-42.50)));
     // The closing balance follows the same rule.
     let bytes = String::from_utf8(sgml(
         "<STMTTRN><DTPOSTED>20261103<TRNAMT>+1200,00<FITID>X</STMTTRN>",
@@ -186,7 +186,7 @@ fn feat_import_bank_ac4_a_decimal_comma_reads_in_ofx() {
         "</BANKTRANLIST><LEDGERBAL><BALAMT>1234,56<DTASOF>20261130</LEDGERBAL>",
     );
     let s = &read_bytes(bytes.as_bytes()).unwrap().statements[0];
-    assert_eq!(s.lines[0].amount, dec!(1200.00));
+    assert_eq!(s.lines[0].amount, Some(dec!(1200.00)));
     assert_eq!(s.closing, Some((date(2026, 11, 30), dec!(1234.56))));
 }
 
@@ -209,7 +209,7 @@ fn plus_amount_reads() {
     let line = first_line(&sgml(
         "<STMTTRN><DTPOSTED>20261103<TRNAMT>+1200.00<FITID>X<NAME>N</STMTTRN>",
     ));
-    assert_eq!(line.amount, dec!(1200.00));
+    assert_eq!(line.amount, Some(dec!(1200.00)));
 }
 
 #[test]
@@ -283,7 +283,7 @@ fn empty_unclosed_leaves_end_at_the_next_tag() {
         "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261103<MEMO><NAME>\
          <INTU.BID><TRNAMT>-42.50<FITID>F-1</STMTTRN>",
     ));
-    assert_eq!(line.amount, dec!(-42.50));
+    assert_eq!(line.amount, Some(dec!(-42.50)));
     assert_eq!(line.bank_ref.as_deref(), Some("F-1"));
     assert_eq!((line.name.as_str(), line.memo.as_str()), ("", ""));
     // A leaf closed elsewhere in the file is still a leaf where it is left open and empty.
@@ -294,7 +294,7 @@ fn empty_unclosed_leaves_end_at_the_next_tag() {
     .unwrap();
     let lines = &file.statements[0].lines;
     assert_eq!(lines[0].memo, "Fee");
-    assert_eq!(lines[1].amount, dec!(-2.00));
+    assert_eq!(lines[1].amount, Some(dec!(-2.00)));
     assert_eq!(lines[1].bank_ref.as_deref(), Some("F-2"));
 }
 

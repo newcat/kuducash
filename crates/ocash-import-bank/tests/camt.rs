@@ -48,8 +48,8 @@ fn feat_import_bank_ac2_camt_02_08_and_13_give_the_same_12_lines_as_ofx() {
 #[test]
 fn feat_import_bank_ac4_camt_signs() {
     let c = candidates(&read_fixture("twelve/camt053-08.xml"), 0);
-    assert_eq!(c.lines[0].amount, dec!(-42.50)); // 42.50 DBIT
-    assert_eq!(c.lines[1].amount, dec!(1200.00)); // 1200.00 CRDT
+    assert_eq!(c.lines[0].amount, Some(dec!(-42.50))); // 42.50 DBIT
+    assert_eq!(c.lines[1].amount, Some(dec!(1200.00))); // 1200.00 CRDT
 }
 
 #[test]
@@ -60,10 +60,10 @@ fn feat_import_bank_ac5_booking_date_else_value_date() {
     assert_eq!(
         dates,
         [
-            date(2026, 11, 3),
-            date(2026, 11, 3),
-            date(2026, 11, 4),
-            date(2026, 11, 5)
+            Some(date(2026, 11, 3)),
+            Some(date(2026, 11, 3)),
+            Some(date(2026, 11, 4)),
+            Some(date(2026, 11, 5))
         ]
     );
 }
@@ -81,7 +81,7 @@ fn feat_import_bank_ac6_camt_debit_creditor_and_ustrd() {
 fn feat_import_bank_ac7_batch_entry() {
     let file = read_fixture("camt-batch.xml");
     let line = &file.statements[0].lines[0];
-    assert_eq!(line.amount, dec!(-89.40));
+    assert_eq!(line.amount, Some(dec!(-89.40)));
     assert_eq!(line.payments.len(), 3);
     assert_eq!(line.payments[1].counterparty, "Shop B");
     assert_eq!(line.payments[1].text, "Order B");

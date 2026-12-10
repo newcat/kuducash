@@ -447,6 +447,14 @@
       "busy": "Auf diesem Server laufen zu viele Importe. Warten Sie einen Moment und versuchen Sie es erneut.",
       "cancelled": "Der Import wurde abgebrochen. Es wurde nichts angelegt.",
       "line": {
+        "csv_amount": "„{text}“ ist kein Betrag, den ocash mit diesen Einstellungen lesen kann.",
+        "csv_both_amounts": "Diese Zeile hat einen Betrag sowohl für Einnahmen als auch für Ausgaben.",
+        "csv_columns": "Diese Zeile hat {found} Spalten statt {expected}.",
+        "csv_currency": "Diese Zeile ist in {found}, aber {account} ist in {currency}.",
+        "csv_date": "„{text}“ ist kein gültiges Datum im Format {format}",
+        "csv_direction": "„{text}“ ist weder der Wert für Einnahmen noch für Ausgaben.",
+        "csv_no_amount": "Diese Zeile hat keinen Betrag.",
+        "csv_no_date": "Diese Zeile hat kein Datum.",
         "date_out_of_range": "Das Datum liegt außerhalb der Jahre, die ocash unterstützt. Prüfen Sie es im Kontoauszug.",
         "too_precise": "Der Betrag hat mehr Nachkommastellen, als diese Währung erlaubt. Prüfen Sie ihn im Kontoauszug."
       },

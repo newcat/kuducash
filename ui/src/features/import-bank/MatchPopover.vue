@@ -17,7 +17,7 @@ import { useFormat } from '@/i18n/context'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
 import { formatMoney } from '@/i18n/format/money'
-import { highlight } from './present'
+import { highlight, NONE } from './present'
 
 /**
  * What a match is made of (FEAT-IMPORT-BANK 6.6): the existing transaction, each
@@ -35,6 +35,7 @@ const format = useFormat()
 
 const money = (v: string) => formatMoney(v, props.commodity, format.value, { sign: 'always' })
 const day = (d: string) => formatDate(d, format.value, 'medium')
+const fileDay = computed(() => (props.row.date === null ? NONE : day(props.row.date)))
 
 /** The existing transaction the line is matched with now. */
 const shown = computed<MatchOptionDto | null>(
@@ -62,13 +63,15 @@ function detail(
 ): string {
   switch (criterion) {
     case 'amount':
-      return t('import_bank.match.detail.amount', { amount: money(props.row.amount) })
+      return t('import_bank.match.detail.amount', {
+        amount: props.row.amount === null ? NONE : money(props.row.amount),
+      })
     case 'date':
       return c.days_apart === 0
-        ? t('import_bank.match.detail.same_date', { date: day(props.row.date) })
+        ? t('import_bank.match.detail.same_date', { date: fileDay.value })
         : t('import_bank.match.detail.days_apart', {
             n: String(Math.abs(c.days_apart)),
-            file: day(props.row.date),
+            file: fileDay.value,
             book: day(o.date),
           })
     case 'description':

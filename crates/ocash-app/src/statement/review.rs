@@ -11,7 +11,7 @@ use ocash_domain::text::search_key;
 use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 
-use super::candidate::{Candidates, ImportCandidate, LineId};
+use super::candidate::{Candidates, ImportCandidate, LineId, LineProblem};
 use super::matching::{Comparison, ExistingSplit, LineMatch, MatchStatus, Score, match_lines};
 use super::{MATCH_WINDOW_DAYS, StatementFormat};
 use crate::AppError;
@@ -54,13 +54,17 @@ pub struct LineRow {
     pub status: LineStatus,
     /// The problem's code, or `duplicate:<date of the first line>`.
     pub reason: Option<String>,
-    pub date: Date,
+    /// The parameters of the reason's catalog text (CSV problems).
+    pub reason_params: Vec<(String, String)>,
+    /// `None` only on a line that couldn't be read.
+    pub date: Option<Date>,
     pub description: String,
     pub memo: String,
     pub number: Option<String>,
     /// The bank's reference of the line (`FITID`, `AcctSvcrRef`), for the line details.
     pub bank_ref: Option<String>,
-    pub amount: Decimal,
+    /// `None` only on a line that couldn't be read.
+    pub amount: Option<Decimal>,
     pub category: Option<AccountId>,
     /// The choice, for a line that has a proposed match.
     pub choice: Option<MatchChoice>,
@@ -164,6 +168,8 @@ pub(crate) struct StatementReview {
     pub(crate) format: StatementFormat,
     pub(crate) account: AccountId,
     class: AccountClass,
+    /// For the texts of problems that name the account.
+    account_name: String,
     /// The bank's name for the account, as the file gives it.
     pub(crate) statement_ref: Option<String>,
     pub(crate) lines: Vec<ImportCandidate>,
@@ -216,8 +222,15 @@ impl StatementReview {
         closing: Option<(Date, Decimal)>,
     ) -> Result<StatementReview, AppError> {
         let lines = candidates.lines;
+        let account_name = session
+            .store()
+            .read(|r| r.accounts_by_id(&[account]))?
+            .first()
+            .map(|a| a.name.as_str().to_owned())
+            .unwrap_or_default();
         let mut order: Vec<usize> = (0..lines.len()).collect();
-        order.sort_by_key(|&i| (lines[i].date, lines[i].id));
+        // Lines that couldn't be read have no date: they follow the dated ones, in file order.
+        order.sort_by_key(|&i| (lines[i].date.is_none(), lines[i].date, lines[i].id));
         let search = lines
             .iter()
             .map(|l| search_key(&format!("{} {}", l.description, l.memo)))
@@ -226,6 +239,7 @@ impl StatementReview {
             format,
             account,
             class,
+            account_name,
             statement_ref,
             skipped_zero: candidates.skipped_zero,
             skipped_pending: candidates.skipped_pending,
@@ -267,10 +281,10 @@ impl StatementReview {
         let mut window: Option<(Date, Date)> = None;
         for &i in &active {
             let l = &self.lines[i];
-            if l.problem.is_none() {
+            if let (None, Some(date)) = (&l.problem, l.date) {
                 window = Some(match window {
-                    None => (l.date, l.date),
-                    Some((a, b)) => (a.min(l.date), b.max(l.date)),
+                    None => (date, date),
+                    Some((a, b)) => (a.min(date), b.max(date)),
                 });
             }
         }
@@ -471,12 +485,27 @@ impl StatementReview {
     }
 
     fn reason(&self, i: usize) -> Option<String> {
-        if let Some(p) = self.lines[i].problem {
+        if let Some(p) = &self.lines[i].problem {
             return Some(p.code().to_owned());
         }
         let first = self.duplicate_of[i]?;
-        let date = self.lines[self.index(first)?].date;
+        let date = self.lines[self.index(first)?].date?;
         Some(format!("duplicate:{date}"))
+    }
+
+    fn reason_params(&self, i: usize) -> Vec<(String, String)> {
+        let Some(p) = &self.lines[i].problem else {
+            return Vec::new();
+        };
+        let mut params: Vec<(String, String)> = p
+            .params()
+            .into_iter()
+            .map(|(k, v)| (k.to_owned(), v))
+            .collect();
+        if matches!(p, LineProblem::CsvCurrency { .. }) {
+            params.push(("account".to_owned(), self.account_name.clone()));
+        }
+        params
     }
 
     fn row(&self, i: usize, status: LineStatus, effective: &[Option<SplitId>]) -> LineRow {
@@ -489,6 +518,7 @@ impl StatementReview {
             id: line.id,
             status,
             reason: self.reason(i),
+            reason_params: self.reason_params(i),
             date: line.date,
             description: line.description.clone(),
             memo: line.memo.clone(),
@@ -593,23 +623,27 @@ impl StatementReview {
             }
             s.ready += 1;
             let line = &self.lines[i];
-            if line.amount.is_sign_negative() {
-                s.money_out += -line.amount;
+            // Ready lines were read: only those have no problem.
+            let Some((line_date, line_amount)) = line.dated() else {
+                continue;
+            };
+            if line_amount.is_sign_negative() {
+                s.money_out += -line_amount;
             } else {
-                s.money_in += line.amount;
+                s.money_in += line_amount;
             }
             let Some(d) = closing_date else { continue };
             match status {
-                LineStatus::New if line.date <= d => shift += line.amount,
+                LineStatus::New if line_date <= d => shift += line_amount,
                 LineStatus::Match if self.state[i].choice == Some(MatchChoice::UseBank) => {
                     let was = effective[i]
                         .and_then(|sp| self.existing_split(sp))
                         .map(|e| e.post_date);
                     if let Some(was) = was {
-                        if line.date <= d && was > d {
-                            shift += line.amount;
-                        } else if line.date > d && was <= d {
-                            shift -= line.amount;
+                        if line_date <= d && was > d {
+                            shift += line_amount;
+                        } else if line_date > d && was <= d {
+                            shift -= line_amount;
                         }
                     }
                 }
@@ -771,6 +805,9 @@ impl StatementReview {
                 continue;
             }
             let line = &self.lines[i];
+            let (line_date, line_amount) = line
+                .dated()
+                .ok_or_else(|| invalid("import.nothing_ready"))?;
             lines.push(line.id);
             match status {
                 LineStatus::New => {
@@ -779,12 +816,12 @@ impl StatementReview {
                         .ok_or_else(|| invalid("import.nothing_ready"))?;
                     plan.new_lines.push(NewLine {
                         line: line.id,
-                        date: line.date,
+                        date: line_date,
                         description: line.description.clone(),
                         number: line.number.clone(),
                         notes: line.notes.clone(),
                         memo: line.memo.clone(),
-                        amount: line.amount,
+                        amount: line_amount,
                         bank_ref: line.bank_ref.clone(),
                         category,
                         ref_may_repeat: self.duplicate_of[i].is_some(),
@@ -804,7 +841,7 @@ impl StatementReview {
                     })?;
                     let use_bank =
                         (self.state[i].choice == Some(MatchChoice::UseBank)).then(|| BankFields {
-                            date: line.date,
+                            date: line_date,
                             description: line.description.clone(),
                             number: line.number.clone(),
                             memo: line.memo.clone(),

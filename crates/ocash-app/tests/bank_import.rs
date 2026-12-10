@@ -335,7 +335,7 @@ fn feat_import_bank_ac23_one_history_entry_one_undo() {
     // 25 of them exist already, to be matched.
     let mut existing = Vec::new();
     for l in &lines[180..] {
-        existing.push(spend(&s.f, l.date, &l.name, l.amount));
+        existing.push(spend(&s.f, l.date.unwrap(), &l.name, l.amount.unwrap()));
     }
     let before_txns = all_transactions(&s.f);
     let before_account = account(&s.f, s.f.checking);

@@ -217,8 +217,30 @@ fn description_verdict(file: &str, ours: &str) -> (Verdict, Shared) {
 /// Compares a line with an existing split on the four criteria.
 #[must_use]
 pub fn compare(line: &ImportCandidate, s: &ExistingSplit) -> Comparison {
-    let days_apart = (line.date - s.post_date).get_days();
-    let amount = if line.amount == s.amount {
+    match line.dated() {
+        Some((date, amount)) => compare_at(line, date, amount, s),
+        // A line without a date or amount matches nothing.
+        None => Comparison {
+            split: s.split,
+            score: Score {
+                matching: 0,
+                available: 4,
+            },
+            verdicts: [Verdict::DoesNotMatch; 4],
+            days_apart: i32::MAX,
+            shared: None,
+        },
+    }
+}
+
+fn compare_at(
+    line: &ImportCandidate,
+    line_date: Date,
+    line_amount: Decimal,
+    s: &ExistingSplit,
+) -> Comparison {
+    let days_apart = (line_date - s.post_date).get_days();
+    let amount = if line_amount == s.amount {
         Verdict::Matches
     } else {
         Verdict::DoesNotMatch
@@ -270,10 +292,10 @@ pub fn match_lines(
         .collect();
     let mut first_seen: HashMap<&str, LineId> = HashMap::new();
     for (i, line) in lines.iter().enumerate() {
-        if line.problem.is_some() {
+        let (false, Some((line_date, line_amount))) = (line.problem.is_some(), line.dated()) else {
             out[i].status = MatchStatus::Problem;
             continue;
-        }
+        };
         if let Some(r) = line.bank_ref.as_deref() {
             if refs_in_book.contains(r) {
                 out[i].status = MatchStatus::AlreadyImported;
@@ -288,13 +310,13 @@ pub fn match_lines(
         let mut candidates: Vec<(Comparison, &ExistingSplit)> = existing
             .iter()
             .filter(|s| {
-                s.amount == line.amount
+                s.amount == line_amount
                     && !s.voided
                     && s.bank_ref.is_none()
                     && !ignore.contains(&s.split)
-                    && (line.date - s.post_date).get_days().abs() <= MATCH_WINDOW_DAYS
+                    && (line_date - s.post_date).get_days().abs() <= MATCH_WINDOW_DAYS
             })
-            .map(|s| (compare(line, s), s))
+            .map(|s| (compare_at(line, line_date, line_amount, s), s))
             .collect();
         candidates.sort_by(|(a, sa), (b, sb)| {
             b.score
@@ -342,8 +364,8 @@ mod tests {
     fn line(id: u32, d: Date, amount: Decimal, description: &str) -> ImportCandidate {
         ImportCandidate {
             id: LineId(id),
-            date: d,
-            amount,
+            date: Some(d),
+            amount: Some(amount),
             description: description.into(),
             memo: String::new(),
             number: None,

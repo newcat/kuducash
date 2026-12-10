@@ -8,6 +8,7 @@ import { useFormat } from '@/i18n/context'
 import { formatDate } from '@/i18n/format/date'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { formatMoney } from '@/i18n/format/money'
+import { NONE } from './present'
 
 /** All of a line's fields from the file, read-only (FEAT-IMPORT-BANK 5.8). */
 const props = defineProps<{
@@ -29,8 +30,14 @@ const open = computed({
 const fields = computed(() => {
   const l = props.line
   const rows: [string, string][] = [
-    [t('import_bank.details.date'), formatDate(l.date, format.value, 'medium')],
-    [t('import_bank.details.amount'), formatMoney(l.amount, props.commodity, format.value)],
+    [
+      t('import_bank.details.date'),
+      l.date === null ? NONE : formatDate(l.date, format.value, 'medium'),
+    ],
+    [
+      t('import_bank.details.amount'),
+      l.amount === null ? NONE : formatMoney(l.amount, props.commodity, format.value),
+    ],
     [t('import_bank.details.description'), l.description],
     [t('import_bank.details.memo'), l.memo],
   ]

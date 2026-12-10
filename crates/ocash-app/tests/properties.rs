@@ -354,8 +354,8 @@ mod statement_matching {
                 .enumerate()
                 .map(|(i, (a, d, t))| ImportCandidate {
                     id: LineId(u32::try_from(i).unwrap()),
-                    date: day(*d),
-                    amount: amount(*a),
+                    date: Some(day(*d)),
+                    amount: Some(amount(*a)),
                     description: TEXTS[*t].into(),
                     memo: String::new(),
                     number: None,
@@ -388,9 +388,9 @@ mod statement_matching {
                 if let Some(id) = m.proposed {
                     prop_assert!(seen.insert(id), "split proposed twice");
                     let s = existing.iter().find(|s| s.split == id).unwrap();
-                    prop_assert_eq!(s.amount, line.amount);
+                    prop_assert_eq!(Some(s.amount), line.amount);
                     prop_assert!(!s.voided);
-                    prop_assert!((line.date - s.post_date).get_days().abs() <= MATCH_WINDOW_DAYS);
+                    prop_assert!((line.date.unwrap() - s.post_date).get_days().abs() <= MATCH_WINDOW_DAYS);
                 }
             }
         }

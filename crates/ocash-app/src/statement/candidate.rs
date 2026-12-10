@@ -3,6 +3,7 @@
 use std::fmt;
 
 use jiff::civil::{Date, date};
+use ocash_domain::account::CsvDateFormat;
 use ocash_domain::text::char_len;
 use rust_decimal::Decimal;
 
@@ -20,22 +21,84 @@ const MAX_BANK_REF: usize = 255;
 pub struct LineId(pub u32);
 
 /// Why a line can't be imported (FEAT-IMPORT-BANK 4.8).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum LineProblem {
     /// The amount has more decimal places than the account's currency allows.
     TooPrecise,
     /// The date is outside 1900-01-01 to 9999-12-31.
     DateOutOfRange,
+    /// A CSV date cell that isn't a date in the chosen format (FEAT-IMPORT-CSV 3.6).
+    CsvDate {
+        text: String,
+        format: CsvDateFormat,
+    },
+    CsvNoDate,
+    CsvAmount {
+        text: String,
+    },
+    CsvNoAmount,
+    CsvBothAmounts,
+    CsvDirection {
+        text: String,
+    },
+    CsvColumns {
+        found: u32,
+        expected: u32,
+    },
+    /// A CSV line in another currency than the account's (FEAT-IMPORT-CSV 2.6).
+    CsvCurrency {
+        found: String,
+        currency: String,
+    },
 }
 
 impl LineProblem {
     /// Stable code (NFR-I18N 7.5).
     #[must_use]
-    pub fn code(self) -> &'static str {
+    pub fn code(&self) -> &'static str {
         match self {
             LineProblem::TooPrecise => "import.line.too_precise",
             LineProblem::DateOutOfRange => "import.line.date_out_of_range",
+            LineProblem::CsvDate { .. } => "import.line.csv_date",
+            LineProblem::CsvNoDate => "import.line.csv_no_date",
+            LineProblem::CsvAmount { .. } => "import.line.csv_amount",
+            LineProblem::CsvNoAmount => "import.line.csv_no_amount",
+            LineProblem::CsvBothAmounts => "import.line.csv_both_amounts",
+            LineProblem::CsvDirection { .. } => "import.line.csv_direction",
+            LineProblem::CsvColumns { .. } => "import.line.csv_columns",
+            LineProblem::CsvCurrency { .. } => "import.line.csv_currency",
         }
+    }
+
+    /// The parameters of the catalog text. `CsvCurrency`'s `account` is added by the
+    /// review from the account's name.
+    #[must_use]
+    pub fn params(&self) -> Vec<(&'static str, String)> {
+        match self {
+            LineProblem::CsvDate { text, format } => vec![
+                ("text", text.clone()),
+                ("format", format.pattern().to_owned()),
+            ],
+            LineProblem::CsvAmount { text } | LineProblem::CsvDirection { text } => {
+                vec![("text", text.clone())]
+            }
+            LineProblem::CsvColumns { found, expected } => vec![
+                ("found", found.to_string()),
+                ("expected", expected.to_string()),
+            ],
+            LineProblem::CsvCurrency { found, currency } => vec![
+                ("found", found.to_uppercase()),
+                ("currency", currency.clone()),
+            ],
+            _ => Vec::new(),
+        }
+    }
+}
+
+// The texts come from the user's file (NFR-SECURITY 9).
+impl fmt::Debug for LineProblem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
     }
 }
 
@@ -43,15 +106,25 @@ impl LineProblem {
 #[derive(Clone, PartialEq, Eq)]
 pub struct ImportCandidate {
     pub id: LineId,
-    pub date: Date,
-    /// Debit-positive from the target account.
-    pub amount: Decimal,
+    /// `None` only on a line with a `problem`.
+    pub date: Option<Date>,
+    /// Debit-positive from the target account; `None` only on a line with a `problem`.
+    pub amount: Option<Decimal>,
     pub description: String,
     pub memo: String,
     pub number: Option<String>,
     pub bank_ref: Option<String>,
     pub notes: Option<String>,
     pub problem: Option<LineProblem>,
+}
+
+impl ImportCandidate {
+    /// The date and amount of a line that was read; `None` for a line with a problem
+    /// the reader set.
+    #[must_use]
+    pub fn dated(&self) -> Option<(Date, Decimal)> {
+        Some((self.date?, self.amount?))
+    }
 }
 
 impl fmt::Debug for ImportCandidate {
@@ -152,13 +225,22 @@ fn candidate(id: LineId, raw: &RawLine, scale: u32, texts: &StatementTexts) -> I
         .map(str::trim)
         .filter(|r| !r.is_empty() && !r.eq_ignore_ascii_case("NOTPROVIDED"))
         .map(|r| r.chars().take(MAX_BANK_REF).collect());
-    let problem = if raw.amount.normalize().scale() > scale {
-        Some(LineProblem::TooPrecise)
-    } else if !(FIRST_DATE..=LAST_DATE).contains(&raw.date) {
-        Some(LineProblem::DateOutOfRange)
-    } else {
-        None
-    };
+    // A problem of the reader stays; the checks below only concern lines it could read.
+    let problem = raw
+        .problem
+        .clone()
+        .or_else(|| match (raw.date, raw.amount) {
+            (Some(date), Some(amount)) => {
+                if amount.normalize().scale() > scale {
+                    Some(LineProblem::TooPrecise)
+                } else if !(FIRST_DATE..=LAST_DATE).contains(&date) {
+                    Some(LineProblem::DateOutOfRange)
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        });
     ImportCandidate {
         id,
         date: raw.date,
@@ -179,7 +261,8 @@ pub fn to_candidates(raw: &RawStatement, scale: u32, texts: &StatementTexts) -> 
     let mut lines = Vec::with_capacity(raw.lines.len());
     let mut skipped_zero = 0;
     for (index, line) in raw.lines.iter().enumerate() {
-        if line.amount.is_zero() {
+        // Only a line that was read can be a zero line.
+        if line.problem.is_none() && line.amount.is_some_and(|a| a.is_zero()) {
             skipped_zero += 1;
             continue;
         }
@@ -203,14 +286,15 @@ mod tests {
 
     fn line(name: &str, memo: &str, amount: Decimal) -> RawLine {
         RawLine {
-            date: date(2026, 11, 3),
-            amount,
+            date: Some(date(2026, 11, 3)),
+            amount: Some(amount),
             name: name.into(),
             memo: memo.into(),
             number: None,
             bank_ref: None,
             payments: Vec::new(),
             fields: Vec::new(),
+            problem: None,
         }
     }
 
@@ -251,7 +335,7 @@ mod tests {
             .collect();
         let c = run(vec![batch]);
         assert_eq!(c.lines.len(), 1);
-        assert_eq!(c.lines[0].amount, dec!(-89.40));
+        assert_eq!(c.lines[0].amount, Some(dec!(-89.40)));
         assert_eq!(c.lines[0].description, "3 payments");
         assert_eq!(
             c.lines[0].notes.as_deref(),
@@ -262,7 +346,7 @@ mod tests {
     #[test]
     fn feat_import_bank_ac8_problems_and_skipped() {
         let mut early = line("Old", "", dec!(1.00));
-        early.date = date(1899, 12, 31);
+        early.date = Some(date(1899, 12, 31));
         let mut raw = statement(vec![
             line("Precise", "", dec!(42.505)),
             early,
@@ -341,7 +425,25 @@ mod tests {
             line("Out", "", dec!(-42.50)),
             line("In", "", dec!(1200.00)),
         ]);
-        assert_eq!(c.lines[0].amount, dec!(-42.50));
-        assert_eq!(c.lines[1].amount, dec!(1200.00));
+        assert_eq!(c.lines[0].amount, Some(dec!(-42.50)));
+        assert_eq!(c.lines[1].amount, Some(dec!(1200.00)));
+    }
+
+    #[test]
+    fn raw_problem_is_kept() {
+        let mut broken = line("Broken", "", dec!(0));
+        broken.date = None;
+        broken.amount = None;
+        broken.problem = Some(LineProblem::CsvNoAmount);
+        // Even a date-and-amount line keeps the reader's problem, and a zero line with a
+        // problem isn't skipped as zero.
+        let mut currency = line("Dollar", "", dec!(0));
+        currency.problem = Some(LineProblem::CsvBothAmounts);
+        let c = run(vec![broken, currency, line("Zero", "", dec!(0.00))]);
+        assert_eq!(c.skipped_zero, 1);
+        assert_eq!(c.lines.len(), 2);
+        assert_eq!(c.lines[0].problem, Some(LineProblem::CsvNoAmount));
+        assert_eq!((c.lines[0].date, c.lines[0].amount), (None, None));
+        assert_eq!(c.lines[1].problem, Some(LineProblem::CsvBothAmounts));
     }
 }

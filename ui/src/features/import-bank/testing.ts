@@ -73,6 +73,7 @@ export function aLine(over: Partial<FakeLine> & { id: number }): FakeLine {
   return {
     status,
     reason: null,
+    reason_params: {},
     date: '2026-11-03',
     description: `Line ${String(over.id)}`,
     memo: '',
@@ -114,7 +115,7 @@ export function fakeStatement(
     const ready = rows.filter(isReady)
     const sum = (f: (a: Decimal) => boolean) =>
       ready
-        .map((r) => new Decimal(r.amount))
+        .map((r) => new Decimal(r.amount ?? 0))
         .filter(f)
         .reduce((a, b) => a.plus(b), new Decimal(0))
     return aSummary({

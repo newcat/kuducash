@@ -38,12 +38,16 @@ export const FILTERS = [
   'problems',
 ] as const
 
+/** What a table cell shows for a date or amount the file didn't give a readable value for. */
+export const NONE = '—'
+
 /**
  * Why a line is skipped or a problem, in words: a duplicate names the line it repeats; a
  * problem code has its own text (sections 4.8 and 6.1). Null for a line without a reason.
  */
 export function reasonText(
   reason: string | null,
+  params: Record<string, string>,
   t: Translate,
   formatDate: (date: string) => string,
 ): string | null {
@@ -53,7 +57,7 @@ export function reasonText(
       date: formatDate(reason.slice('duplicate:'.length)),
     })
   }
-  return t(`error.${reason}`)
+  return t(`error.${reason}`, params)
 }
 
 /**

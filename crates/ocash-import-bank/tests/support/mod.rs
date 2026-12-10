@@ -144,7 +144,7 @@ pub fn assert_twelve(file: &RawStatementFile) {
                 line.memo.as_str(),
                 line.bank_ref.as_deref()
             ),
-            (date, amount, name, memo, Some(bank_ref))
+            (Some(date), Some(amount), name, memo, Some(bank_ref))
         );
         assert_eq!(line.problem, None);
     }

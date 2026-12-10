@@ -119,8 +119,8 @@ fn line(txn: &Node) -> Result<RawLine, ImportError> {
     leaves(txn, "", &mut fields);
     let text = |path: &str| txn.text_at(path).map(str::to_owned);
     Ok(RawLine {
-        date,
-        amount,
+        date: Some(date),
+        amount: Some(amount),
         name: text("NAME")
             .or_else(|| text("PAYEE/NAME"))
             .unwrap_or_default(),
@@ -129,6 +129,7 @@ fn line(txn: &Node) -> Result<RawLine, ImportError> {
         bank_ref: text("FITID"),
         payments: Vec::new(),
         fields,
+        problem: None,
     })
 }
 

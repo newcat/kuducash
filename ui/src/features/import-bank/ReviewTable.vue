@@ -40,7 +40,7 @@ import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
 import MatchBadge from './MatchBadge.vue'
 import LineDetailsDialog from './LineDetailsDialog.vue'
-import { reasonText, statementError, STATUS_KEY } from './present'
+import { NONE, reasonText, statementError, STATUS_KEY } from './present'
 import { reviewCommands, type ReviewOps } from './review-commands'
 import { reviewKeys, useReviewLines, useReviewSummary } from './review'
 import ReviewFilterBar from './ReviewFilterBar.vue'
@@ -206,7 +206,8 @@ async function onCreate(action: string, name: string, ids: number[], amount: str
 
 // --- Rows ---
 const dateText = (d: string) => formatDate(d, format.value, 'medium')
-const reason = (r: LineRowDto) => reasonText(r.reason, (k, p) => t(k, p ?? {}), dateText)
+const reason = (r: LineRowDto) =>
+  reasonText(r.reason, r.reason_params, (k, p) => t(k, p ?? {}), dateText)
 const STATUS_ICONS = {
   new: CirclePlus,
   match: Link2,
@@ -231,7 +232,7 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
       id: 'date',
       header: t('import_bank.column.date'),
       width: 'calc(var(--o-space-9) * 2)',
-      cell: (r) => dateText(r.date),
+      cell: (r) => (r.date === null ? NONE : dateText(r.date)),
     },
     {
       id: 'description',
@@ -260,14 +261,15 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
       header: t(expert.value ? 'register.column.transfer.expert' : 'import_bank.column.category'),
       minWidth: 'calc(var(--o-space-9) * 4)',
       cell: (r): VNode | string => {
-        if (r.status === 'new') {
+        if (r.status === 'new' && r.amount !== null) {
+          const amount = r.amount
           return h(OCombobox<string>, {
             modelValue: r.category,
             label: t('import_bank.review.category_for', { description: r.description }),
             options: options.value,
             create: createActions,
             'onUpdate:modelValue': (v: string | null) => void setCategory([r.id], v),
-            onCreate: (id: string, q: string) => void onCreate(id, q, [r.id], r.amount),
+            onCreate: (id: string, q: string) => void onCreate(id, q, [r.id], amount),
           })
         }
         return r.category === null ? '' : (byId.value.get(r.category)?.name ?? '')
@@ -278,7 +280,10 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
       header: t('import_bank.column.amount'),
       width: 'calc(var(--o-space-9) * 2)',
       numeric: true,
-      cell: (r): VNode => h(OAmount, { value: r.amount, commodity: commodity.value, role: 'flow' }),
+      cell: (r): VNode | string =>
+        r.amount === null
+          ? NONE
+          : h(OAmount, { value: r.amount, commodity: commodity.value, role: 'flow' }),
     },
     {
       id: 'match',

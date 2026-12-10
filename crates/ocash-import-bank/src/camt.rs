@@ -329,14 +329,15 @@ impl Parser {
             memo = e.additional;
         }
         s.lines.push(RawLine {
-            date,
-            amount,
+            date: Some(date),
+            amount: Some(amount),
             name,
             memo,
             number: None,
             bank_ref: e.reference,
             payments,
             fields: e.fields,
+            problem: None,
         });
         Ok(())
     }

@@ -21,14 +21,15 @@ pub const OWNER: &str = "window-1";
 
 pub fn line(date: Date, amount: Decimal, name: &str, bank_ref: Option<&str>) -> RawLine {
     RawLine {
-        date,
-        amount,
+        date: Some(date),
+        amount: Some(amount),
         name: name.into(),
         memo: String::new(),
         number: None,
         bank_ref: bank_ref.map(str::to_owned),
         payments: Vec::new(),
         fields: Vec::new(),
+        problem: None,
     }
 }
 

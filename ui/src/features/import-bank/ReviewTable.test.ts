@@ -185,6 +185,26 @@ describe('the review table', () => {
     expect(rowOf('Problem Zeile').textContent).toContain('more decimal places')
   })
 
+  it('problem_reason_with_params: an unreadable line shows its reason and no date or amount', async () => {
+    await review([
+      aLine({
+        id: 0,
+        description: 'Kaputt Zeile',
+        status: 'problem',
+        base: 'problem',
+        reason: 'import.line.csv_date',
+        reason_params: { text: '31.02.2026', format: 'DD.MM.YYYY' },
+        date: null,
+        amount: null,
+      }),
+    ])
+    const row = rowOf('Kaputt Zeile')
+    expect(row.textContent).toContain("'31.02.2026' isn't a valid date in the format DD.MM.YYYY")
+    const cells = within(row).getAllByRole('gridcell')
+    expect(cells.some((c) => c.textContent === '—')).toBe(true)
+    expect(within(row).queryByText(/NaN|Invalid/)).toBeNull()
+  })
+
   it('filter_counts_and_text_filter', async () => {
     const m = await review([
       aLine({ id: 0, description: 'Bäckerei', memo: 'Brötchen' }),

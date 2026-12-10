@@ -30,8 +30,10 @@ pub struct RawStatement {
 /// One statement line. Amounts are debit-positive from the statement's account.
 #[derive(Clone, PartialEq, Eq)]
 pub struct RawLine {
-    pub date: Date,
-    pub amount: Decimal,
+    /// `None` only on a line whose `problem` is set (a CSV cell that couldn't be read).
+    pub date: Option<Date>,
+    /// `None` only on a line whose `problem` is set.
+    pub amount: Option<Decimal>,
     pub name: String,
     pub memo: String,
     pub number: Option<String>,
@@ -40,6 +42,8 @@ pub struct RawLine {
     pub payments: Vec<RawPayment>,
     /// The line's elements as (path, text), for the line details (5.8).
     pub fields: Vec<(String, String)>,
+    /// Why the reader couldn't read the line; the readers of OFX and CAMT never set it.
+    pub problem: Option<super::LineProblem>,
 }
 
 /// One payment of a batch entry.

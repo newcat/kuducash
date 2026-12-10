@@ -447,6 +447,14 @@
       "busy": "Too many imports are running on this server. Wait a moment and try again.",
       "cancelled": "The import was cancelled. Nothing was created.",
       "line": {
+        "csv_amount": "'{text}' isn't an amount ocash can read with these settings.",
+        "csv_both_amounts": "This line has an amount for both money in and money out.",
+        "csv_columns": "This line has {found} columns instead of {expected}.",
+        "csv_currency": "This line is in {found}, but {account} is in {currency}.",
+        "csv_date": "'{text}' isn't a valid date in the format {format}",
+        "csv_direction": "'{text}' is neither the value for money in nor for money out.",
+        "csv_no_amount": "This line has no amount.",
+        "csv_no_date": "This line has no date.",
         "date_out_of_range": "The date is outside the years ocash supports. Check it in the statement.",
         "too_precise": "The amount has more decimal places than this currency allows. Check it in the statement."
       },

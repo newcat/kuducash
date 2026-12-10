@@ -5,13 +5,14 @@ use std::sync::Arc;
 
 use common::statements::*;
 use common::*;
+use jiff::civil::date;
 use ocash_app::AppError;
 use ocash_app::Origin;
 use ocash_app::ports::BookStore;
 use ocash_app::session::BookSession;
 use ocash_app::statement::{
-    LineFilter, LineId, LineStatus, MatchChoice, OpenOutcome, OpenRequest, StatementSources,
-    StatementTexts,
+    LineFilter, LineId, LineProblem, LineStatus, MatchChoice, OpenOutcome, OpenRequest, RawLine,
+    StatementSources, StatementTexts,
 };
 use ocash_domain::account::{AccountClass, AccountKind};
 use ocash_domain::ids::SplitId;
@@ -615,4 +616,62 @@ fn feat_import_bank_ac26_decisions_count_what_leaving_would_lose() {
         }
         other => panic!("{other:?}"),
     }
+}
+
+fn unreadable(problem: LineProblem) -> RawLine {
+    let mut l = line(date(2026, 11, 2), dec!(0), "Broken", None);
+    l.date = None;
+    l.amount = None;
+    l.problem = Some(problem);
+    l
+}
+
+#[test]
+fn undated_problem_lines_sort_last() {
+    let s = setup(file(vec![statement(
+        None,
+        Some("EUR"),
+        None,
+        vec![
+            line(date(2026, 11, 3), dec!(-1.00), "B", None),
+            unreadable(LineProblem::CsvNoDate),
+            line(date(2026, 11, 1), dec!(-2.00), "A", None),
+        ],
+    )]));
+    let summary = s.review(s.f.checking);
+    assert_eq!((summary.lines, summary.problems), (3, 1));
+    let rows = s.rows(LineFilter::All).rows;
+    let dates: Vec<_> = rows.iter().map(|r| r.date).collect();
+    assert_eq!(
+        dates,
+        [Some(date(2026, 11, 1)), Some(date(2026, 11, 3)), None]
+    );
+    let last = &rows[2];
+    assert_eq!(last.status, LineStatus::Problem);
+    assert_eq!(last.amount, None);
+    assert_eq!(last.reason.as_deref(), Some("import.line.csv_no_date"));
+}
+
+#[test]
+fn csv_currency_reason_params() {
+    let mut l = line(date(2026, 11, 3), dec!(-1.00), "Dollar", None);
+    l.problem = Some(LineProblem::CsvCurrency {
+        found: "usd".into(),
+        currency: "EUR".into(),
+    });
+    let s = setup(file(vec![statement(None, Some("EUR"), None, vec![l])]));
+    s.review(s.f.checking);
+    let row = &s.rows(LineFilter::All).rows[0];
+    assert_eq!(row.reason.as_deref(), Some("import.line.csv_currency"));
+    let mut params = row.reason_params.clone();
+    params.sort();
+    let expect = |k: &str, v: &str| (k.to_owned(), v.to_owned());
+    assert_eq!(
+        params,
+        [
+            expect("account", "Checking"),
+            expect("currency", "EUR"),
+            expect("found", "USD")
+        ]
+    );
 }
