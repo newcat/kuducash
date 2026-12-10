@@ -48,6 +48,7 @@ export function anInfo(over: Partial<StatementInfoDto> = {}): StatementInfoDto {
 export const review = (over: Partial<ReviewSummaryDto> = {}): StatementOpenDto => ({
   kind: 'review',
   summary: aSummary(over),
+  csv: null,
 })
 
 /** Handlers for the operations a statement import starts with; override any of them. */

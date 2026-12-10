@@ -58,10 +58,10 @@ use crate::dto::setup::{
 };
 use crate::dto::sidebar::SidebarBalancesDto;
 use crate::dto::statement::{
-    ChooseStatementFileRequest, ImportBankFileDto, MatchDetailsDto, ReviewSummaryDto,
-    StatementLineRequest, StatementLinesDto, StatementLinesRequest, StatementOpenDto,
-    StatementOpenRequest, StatementSetCategoryRequest, StatementSetChoiceRequest,
-    StatementSetSkippedRequest,
+    ChooseStatementFileRequest, CsvPreviewDto, ImportBankFileDto, MatchDetailsDto,
+    ReviewSummaryDto, StatementCsvPreviewRequest, StatementLineRequest, StatementLinesDto,
+    StatementLinesRequest, StatementOpenDto, StatementOpenRequest, StatementSetCategoryRequest,
+    StatementSetChoiceRequest, StatementSetSkippedRequest,
 };
 use crate::dto::transaction::{TransactionDto, TransactionEditDto};
 use crate::error::ApiError;
@@ -374,6 +374,7 @@ operations! {
     }
     statement {
         statement_open: StatementOpenRequest => StatementOpenDto;
+        statement_csv_preview: StatementCsvPreviewRequest => CsvPreviewDto;
         statement_lines [list]: StatementLinesRequest => StatementLinesDto;
         statement_summary: ImportSourceRequest => ReviewSummaryDto;
         statement_match: StatementLineRequest => MatchDetailsDto;

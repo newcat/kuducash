@@ -134,7 +134,63 @@ export type CreateTransactionRequest = { draft: TransactionDraftDto, };
 
 export type CreateTransactionsRequest = { drafts: Array<TransactionDraftDto>, };
 
+export type CsvColumnsDto = { layout: CsvLayoutDto, 
+/**
+ * A saved layout was pre-filled, but the file doesn't fit it.
+ */
+looks_different: boolean, 
+/**
+ * Several date formats fit the file.
+ */
+date_ambiguous: boolean, preview: CsvPreviewDto, };
+
+export type CsvDateFormatDto = "ymd" | "dmy_dot" | "dmy_slash" | "mdy_slash" | "dmy_dash" | "ymd_compact" | "dmy_dot_short" | "dmy_slash_short" | "mdy_slash_short";
+
+export type CsvEncodingDto = "utf8" | "utf16le" | "utf16be" | "windows1252" | "iso8859_1" | "iso8859_15";
+
+export type CsvHintsDto = { today: DateText, date_format: CsvDateFormatDto | null, decimal: DecimalSeparatorDto, };
+
+export type CsvLayoutDto = { encoding: CsvEncodingDto, separator: CsvSeparatorDto, skip_top: number, skip_bottom: number, header: boolean, 
+/**
+ * One role per column.
+ */
+roles: Array<CsvRoleDto>, 
+/**
+ * One text per column when the file has a header.
+ */
+header_texts: Array<string> | null, reverse_signs: boolean, direction_in: string, direction_out: string, date_format: CsvDateFormatDto, decimal: DecimalSeparatorDto, };
+
+export type CsvMissingDto = "date" | "amount";
+
+export type CsvOpenDto = { 
+/**
+ * The layout chosen in the Columns step; null to use the saved layout or the guesses.
+ */
+layout: CsvLayoutDto | null, hints: CsvHintsDto, };
+
+export type CsvPreviewDto = { columns: Array<string>, rows: Array<Array<string>>, results: Array<CsvResultRowDto>, total: number, problems: number, missing: CsvMissingDto | null, };
+
+export type CsvProblemDto = { code: string, params: { [key in string]: string }, };
+
+export type CsvResultRowDto = { date: DateText | null, description: string, memo: string, amount: DecimalText | null, problem: CsvProblemDto | null, 
+/**
+ * The column the problem is in, counted from 0.
+ */
+problem_column: number | null, };
+
+export type CsvReviewedDto = { layout: CsvLayoutDto, 
+/**
+ * It is the account's saved layout.
+ */
+saved: boolean, };
+
+export type CsvRoleDto = "ignore" | "date" | "amount" | "money_in" | "money_out" | "direction" | "description" | "memo" | "number" | "bank_ref" | "balance" | "currency";
+
+export type CsvSeparatorDto = "comma" | "semicolon" | "tab" | "pipe";
+
 export type DateText = string;
+
+export type DecimalSeparatorDto = "point" | "comma";
 
 export type DecimalText = string;
 
@@ -556,6 +612,8 @@ export type StartingBalanceLabelsDto = { account_name: string, description: stri
 
 export type StartingBalanceRowDto = { account: IdText, transaction: IdText, amount: DecimalText, date: DateText, };
 
+export type StatementCsvPreviewRequest = { source: string, layout: CsvLayoutDto, today: DateText, };
+
 export type StatementDto = { date: DateText, ending_balance: DecimalText, };
 
 export type StatementInfoDto = { index: number, account_ref: string | null, currency: string | null, period: [DateText, DateText] | null, lines: number, };
@@ -572,7 +630,11 @@ export type StatementLinesRequest = { source: string, filter: LineFilterDto,
  */
 text: string, offset: number, limit: number, };
 
-export type StatementOpenDto = { "kind": "choose", statements: Array<StatementInfoDto>, } | { "kind": "propose_account", account: IdText, } | { "kind": "wrong_currency", statement: string, account: string, } | { "kind": "review", summary: ReviewSummaryDto, };
+export type StatementOpenDto = { "kind": "choose", statements: Array<StatementInfoDto>, } | { "kind": "propose_account", account: IdText, } | { "kind": "wrong_currency", statement: string, account: string, } | { "kind": "review", summary: ReviewSummaryDto, 
+/**
+ * How a CSV file was read.
+ */
+csv: CsvReviewedDto | null, } | { "kind": "csv_columns", columns: CsvColumnsDto, };
 
 export type StatementOpenRequest = { source: string, account: IdText, 
 /**
@@ -582,7 +644,11 @@ statement: number | null,
 /**
  * Review into `account` although another account remembers the file's number.
  */
-keep_account: boolean, texts: StatementTextsDto, };
+keep_account: boolean, texts: StatementTextsDto, 
+/**
+ * The layout and hints of a CSV file; required for CSV, ignored for other formats.
+ */
+csv: CsvOpenDto | null, };
 
 export type StatementSetCategoryRequest = { source: string, lines: Array<number>, category: IdText | null, };
 
@@ -731,6 +797,7 @@ export interface Operations {
   discard_import_source: { request: ImportSourceRequest; response: EmptyResponse };
   import_gnucash: { request: ImportGnucashRequest; response: ImportGnucashDto };
   statement_open: { request: StatementOpenRequest; response: StatementOpenDto };
+  statement_csv_preview: { request: StatementCsvPreviewRequest; response: CsvPreviewDto };
   statement_lines: { request: StatementLinesRequest; response: StatementLinesDto };
   statement_summary: { request: ImportSourceRequest; response: ReviewSummaryDto };
   statement_match: { request: StatementLineRequest; response: MatchDetailsDto };

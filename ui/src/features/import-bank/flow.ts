@@ -4,6 +4,7 @@ import { useClient } from '@/api'
 import { OcashError } from '@/api/errors'
 import type {
   ImportBankFileDto,
+  CsvColumnsDto,
   ReviewSummaryDto,
   StatementInfoDto,
   StatementOpenDto,
@@ -30,6 +31,8 @@ export type ImportFlowState =
   /** Nothing to review: no lines at all, or every line is already in the book. */
   | { kind: 'empty'; source: string; why: 'no_lines' | 'all_imported' }
   | { kind: 'review'; source: string; summary: ReviewSummaryDto }
+  /** A CSV file needs its columns chosen or checked (FEAT-IMPORT-CSV 1.3). */
+  | { kind: 'csv_columns'; source: string; columns: CsvColumnsDto }
   | { kind: 'result'; source: string; done: Extract<ImportBankFileDto, { kind: 'done' }> }
 
 /** The source a state holds, if any. */
@@ -52,6 +55,8 @@ export function afterOpen(source: string, dto: StatementOpenDto): ImportFlowStat
       if (s.already_imported === s.lines) return { kind: 'empty', source, why: 'all_imported' }
       return { kind: 'review', source, summary: s }
     }
+    case 'csv_columns':
+      return { kind: 'csv_columns', source, columns: dto.columns }
   }
 }
 
@@ -128,6 +133,7 @@ export function useStatementFlow(accountId: string, initialSource: string | null
         statement: opts.statement ?? null,
         keep_account: opts.keepAccount ?? false,
         texts: statementTexts((k, p) => t(k, p)),
+        csv: null,
       }),
     )
     job.value = j

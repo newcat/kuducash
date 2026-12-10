@@ -296,11 +296,21 @@ impl Write for Capture {
     }
 }
 
+/// The log capture of this test process: the subscriber is global, so every test that
+/// scans the logs shares it.
+fn capture() -> &'static Capture {
+    static CAPTURE: std::sync::OnceLock<Capture> = std::sync::OnceLock::new();
+    CAPTURE.get_or_init(|| {
+        let capture = Capture::default();
+        let sink = capture.clone();
+        ocash_server::logging::init_with_writer(move || sink.clone(), "debug");
+        capture
+    })
+}
+
 #[tokio::test]
 async fn feat_import_bank_ac28_logs_carry_no_statement_content() {
-    let capture = Capture::default();
-    let sink = capture.clone();
-    ocash_server::logging::init_with_writer(move || sink.clone(), "debug");
+    let capture = capture();
     let w = web_with(None);
     let cookie = w.session().await;
     let (checking, groceries, _) = w.accounts(&cookie).await;
@@ -342,6 +352,79 @@ async fn feat_import_bank_ac28_logs_carry_no_statement_content() {
         "Kontoauszug November",
         "42.50",
         "1234.56",
+        source.as_str(),
+        cookie.as_str(),
+    ] {
+        assert!(!logs.contains(content), "the logs contain {content:?}");
+    }
+}
+
+#[tokio::test]
+async fn feat_import_csv_ac19_logs_carry_no_csv_content() {
+    let capture = capture();
+    let w = web_with(None);
+    let cookie = w.session().await;
+    let (checking, groceries, _) = w.accounts(&cookie).await;
+    let csv = std::fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fixtures/import/statements/csv/sparkasse-1252.csv"),
+    )
+    .unwrap();
+    let r = w.upload(Some(&cookie), csv).await;
+    assert_eq!(r.status, 200, "{}", r.text());
+    assert_eq!(r.json()["format"], "csv");
+    let source = r.json()["source"].as_str().unwrap().to_owned();
+    let layout = json!({
+        "encoding": "windows1252", "separator": "semicolon", "skip_top": 4, "skip_bottom": 0,
+        "header": true,
+        "roles": ["date", "description", "memo", "amount", "balance"],
+        "header_texts": ["Buchungstag", "Empf\u{e4}nger", "Verwendungszweck", "Betrag", "Saldo"],
+        "reverse_signs": false, "direction_in": "", "direction_out": "",
+        "date_format": "dmy_dot", "decimal": "comma"
+    });
+    let hints = |layout: Value| json!({"layout": layout, "hints": {"today": "2026-12-10", "date_format": null, "decimal": "comma"}});
+    let mut open = Web::open_request(&source, &checking);
+    open["csv"] = hints(Value::Null);
+    let r = w.app.call(&cookie, "statement_open", open).await;
+    assert_eq!(r.status, 200, "{}", r.text());
+    assert_eq!(r.json()["kind"], "csv_columns");
+    let r = w
+        .app
+        .call(
+            &cookie,
+            "statement_csv_preview",
+            json!({"source": source, "layout": layout, "today": "2026-12-10"}),
+        )
+        .await;
+    assert_eq!(r.status, 200, "{}", r.text());
+    let mut open = Web::open_request(&source, &checking);
+    open["csv"] = hints(layout);
+    let r = w.app.call(&cookie, "statement_open", open).await;
+    assert_eq!(r.json()["kind"], "review", "{}", r.text());
+    let ids: Vec<u64> = (0..8).collect();
+    w.app
+        .call(
+            &cookie,
+            "statement_set_category",
+            json!({"source": source, "lines": ids, "category": groceries}),
+        )
+        .await;
+    let done = w
+        .app
+        .call(&cookie, "import_bank_file", json!({"source": source}))
+        .await;
+    assert_eq!(done.status, 200, "{}", done.text());
+    w.app.call(&cookie, "lock", json!({})).await;
+
+    let logs = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
+    assert!(logs.contains("upload"), "the capture works: {logs}");
+    for content in [
+        "REWE",
+        "Empf\u{e4}nger",
+        "Verwendungszweck",
+        "42,50",
+        "1.234,56",
+        "Kontoauszug",
         source.as_str(),
         cookie.as_str(),
     ] {

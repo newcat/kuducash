@@ -80,6 +80,9 @@ pub fn types_ts() -> String {
         ReviewSummaryDto, StatementOpenDto, LineStatusDto, ScoreDto, LineRowDto, FilterCountsDto,
         StatementLinesDto, VerdictDto, CharRangeDto, SharedWordDto, ComparisonDto,
         CategoryLabelDto, MatchOptionDto, MatchDetailsDto, ImportBankFileDto,
+        CsvEncodingDto, CsvSeparatorDto, CsvDateFormatDto, DecimalSeparatorDto, CsvRoleDto,
+        CsvMissingDto, CsvLayoutDto, CsvHintsDto, CsvOpenDto, CsvProblemDto, CsvResultRowDto,
+        CsvPreviewDto, CsvColumnsDto, CsvReviewedDto,
     ];
     decls.extend(crate::operations::request_declarations(&cfg));
     decls.extend(crate::operations::transport_response_declarations(&cfg));

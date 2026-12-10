@@ -73,7 +73,10 @@ pub fn choose_statement_file<R: Runtime>(
     all_files: &str,
 ) -> Result<Option<String>, ApiError> {
     let b = builder(app, label)?
-        .add_filter(statement_files, &["ofx", "qfx", "xml", "camt"])
+        .add_filter(
+            statement_files,
+            &["ofx", "qfx", "xml", "camt", "csv", "txt"],
+        )
         .add_filter(all_files, &["*"]);
     Ok(to_path(b.blocking_pick_file()))
 }

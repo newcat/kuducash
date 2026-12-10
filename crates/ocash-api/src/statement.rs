@@ -10,15 +10,17 @@ use ocash_app::library::{BookHandle, Library};
 use ocash_app::ports::BookFiles;
 use ocash_app::session::BookSession;
 use ocash_app::statement::{OpenRequest, StatementSources, StatementTexts};
+use ocash_domain::account::CsvLayout;
 use ocash_domain::ids::BookId;
 use serde_json::Value;
 
 use crate::dto::import::{ImportProgressDto, ImportSourceDto, ImportSourceRequest};
 use crate::dto::lifecycle::EmptyResponse;
 use crate::dto::statement::{
-    ImportBankFileDto, MatchDetailsDto, ReviewSummaryDto, StatementLineRequest, StatementLinesDto,
-    StatementLinesRequest, StatementOpenDto, StatementOpenRequest, StatementSetCategoryRequest,
-    StatementSetChoiceRequest, StatementSetSkippedRequest, account_id, line_ids, split_id,
+    CsvOpenDto, CsvPreviewDto, ImportBankFileDto, MatchDetailsDto, ReviewSummaryDto,
+    StatementCsvPreviewRequest, StatementLineRequest, StatementLinesDto, StatementLinesRequest,
+    StatementOpenDto, StatementOpenRequest, StatementSetCategoryRequest, StatementSetChoiceRequest,
+    StatementSetSkippedRequest, account_id, line_ids, split_id,
 };
 use crate::error::ApiError;
 use crate::operations::{check_page, parse_request, to_response};
@@ -73,6 +75,7 @@ pub fn statement_call<F: BookFiles>(
             let texts = StatementTexts::try_from(req.texts)?;
             let id = ImportSourceId::from_text(&req.source);
             let account = account_id(&req.account, "account")?;
+            let csv = req.csv.map(CsvOpenDto::into_domain).transpose()?;
             with(&|session| {
                 let out = sources.open(
                     owner,
@@ -82,11 +85,21 @@ pub fn statement_call<F: BookFiles>(
                         account,
                         statement: req.statement,
                         keep_account: req.keep_account,
-                        csv: None,
+                        csv: csv.clone(),
                     },
                     &texts,
                 )?;
                 to_response(&StatementOpenDto::from(&out))
+            })
+        }
+        "statement_csv_preview" => {
+            let req: StatementCsvPreviewRequest = parse_request(request)?;
+            let id = ImportSourceId::from_text(&req.source);
+            let today = req.today.parse("today")?;
+            let layout = CsvLayout::from(req.layout);
+            with(&|session| {
+                let preview = sources.csv_preview(owner, &id, session, &layout, today)?;
+                to_response(&CsvPreviewDto::from(&preview))
             })
         }
         "statement_lines" => {

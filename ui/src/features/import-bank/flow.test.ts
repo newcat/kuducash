@@ -31,7 +31,7 @@ describe('afterOpen', () => {
 
   it('a statement with lines to look at goes to the review', () => {
     const summary = aSummary()
-    expect(afterOpen('s', { kind: 'review', summary })).toEqual({
+    expect(afterOpen('s', { kind: 'review', summary, csv: null })).toEqual({
       kind: 'review',
       source: 's',
       summary,
@@ -40,7 +40,7 @@ describe('afterOpen', () => {
 
   it('a statement without lines, or with every line already imported, has nothing to review', () => {
     expect(
-      afterOpen('s', { kind: 'review', summary: aSummary({ lines: 0, new: 0 }) }),
+      afterOpen('s', { kind: 'review', summary: aSummary({ lines: 0, new: 0 }), csv: null }),
     ).toMatchObject({
       kind: 'empty',
       why: 'no_lines',
@@ -49,6 +49,7 @@ describe('afterOpen', () => {
       afterOpen('s', {
         kind: 'review',
         summary: aSummary({ lines: 5, new: 0, matches: 0, already_imported: 5 }),
+        csv: null,
       }),
     ).toMatchObject({ kind: 'empty', why: 'all_imported' })
   })

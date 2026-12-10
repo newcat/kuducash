@@ -33,7 +33,7 @@ async function review(
     path: '/accounts/checking/import',
     handlers: openBookHandlers(
       statementHandlers({
-        statement_open: () => ({ kind: 'review', summary: fake.summary() }),
+        statement_open: () => ({ kind: 'review', summary: fake.summary(), csv: null }),
         ...fake.handlers,
       }),
     ),

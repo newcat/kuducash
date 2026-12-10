@@ -249,7 +249,7 @@ describe('the statement import view', () => {
     let calls = 0
     const m = await desktop(
       {
-        statement_open: () => ({ kind: 'review', summary: fake.summary() }),
+        statement_open: () => ({ kind: 'review', summary: fake.summary(), csv: null }),
         ...fake.handlers,
         import_bank_file: () => (typeof answer === 'function' ? answer(++calls) : answer),
       },

@@ -67,10 +67,24 @@ fn ofx(currency: &str) -> String {
     out
 }
 
-#[test]
-#[ignore = "performance test, run by `just perf`"]
-fn feat_import_bank_ac29_10000_lines_on_the_reference_book() {
-    let source = cached_reference_book(DEFAULT_SEED).unwrap();
+struct Env {
+    dir: tempfile::TempDir,
+    session: BookSession<Book>,
+    account: ocash_domain::ids::AccountId,
+    category: ocash_domain::ids::AccountId,
+    currency: String,
+    book_id: ocash_domain::ids::BookId,
+}
+
+/// A copy of the reference book with a statement account and a category in the same
+/// two-decimal currency.
+fn env() -> Env {
+    // The tests of this file run in parallel: only one may generate a cold cache.
+    static GENERATING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let source = {
+        let _guard = GENERATING.lock().unwrap_or_else(|e| e.into_inner());
+        cached_reference_book(DEFAULT_SEED).unwrap()
+    };
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("reference.ocash");
     std::fs::copy(source, &path).unwrap();
@@ -80,7 +94,6 @@ fn feat_import_bank_ac29_10000_lines_on_the_reference_book() {
     let session: BookSession<Book> =
         BookSession::new(book, Arc::new(SystemClock), Arc::new(RandomIds));
 
-    // A statement account and a category in the same two-decimal currency.
     let (account, category, currency, book_id) = BookStore::read(session.store(), |r| {
         let commodities = r.commodities()?;
         let accounts = r.accounts()?;
@@ -115,6 +128,27 @@ fn feat_import_bank_ac29_10000_lines_on_the_reference_book() {
     })
     .unwrap();
 
+    Env {
+        dir,
+        session,
+        account,
+        category,
+        currency,
+        book_id,
+    }
+}
+
+#[test]
+#[ignore = "performance test, run by `just perf`"]
+fn feat_import_bank_ac29_10000_lines_on_the_reference_book() {
+    let Env {
+        dir,
+        session,
+        account,
+        category,
+        currency,
+        book_id,
+    } = env();
     let file = dir.path().join("statement.ofx");
     std::fs::write(&file, ofx(&currency)).unwrap();
     let sources = StatementSources::new(Arc::new(ocash_import_bank::BankStatementReader));
@@ -162,4 +196,145 @@ fn feat_import_bank_ac29_10000_lines_on_the_reference_book() {
         }
         CommitOutcome::Changed(_) => panic!("nothing changed the book"),
     }
+}
+
+/// A generated Sparkasse-like file: four lines of preamble, a header, 10,000 rows.
+fn sparkasse_like() -> Vec<u8> {
+    let mut out = String::from(
+        "Umsatzanzeige;Datum:;10.12.2026\r\nKonto;DE00 0000 0000 0000 0000 00\r\nZeitraum;365 Tage\r\n\r\n\
+         Buchungstag;Empf\u{e4}nger;Verwendungszweck;Betrag;Saldo\r\n",
+    );
+    for n in 0..LINES {
+        let day = n % 365;
+        let month = 1 + day / 31 % 12;
+        let dom = 1 + day % 28;
+        let cents = u64::from(n).wrapping_mul(37) % 99_900 + 100;
+        write!(
+            out,
+            "{dom:02}.{month:02}.2025;Shop {};Payment {n};-{},{:02};{},{:02}\r\n",
+            n % 500,
+            cents / 100,
+            cents % 100,
+            1000 + n,
+            n % 100
+        )
+        .unwrap();
+    }
+    // cp1252: the only non-ASCII character is the a-umlaut.
+    out.chars()
+        .map(|c| if c == '\u{e4}' { 0xE4 } else { c as u8 })
+        .collect()
+}
+
+fn layout(separator: ocash_domain::account::CsvSeparator) -> ocash_domain::account::CsvLayout {
+    use ocash_domain::account::{
+        CsvDateFormat, CsvEncoding, CsvFileSettings, CsvLayout, CsvRole, DecimalSeparator,
+    };
+    CsvLayout {
+        settings: CsvFileSettings {
+            encoding: CsvEncoding::Windows1252,
+            separator,
+            skip_top: 3,
+            skip_bottom: 0,
+            header: true,
+        },
+        roles: vec![
+            CsvRole::Date,
+            CsvRole::Description,
+            CsvRole::Memo,
+            CsvRole::Amount,
+            CsvRole::Balance,
+        ],
+        header_texts: None,
+        reverse_signs: false,
+        direction_in: String::new(),
+        direction_out: String::new(),
+        date_format: CsvDateFormat::DmyDot,
+        decimal: DecimalSeparator::Comma,
+    }
+}
+
+#[test]
+#[ignore = "performance test, run by `just perf`"]
+fn feat_import_csv_ac20_10000_csv_lines_on_the_reference_book() {
+    use ocash_app::statement::{CsvHints, CsvOpen};
+    use ocash_domain::account::{CsvRole, CsvSeparator, DecimalSeparator};
+
+    let Env {
+        dir,
+        session,
+        account,
+        book_id,
+        ..
+    } = env();
+    let file = dir.path().join("statement.csv");
+    std::fs::write(&file, sparkasse_like()).unwrap();
+    let sources = StatementSources::new(Arc::new(ocash_import_bank::BankStatementReader));
+    let (id, _) = sources
+        .add("window", book_id, file, "statement.csv".into(), false)
+        .unwrap();
+    let today = jiff::civil::date(2026, 12, 10);
+    let hints = CsvHints {
+        today,
+        date_format: None,
+        decimal: DecimalSeparator::Comma,
+    };
+    let request = |layout| OpenRequest {
+        account,
+        statement: None,
+        keep_account: false,
+        csv: Some(CsvOpen { layout, hints }),
+    };
+    let texts = StatementTexts::english();
+
+    // Load, guess and preview.
+    let opened = timed(
+        "first open of 10,000 CSV lines (columns step)",
+        1_000,
+        || {
+            sources
+                .open("window", &id, &session, request(None), &texts)
+                .unwrap()
+        },
+    );
+    let OpenOutcome::CsvColumns(columns) = opened else {
+        panic!("expected the columns step");
+    };
+    assert_eq!(columns.preview.total, u64::from(LINES));
+
+    // A role change reuses the split table; another separator splits again.
+    let mut changed = layout(CsvSeparator::Semicolon);
+    let preview = timed("preview after a role change", 100, || {
+        sources
+            .csv_preview("window", &id, &session, &changed, today)
+            .unwrap()
+    });
+    assert_eq!(preview.problems, 0);
+    changed.roles[2] = CsvRole::Ignore;
+    timed("preview after another role change", 100, || {
+        sources
+            .csv_preview("window", &id, &session, &changed, today)
+            .unwrap()
+    });
+    changed.settings.separator = CsvSeparator::Comma;
+    timed("preview after a separator change", 300, || {
+        sources
+            .csv_preview("window", &id, &session, &changed, today)
+            .unwrap()
+    });
+
+    // Apply and match.
+    let layout = layout(CsvSeparator::Semicolon);
+    let summary = timed(
+        "open 10,000 CSV lines with the layout",
+        OPEN_BUDGET_MS,
+        || match sources
+            .open("window", &id, &session, request(Some(layout)), &texts)
+            .unwrap()
+        {
+            OpenOutcome::Review { summary, .. } => summary,
+            _ => panic!("expected a review"),
+        },
+    );
+    assert_eq!(summary.lines, u64::from(LINES));
 }

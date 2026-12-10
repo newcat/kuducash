@@ -267,3 +267,115 @@ fn feat_import_bank_the_statement_operations_are_listed_for_both_transports() {
         assert!(!op.web);
     }
 }
+
+fn csv_fixture(name: &str) -> String {
+    format!("csv/{name}")
+}
+
+/// Date, Description, Memo, Amount, Balance of `sparkasse-1252.csv`.
+fn sparkasse_layout() -> Value {
+    json!({
+        "encoding": "windows1252", "separator": "semicolon", "skip_top": 4, "skip_bottom": 0,
+        "header": true,
+        "roles": ["date", "description", "memo", "amount", "balance"],
+        "header_texts": ["Buchungstag", "Empfänger", "Verwendungszweck", "Betrag", "Saldo"],
+        "reverse_signs": false, "direction_in": "", "direction_out": "",
+        "date_format": "dmy_dot", "decimal": "comma"
+    })
+}
+
+fn csv_hints(layout: Value) -> Value {
+    json!({"layout": layout, "hints": {"today": "2026-12-10", "date_format": null, "decimal": "comma"}})
+}
+
+#[test]
+fn csv_statement_ops_round_trip() {
+    let e = Env::new();
+    let checking = e.account("Checking", "asset", "bank");
+    let groceries = e.account("Groceries", "expense", "category");
+    let source = e.source(&csv_fixture("sparkasse-1252.csv"));
+    let open = |csv: Value| {
+        e.call(
+            "statement_open",
+            json!({"source": source, "account": checking, "statement": null, "keep_account": false, "texts": texts(), "csv": csv}),
+        )
+    };
+
+    // Without hints the file can't be opened.
+    assert_eq!(
+        open(Value::Null).unwrap_err().code,
+        "import.csv_hints_required"
+    );
+
+    // Without a layout: the Columns step, with every role Ignore.
+    let columns = open(csv_hints(Value::Null)).unwrap();
+    assert_eq!(columns["kind"], "csv_columns");
+    let c = &columns["columns"];
+    assert_eq!(c["layout"]["separator"], "semicolon");
+    assert_eq!(c["layout"]["encoding"], "windows1252");
+    assert_eq!(c["looks_different"], false);
+    assert_eq!(c["preview"]["total"], 8);
+    assert_eq!(c["preview"]["missing"], "date");
+
+    // The preview with roles has no problems.
+    let preview = e.ok(
+        "statement_csv_preview",
+        json!({"source": source, "layout": sparkasse_layout(), "today": "2026-12-10"}),
+    );
+    assert_eq!(preview["problems"], 0);
+    assert_eq!(preview["missing"], Value::Null);
+    assert_eq!(preview["results"][0]["amount"], "-42.50");
+    assert_eq!(preview["results"][0]["problem"], Value::Null);
+
+    // An invalid layout is refused with a code.
+    let mut bad = sparkasse_layout();
+    bad["skip_top"] = json!(51);
+    let err = e
+        .call(
+            "statement_csv_preview",
+            json!({"source": source, "layout": bad, "today": "2026-12-10"}),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, "csv.layout_invalid");
+
+    // Open with the layout: the review.
+    let opened = open(csv_hints(sparkasse_layout())).unwrap();
+    assert_eq!(opened["kind"], "review");
+    assert_eq!(opened["summary"]["lines"], 8);
+    assert_eq!(opened["csv"]["saved"], false);
+    assert_eq!(opened["csv"]["layout"]["roles"][3], "amount");
+
+    let page = e.ok(
+        "statement_lines",
+        json!({"source": source, "filter": "all", "text": "", "offset": 0, "limit": 500}),
+    );
+    let ids: Vec<u64> = page["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["id"].as_u64().unwrap())
+        .collect();
+    e.ok(
+        "statement_set_category",
+        json!({"source": source, "lines": ids, "category": groceries}),
+    );
+    let done = e.ok("import_bank_file", json!({"source": source}));
+    assert_eq!(done["kind"], "done");
+    assert_eq!(done["added"], 8);
+
+    // The layout was saved with the import: the next open goes to the review.
+    let again = e.ok(
+        "statement_open",
+        json!({"source": source, "account": checking, "statement": null, "keep_account": false, "texts": texts(), "csv": csv_hints(Value::Null)}),
+    );
+    assert_eq!(again["kind"], "review");
+    assert_eq!(again["csv"]["saved"], true);
+
+    // One undo removes the lines and the layout.
+    e.f.call(Origin::Desktop, "undo", json!({})).unwrap();
+    let after_undo = e.ok(
+        "statement_open",
+        json!({"source": source, "account": checking, "statement": null, "keep_account": false, "texts": texts(), "csv": csv_hints(Value::Null)}),
+    );
+    assert_eq!(after_undo["kind"], "csv_columns");
+}

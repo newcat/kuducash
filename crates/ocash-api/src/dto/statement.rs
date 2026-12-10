@@ -2,9 +2,14 @@
 //! `ocash_app::statement`: decimals and dates as text, ids as text, line ids as numbers.
 
 use ocash_app::statement::{
-    CategoryLabel, ClosingCheck, CommitOutcome, Comparison, FilterCounts, LineFilter, LineId,
-    LinePage, LineRow, LineStatus, MatchChoice, MatchDetails, MatchOption, OpenOutcome,
-    ReviewSummary, Score, StatementInfo, StatementTexts, Verdict,
+    CategoryLabel, ClosingCheck, CommitOutcome, Comparison, CsvColumns, CsvHints, CsvOpen,
+    CsvPreview, CsvReviewed, FilterCounts, LineFilter, LineId, LinePage, LineRow, LineStatus,
+    MatchChoice, MatchDetails, MatchOption, OpenOutcome, ReviewSummary, Score, StatementInfo,
+    StatementTexts, Verdict,
+};
+use ocash_domain::account::{
+    CsvDateFormat, CsvEncoding, CsvFileSettings, CsvLayout, CsvMissing, CsvRole, CsvSeparator,
+    DecimalSeparator,
 };
 use ocash_domain::ids::{AccountId, SplitId};
 use serde::{Deserialize, Serialize};
@@ -61,6 +66,329 @@ pub struct StatementOpenRequest {
     /// Review into `account` although another account remembers the file's number.
     pub keep_account: bool,
     pub texts: StatementTextsDto,
+    /// The layout and hints of a CSV file; required for CSV, ignored for other formats.
+    pub csv: Option<CsvOpenDto>,
+}
+
+macro_rules! dto_enum {
+    ($dto:ident <-> $dom:ident { $($v:ident),* $(,)? }) => {
+        impl From<$dto> for $dom {
+            fn from(d: $dto) -> $dom {
+                match d { $($dto::$v => $dom::$v),* }
+            }
+        }
+        impl From<$dom> for $dto {
+            fn from(d: $dom) -> $dto {
+                match d { $($dom::$v => $dto::$v),* }
+            }
+        }
+    };
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CsvEncodingDto {
+    Utf8,
+    Utf16le,
+    Utf16be,
+    Windows1252,
+    #[serde(rename = "iso8859_1")]
+    #[ts(rename = "iso8859_1")]
+    Iso8859_1,
+    #[serde(rename = "iso8859_15")]
+    #[ts(rename = "iso8859_15")]
+    Iso8859_15,
+}
+
+impl From<CsvEncodingDto> for CsvEncoding {
+    fn from(d: CsvEncodingDto) -> CsvEncoding {
+        match d {
+            CsvEncodingDto::Utf8 => CsvEncoding::Utf8,
+            CsvEncodingDto::Utf16le => CsvEncoding::Utf16Le,
+            CsvEncodingDto::Utf16be => CsvEncoding::Utf16Be,
+            CsvEncodingDto::Windows1252 => CsvEncoding::Windows1252,
+            CsvEncodingDto::Iso8859_1 => CsvEncoding::Iso8859_1,
+            CsvEncodingDto::Iso8859_15 => CsvEncoding::Iso8859_15,
+        }
+    }
+}
+
+impl From<CsvEncoding> for CsvEncodingDto {
+    fn from(d: CsvEncoding) -> CsvEncodingDto {
+        match d {
+            CsvEncoding::Utf8 => CsvEncodingDto::Utf8,
+            CsvEncoding::Utf16Le => CsvEncodingDto::Utf16le,
+            CsvEncoding::Utf16Be => CsvEncodingDto::Utf16be,
+            CsvEncoding::Windows1252 => CsvEncodingDto::Windows1252,
+            CsvEncoding::Iso8859_1 => CsvEncodingDto::Iso8859_1,
+            CsvEncoding::Iso8859_15 => CsvEncodingDto::Iso8859_15,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CsvSeparatorDto {
+    Comma,
+    Semicolon,
+    Tab,
+    Pipe,
+}
+dto_enum!(CsvSeparatorDto <-> CsvSeparator { Comma, Semicolon, Tab, Pipe });
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CsvDateFormatDto {
+    Ymd,
+    DmyDot,
+    DmySlash,
+    MdySlash,
+    DmyDash,
+    YmdCompact,
+    DmyDotShort,
+    DmySlashShort,
+    MdySlashShort,
+}
+dto_enum!(CsvDateFormatDto <-> CsvDateFormat {
+    Ymd, DmyDot, DmySlash, MdySlash, DmyDash, YmdCompact, DmyDotShort, DmySlashShort,
+    MdySlashShort
+});
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum DecimalSeparatorDto {
+    Point,
+    Comma,
+}
+dto_enum!(DecimalSeparatorDto <-> DecimalSeparator { Point, Comma });
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CsvRoleDto {
+    Ignore,
+    Date,
+    Amount,
+    MoneyIn,
+    MoneyOut,
+    Direction,
+    Description,
+    Memo,
+    Number,
+    BankRef,
+    Balance,
+    Currency,
+}
+dto_enum!(CsvRoleDto <-> CsvRole {
+    Ignore, Date, Amount, MoneyIn, MoneyOut, Direction, Description, Memo, Number, BankRef,
+    Balance, Currency
+});
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CsvMissingDto {
+    Date,
+    Amount,
+}
+dto_enum!(CsvMissingDto <-> CsvMissing { Date, Amount });
+
+/// How a CSV file is read (FEAT-IMPORT-CSV 3).
+#[derive(Serialize, Deserialize, TS, Clone, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct CsvLayoutDto {
+    pub encoding: CsvEncodingDto,
+    pub separator: CsvSeparatorDto,
+    pub skip_top: u8,
+    pub skip_bottom: u8,
+    pub header: bool,
+    /// One role per column.
+    pub roles: Vec<CsvRoleDto>,
+    /// One text per column when the file has a header.
+    pub header_texts: Option<Vec<String>>,
+    pub reverse_signs: bool,
+    pub direction_in: String,
+    pub direction_out: String,
+    pub date_format: CsvDateFormatDto,
+    pub decimal: DecimalSeparatorDto,
+}
+
+impl From<CsvLayoutDto> for CsvLayout {
+    fn from(d: CsvLayoutDto) -> CsvLayout {
+        CsvLayout {
+            settings: CsvFileSettings {
+                encoding: d.encoding.into(),
+                separator: d.separator.into(),
+                skip_top: d.skip_top,
+                skip_bottom: d.skip_bottom,
+                header: d.header,
+            },
+            roles: d.roles.into_iter().map(Into::into).collect(),
+            header_texts: d.header_texts,
+            reverse_signs: d.reverse_signs,
+            direction_in: d.direction_in,
+            direction_out: d.direction_out,
+            date_format: d.date_format.into(),
+            decimal: d.decimal.into(),
+        }
+    }
+}
+
+impl From<&CsvLayout> for CsvLayoutDto {
+    fn from(l: &CsvLayout) -> CsvLayoutDto {
+        CsvLayoutDto {
+            encoding: l.settings.encoding.into(),
+            separator: l.settings.separator.into(),
+            skip_top: l.settings.skip_top,
+            skip_bottom: l.settings.skip_bottom,
+            header: l.settings.header,
+            roles: l.roles.iter().map(|r| (*r).into()).collect(),
+            header_texts: l.header_texts.clone(),
+            reverse_signs: l.reverse_signs,
+            direction_in: l.direction_in.clone(),
+            direction_out: l.direction_out.clone(),
+            date_format: l.date_format.into(),
+            decimal: l.decimal.into(),
+        }
+    }
+}
+
+/// What the UI knows that the file doesn't say: today (for two-digit years) and the
+/// number format of the user's locale (tie-breaks of the guesses).
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct CsvHintsDto {
+    pub today: DateText,
+    pub date_format: Option<CsvDateFormatDto>,
+    pub decimal: DecimalSeparatorDto,
+}
+
+/// The CSV part of `statement_open`.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct CsvOpenDto {
+    /// The layout chosen in the Columns step; null to use the saved layout or the guesses.
+    pub layout: Option<CsvLayoutDto>,
+    pub hints: CsvHintsDto,
+}
+
+impl CsvOpenDto {
+    pub fn into_domain(self) -> Result<CsvOpen, ApiError> {
+        Ok(CsvOpen {
+            layout: self.layout.map(Into::into),
+            hints: CsvHints {
+                today: self.hints.today.parse("csv.hints.today")?,
+                date_format: self.hints.date_format.map(Into::into),
+                decimal: self.hints.decimal.into(),
+            },
+        })
+    }
+}
+
+/// `statement_csv_preview`: the Columns step's preview for `layout`.
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct StatementCsvPreviewRequest {
+    pub source: String,
+    pub layout: CsvLayoutDto,
+    pub today: DateText,
+}
+
+/// A problem of one CSV line: the stable code and the parameters of its text.
+#[derive(Serialize, Deserialize, TS)]
+pub struct CsvProblemDto {
+    pub code: String,
+    pub params: std::collections::BTreeMap<String, String>,
+}
+
+/// One line as the Columns step's result table shows it.
+#[derive(Serialize, Deserialize, TS)]
+pub struct CsvResultRowDto {
+    pub date: Option<DateText>,
+    pub description: String,
+    pub memo: String,
+    pub amount: Option<DecimalText>,
+    pub problem: Option<CsvProblemDto>,
+    /// The column the problem is in, counted from 0.
+    pub problem_column: Option<u32>,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+pub struct CsvPreviewDto {
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    pub results: Vec<CsvResultRowDto>,
+    pub total: u64,
+    pub problems: u64,
+    pub missing: Option<CsvMissingDto>,
+}
+
+impl From<&CsvPreview> for CsvPreviewDto {
+    fn from(p: &CsvPreview) -> CsvPreviewDto {
+        CsvPreviewDto {
+            columns: p.columns.clone(),
+            rows: p.rows.clone(),
+            results: p
+                .results
+                .iter()
+                .map(|r| CsvResultRowDto {
+                    date: r.date.map(Into::into),
+                    description: r.description.clone(),
+                    memo: r.memo.clone(),
+                    amount: r.amount.map(Into::into),
+                    problem: r.problem.as_ref().map(|p| CsvProblemDto {
+                        code: p.code().to_owned(),
+                        params: p
+                            .params()
+                            .into_iter()
+                            .map(|(k, v)| (k.to_owned(), v))
+                            .collect(),
+                    }),
+                    problem_column: r.problem_column.and_then(|c| u32::try_from(c).ok()),
+                })
+                .collect(),
+            total: p.total,
+            problems: p.problems,
+            missing: p.missing.map(Into::into),
+        }
+    }
+}
+
+/// The Columns step to show.
+#[derive(Serialize, Deserialize, TS)]
+pub struct CsvColumnsDto {
+    pub layout: CsvLayoutDto,
+    /// A saved layout was pre-filled, but the file doesn't fit it.
+    pub looks_different: bool,
+    /// Several date formats fit the file.
+    pub date_ambiguous: bool,
+    pub preview: CsvPreviewDto,
+}
+
+impl From<&CsvColumns> for CsvColumnsDto {
+    fn from(c: &CsvColumns) -> CsvColumnsDto {
+        CsvColumnsDto {
+            layout: (&c.layout).into(),
+            looks_different: c.looks_different,
+            date_ambiguous: c.date_ambiguous,
+            preview: (&c.preview).into(),
+        }
+    }
+}
+
+/// The layout a CSV review was read with.
+#[derive(Serialize, Deserialize, TS)]
+pub struct CsvReviewedDto {
+    pub layout: CsvLayoutDto,
+    /// It is the account's saved layout.
+    pub saved: bool,
+}
+
+impl From<&CsvReviewed> for CsvReviewedDto {
+    fn from(c: &CsvReviewed) -> CsvReviewedDto {
+        CsvReviewedDto {
+            layout: (&c.layout).into(),
+            saved: c.saved,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, TS, Clone, Copy, PartialEq, Eq)]
@@ -252,10 +580,24 @@ impl From<&ReviewSummary> for ReviewSummaryDto {
 #[derive(Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum StatementOpenDto {
-    Choose { statements: Vec<StatementInfoDto> },
-    ProposeAccount { account: IdText },
-    WrongCurrency { statement: String, account: String },
-    Review { summary: ReviewSummaryDto },
+    Choose {
+        statements: Vec<StatementInfoDto>,
+    },
+    ProposeAccount {
+        account: IdText,
+    },
+    WrongCurrency {
+        statement: String,
+        account: String,
+    },
+    Review {
+        summary: ReviewSummaryDto,
+        /// How a CSV file was read.
+        csv: Option<CsvReviewedDto>,
+    },
+    CsvColumns {
+        columns: CsvColumnsDto,
+    },
 }
 
 impl From<&OpenOutcome> for StatementOpenDto {
@@ -271,12 +613,11 @@ impl From<&OpenOutcome> for StatementOpenDto {
                 statement: statement.clone(),
                 account: account.clone(),
             },
-            OpenOutcome::Review { summary, .. } => StatementOpenDto::Review {
+            OpenOutcome::Review { summary, csv } => StatementOpenDto::Review {
                 summary: summary.into(),
+                csv: csv.as_ref().map(Into::into),
             },
-            // Task 8 gives the Columns step its own variant; the API sends no CSV hints
-            // yet, so `open` refuses CSV sources before this can happen.
-            OpenOutcome::CsvColumns(_) => StatementOpenDto::Choose { statements: vec![] },
+            OpenOutcome::CsvColumns(c) => StatementOpenDto::CsvColumns { columns: c.into() },
         }
     }
 }
