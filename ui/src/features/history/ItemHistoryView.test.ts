@@ -309,7 +309,9 @@ describe('ItemHistoryView', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       'History of the USD price on Dec 1, 2026',
     )
-    expect(screen.queryByRole('link', { name: /Go to/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Go to price' }).getAttribute('href')).toBe(
+      '/prices/c-usd',
+    )
   })
 
   it('older entries load in pages of 100 with before_seq', async () => {

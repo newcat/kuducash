@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useQueryClient } from '@tanstack/vue-query'
 import { useRouter } from 'vue-router'
 import { useClient } from '@/api'
 import type { AccountDto } from '@/api/generated/types'
@@ -14,6 +15,9 @@ import { statementEligible } from '@/features/import-bank/eligible'
 import { useReconcileDialog } from '@/features/reconcile/dialog'
 import { useFailureReport } from '@/shell/session'
 import { usePrefsStore } from '@/stores/prefs'
+import { usePriceDialog } from '@/features/prices/dialog'
+import { presentValue } from '@/shell/sidebar-values'
+import type { SidebarBalancesDto } from '@/api/generated/types'
 import { useAccountActions } from './actions'
 import type { AccountOps } from './commands'
 import { useAccountDialogs } from './dialogs'
@@ -48,6 +52,18 @@ export function useAccountOps(): AccountOps & { actions: ReturnType<typeof useAc
       : undefined
   }
 
+  const queryClient = useQueryClient()
+  const priceDialog = usePriceDialog()
+  /** The marker the sidebar shows for the account, from the sidebar balances already loaded. */
+  const needsPrice = (a: AccountDto): boolean =>
+    queryClient.getQueriesData<SidebarBalancesDto>({ queryKey: ['sidebar'] }).some(([, data]) =>
+      (data?.rows ?? []).some((r) => {
+        if (r.account !== a.id) return false
+        const marker = presentValue(r.value)?.marker
+        return marker === 'missing' || marker === 'stale'
+      }),
+    )
+
   const reconcileDialog = useReconcileDialog()
   const targetDialog = useTargetAccountDialog()
   const statementEligibleHere = (a: AccountDto) =>
@@ -60,6 +76,10 @@ export function useAccountOps(): AccountOps & { actions: ReturnType<typeof useAc
       reconcileDialog.open(id)
     },
     statementEligible: statementEligibleHere,
+    needsPrice,
+    addPrice: (a) => {
+      priceDialog.openAdd({ commodity: a.commodity })
+    },
     importStatement: (id) => {
       void startStatementImport({
         router,

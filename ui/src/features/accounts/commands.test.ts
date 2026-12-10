@@ -1,3 +1,4 @@
+import type { SidebarBalancesDto } from '@/api/generated/types'
 import { cleanup } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCommandRegistry } from '@/commands/registry'
@@ -23,6 +24,8 @@ const fakeOps = () =>
     history: vi.fn(),
     reconcile: vi.fn(),
     importStatement: vi.fn(),
+    addPrice: vi.fn(),
+    needsPrice: () => false,
     statementEligible: (a) => ['bank', 'cash', 'credit_card', 'loan'].includes(a.kind),
     reconcilable: (a) =>
       canReconcile(a, {
@@ -178,6 +181,47 @@ describe('account commands', () => {
         (i) => 'id' in i && i.id === 'account.reconcile',
       ),
     ).toMatchObject({ label: 'Continue reconciling' })
+  })
+
+  it('FEAT-PRICES-AC14: account.addPrice is offered only where the tree shows a missing or old price, and opens Add a price', async () => {
+    const missing = (): SidebarBalancesDto => ({
+      total: 1,
+      offset: 0,
+      rows: [
+        {
+          account: 'checking',
+          value: {
+            kind: 'valued',
+            valuation: { status: 'missing', amount: null, prices_used: [] },
+            holding: {
+              quantity: { amount: '5.0000', commodity: VWCE },
+              unit_price: null,
+              price_date: null,
+            },
+          },
+        },
+      ],
+      net_worth: {
+        status: 'exact',
+        known: { amount: '0', commodity: 'c-eur' },
+        unconverted: [],
+        prices_used: [],
+      },
+    })
+    await mountShell({
+      path: '/accounts/checking',
+      handlers: openBookHandlers({ sidebar_balances: missing }),
+    })
+    await settle()
+    const cmd = useCommandRegistry().byId('account.addPrice')!
+    expect(cmd.available()).toBe(true)
+    await cmd.run()
+    await settle()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Add a price')
+    cleanup()
+    await mountShell({ path: '/accounts/savings' })
+    await settle()
+    expect(useCommandRegistry().byId('account.addPrice')!.available()).toBe(false)
   })
 
   it('account.reconcile opens the statement dialog for the account', async () => {

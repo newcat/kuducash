@@ -213,6 +213,8 @@ describe('sidebar values', () => {
     expect(within(missing).getByRole('img').getAttribute('aria-label')).toBe(
       'No price for VWCE. Add a price.',
     )
+    // FEAT-PRICES-AC14: the marker leads to the commodity's row in Update prices.
+    expect(within(missing).getByRole('link').getAttribute('href')).toBe(`/prices?focus=${VWCE}`)
   })
 
   it('the book menu lists Show book history after Settings', async () => {

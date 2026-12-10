@@ -95,6 +95,15 @@ const holdingText = computed(() => {
   })
 })
 
+/** A missing or old price links to its place in Update prices (FEAT-PRICES 6.1). */
+const priceLink = computed(() => {
+  const v = props.value
+  const commodity = v?.holding?.quantity.commodity
+  return (v?.marker === 'missing' || v?.marker === 'stale') && commodity
+    ? `/prices?focus=${commodity}`
+    : null
+})
+
 /** The marker's sentence, which is also its accessible name. */
 const markerText = computed(() => {
   const v = props.value
@@ -150,7 +159,16 @@ const markerText = computed(() => {
   <OBadge v-if="hidden">{{ t('shell.tree.hidden') }}</OBadge>
   <OBadge v-if="draft">{{ t('drafts.badge') }}</OBadge>
   <OTooltip v-if="markerText" :text="markerText">
-    <span class="account-tree__marker" tabindex="-1">
+    <RouterLink
+      v-if="priceLink"
+      class="account-tree__marker"
+      :to="priceLink"
+      tabindex="-1"
+      @click.stop
+    >
+      <OIcon :icon="TriangleAlert" size="sm" :label="markerText" />
+    </RouterLink>
+    <span v-else class="account-tree__marker" tabindex="-1">
       <OIcon :icon="TriangleAlert" size="sm" :label="markerText" />
     </span>
   </OTooltip>

@@ -170,8 +170,8 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
    {date}" for a price. The name comes from the item's current state, or from its last
    recorded state if it was deleted. Below the title:
    - a link to the item: **Go to transaction** (its register, with the transaction
-     selected; FEAT-REGISTER 1.1), **Go to account**, or **Go to price** (once
-     FEAT-PRICES exists);
+     selected; FEAT-REGISTER 1.1), **Go to account**, or **Go to price** (the
+     price list of its commodity, FEAT-PRICES 4);
    - or, if the item no longer exists, the text "This transaction was deleted on
      {date}." (or "account", "price").
      For an account, a further link **Show changes to its transactions** opens the

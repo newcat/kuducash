@@ -25,6 +25,10 @@ export interface AccountOps {
   importStatement(id: string | null): void
   /** Whether a statement can be imported into the account (FEAT-IMPORT-BANK 1.3). */
   statementEligible(a: AccountDto): boolean
+  /** Opens Add a price for the account's commodity (FEAT-PRICES 6.1). */
+  addPrice(a: AccountDto): void
+  /** Whether the account's row shows a Missing or Stale price marker (FEAT-PRICES 6.1). */
+  needsPrice(a: AccountDto): boolean
 }
 
 const isCategory = (a: AccountDto) => a.class === 'income' || a.class === 'expense'
@@ -115,6 +119,18 @@ export function accountCommands(
           ops.reconcile(a.id)
         },
         (a) => ops.reconcilable(a),
+      )(),
+    }),
+    // Only where the tree warns about a missing or old price (FEAT-PRICES 6.1).
+    defineCommand({
+      id: 'account.addPrice',
+      label: 'command.account.add_price',
+      context: 'open',
+      ...on(
+        (a) => {
+          ops.addPrice(a)
+        },
+        (a) => ops.needsPrice(a),
       )(),
     }),
     // Eligible account or register: that account; the palette without one asks for the

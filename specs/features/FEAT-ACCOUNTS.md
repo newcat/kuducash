@@ -133,8 +133,8 @@ merge undoable single actions.
      valuation. The tooltip shows the quantity and the price with its date ("5.0000 VWCE
      × 200.00 EUR, 28 Nov 2026"). A `Stale` value shows a small `triangle-alert` icon
      whose tooltip gives the price date. A `Missing` value shows "—" and the icon with
-     "No price for VWCE. Add a price." (with a link to the price editor once FEAT-PRICES
-     exists).
+     "No price for VWCE. Add a price." (the icon links to the commodity's row in Update
+     prices, FEAT-PRICES 6.1).
    - **Accounts with sub-accounts and groups:** the total balance including descendants
      (DOM-ACCOUNT rule 16), converted into the account's own currency with DOM-PRICE
      aggregates. An incomplete aggregate shows the known total with the warning icon, and

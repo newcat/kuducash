@@ -84,6 +84,8 @@ const goTo = computed(() => {
   }
   if (s.entity === 'account')
     return { to: `/accounts/${s.state.id}`, label: t('history.item.go_account') }
+  if (s.entity === 'price')
+    return { to: `/prices/${s.state.commodity}`, label: t('history.item.go_price') }
   return null
 })
 const deletedText = computed(() => {

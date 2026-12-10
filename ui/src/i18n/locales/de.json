@@ -657,6 +657,7 @@
       "deleted_transaction": "Diese Buchung wurde am {date} gelöscht.",
       "error": "Dieser Verlauf konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
       "go_account": "Zum Konto",
+      "go_price": "Zum Kurs",
       "go_transaction": "Zur Buchung",
       "more": "Ältere Änderungen anzeigen",
       "older_removed": "Ältere Änderungen wurden am {date} entfernt.",
