@@ -100,6 +100,17 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
       meta: { state: 'open', titleKey: 'history.item.title', view: 'history-item' },
     },
     {
+      // FEAT-PRICES 2: Update prices; `?focus=<commodity id>` focuses a row.
+      path: '/prices',
+      component: () => import('@/features/prices/UpdatePricesView.vue'),
+      meta: { state: 'open', titleKey: 'prices.title', view: 'prices' },
+    },
+    {
+      path: '/prices/:commodityId',
+      component: () => import('@/features/prices/PriceListView.vue'),
+      meta: { state: 'open', titleKey: 'prices.title', view: 'price-list' },
+    },
+    {
       path: '/settings/:section?',
       component: () => import('@/features/settings/SettingsView.vue'),
       meta: { state: 'open', titleKey: 'shell.settings' },

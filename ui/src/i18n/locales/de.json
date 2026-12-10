@@ -135,7 +135,8 @@
       "unhide": "Einblenden",
       "reconcile": "Abgleichen…",
       "continue_reconciling": "Abgleich fortsetzen",
-      "import_statement": "Kontoauszug importieren…"
+      "import_statement": "Kontoauszug importieren…",
+      "add_price": "Kurs hinzufügen"
     },
     "register": {
       "clear_filters": "Filter zurücksetzen",
@@ -194,6 +195,18 @@
       "keep_mine": "Meine behalten",
       "use_bank": "Die der Bank nehmen",
       "not_a_match": "Kein Treffer"
+    },
+    "prices": {
+      "add": "Kurs hinzufügen…",
+      "open": "Kurse aktualisieren",
+      "show_all": "Alle Währungen und Wertpapiere zeigen",
+      "show_held": "Nur Gehaltenes zeigen"
+    },
+    "price": {
+      "delete": "Kurs löschen",
+      "edit": "Kurs bearbeiten…",
+      "go_to_transaction": "Zur Buchung",
+      "history": "Verlauf zeigen"
     }
   },
   "drafts": {
@@ -2151,5 +2164,14 @@
       "continue": "Weiter prüfen ({n} übrig)"
     },
     "changed": "{account} hat sich geändert, während Sie geprüft haben. ocash hat den Kontoauszug erneut abgeglichen."
+  },
+  "prices": {
+    "source": {
+      "import": "Importiert",
+      "online": "Online",
+      "transaction": "Aus einer Buchung",
+      "user": "Von Ihnen eingegeben"
+    },
+    "title": "Kurse"
   }
 }

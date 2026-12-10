@@ -135,7 +135,8 @@
       "unhide": "Unhide",
       "reconcile": "Reconcile…",
       "continue_reconciling": "Continue reconciling",
-      "import_statement": "Import statement…"
+      "import_statement": "Import statement…",
+      "add_price": "Add a price"
     },
     "register": {
       "clear_filters": "Clear filters",
@@ -194,6 +195,18 @@
       "keep_mine": "Keep mine",
       "use_bank": "Use the bank's",
       "not_a_match": "Not a match"
+    },
+    "prices": {
+      "add": "Add a price…",
+      "open": "Update prices",
+      "show_all": "Show all currencies and securities",
+      "show_held": "Show only what I hold"
+    },
+    "price": {
+      "delete": "Delete price",
+      "edit": "Edit price…",
+      "go_to_transaction": "Go to transaction",
+      "history": "Show history"
     }
   },
   "drafts": {
@@ -2151,5 +2164,14 @@
       "continue": "Continue reviewing ({n} left)"
     },
     "changed": "{account} changed while you were reviewing. ocash checked the statement again."
+  },
+  "prices": {
+    "source": {
+      "import": "Imported",
+      "online": "Online",
+      "transaction": "From a transaction",
+      "user": "Entered by you"
+    },
+    "title": "Prices"
   }
 }

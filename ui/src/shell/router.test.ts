@@ -71,4 +71,14 @@ describe('router', () => {
     expect(r.meta.view).toBe('reconcile')
     expect(r.meta.titleKey).toBe('reconcile.title')
   })
+
+  it('FEAT-PRICES: /prices and /prices/<id> resolve, and carry only ids', async () => {
+    const { router } = await mountShell({ path: '/overview' })
+    const update = router.resolve('/prices?focus=vwce')
+    expect(update.matched).toHaveLength(1)
+    expect(update.meta).toMatchObject({ state: 'open', titleKey: 'prices.title', view: 'prices' })
+    const list = router.resolve('/prices/vwce')
+    expect(list.params).toEqual({ commodityId: 'vwce' })
+    expect(list.meta).toMatchObject({ state: 'open', view: 'price-list' })
+  })
 })

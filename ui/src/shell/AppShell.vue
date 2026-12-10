@@ -7,6 +7,7 @@ import type { AccountDto, CommodityDto } from '@/api/generated/types'
 import { queryKeys } from '@/api/queries'
 import { globalCommands } from '@/commands/global'
 import { historyCommands } from '@/features/history/commands'
+import { pricesCommands } from '@/features/prices/commands'
 import { cycleRegion, installKeyboard } from '@/commands/keyboard'
 import { useCommandRegistry } from '@/commands/registry'
 import CommandPalette from '@/commands/palette/CommandPalette.vue'
@@ -194,6 +195,7 @@ const stopOpenDrop = platform.onFileDrop((paths) => {
 })
 const unregisterPrefs = registry.register(prefsCommands(prefs))
 const unregisterHistory = registry.register(historyCommands({ router, shell }))
+const unregisterPrices = registry.register(pricesCommands({ router, shell }))
 const unregisterProtection = registry.register(
   protectionCommands({
     client,
@@ -307,6 +309,7 @@ onBeforeUnmount(() => {
   unregisterImport()
   stopOpenDrop()
   unregisterHistory()
+  unregisterPrices()
   unregisterProtection()
   installUndo(null)
   stopListening()

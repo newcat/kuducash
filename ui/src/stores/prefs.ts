@@ -25,6 +25,8 @@ export interface Prefs {
   quickFill: boolean
   /** Expert mode expands every row that can expand (FEAT-REGISTER 2.7). */
   showAllSplits: boolean
+  /** Update prices also lists what isn't held (FEAT-PRICES 3.8). */
+  showAllPrices: boolean
 }
 
 /** Remembered "Include sub-accounts" choices kept at most; the oldest go first. */
@@ -49,6 +51,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   includeSubaccounts: Object.freeze({}),
   quickFill: true,
   showAllSplits: true,
+  showAllPrices: false,
 })
 
 const oneOf =
@@ -72,6 +75,7 @@ const valid: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   registerOrder: oneOf(['newest_first', 'oldest_first'] as const),
   quickFill: (v): v is boolean => typeof v === 'boolean',
   showAllSplits: (v): v is boolean => typeof v === 'boolean',
+  showAllPrices: (v): v is boolean => typeof v === 'boolean',
   includeSubaccounts: (v): v is Record<string, boolean> =>
     typeof v === 'object' &&
     v !== null &&
