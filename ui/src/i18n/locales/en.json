@@ -2121,7 +2121,9 @@
       "suggested": "Suggested",
       "check": "Check",
       "aria_suggested": "{category}, suggested",
-      "aria_check": "{category}, suggested, check"
+      "aria_check": "{category}, suggested, check",
+      "accept_for": "Accept suggestion for {description}",
+      "clear_for": "Clear suggestion for {description}"
     },
     "review": {
       "category_for": "Category for {description}",

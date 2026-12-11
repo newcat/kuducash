@@ -202,6 +202,14 @@ function inEditor(e: Event): boolean {
   )
 }
 
+/** A double-click in a text field selects a word; it is not a double-click on the row. */
+function inTextField(e: Event): boolean {
+  return (
+    e.target instanceof Element &&
+    e.target.closest('input, textarea, select, button, [role="combobox"]') !== null
+  )
+}
+
 function onKeydown(e: KeyboardEvent) {
   if (props.rows.length === 0 || inEditor(e)) return
   if (e.key === 'Enter') {
@@ -229,7 +237,7 @@ function onKeydown(e: KeyboardEvent) {
 /** A double click activates the row, saying which column and line it was on (§10.2). */
 function onDblclick(e: MouseEvent, index: number, line: { column: string; line: number } | null) {
   const row = props.rows[index]
-  if (inEditor(e) || row === null || row === undefined) return
+  if (inEditor(e) || inTextField(e) || row === null || row === undefined) return
   if (line !== null) {
     emit('activate', row, line)
     return

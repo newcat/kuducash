@@ -2121,7 +2121,9 @@
       "suggested": "Vorgeschlagen",
       "check": "Prüfen",
       "aria_suggested": "{category}, vorgeschlagen",
-      "aria_check": "{category}, vorgeschlagen, prüfen"
+      "aria_check": "{category}, vorgeschlagen, prüfen",
+      "accept_for": "Vorschlag übernehmen für {description}",
+      "clear_for": "Vorschlag verwerfen für {description}"
     },
     "review": {
       "category_for": "Kategorie für {description}",

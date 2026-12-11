@@ -177,6 +177,12 @@ deliberately has no rules (resolved question 1).
 4. **Accept suggestion** (`import.acceptSuggestion`, `A`) on the selected lines turns
    every suggestion among them into the user's choice: the marker disappears and the
    line is ready.
+   Next to the marker, two icon buttons do the same for that line alone:
+   **Accept suggestion** (`check` icon, same effect as `A`) and **Clear suggestion**
+   (`x` icon, same effect as emptying the field: the suggestion and the marker go and the
+   line needs a category). Both buttons have the line in their accessible name, are
+   reachable with Tab, and act without selecting or opening the line. Afterwards the focus
+   is on the line's Category field.
 5. **The user's choice always wins.** Choosing a category in the field, **Set
    category…** on a selection, or clearing the field replaces the suggestion and removes
    the marker. A suggestion never replaces a category the user chose.
@@ -346,10 +352,18 @@ unless stated otherwise.
 - **FEAT-IMPORT-RULES-AC17**: Given an import in progress, then no request leaves the
   device or the user's server for the suggestions, and the logs of the import contain no
   description, payment text or category name.
+- **FEAT-IMPORT-RULES-AC18**: Given a line with a to-check suggestion, then its Category
+  cell has the buttons **Accept suggestion** and **Clear suggestion** next to the marker.
+  When the user activates the first (click, or Tab to it and Enter), then the marker and
+  the buttons disappear, the category stays, the line is ready, and the focus is on the
+  line's Category field. When the user activates the second, then the category and the
+  marker disappear, the line needs a category, and the focus is on the Category field.
+  Activating a button doesn't open the line's details. A line without a suggestion has
+  neither button.
 
 ## UX notes
 
-- Copy (English source): "Suggested", "Check", "Accept suggestion", "{n} categories
+- Copy (English source): "Suggested", "Check", "Accept suggestion", "Clear suggestion", "{n} categories
   suggested, {m} to check" (with plural forms), filter "Suggested"; screen-reader text
   "{category}, suggested" and "{category}, suggested, check".
 - **Category cell** (illustrative):

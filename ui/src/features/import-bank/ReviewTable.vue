@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { CircleCheck, CirclePlus, Link2, SkipForward, TriangleAlert } from '@lucide/vue'
-import { computed, h, onBeforeUnmount, ref, toRef, watch, type VNode } from 'vue'
+import { Check, CircleCheck, CirclePlus, Link2, SkipForward, TriangleAlert, X } from '@lucide/vue'
+import { computed, h, nextTick, onBeforeUnmount, ref, toRef, watch, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import type {
@@ -9,6 +9,7 @@ import type {
   CategoryLabelDto,
   LineFilterDto,
   LineRowDto,
+  SuggestionLevelDto,
   LineStatusDto,
   ImportBankFileDto,
   MatchChoiceDto,
@@ -18,6 +19,7 @@ import { useCommandRegistry } from '@/commands/registry'
 import OAmount from '@/design-system/components/OAmount.vue'
 import OButton from '@/design-system/components/OButton.vue'
 import OContextMenu from '@/design-system/components/OContextMenu.vue'
+import OIconButton from '@/design-system/components/OIconButton.vue'
 import OCombobox from '@/design-system/components/OCombobox.vue'
 import NoteLine from '@/features/register/NoteLine.vue'
 import OIcon from '@/design-system/components/OIcon.vue'
@@ -222,6 +224,31 @@ const STATUS_ICONS = {
   problem: TriangleAlert,
 } as const
 
+/** Run a line's suggestion command, then put the focus on its Category field (AC18). */
+async function answerSuggestion(e: MouseEvent, run: () => Promise<void>): Promise<void> {
+  const cell =
+    e.currentTarget instanceof Element ? e.currentTarget.closest('.review__category') : null
+  await run()
+  await nextTick()
+  cell?.querySelector<HTMLElement>('input')?.focus()
+}
+/** The marker with its buttons to accept or clear the suggestion (FEAT-IMPORT-RULES-AC18). */
+function suggestionControls(r: LineRowDto, level: SuggestionLevelDto, category: string): VNode {
+  return h('span', { class: 'review__suggestion' }, [
+    h(SuggestionBadge, { level, category: byId.value.get(category)?.name ?? '' }),
+    h(OIconButton, {
+      icon: Check,
+      label: t('import_bank.suggestion.accept_for', { description: r.description }),
+      onClick: (e: MouseEvent) => void answerSuggestion(e, () => acceptSuggestions([r.id])),
+    }),
+    h(OIconButton, {
+      icon: X,
+      label: t('import_bank.suggestion.clear_for', { description: r.description }),
+      onClick: (e: MouseEvent) => void answerSuggestion(e, () => setCategory([r.id], null)),
+    }),
+  ])
+}
+
 const columns = computed<OColumn<LineRowDto>[]>(() => {
   const cols: OColumn<LineRowDto>[] = [
     {
@@ -280,13 +307,13 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
             'onUpdate:modelValue': (v: string | null) => void setCategory([r.id], v),
             onCreate: (id: string, q: string) => void onCreate(id, q, [r.id], amount),
           })
-          if (r.suggested === null || r.category === null) return combobox
+          // Always wrapped: when the suggestion's badge goes, the field must not be
+          // remounted, or it would lose the focus Enter left on it.
           return h('span', { class: 'review__category' }, [
             combobox,
-            h(SuggestionBadge, {
-              level: r.suggested,
-              category: byId.value.get(r.category)?.name ?? '',
-            }),
+            r.suggested === null || r.category === null
+              ? null
+              : suggestionControls(r, r.suggested, r.category),
           ])
         }
         return r.category === null ? '' : (byId.value.get(r.category)?.name ?? '')
@@ -520,6 +547,11 @@ const filtering = computed(() => filter.value !== 'all' || text.value !== '')
   display: inline-flex;
   align-items: center;
   gap: var(--o-space-3);
+}
+.review :deep(.review__suggestion) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-space-1);
 }
 .review :deep(.review__description) {
   display: flex;

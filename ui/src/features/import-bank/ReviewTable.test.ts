@@ -285,6 +285,94 @@ describe('the review table', () => {
   })
 })
 
+describe('the category field in a review row', () => {
+  const field = (text: string) =>
+    within(rowOf(text)).getByRole('combobox', { name: /^Category for/ })
+
+  it('FEAT-IMPORT-BANK: double-clicking the category field selects its text and opens no details', async () => {
+    await review([aLine({ id: 0, description: 'Rewe' })])
+    await userEvent.dblClick(field('Rewe'))
+    await settle()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it.each([
+    ['without a suggestion', null],
+    ['replacing a suggestion', 'confident' as const],
+  ])(
+    'FEAT-IMPORT-BANK: Enter in the category field keeps focus there, %s',
+    async (_name, suggested) => {
+      const m = await review([
+        aLine({
+          id: 0,
+          description: 'Rewe',
+          ...(suggested === null ? {} : { category: 'groceries', suggested }),
+        }),
+      ])
+      const input = field('Rewe')
+      await userEvent.tripleClick(input)
+      await userEvent.keyboard('Salary')
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      expect(m.client.calls.some((c) => c.name === 'statement_set_category')).toBe(true)
+      expect(input.isConnected).toBe(true)
+      expect(document.activeElement).toBe(field('Rewe'))
+    },
+  )
+})
+
+describe('the suggestion buttons', () => {
+  const lines = (): FakeLine[] => [
+    aLine({ id: 0, description: 'dm drogerie', category: 'groceries', suggested: 'check' }),
+    aLine({ id: 1, description: 'Fahrradladen' }),
+  ]
+  const category = (text: string) =>
+    within(rowOf(text)).getByRole('combobox', { name: /^Category for/ })
+
+  it('FEAT-IMPORT-RULES-AC18: Accept suggestion keeps the category, makes the line ready and focuses the field', async () => {
+    const m = await review(lines())
+    await userEvent.click(
+      within(rowOf('dm drogerie')).getByRole('button', {
+        name: 'Accept suggestion for dm drogerie',
+      }),
+    )
+    await settle()
+    expect(callsOf(m, 'statement_accept_suggestions')).toEqual([{ source: 's1', lines: [0] }])
+    expect(within(rowOf('dm drogerie')).queryByRole('button', { name: /suggestion/ })).toBeNull()
+    expect(within(rowOf('dm drogerie')).queryByText('Check')).toBeNull()
+    expect(document.activeElement).toBe(category('dm drogerie'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('FEAT-IMPORT-RULES-AC18: Clear suggestion empties the category and focuses the field', async () => {
+    const m = await review(lines())
+    await userEvent.click(
+      within(rowOf('dm drogerie')).getByRole('button', {
+        name: 'Clear suggestion for dm drogerie',
+      }),
+    )
+    await settle()
+    expect(callsOf(m, 'statement_set_category')).toEqual([
+      { source: 's1', lines: [0], category: null },
+    ])
+    expect(within(rowOf('dm drogerie')).queryByRole('button', { name: /suggestion/ })).toBeNull()
+    expect(document.activeElement).toBe(category('dm drogerie'))
+  })
+
+  it('FEAT-IMPORT-RULES-AC18: the buttons are reached with Tab, work with Enter and open no details; a line without a suggestion has none', async () => {
+    const m = await review(lines())
+    expect(within(rowOf('Fahrradladen')).queryByRole('button', { name: /suggestion/ })).toBeNull()
+    const accept = within(rowOf('dm drogerie')).getByRole('button', {
+      name: 'Accept suggestion for dm drogerie',
+    })
+    accept.focus()
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    expect(callsOf(m, 'statement_accept_suggestions')).toHaveLength(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
 describe('suggestions in the review', () => {
   const suggested = (): FakeLine[] => [
     aLine({ id: 0, description: 'REWE Markt', category: 'groceries', suggested: 'confident' }),
