@@ -261,7 +261,13 @@ function onFreeKeydown(e: KeyboardEvent) {
       </ComboboxTrigger>
     </ComboboxAnchor>
     <ComboboxPortal>
-      <ComboboxContent class="o-combobox__content" position="popper" :side-offset="4">
+      <ComboboxContent
+        class="o-combobox__content"
+        :class="{ 'o-combobox__content--virtual': virtual }"
+        position="popper"
+        align="start"
+        :side-offset="4"
+      >
         <div data-viewport class="o-combobox__viewport">
           <ComboboxEmpty class="o-combobox__empty">{{ t('ds.combobox.empty') }}</ComboboxEmpty>
           <ComboboxVirtualizer
@@ -367,7 +373,13 @@ function onFreeKeydown(e: KeyboardEvent) {
 }
 .o-combobox__content {
   z-index: var(--o-layer-popover);
-  inline-size: var(--reka-combobox-trigger-width);
+  /* At least the trigger wide, wider to fit the longest option, up to the maximum. */
+  min-inline-size: var(--reka-combobox-trigger-width);
+  inline-size: max-content;
+  max-inline-size: min(
+    var(--o-popup-max-inline-size),
+    var(--reka-combobox-content-available-width)
+  );
   box-sizing: border-box;
   max-block-size: calc(var(--o-row-height) * 10);
   overflow: auto;
@@ -376,6 +388,11 @@ function onFreeKeydown(e: KeyboardEvent) {
   border-radius: var(--o-radius-md);
   background: var(--o-color-surface-raised);
   box-shadow: var(--o-shadow-popover);
+}
+/* A virtualised list renders only some rows, so its content can't be measured: it takes the
+   maximum width instead (its rows cut long labels with an ellipsis). */
+.o-combobox__content--virtual {
+  inline-size: min(var(--o-popup-max-inline-size), var(--reka-combobox-content-available-width));
 }
 /* A plain element, not ComboboxViewport: that one injects an inline <style>, which the CSP
    blocks (NFR-SECURITY 6.1). */

@@ -47,6 +47,7 @@ export const SEMANTIC_TOKENS: readonly string[] = [
   '--o-radius-full',
   '--o-shadow-popover',
   '--o-shadow-dialog',
+  '--o-popup-max-inline-size',
   '--o-layer-sticky',
   '--o-layer-popover',
   '--o-layer-dialog',

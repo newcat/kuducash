@@ -217,6 +217,8 @@ line (`--o-measure: 70ch`).
    Popovers sit above dialogs so that a popover opened inside a dialog (date picker,
    combobox, menu) is visible; opening a modal dialog dismisses any popover outside it.
 5. **Icon sizes:** `--o-icon-sm` = 16 px, `--o-icon-md` = 20 px.
+6. **Popup width:** `--o-popup-max-inline-size` = 28rem, the widest a select or
+   combobox list grows to fit its longest option (AC24).
 
 ### 6. Density
 
@@ -432,6 +434,12 @@ component contains user-visible strings of its own except via vue-i18n keys
   with the tooltip "Expenses › Insurance › Liability". Given two options named
   "Sonstiges" under "Wohnen" and "Freizeit", when the one under "Wohnen" is chosen, then
   the field shows "Sonstiges (Wohnen)".
+- **UX-DESIGN-SYSTEM-AC24**: Given an `OSelect` or `OCombobox` whose longest option is
+  wider than its field, when it opens, then the list is at least as wide as the field,
+  fits the longest option up to 28rem, never extends beyond the viewport, and starts at
+  the field's start edge. Given a longer option, then its label wraps (in a virtualised
+  `OCombobox` list, which takes the full 28rem since unrendered rows can't be measured:
+  it is cut with an ellipsis).
 
 ## UX notes
 
@@ -503,4 +511,10 @@ None.
    plus path while searching. A stronger tint than `surface-selected` would push
    `text-subtle` below 4.5:1, so the highlight adds the accent bar instead. New
    criteria **UX-DESIGN-SYSTEM-AC21** to **AC23**.)
+   _Proposal accepted_
+6. **Lists wider than their field.** A list was as wide as its field, so a narrow field
+   wrapped long option labels onto several lines. (Proposal: the list is at least as
+   wide as the field and grows to fit its longest option up to the `popup-max-inline-size`
+   token, 28rem, and the viewport; a virtualised list can't be measured, so it takes the
+   full width. New criterion **UX-DESIGN-SYSTEM-AC24**.)
    _Proposal accepted_

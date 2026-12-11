@@ -37,6 +37,9 @@
   --o-radius-lg: 0.625rem;
   --o-radius-full: 9999px;
 
+  /* The widest a select or combobox list grows to fit its longest option. */
+  --o-popup-max-inline-size: 28rem;
+
   --o-layer-sticky: 10;
   /* Popovers sit above dialogs: a date picker or combobox inside a dialog must show. */
   --o-layer-dialog: 100;

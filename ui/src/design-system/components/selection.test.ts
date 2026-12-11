@@ -327,6 +327,78 @@ describe('selection', () => {
     expect(selectChecks[0]?.closest('[role="option"]')?.textContent.trim()).toBe('Groceries')
   })
 
+  describe('UX-DESIGN-SYSTEM-AC24: lists fit their longest option', () => {
+    /** The declarations of the one CSS rule with this selector, from a component's <style>. */
+    function rule(file: string, selector: string): string {
+      const css = readFileSync(resolve(import.meta.dirname, file), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .split('</style>')[0]
+        ?.split('<style>')[1]
+      const match = new RegExp(
+        `(?:^|\\})\\s*${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`,
+      ).exec(css ?? '')
+      if (!match) throw new Error(`no rule for ${selector} in ${file}`)
+      // Prettier may break a long declaration over lines: compare without the breaks.
+      return (match[1] ?? '').replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/,? \)/g, ')')
+    }
+    const max = 'min(var(--o-popup-max-inline-size), var(--reka-%s-content-available-width))'
+
+    it('the popup maximum width is a 28rem token', () => {
+      const scale = readFileSync(resolve(import.meta.dirname, '../tokens/scale.css'), 'utf8')
+      expect(scale).toContain('--o-popup-max-inline-size: 28rem;')
+    })
+
+    it('OSelect: at least the trigger wide, fits its content, capped by the maximum', () => {
+      const css = rule('OSelect.vue', '.o-select__content')
+      expect(css).toContain('min-inline-size: var(--reka-select-trigger-width);')
+      expect(css).toContain('inline-size: max-content;')
+      expect(css).toContain(`max-inline-size: ${max.replace('%s', 'select')};`)
+    })
+
+    it('OCombobox: at least the trigger wide, fits its content, capped by the maximum', () => {
+      const css = rule('OCombobox.vue', '.o-combobox__content')
+      expect(css).toContain('min-inline-size: var(--reka-combobox-trigger-width);')
+      expect(css).toContain('inline-size: max-content;')
+      expect(css).toContain(`max-inline-size: ${max.replace('%s', 'combobox')};`)
+    })
+
+    it('a virtualised OCombobox list takes the maximum width, as unrendered rows cannot be measured', async () => {
+      const css = rule('OCombobox.vue', '.o-combobox__content--virtual')
+      expect(css).toContain(`inline-size: ${max.replace('%s', 'combobox')};`)
+      const options = Array.from({ length: 300 }, (_, i) => ({
+        value: `a${String(i)}`,
+        label: `Account ${String(i)}`,
+      }))
+      render(OCombobox, {
+        props: { modelValue: null, options, label: 'Account' },
+        global: testGlobal(),
+      })
+      await userEvent.click(screen.getByRole('combobox', { name: 'Account' }))
+      expect(document.querySelector('.o-combobox__content--virtual')).not.toBeNull()
+    })
+
+    it('a short OCombobox list is not marked virtual, and both lists grow from the start edge', async () => {
+      const options = [{ value: 'a', label: 'A very long account name indeed' }]
+      render(OCombobox, {
+        props: { modelValue: null, options, label: 'Account' },
+        global: testGlobal(),
+      })
+      await userEvent.click(screen.getByRole('combobox', { name: 'Account' }))
+      expect(document.querySelector('.o-combobox__content--virtual')).toBeNull()
+      expect(document.querySelector('.o-combobox__content')?.getAttribute('data-align')).toBe(
+        'start',
+      )
+      cleanup()
+      document.body.replaceChildren()
+      render(OSelect, {
+        props: { modelValue: 'a', label: 'Pick', options },
+        global: testGlobal(),
+      })
+      await userEvent.click(screen.getByRole('combobox', { name: 'Pick' }))
+      expect(document.querySelector('.o-select__content')?.getAttribute('data-align')).toBe('start')
+    })
+  })
+
   it('UX-DESIGN-SYSTEM-AC21: one highlighted option at a time', async () => {
     render(OCombobox, {
       props: {

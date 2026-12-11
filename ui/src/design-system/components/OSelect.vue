@@ -28,7 +28,7 @@ const selected = computed(() => props.options.find((o) => o.value === model.valu
       <OIcon :icon="ChevronDown" />
     </SelectTrigger>
     <SelectPortal>
-      <SelectContent class="o-select__content" position="popper" :side-offset="4">
+      <SelectContent class="o-select__content" position="popper" align="start" :side-offset="4">
         <div data-viewport class="o-select__viewport">
           <SelectItem v-for="o in options" :key="o.value" :value="o.value" class="o-select__item">
             <span class="o-option-check-slot">
@@ -68,7 +68,10 @@ const selected = computed(() => props.options.find((o) => o.value === model.valu
 }
 .o-select__content {
   z-index: var(--o-layer-popover);
-  inline-size: var(--reka-select-trigger-width);
+  /* At least the trigger wide, wider to fit the longest option, up to the maximum. */
+  min-inline-size: var(--reka-select-trigger-width);
+  inline-size: max-content;
+  max-inline-size: min(var(--o-popup-max-inline-size), var(--reka-select-content-available-width));
   box-sizing: border-box;
   padding: var(--o-space-2);
   border: 1px solid var(--o-color-border);
