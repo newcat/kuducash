@@ -7,6 +7,10 @@ export interface BookDeviceState {
   recent?: string[]
   /** The last open-state route, to return to after opening or unlocking (UX-APP-SHELL 4.4). */
   lastRoute?: string
+  /** The report viewed last (FEAT-REPORTS-BASIC 2.5); checked where it is read. */
+  lastReport?: string
+  /** Its period as the route's query: `period`, and `from` and `to` for a custom one. */
+  reportPeriod?: Record<string, string>
 }
 
 const keyOf = (bookId: string) => `ocash.book.${bookId}.v1`

@@ -1,0 +1,153 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import type { ReportPeriodDto } from '@/api/generated/types'
+import { localToday, useAllCommodities, useBookOverview } from '@/api/queries'
+import { useCommandRegistry } from '@/commands/registry'
+import ORadioGroup from '@/design-system/components/ORadioGroup.vue'
+import OTabs from '@/design-system/components/OTabs.vue'
+import ViewHeader from '@/shell/ViewHeader.vue'
+import { usePrefsStore } from '@/stores/prefs'
+import { useShellStore } from '@/stores/shell'
+import { REPORT_BODIES } from './bodies'
+import { reportsViewCommands } from './commands'
+import PeriodControl from './PeriodControl.vue'
+import { rememberReport } from './state'
+import { isReportId, parseReportUrl, reportQuery, REPORT_IDS, type ReportId } from './url'
+
+/**
+ * The Reports area (FEAT-REPORTS-BASIC 1): header, the four reports as tabs, the period control,
+ * the Chart / Table toggle and the book's currency. The report itself is `REPORT_BODIES[report]`
+ * (see bodies.ts).
+ */
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const prefs = usePrefsStore()
+const shell = useShellStore()
+const registry = useCommandRegistry()
+const overview = useBookOverview()
+const commodities = useAllCommodities()
+const today = localToday()
+
+const report = computed<ReportId>(() => {
+  const r = route.params.report
+  return isReportId(r) ? r : 'net-worth'
+})
+const url = computed(() => parseReportUrl(route.query))
+const tabs = computed(() =>
+  REPORT_IDS.map((value) => ({ value, label: t(`reports.tab.${value.replaceAll('-', '_')}`) })),
+)
+
+/** Switching reports keeps the period; side and category belong to one report. */
+function open(next: ReportId): void {
+  if (next === report.value) return
+  void router.push({
+    path: `/reports/${next}`,
+    query: reportQuery({ ...url.value, side: 'spending', category: null }, next),
+  })
+}
+function setPeriod(period: ReportPeriodDto): void {
+  void router.replace({
+    path: route.path,
+    query: reportQuery({ ...url.value, period }, report.value),
+  })
+}
+
+// The last report and period of this book on this device (2.5).
+watch(
+  [report, url],
+  ([r, u]) => {
+    if (shell.state.kind === 'open') rememberReport(shell.state.book.book_id, r, u)
+  },
+  { immediate: true },
+)
+
+const fiscalStart = computed(() => overview.data.value?.settings.fiscal_year_start ?? '01-01')
+const currency = computed(() => {
+  const id = overview.data.value?.settings.default_currency
+  return (commodities.data.value ?? []).find((c) => c.id === id)?.symbol ?? null
+})
+
+const views = computed(() => [
+  { value: 'chart' as const, label: t('reports.view.chart') },
+  { value: 'table' as const, label: t('reports.view.table') },
+])
+const view = computed({
+  get: () => prefs.prefs.reportView,
+  set: (v) => {
+    prefs.set('reportView', v)
+  },
+})
+
+const unregister = registry.register(
+  reportsViewCommands({
+    view: () => prefs.prefs.reportView,
+    toggle: () => {
+      view.value = view.value === 'chart' ? 'table' : 'chart'
+    },
+  }),
+)
+onBeforeUnmount(unregister)
+</script>
+
+<template>
+  <ViewHeader :title="t('reports.title')" />
+  <div class="reports">
+    <OTabs :model-value="report" :tabs="tabs" @update:model-value="open">
+      <template v-for="tab in tabs" :key="tab.value" #[tab.value]>
+        <div class="reports__controls">
+          <PeriodControl
+            :model-value="url.period"
+            :fiscal-start="fiscalStart"
+            :today="today"
+            @update:model-value="setPeriod"
+          />
+          <ORadioGroup
+            v-model="view"
+            class="reports__view"
+            :options="views"
+            :label="t('reports.view.label')"
+          />
+        </div>
+        <p v-if="currency !== null" class="reports__currency">
+          {{ t('reports.currency', { currency }) }}
+        </p>
+        <component
+          :is="REPORT_BODIES[tab.value]"
+          :period="url.period"
+          :today="today"
+          :side="url.side"
+          :category="url.category"
+          :sign="prefs.prefs.expert ? 'expert' : 'plain'"
+        />
+      </template>
+    </OTabs>
+  </div>
+</template>
+
+<style scoped>
+.reports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o-space-4);
+}
+.reports__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--o-space-4);
+  padding-block: var(--o-space-4);
+}
+/* The Chart / Table toggle is one row of two options. */
+.reports__view {
+  flex-direction: row;
+  gap: var(--o-space-5);
+}
+.reports__currency {
+  margin: 0;
+  color: var(--o-color-text-muted);
+}
+</style>

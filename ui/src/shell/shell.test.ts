@@ -114,7 +114,7 @@ describe('AppShell', () => {
       expect(within(tree).getByRole('treeitem', { name: new RegExp(`^${group}`) })).toBeTruthy()
     expect(within(tree).queryByRole('treeitem', { name: /Opening balances/ })).toBeNull()
     expect(within(nav).getByRole('link', { name: 'Overview' })).toBeTruthy()
-    expect(within(nav).getByRole('button', { name: 'Reports' })).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'Reports' })).toBeTruthy()
     expect(within(nav).getByRole('button', { name: 'Import' })).toBeTruthy()
     expect(within(nav).getByRole('link', { name: 'Settings' })).toBeTruthy()
   })

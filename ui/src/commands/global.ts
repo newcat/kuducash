@@ -14,6 +14,8 @@ import { useRecentBooks } from '@/stores/recent'
 import { useConnectionStore } from '@/stores/connection'
 import { useRegisterSession } from '@/stores/register-session'
 import { useSearchSession } from '@/features/search/session'
+import { reportCommands } from '@/features/reports/commands'
+import { lastReportRoute } from '@/features/reports/state'
 
 export interface GlobalDeps {
   router: Router
@@ -36,6 +38,7 @@ export function globalCommands(d: GlobalDeps): Command[] {
   const session = useRegisterSession()
   const connection = useConnectionStore()
   const search = useSearchSession()
+  const bookId = () => (d.shell.state.kind === 'open' ? d.shell.state.book.book_id : null)
   return [
     defineCommand({
       // FEAT-SEARCH 1.1: opens this session's search with its text selected.
@@ -136,16 +139,21 @@ export function globalCommands(d: GlobalDeps): Command[] {
       available: open,
       run: go('/overview'),
     }),
-    // Reports and Import arrive with their specs.
     defineCommand({
+      // FEAT-REPORTS-BASIC 1.1: the report viewed last in this book, or Net worth.
       id: 'go.reports',
       label: 'command.go.reports',
       shortcut: 'G R',
       context: 'open',
       group: 'global',
-      available: () => false,
-      run: () => undefined,
+      available: open,
+      run: () => {
+        const book = bookId()
+        if (book !== null) void d.router.push(lastReportRoute(book))
+      },
     }),
+    ...reportCommands({ router: d.router, bookId }),
+    // Import arrives with its spec.
     defineCommand({
       id: 'go.import',
       label: 'command.go.import',

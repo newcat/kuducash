@@ -220,6 +220,14 @@
       "open": "Im Konto öffnen",
       "go_to_other": "Zum Gegenkonto…",
       "history": "Verlauf anzeigen"
+    },
+    "reports": {
+      "net_worth": "Vermögen anzeigen",
+      "income_and_spending": "Einnahmen und Ausgaben anzeigen",
+      "where_the_money_goes": "Wohin das Geld geht anzeigen",
+      "spending_over_time": "Ausgaben im Zeitverlauf anzeigen",
+      "show_table": "Als Tabelle anzeigen",
+      "show_chart": "Als Diagramm anzeigen"
     }
   },
   "drafts": {
@@ -2325,6 +2333,35 @@
       "account": "Summe: {amount}",
       "account_direction": "Summe: {amount} {direction}",
       "incomplete": "Nicht in dieser Summe enthalten: {list}. Fügen Sie einen Preis hinzu."
+    }
+  },
+  "reports": {
+    "title": "Berichte",
+    "tabs": "Berichte",
+    "currency": "Alle Beträge in {currency}",
+    "tab": {
+      "net_worth": "Vermögen",
+      "income_and_spending": "Einnahmen und Ausgaben",
+      "where_the_money_goes": "Wohin das Geld geht",
+      "spending_over_time": "Ausgaben im Zeitverlauf"
+    },
+    "period": {
+      "label": "Zeitraum",
+      "last_12_months": "Letzte 12 Monate",
+      "this_year": "Dieses Jahr",
+      "last_year": "Letztes Jahr",
+      "last_3_years": "Letzte 3 Jahre",
+      "all_time": "Gesamter Zeitraum",
+      "this_fiscal_year": "Dieses Geschäftsjahr",
+      "last_fiscal_year": "Letztes Geschäftsjahr",
+      "custom": "Benutzerdefiniert",
+      "from": "Von Monat",
+      "to": "Bis Monat"
+    },
+    "view": {
+      "label": "Anzeigen als",
+      "chart": "Diagramm",
+      "table": "Tabelle"
     }
   }
 }

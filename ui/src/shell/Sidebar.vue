@@ -9,7 +9,7 @@ import {
 } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import type { BookInfoDto } from '@/api/generated/types'
 import OIcon from '@/design-system/components/OIcon.vue'
 import OIconButton from '@/design-system/components/OIconButton.vue'
@@ -28,6 +28,8 @@ const { t } = useI18n()
 const shell = useShellStore()
 const registry = useCommandRegistry()
 const platform = usePlatform()
+// `/reports` redirects to a report, so the link is current for every report route.
+const route = useRoute()
 
 // The book menu reads the registry (UX-APP-SHELL 5.2); commands that don't apply aren't listed.
 const bookItems = computed(() =>
@@ -43,10 +45,8 @@ const bookItems = computed(() =>
     return c && c.available() ? [toMenuItem(c, platform, t)] : []
   }),
 )
-const unavailable = [
-  { id: 'reports', icon: BarChart3, label: 'shell.area.reports' },
-  { id: 'import', icon: Download, label: 'shell.area.import' },
-] as const
+// Opens the report viewed last in this book (FEAT-REPORTS-BASIC 1.1); `/reports` redirects there.
+const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' }] as const
 </script>
 
 <template>
@@ -78,7 +78,16 @@ const unavailable = [
           <OIcon :icon="LayoutDashboard" size="sm" />{{ t('shell.area.overview') }}
         </RouterLink>
       </li>
-      <!-- Reports and Import are listed (UX-APP-SHELL 3.2.3) but unavailable until their specs. -->
+      <li>
+        <RouterLink
+          to="/reports"
+          class="sidebar__area"
+          :class="{ 'sidebar__area--current': route.path.startsWith('/reports') }"
+        >
+          <OIcon :icon="BarChart3" size="sm" />{{ t('shell.area.reports') }}
+        </RouterLink>
+      </li>
+      <!-- Import is listed (UX-APP-SHELL 3.2.3) but unavailable until its spec. -->
       <li v-for="area in unavailable" :key="area.id">
         <OTooltip :text="t('shell.area_coming')">
           <button type="button" class="sidebar__area" aria-disabled="true">

@@ -6,7 +6,8 @@ import {
   type RouterHistory,
 } from 'vue-router'
 import type { MessageKey } from '@/i18n/msg'
-import type { useShellStore } from '@/stores/shell'
+import { lastReportRoute } from '@/features/reports/state'
+import { useShellStore } from '@/stores/shell'
 
 /** Which shell state a route belongs to; `any` routes are shown in every state. */
 export type RouteState = 'open' | 'start' | 'unlock' | 'migration' | 'any'
@@ -104,6 +105,22 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
       path: '/search',
       component: () => import('@/features/search/SearchView.vue'),
       meta: { state: 'open', titleKey: 'search.title', view: 'search' },
+    },
+    {
+      // FEAT-REPORTS-BASIC 1.2: `/reports` redirects to the report viewed last in this book. A
+      // `beforeEnter`, not a `redirect`, because it runs after the shell guard, once the book is open.
+      path: '/reports',
+      component: Empty,
+      meta: { state: 'open', titleKey: 'reports.title' },
+      beforeEnter: () => {
+        const shell = useShellStore()
+        return shell.state.kind === 'open' ? lastReportRoute(shell.state.book.book_id) : '/overview'
+      },
+    },
+    {
+      path: '/reports/:report(net-worth|income-and-spending|where-the-money-goes|spending-over-time)',
+      component: () => import('@/features/reports/ReportsView.vue'),
+      meta: { state: 'open', titleKey: 'reports.title', view: 'reports' },
     },
     {
       // FEAT-PRICES 2: Update prices; `?focus=<commodity id>` focuses a row.

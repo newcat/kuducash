@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   Command as CommandIcon,
+  BarChart3,
   LayoutDashboard,
   Receipt,
   Search,
@@ -112,7 +113,7 @@ const accountItems = computed<Item[]>(() => {
   })
 })
 
-// Main areas and settings sections; Reports and Import join with their specs.
+// Main areas and settings sections; Import joins with its spec.
 const places = computed<Item[]>(() => [
   {
     id: 'area:overview',
@@ -123,6 +124,16 @@ const places = computed<Item[]>(() => [
     hidden: false,
     inView: false,
     run: () => void router.push('/overview'),
+  },
+  {
+    id: 'area:reports',
+    label: t('shell.area.reports'),
+    kind: 'goto',
+    icon: BarChart3,
+    shortcut: null,
+    hidden: false,
+    inView: false,
+    run: () => void router.push('/reports'),
   },
   {
     id: 'area:settings',

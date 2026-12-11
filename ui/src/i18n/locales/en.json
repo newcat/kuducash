@@ -220,6 +220,14 @@
       "open": "Open in register",
       "go_to_other": "Go to other account…",
       "history": "Show history"
+    },
+    "reports": {
+      "net_worth": "Show net worth",
+      "income_and_spending": "Show income and spending",
+      "where_the_money_goes": "Show where the money goes",
+      "spending_over_time": "Show spending over time",
+      "show_table": "Show as table",
+      "show_chart": "Show as chart"
     }
   },
   "drafts": {
@@ -2325,6 +2333,35 @@
       "account": "Total: {amount}",
       "account_direction": "Total: {amount} {direction}",
       "incomplete": "Not included in this total: {list}. Add a price."
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "tabs": "Reports",
+    "currency": "All amounts in {currency}",
+    "tab": {
+      "net_worth": "Net worth",
+      "income_and_spending": "Income and spending",
+      "where_the_money_goes": "Where the money goes",
+      "spending_over_time": "Spending over time"
+    },
+    "period": {
+      "label": "Period",
+      "last_12_months": "Last 12 months",
+      "this_year": "This year",
+      "last_year": "Last year",
+      "last_3_years": "Last 3 years",
+      "all_time": "All time",
+      "this_fiscal_year": "This fiscal year",
+      "last_fiscal_year": "Last fiscal year",
+      "custom": "Custom",
+      "from": "From month",
+      "to": "To month"
+    },
+    "view": {
+      "label": "Show as",
+      "chart": "Chart",
+      "table": "Table"
     }
   }
 }

@@ -27,6 +27,8 @@ export interface Prefs {
   showAllSplits: boolean
   /** Update prices also lists what isn't held (FEAT-PRICES 3.8). */
   showAllPrices: boolean
+  /** Reports as a chart or as a table, for all reports (FEAT-REPORTS-BASIC 8.1). */
+  reportView: 'chart' | 'table'
 }
 
 /** Remembered "Include sub-accounts" choices kept at most; the oldest go first. */
@@ -52,6 +54,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   quickFill: true,
   showAllSplits: true,
   showAllPrices: false,
+  reportView: 'chart',
 })
 
 const oneOf =
@@ -76,6 +79,7 @@ const valid: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   quickFill: (v): v is boolean => typeof v === 'boolean',
   showAllSplits: (v): v is boolean => typeof v === 'boolean',
   showAllPrices: (v): v is boolean => typeof v === 'boolean',
+  reportView: oneOf(['chart', 'table'] as const),
   includeSubaccounts: (v): v is Record<string, boolean> =>
     typeof v === 'object' &&
     v !== null &&
