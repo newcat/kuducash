@@ -30,7 +30,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | ID                                         | Title                                                        | Status      |
 | ------------------------------------------ | ------------------------------------------------------------ | ----------- |
 | [UX-PRINCIPLES](ux/UX-PRINCIPLES.md)       | UX principles, voice and cross-cutting interaction rules     | implemented |
-| [UX-DESIGN-SYSTEM](ux/UX-DESIGN-SYSTEM.md) | Tokens, themes, density and base components (styled Reka UI) | implemented |
+| [UX-DESIGN-SYSTEM](ux/UX-DESIGN-SYSTEM.md) | Tokens, themes, density and base components (styled Reka UI) | accepted    |
 | [UX-APP-SHELL](ux/UX-APP-SHELL.md)         | Navigation, layout, command palette, keyboard model          | implemented |
 
 ## Features (MVP)
@@ -41,12 +41,12 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | [FEAT-BOOK-ENCRYPTION](features/FEAT-BOOK-ENCRYPTION.md) | Protect, change passphrase, remove protection, recovery key, remember on device         | implemented |
 | [FEAT-UNLOCK](features/FEAT-UNLOCK.md)                   | Unlock screen, recovery-key unlock, remembered devices, locking                         | implemented |
 | [FEAT-ACCOUNTS](features/FEAT-ACCOUNTS.md)               | Manage accounts and categories, starting balances, sidebar balances                     | implemented |
-| [FEAT-REGISTER](features/FEAT-REGISTER.md)               | Account register: view, enter, edit, split, void and delete transactions                | implemented |
+| [FEAT-REGISTER](features/FEAT-REGISTER.md)               | Account register: view, enter, edit, split, void and delete transactions                | accepted    |
 | [FEAT-SEARCH](features/FEAT-SEARCH.md)                   | Find and filter transactions                                                            | implemented |
 | [FEAT-RECONCILE](features/FEAT-RECONCILE.md)             | Reconcile an account against a statement                                                | implemented |
 | [FEAT-REPORTS-BASIC](features/FEAT-REPORTS-BASIC.md)     | Basic reports: net worth, income and spending, where the money goes, spending over time | accepted    |
 | [FEAT-IMPORT-GNUCASH](features/FEAT-IMPORT-GNUCASH.md)   | Import a GnuCash book (XML and SQLite)                                                  | implemented |
-| [FEAT-IMPORT-BANK](features/FEAT-IMPORT-BANK.md)         | Import bank statements: OFX/QFX, CAMT.053, review and matching                          | implemented |
+| [FEAT-IMPORT-BANK](features/FEAT-IMPORT-BANK.md)         | Import bank statements: OFX/QFX, CAMT.053, review and matching                          | accepted    |
 | [FEAT-IMPORT-CSV](features/FEAT-IMPORT-CSV.md)           | Import CSV statements: column layout per account                                        | implemented |
 | [FEAT-IMPORT-RULES](features/FEAT-IMPORT-RULES.md)       | Suggest categories for imported transactions, learned from past transactions            | implemented |
 | FEAT-EXPORT                                              | Export to CSV and open formats                                                          | planned     |

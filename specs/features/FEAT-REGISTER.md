@@ -1,7 +1,7 @@
 ---
 id: FEAT-REGISTER
 title: Account register — view, enter, edit, split, void and delete transactions
-status: implemented
+status: accepted
 depends_on:
   [
     DOM-GLOSSARY,
@@ -223,8 +223,11 @@ Credit.
    2. **Number**: only in expert mode, or when the Number column is visible.
    3. **Description** (`OCombobox` with free text), with QuickFill suggestions (section 6).
    4. **Category / account** (`OCombobox`): every non-placeholder account except this
-      one. Categories are listed first in plain mode, grouped as in the sidebar, with
-      their paths. Hidden accounts are listed only when the typed text matches them, and
+      one. Categories are listed first in plain mode, grouped as in the sidebar, as
+      `OCombobox` tree options (UX-DESIGN-SYSTEM 11): a tree of names, with
+      placeholder accounts and the parents of listed accounts as heading rows that
+      can't be chosen, while nothing is typed; name and parent path while searching;
+      the closed field shows the account's name. Hidden accounts are listed only when the typed text matches them, and
       are marked as hidden. A "Create category '…'" option is offered when nothing
       matches (section 5.7).
    5. **Amount** (`OAmountInput`, NFR-I18N 4), followed by the **direction control**: a
@@ -666,6 +669,12 @@ Credit.
 - **FEAT-REGISTER-AC45**: Given a transaction whose notes contain "birthday" and no other
   field does, when the register's text filter is "birthday", then the transaction is
   shown.
+- **FEAT-REGISTER-AC46**: Given the categories Expenses (placeholder) › Insurance
+  (placeholder) › Liability, when the user opens the Category field of the entry row,
+  then "Expenses" and "Insurance" are listed as headings that can't be chosen and
+  "Liability" is indented below them; when the user types "insur", then "Liability"
+  is listed with "Expenses › Insurance" below it; after it is chosen, the field shows
+  "Liability". The split editors' account fields behave the same.
 
 ## UX notes
 
@@ -934,4 +943,10 @@ None.
     that their users typed as "notes". (Proposal: no conversion. Before the MVP release
     the schema and data stay as they are. Those texts stay memos and appear in the
     expanded row of question 20.)
+    _Proposal accepted_
+25. **Reading deep categories.** The Category / account field labels each option with
+    its full path, so the closed field cuts off the category's name and the open list
+    repeats parent names on every row. (Proposal: tree options of UX-DESIGN-SYSTEM 11 in
+    the Category / account field and the split editors' account fields; section 5.2
+    item 4 amended; new criterion **FEAT-REGISTER-AC46**.)
     _Proposal accepted_

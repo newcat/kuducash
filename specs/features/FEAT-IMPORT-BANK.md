@@ -1,7 +1,7 @@
 ---
 id: FEAT-IMPORT-BANK
 title: Import bank statements (OFX/QFX, CAMT.053)
-status: implemented
+status: accepted
 depends_on:
   [
     DOM-GLOSSARY,
@@ -198,7 +198,11 @@ text and a bank reference.
 
 1. A virtualised `OTable` with one row per candidate, ordered by date, then file order.
    Columns: **Status**, **Date**, **Description**, **Category**, **Amount** (with the
-   money in/out convention of FEAT-REGISTER 4), and **Match**.
+   money in/out convention of FEAT-REGISTER 4), and **Match**. The Description cell
+   shows the line's payment text below the description, as the register shows notes
+   (FEAT-REGISTER 3.1): in `text-muted`, a payment text of several lines as its first
+   line ending in "…", with the full text in a tooltip and in the cell's accessible
+   text.
 2. **Statuses** (with icon and text, never colour alone):
    - **New:** no match. Needs a category before it can be imported, unless its category
      was suggested with confidence (FEAT-IMPORT-RULES 4.2).
@@ -509,6 +513,13 @@ a migration.
   transaction's notes are "REWE SAGT DANKE 4711" and both splits have an empty memo. Given
   a CAMT batch entry with `AddtlNtryInf` "Collective debit" and three `TxDtls`, then its
   notes start with "Collective debit", followed by one line per `TxDtls`.
+- **FEAT-IMPORT-BANK-AC34**: Given a New line "REWE Markt GmbH" with payment text "REWE
+  SAGT DANKE 4711", when the review table shows it, then its Description cell shows
+  "REWE Markt GmbH" with "REWE SAGT DANKE 4711" below it. Given a line whose payment
+  text is "Collective debit" followed by a second line, then the cell shows "Collective
+  debit…" and the full text in its tooltip. Given a line without payment text, then the
+  cell shows only the description. The Category field and the target account dialog
+  list accounts as tree options (FEAT-REGISTER-AC46).
 
 ## UX notes
 
@@ -648,4 +659,10 @@ None.
   description and memos only in the expanded row; FEAT-REGISTER resolved questions 19
   and 21. Section 4 rules 4, 7 and 8, section 6.7, section 7.1, AC2 and AC6 amended; AC19
   retired for AC32; AC33 added.)
+  _Decided_
+- Is the payment text shown in the review? (Decision: yes, below the description as the
+  register shows notes, because the payment text often says what a payment was for
+  when the counterparty doesn't. Section 5 item 1 amended; AC34 added. The Category
+  field and the target account dialog use tree options, FEAT-REGISTER resolved question
+  25.)
   _Decided_
