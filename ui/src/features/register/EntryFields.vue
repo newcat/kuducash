@@ -69,7 +69,6 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 
-const byId = computed(() => new Map(props.accounts.map((a) => [a.id, a])))
 const err = (key: string) => {
   const e = props.errors[key]
   return e === undefined ? undefined : t(e.key, e.params ?? {})
@@ -101,7 +100,9 @@ function updateLine(patch: Partial<LineState>, touched?: Touched) {
   })
 }
 
-const accountOptions = computed(() => scopeAccountOptions(props.accounts, props.scope, byId.value))
+const accountOptions = computed(() =>
+  scopeAccountOptions(props.accounts, props.scope, props.language),
+)
 const categories = computed(() =>
   categoryOptions(props.accounts, {
     self: new Set([

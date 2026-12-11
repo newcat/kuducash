@@ -6,8 +6,8 @@ import OButton from '@/design-system/components/OButton.vue'
 import OCombobox from '@/design-system/components/OCombobox.vue'
 import ODialog from '@/design-system/components/ODialog.vue'
 import OField from '@/design-system/components/OField.vue'
-import { fullName } from '@/features/register/present'
-import { statementEligible } from './eligible'
+import { usePrefsStore } from '@/stores/prefs'
+import { targetAccountOptions } from './eligible'
 
 /**
  * Which account is the statement for? (FEAT-IMPORT-BANK 1.2, 1.4.) Lists only the accounts
@@ -25,14 +25,14 @@ const open = computed({
     if (!v) emit('close')
   },
 })
-const byId = computed(() => new Map((accounts.data.value ?? []).map((a) => [a.id, a])))
-const symbolOf = (id: string) => (commodities.data.value ?? []).find((c) => c.id === id)?.symbol
+const prefs = usePrefsStore()
 const options = computed(() =>
-  (accounts.data.value ?? [])
-    .filter((a) => !a.hidden && statementEligible(a, commodities.data.value ?? []))
-    .filter((a) => props.currency === undefined || symbolOf(a.commodity) === props.currency)
-    .map((a) => ({ value: a.id, label: fullName(a, byId.value) }))
-    .sort((x, y) => x.label.localeCompare(y.label)),
+  targetAccountOptions(
+    accounts.data.value ?? [],
+    commodities.data.value ?? [],
+    props.currency,
+    prefs.language,
+  ),
 )
 const chosen = ref<string | null>(null)
 </script>

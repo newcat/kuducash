@@ -1,5 +1,7 @@
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { cleanup, render, screen } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { clientKey } from '@/api'
@@ -76,6 +78,45 @@ function mountFields(initial: Partial<EntryFormState> = {}, extra: Record<string
 }
 
 describe('EntryFields', () => {
+  it('FEAT-REGISTER-AC46: the Category field lists headings, searches by path and shows the name', async () => {
+    const cat = (id: string, name: string, parent: string | null, placeholder: boolean) => ({
+      ...checking,
+      id,
+      name,
+      parent,
+      placeholder,
+      class: 'expense' as const,
+      kind: 'category' as const,
+    })
+    const { form } = mountFields(
+      {},
+      {
+        accounts: [
+          ...ACCOUNTS,
+          cat('x-exp', 'Expenses', null, true),
+          cat('x-ins', 'Insurance', 'x-exp', true),
+          cat('x-liab', 'Liability', 'x-ins', false),
+        ],
+      },
+    )
+    const field = screen.getByRole<HTMLInputElement>('combobox', { name: 'Category' })
+    await userEvent.click(field)
+    const expenses = screen.getByRole('option', { name: 'Expenses' })
+    const insurance = screen.getByRole('option', { name: 'Expenses › Insurance' })
+    expect(expenses.getAttribute('aria-disabled')).toBe('true')
+    expect(insurance.getAttribute('aria-disabled')).toBe('true')
+    await userEvent.type(field, 'insur')
+    const found = screen
+      .getAllByRole('option')
+      .filter((o) => !o.classList.contains('o-combobox__action'))
+    expect(found).toHaveLength(1)
+    expect(found[0]?.querySelector('.o-combobox__path')?.textContent).toBe('Expenses › Insurance')
+    await userEvent.click(found[0] as HTMLElement)
+    await flushPromises()
+    expect(form.value.lines[0]?.account).toBe('x-liab')
+    expect(field.value).toBe('Liability')
+  })
+
   it('an edit builds on the form the parent holds now, even before it passed it down', () => {
     const { form } = mountFields()
     form.value = { ...form.value, number: '42' }

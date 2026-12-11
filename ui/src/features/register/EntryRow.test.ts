@@ -493,7 +493,7 @@ describe('entry row', () => {
     await settle()
     expect(saved).toHaveLength(0)
     await waitFor(() => {
-      expect(val(category())).toBe('Food › Groceries')
+      expect(val(category())).toBe('Groceries')
     })
     await userEvent.click(amount())
     await userEvent.keyboard('3{Enter}')
@@ -661,7 +661,7 @@ describe('entry row', () => {
       await userEvent.keyboard('rew')
       await userEvent.click(await screen.findByRole('option', { name: 'REWE Markt' }))
       await settle()
-      expect((category() as HTMLInputElement).value).toBe('Food › Groceries')
+      expect((category() as HTMLInputElement).value).toBe('Groceries')
       const amt = amount() as HTMLInputElement
       expect(document.activeElement).toBe(amt)
       expect(amt.value).toBe('−42,50')
@@ -708,7 +708,7 @@ describe('entry row', () => {
       await userEvent.click(await screen.findByRole('option', { name: 'REWE Markt' }))
       await settle()
       expect((amount() as HTMLInputElement).value).toBe('')
-      expect((category() as HTMLInputElement).value).toBe('Food › Groceries')
+      expect((category() as HTMLInputElement).value).toBe('Groceries')
     })
 
     it('FEAT-REGISTER-AC7: a three-split source fills lines 70.00 and 30.00', async () => {

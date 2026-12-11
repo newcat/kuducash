@@ -206,9 +206,7 @@ describe('edit rows', () => {
     await editByEnter('REWE Markt')
     expect(val(editDescription())).toBe('REWE Markt')
     expect(val(editField('Amount'))).toBe('−42.50')
-    expect(val(within(editRow()).getByRole('combobox', { name: 'Category' }))).toBe(
-      'Food › Groceries',
-    )
+    expect(val(within(editRow()).getByRole('combobox', { name: 'Category' }))).toBe('Groceries')
     expect(asked).toEqual([{ transaction: 't1', account: 'checking', sign: 'plain' }])
   })
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountDto } from '@/api/generated/types'
 import {
+  categoryActions,
   categoryOptions,
   createCategoryClass,
   defaultDirection,
@@ -42,19 +43,20 @@ const accounts = [
 ]
 
 describe('entry options', () => {
-  it('plain mode lists categories first, then accounts, with paths, without self or placeholders', () => {
+  it('plain mode lists categories first, then accounts, as tree options, without self; placeholders are headings', () => {
     const opts = categoryOptions(accounts, {
       self: new Set(['Checking']),
       expert: false,
       language: 'en',
       t,
     })
-    expect(opts.map((o) => [o.label, o.group])).toEqual([
-      ['Food › Groceries', 'shell.tree.group.categories'],
-      ['Salary', 'shell.tree.group.categories'],
-      ['Old', 'shell.tree.group.accounts'],
-      ['Savings', 'shell.tree.group.accounts'],
-      ['Visa', 'shell.tree.group.accounts'],
+    expect(opts.map((o) => [o.label, o.path, o.heading, o.group])).toEqual([
+      ['Food', '', true, 'shell.tree.group.categories'],
+      ['Groceries', 'Food', undefined, 'shell.tree.group.categories'],
+      ['Salary', '', undefined, 'shell.tree.group.categories'],
+      ['Old', '', undefined, 'shell.tree.group.accounts'],
+      ['Savings', '', undefined, 'shell.tree.group.accounts'],
+      ['Visa', '', undefined, 'shell.tree.group.accounts'],
     ])
   })
 
@@ -76,7 +78,7 @@ describe('entry options', () => {
       language: 'en',
       t,
     })
-    expect(opts.map((o) => o.value)).toEqual([
+    expect(opts.filter((o) => !o.heading).map((o) => o.value)).toEqual([
       'Old',
       'Savings',
       'Visa',
@@ -109,13 +111,27 @@ describe('entry options', () => {
     )
   })
 
-  it('FEAT-REGISTER-AC21: scope account options exclude placeholders', () => {
-    const opts = scopeAccountOptions(
-      accounts,
-      new Set(['Food', 'Groceries']),
-      new Map(accounts.map((a) => [a.id, a])),
+  it('FEAT-REGISTER-AC20: inline create follows what the list shows: paths match, headings do not', () => {
+    const options = [
+      { value: 'exp', label: 'Expenses', path: '', heading: true },
+      { value: 'liab', label: 'Liability', path: 'Expenses' },
+    ]
+    const ids = (q: string) => categoryActions(q, options, t).map((a) => a.id)
+    expect(ids('expenses')).toEqual(['dialog'])
+    expect(ids('Expenses › Liab')).toEqual(['dialog'])
+    expect(ids('Coffee')).toEqual(['inline', 'dialog'])
+    expect(ids('Expenses')).toEqual(['dialog'])
+    expect(categoryActions('Exp', [options[0] as (typeof options)[0]], t).map((a) => a.id)).toEqual(
+      ['inline', 'dialog'],
     )
-    expect(opts.map((o) => o.value)).toEqual(['Groceries'])
-    expect(opts[0]?.label).toBe('Food › Groceries')
+  })
+
+  it('FEAT-REGISTER-AC21: scope account options exclude placeholders', () => {
+    const opts = scopeAccountOptions(accounts, new Set(['Food', 'Groceries']), 'en')
+    expect(opts.filter((o) => !o.heading).map((o) => o.value)).toEqual(['Groceries'])
+    expect(opts.map((o) => [o.label, o.path, o.heading])).toEqual([
+      ['Food', '', true],
+      ['Groceries', 'Food', undefined],
+    ])
   })
 })

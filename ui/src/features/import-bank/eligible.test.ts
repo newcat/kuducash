@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountDto, CommodityDto } from '@/api/generated/types'
-import { statementEligible } from './eligible'
+import { statementEligible, targetAccountOptions } from './eligible'
 
 const eur: CommodityDto = {
   id: 'c-eur',
@@ -50,5 +50,26 @@ describe('statementEligible', () => {
     expect(statementEligible(account({ placeholder: true }), [eur])).toBe(false)
     expect(statementEligible(account({ commodity: 'c-acme' }), [eur, acme])).toBe(false)
     expect(statementEligible(account({ commodity: 'unknown' }), [eur])).toBe(false)
+  })
+})
+
+describe('targetAccountOptions', () => {
+  it('FEAT-IMPORT-BANK-AC34: the target account dialog lists eligible accounts as tree options', () => {
+    const accounts = [
+      account({ id: 'banks', name: 'Banks', placeholder: true }),
+      account({ id: 'giro', name: 'Giro', parent: 'banks' }),
+      account({ id: 'old', name: 'Old', hidden: true }),
+      account({ id: 'usd', name: 'Dollar', commodity: 'c-usd' }),
+      account({ id: 'depot', name: 'Depot', commodity: 'c-acme' }),
+    ]
+    const usd = { ...eur, id: 'c-usd', symbol: 'USD' }
+    const opts = targetAccountOptions(accounts, [eur, usd, acme], 'EUR', 'en')
+    expect(opts.map((o) => [o.value, o.label, o.path, o.heading])).toEqual([
+      ['banks', 'Banks', '', true],
+      ['giro', 'Giro', 'Banks', undefined],
+    ])
+    expect(
+      targetAccountOptions(accounts, [eur, usd, acme], undefined, 'en').map((o) => o.value),
+    ).toEqual(['banks', 'giro', 'usd'])
   })
 })

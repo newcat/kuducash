@@ -10,13 +10,12 @@ import OField from '@/design-system/components/OField.vue'
 import OIconButton from '@/design-system/components/OIconButton.vue'
 import OSelect from '@/design-system/components/OSelect.vue'
 import OTextInput from '@/design-system/components/OTextInput.vue'
-import type { ComboOption } from '@/design-system/components/menu'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatMoney } from '@/i18n/format/money'
 import type { UiLanguage } from '@/i18n/locale'
 import type { MessageKey } from '@/i18n/msg'
-import { buildTree } from '@/shell/tree'
+import { categoryOptions } from './entry-options'
 import { place, type EntryGrid, type EntryLayout } from './entry-layout'
 import {
   emptyExpertLine,
@@ -85,26 +84,15 @@ function remove(key: string) {
   edit((s) => ({ ...s, lines: s.lines.filter((l) => l.key !== key) }))
 }
 
-const options = computed<ComboOption<string>[]>(() => {
-  const tree = buildTree(props.accounts, {
+/** Every account, as tree options grouped by class (FEAT-REGISTER 5.2 item 4, 7.3). */
+const options = computed(() =>
+  categoryOptions(props.accounts, {
+    self: new Set(),
     expert: true,
-    showHidden: true,
     language: props.language,
-  })
-  const out: ComboOption<string>[] = []
-  const walk = (id: string, group: string) => {
-    const n = tree.byId.get(id)
-    if (!n) return
-    if (!n.placeholder)
-      out.push({ value: n.id, label: n.path === '' ? n.name : `${n.path} › ${n.name}`, group })
-    for (const c of n.childIds) walk(c, group)
-  }
-  for (const g of tree.groups) {
-    const label = t(`shell.tree.group.${g.group}.expert` as MessageKey)
-    for (const r of g.roots) walk(r.id, label)
-  }
-  return out
-})
+    t: (k, p) => t(k, p ?? {}),
+  }),
+)
 const currencyOptions = computed(() =>
   props.currencies.filter((c) => c.is_currency).map((c) => ({ value: c.id, label: c.symbol })),
 )

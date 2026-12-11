@@ -1,10 +1,11 @@
 import type { AccountDto } from '@/api/generated/types'
-import type { ComboOption } from '@/design-system/components/menu'
+import { optionPath, type ComboOption } from '@/design-system/components/menu'
 import type { UiLanguage } from '@/i18n/locale'
 import type { MessageKey } from '@/i18n/msg'
-import { buildTree, type TreeGroup, type TreeNode } from '@/shell/tree'
+import { buildTree, type TreeGroup } from '@/shell/tree'
+import { treeComboOptions } from '@/shell/tree-options'
 import type { Direction } from './entry-form'
-import { fullName, type Translate } from './present'
+import type { Translate } from './present'
 
 const GROUP_KEY: Record<TreeGroup, MessageKey> = {
   accounts: 'shell.tree.group.accounts',
@@ -19,7 +20,8 @@ const GROUP_KEY: Record<TreeGroup, MessageKey> = {
 
 /**
  * The Category / account field's options (FEAT-REGISTER 5.2.4): every non-placeholder
- * account except the register's own, with its path, in sidebar order. Plain mode lists
+ * account except the register's own, as tree options in sidebar order; placeholders and the
+ * register's own account become headings when they have listed children. Plain mode lists
  * categories first. Hidden accounts appear only when typed for, marked as hidden.
  */
 export function categoryOptions(
@@ -31,30 +33,13 @@ export function categoryOptions(
     showHidden: true,
     language: opts.language,
   })
-  const groups = opts.expert
-    ? tree.groups
-    : [...tree.groups].sort((a, b) => rank(a.group) - rank(b.group))
-  const out: ComboOption<string>[] = []
-  const walk = (n: TreeNode, group: string, hiddenAbove: boolean) => {
-    const hidden = hiddenAbove || n.hidden
-    if (!n.placeholder && !opts.self.has(n.id)) {
-      out.push({
-        value: n.id,
-        label: n.path === '' ? n.name : `${n.path} › ${n.name}`,
-        group,
-        ...(hidden ? { untilTyped: true, hint: opts.t('register.entry.hidden') } : {}),
-      })
-    }
-    for (const c of n.childIds) {
-      const child = tree.byId.get(c)
-      if (child) walk(child, group, hidden)
-    }
-  }
-  for (const g of groups) {
-    const label = opts.t(GROUP_KEY[g.group])
-    for (const r of g.roots) walk(r, label, false)
-  }
-  return out
+  return treeComboOptions(tree, (n) => !n.placeholder && !opts.self.has(n.id), {
+    hiddenHint: opts.t('register.entry.hidden'),
+    groupLabel: (g) => opts.t(GROUP_KEY[g]),
+    groups: opts.expert
+      ? tree.groups
+      : [...tree.groups].sort((a, b) => rank(a.group) - rank(b.group)),
+  })
 }
 
 function rank(g: TreeGroup): number {
@@ -65,11 +50,12 @@ function rank(g: TreeGroup): number {
 export function scopeAccountOptions(
   accounts: readonly AccountDto[],
   scope: ReadonlySet<string>,
-  byId: ReadonlyMap<string, AccountDto>,
+  language: UiLanguage,
 ): ComboOption<string>[] {
-  return accounts
-    .filter((a) => scope.has(a.id) && !a.placeholder)
-    .map((a) => ({ value: a.id, label: fullName(a, byId) }))
+  const tree = buildTree(accounts, { expert: false, showHidden: true, language })
+  return treeComboOptions(tree, (n) => scope.has(n.id) && !n.placeholder, {
+    hiddenHint: null,
+  })
 }
 
 /** A new entry's direction (FEAT-REGISTER 4.1, last column). */
@@ -106,12 +92,14 @@ export type CreateCategory = 'inline' | 'dialog'
  */
 export function categoryActions(
   query: string,
-  options: readonly { label: string }[],
+  options: readonly { label: string; path?: string; heading?: boolean }[],
   t: (key: MessageKey, params?: Record<string, string>) => string,
 ): { id: CreateCategory; label: string }[] {
   const name = query.trim()
   const q = name.toLocaleLowerCase()
-  const matches = options.some((o) => o.label.toLocaleLowerCase().includes(q))
+  // "Nothing matches" means the list shows no option: headings aren't listed while typing,
+  // and a tree option matches by its path too (UX-DESIGN-SYSTEM 11).
+  const matches = options.some((o) => !o.heading && optionPath(o).toLocaleLowerCase().includes(q))
   return [
     ...(name === '' || matches
       ? []
