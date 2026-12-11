@@ -1313,3 +1313,31 @@ fn a_voided_transaction_with_memos_has_no_lines() {
         assert!(page.rows[0].lines.is_empty());
     }
 }
+
+#[test]
+fn feat_register_ac45_text_filter_matches_notes() {
+    let f = Fixture::new();
+    let mut dr = payment(&f, d(2026, 3, 1), dec!(-30.00));
+    dr.notes = Some("Mum's birthday\nflowers".into());
+    let noted = f
+        .session
+        .create_transaction(Origin::Desktop, dr)
+        .unwrap()
+        .value
+        .id;
+    described(&f, d(2026, 3, 2), "REWE Markt", dec!(42.50));
+    for text in ["birthday", "BIRTHDAY", "flowers"] {
+        let page = oldest(
+            &f,
+            &filtered(
+                f.checking,
+                RegisterFilter {
+                    text: Some(text.into()),
+                    ..RegisterFilter::default()
+                },
+            ),
+        );
+        let ids: Vec<_> = page.rows.iter().map(|r| r.transaction.id).collect();
+        assert_eq!(ids, vec![noted], "{text}");
+    }
+}

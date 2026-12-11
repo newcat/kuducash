@@ -404,7 +404,8 @@ fn status_of(states: &[ReconcileState]) -> RowStatus {
 }
 
 /// What a filter matches (decision 4 of the M7a plan): the text against description,
-/// number, memos and the other accounts' names, case- and accent-insensitively; or the
+/// number, notes, memos and the other accounts' names (FEAT-REGISTER 9.1), case- and
+/// accent-insensitively; or the
 /// amount against the row's amounts and every split value; and the status exactly.
 pub(crate) struct Matcher {
     needle: Option<String>,
@@ -443,6 +444,10 @@ impl Matcher {
         search_key(&row.description).contains(needle)
             || row
                 .number
+                .as_deref()
+                .is_some_and(|n| search_key(n).contains(needle))
+            || row
+                .notes
                 .as_deref()
                 .is_some_and(|n| search_key(n).contains(needle))
             || row.memos.iter().any(|m| search_key(m).contains(needle))

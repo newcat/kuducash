@@ -56,6 +56,8 @@ pub struct SearchRow {
     pub post_date: Date,
     pub number: Option<String>,
     pub description: String,
+    /// The transaction's notes.
+    pub notes: Option<String>,
     /// Every split's memo.
     pub memos: Vec<String>,
     /// The accounts of the splits outside the scope.

@@ -549,6 +549,7 @@ struct SearchSplit {
     state: ReconcileState,
     number: Option<String>,
     description: String,
+    notes: Option<String>,
     voided: bool,
 }
 
@@ -588,6 +589,7 @@ fn search_splits(conn: &Connection, txns: &[String]) -> Result<Vec<SearchSplit>,
                 .ok_or_else(|| corrupt("split", "reconcile_state"))?,
             number: r.get(9)?,
             description: r.get(10)?,
+            notes: r.get(14)?,
             voided,
         });
     }
@@ -643,6 +645,7 @@ pub(crate) fn search_rows(
                     .ok_or_else(|| corrupt("split", "ord_post_date"))?,
                 number: first.number.clone(),
                 description: first.description.clone(),
+                notes: first.notes.clone(),
                 memos: Vec::new(),
                 other_accounts: Vec::new(),
                 amounts: Vec::new(),

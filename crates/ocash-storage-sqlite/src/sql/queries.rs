@@ -388,7 +388,7 @@ pub(crate) const SEARCH_COUNT_BEFORE_DATE: &str = "SELECT count(*) FROM (SELECT 
 /// the scales to read the amounts with.
 pub(crate) const SEARCH_SPLITS: &str = "SELECT s.txn_id, s.account_id, s.amount, s.value,
     s.void_amount, s.void_value, s.memo, s.reconcile_state, s.reconciled_on, t.number,
-    t.description, t.void_reason IS NOT NULL, ac.scale, tc.scale
+    t.description, t.void_reason IS NOT NULL, ac.scale, tc.scale, t.notes
     FROM split s JOIN txn t ON t.id = s.txn_id
     JOIN account a ON a.id = s.account_id JOIN commodity ac ON ac.id = a.commodity_id
     JOIN commodity tc ON tc.id = t.currency_id
