@@ -16,7 +16,7 @@ fn texts() -> Value {
     json!({
         "payments": "{n} payments",
         "in_statement": "{field} in the statement: {text}",
-        "labels": ["Description", "Number", "Memo"],
+        "labels": ["Description", "Number"],
     })
 }
 

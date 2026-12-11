@@ -24,7 +24,7 @@ fn texts() -> Value {
     json!({
         "payments": "{n} payments",
         "in_statement": "{field} in the statement: {text}",
-        "labels": ["Description", "Number", "Memo"],
+        "labels": ["Description", "Number"],
     })
 }
 
@@ -377,7 +377,7 @@ async fn feat_import_csv_ac19_logs_carry_no_csv_content() {
     let layout = json!({
         "encoding": "windows1252", "separator": "semicolon", "skip_top": 4, "skip_bottom": 0,
         "header": true,
-        "roles": ["date", "description", "memo", "amount", "balance"],
+        "roles": ["date", "description", "payment_text", "amount", "balance"],
         "header_texts": ["Buchungstag", "Empf\u{e4}nger", "Verwendungszweck", "Betrag", "Saldo"],
         "reverse_signs": false, "direction_in": "", "direction_out": "",
         "date_format": "dmy_dot", "decimal": "comma"
