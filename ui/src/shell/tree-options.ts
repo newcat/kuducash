@@ -22,7 +22,13 @@ export function treeComboOptions(
   /** Lists a node's subtree; returns whether anything in it is listed while browsing. */
   const walk = (n: TreeNode, group: string | undefined, hiddenAbove: boolean): boolean => {
     const hidden = opts.hiddenHint !== null && (hiddenAbove || n.hidden)
-    const base = { value: n.id, label: n.name, path: n.path, depth: n.depth, group }
+    const base = {
+      value: n.id,
+      label: n.name,
+      path: n.path,
+      depth: n.depth,
+      ...(group === undefined ? {} : { group }),
+    }
     const at = out.length
     let browsable = false
     if (keep(n)) {
