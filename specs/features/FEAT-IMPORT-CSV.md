@@ -1,7 +1,7 @@
 ---
 id: FEAT-IMPORT-CSV
 title: "Import CSV statements: column layout per account"
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,

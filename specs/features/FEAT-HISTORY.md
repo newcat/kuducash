@@ -1,7 +1,7 @@
 ---
 id: FEAT-HISTORY
 title: "History views: book-wide list and per-entity changes"
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,

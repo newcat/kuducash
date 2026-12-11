@@ -1,7 +1,7 @@
 ---
 id: FEAT-REGISTER
 title: Account register — view, enter, edit, split, void and delete transactions
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,
