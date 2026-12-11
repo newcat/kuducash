@@ -39,6 +39,11 @@ fn timed<T>(name: &str, budget_ms: u64, f: impl FnOnce() -> T) -> T {
 /// A generated OFX 2 statement: distinct FITIDs, dates across 2025, amounts that
 /// partly coincide with the book's own.
 fn ofx(currency: &str) -> String {
+    ofx_lines(currency, LINES)
+}
+
+/// The same statement with `lines` lines.
+fn ofx_lines(currency: &str, lines: u32) -> String {
     let mut out = String::new();
     out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     out.push_str("<?OFX OFXHEADER=\"200\" VERSION=\"220\" SECURITY=\"NONE\" OLDFILEUID=\"NONE\" NEWFILEUID=\"NONE\"?>\n");
@@ -48,7 +53,7 @@ fn ofx(currency: &str) -> String {
          <BANKACCTFROM><BANKID>1</BANKID><ACCTID>PERF</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM><BANKTRANLIST>"
     )
     .unwrap();
-    for n in 0..LINES {
+    for n in 0..lines {
         let day = n % 365;
         let month = 1 + day / 31 % 12;
         let dom = 1 + day % 28;
@@ -337,4 +342,45 @@ fn feat_import_csv_ac20_10000_csv_lines_on_the_reference_book() {
         },
     );
     assert_eq!(summary.lines, u64::from(LINES));
+}
+
+/// FEAT-IMPORT-RULES 6.4: about 2 s for 500 lines is a guide, not a tested budget; the
+/// time is printed only.
+#[test]
+#[ignore = "performance test, run by `just perf`"]
+fn feat_import_rules_suggestions_for_500_lines() {
+    let Env {
+        dir,
+        session,
+        account,
+        currency,
+        book_id,
+        ..
+    } = env();
+    let file = dir.path().join("statement.ofx");
+    std::fs::write(&file, ofx_lines(&currency, 500)).unwrap();
+    let sources = StatementSources::new(Arc::new(ocash_import_bank::BankStatementReader));
+    let (id, _) = sources
+        .add("window", book_id, file, "statement.ofx".into(), false)
+        .unwrap();
+    let request = OpenRequest {
+        account,
+        statement: None,
+        keep_account: false,
+        csv: None,
+    };
+    let started = Instant::now();
+    let summary = match sources
+        .open("window", &id, &session, request, &StatementTexts::english())
+        .unwrap()
+    {
+        OpenOutcome::Review { summary, .. } => summary,
+        _ => panic!("expected a review"),
+    };
+    println!(
+        "open 500 lines with suggestions: {} ms (guide 2000 ms, not asserted); {} new",
+        started.elapsed().as_millis(),
+        summary.new
+    );
+    assert_eq!(summary.lines, 500);
 }

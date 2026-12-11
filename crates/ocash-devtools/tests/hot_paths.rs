@@ -222,3 +222,110 @@ fn p4_opening_the_reference_book() {
     });
     assert_eq!(accounts, 300);
 }
+
+// FEAT-SEARCH 6.5 and AC15: search over the whole book, whatever the criteria. The words
+// come from the generator's descriptions ("Shopping 12", "Payment 7", ...).
+mod search {
+    use super::*;
+    use ocash_app::queries::search::{SearchCriteria, SearchSort, SearchSortKey};
+    use ocash_domain::search::SearchTerm;
+
+    /// The page size of the UI's first request; no response holds more than 500 rows.
+    const PAGE: u32 = 100;
+
+    fn criteria(terms: Vec<SearchTerm>, key: SearchSortKey) -> SearchCriteria {
+        SearchCriteria {
+            terms,
+            close_matches: false,
+            from: None,
+            to: None,
+            account: None,
+            amount_from: None,
+            amount_to: None,
+            status: None,
+            sort: SearchSort {
+                key,
+                descending: key == SearchSortKey::Date,
+            },
+            language: "en".into(),
+            sign: SignMode::Plain,
+        }
+    }
+
+    fn first_page(name: &str, budget_ms: u64, c: &SearchCriteria, limit: u32) {
+        let (_dir, path) = copy();
+        let s = open(&path);
+        let page = timed(name, budget_ms, || {
+            s.search_page(c, today(), 0, limit).unwrap()
+        });
+        assert!(page.total > 0, "{name}: the search matched nothing");
+        assert!(!page.rows.is_empty() && page.rows.len() <= 500);
+        println!("{name}: {} results", page.total);
+    }
+
+    #[test]
+    #[ignore = "run by just perf"]
+    fn feat_search_ac15_one_word_search() {
+        let c = criteria(vec![SearchTerm::word("shopping")], SearchSortKey::Date);
+        first_page("AC15 one word", 1000, &c, PAGE);
+    }
+
+    #[test]
+    #[ignore = "run by just perf"]
+    fn feat_search_ac15_search_with_an_amount() {
+        let (_dir, path) = copy();
+        let s = open(&path);
+        // An amount the book holds: that of the newest "shopping" result.
+        let probe = criteria(vec![SearchTerm::word("shopping")], SearchSortKey::Date);
+        let amount = s.search_page(&probe, today(), 0, 1).unwrap().rows[0]
+            .amount
+            .amount();
+        let c = criteria(
+            vec![
+                SearchTerm::word("shopping"),
+                SearchTerm::amount_word(&amount.to_string(), amount),
+            ],
+            SearchSortKey::Date,
+        );
+        let page = timed("AC15 word and amount", 1000, || {
+            s.search_page(&c, today(), 0, PAGE).unwrap()
+        });
+        assert!(page.total > 0 && page.rows.len() <= 500);
+        println!("AC15 word and amount: {} results", page.total);
+    }
+
+    #[test]
+    #[ignore = "run by just perf"]
+    fn feat_search_ac15_sort_by_description() {
+        let c = criteria(vec![], SearchSortKey::Description);
+        first_page("AC15 sort by description", 1000, &c, PAGE);
+    }
+
+    #[test]
+    #[ignore = "run by just perf"]
+    fn feat_search_ac15_one_letter_search() {
+        let c = criteria(vec![SearchTerm::word("e")], SearchSortKey::Date);
+        first_page("AC15 one letter", 1000, &c, PAGE);
+    }
+
+    #[test]
+    #[ignore = "run by just perf"]
+    fn feat_search_ac15_total() {
+        let (_dir, path) = copy();
+        let s = open(&path);
+        let mut c = criteria(vec![], SearchSortKey::Date);
+        // This year: from 1 January to today.
+        c.from = Some(date(today().year(), 1, 1));
+        c.to = Some(today());
+        timed("AC15 total, this year", 2000, || {
+            s.search_total(&c, today()).unwrap()
+        });
+    }
+
+    #[test]
+    #[ignore = "run by just perf"]
+    fn feat_search_p5_palette_query() {
+        let c = criteria(vec![SearchTerm::word("payment")], SearchSortKey::Date);
+        first_page("P5 palette query", 1000, &c, 5);
+    }
+}
