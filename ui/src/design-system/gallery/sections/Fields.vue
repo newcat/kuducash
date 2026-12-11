@@ -12,6 +12,7 @@ const usd: CommodityView = { kind: 'currency', code: 'USD', scale: 2 }
 const name = ref('Checking')
 const empty = ref('')
 const search = ref('')
+const note = ref('Weekly shop\nPaid by card')
 const amount = ref<string | null>('1234.50')
 const other = ref<string | null>(null)
 const price = ref<string | null>('98.41')
@@ -29,6 +30,7 @@ const date = ref<string | null>('2026-11-28')
         <OField label="Search"
           ><OTextInput v-model="search" type="search" placeholder="Payee or memo"
         /></OField>
+        <OField label="Note"><OTextInput v-model="note" multiline /></OField>
       </div>
     </section>
     <section class="gallery-component" data-component="OAmountInput">

@@ -1,14 +1,45 @@
 <script setup lang="ts">
-import { inject } from 'vue'
+import { computed, inject } from 'vue'
 import { fieldKey } from './field'
 
-const { type = 'text' } = defineProps<{ type?: 'text' | 'search'; placeholder?: string }>()
+const { type = 'text', multiline } = defineProps<{
+  type?: 'text' | 'search'
+  placeholder?: string
+  /** A `<textarea>` that grows from 1 to 6 lines (UX-DESIGN-SYSTEM 11, AC20). */
+  multiline?: boolean
+}>()
 const model = defineModel<string>({ required: true })
 const field = inject(fieldKey, null)
+
+const MAX_ROWS = 6
+const rows = computed(() => Math.min(Math.max(model.value.split('\n').length, 1), MAX_ROWS))
+
+/**
+ * Shift+Enter inserts a line break and stops here, so the surrounding row doesn't save.
+ * Enter inserts nothing and travels on, as in a single-line field. A composing Enter is
+ * left alone: it confirms the composition.
+ */
+function onKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Enter' || e.isComposing) return
+  if (e.shiftKey) e.stopPropagation()
+  else e.preventDefault()
+}
 </script>
 
 <template>
+  <textarea
+    v-if="multiline"
+    :id="field?.id"
+    v-model="model"
+    class="o-text-input o-text-input--multiline"
+    :rows="rows"
+    :placeholder="placeholder"
+    :aria-describedby="field?.describedBy.value"
+    :aria-invalid="field?.invalid.value ? 'true' : undefined"
+    @keydown="onKeydown"
+  />
   <input
+    v-else
     :id="field?.id"
     v-model="model"
     class="o-text-input"
@@ -30,6 +61,14 @@ const field = inject(fieldKey, null)
   color: var(--o-color-text);
   font: inherit;
   font-size: var(--o-text-body);
+}
+.o-text-input--multiline {
+  /* One line is exactly a control's height; more lines grow from there. */
+  block-size: auto;
+  min-block-size: var(--o-control-height);
+  padding-block: calc((var(--o-control-height) - 1lh) / 2 - 1px);
+  resize: none;
+  overflow-y: auto;
 }
 .o-text-input::placeholder {
   color: var(--o-color-text-subtle);

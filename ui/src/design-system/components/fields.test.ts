@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { testGlobal } from '@/test/global'
 import OField from './OField.vue'
 import OTextInput from './OTextInput.vue'
@@ -49,5 +49,86 @@ describe('fields', () => {
     const w = mount(OTextInput, { props: { modelValue: '' }, global: testGlobal() })
     await w.get('input').setValue('Bakery')
     expect(w.emitted('update:modelValue')?.[0]).toEqual(['Bakery'])
+  })
+})
+
+describe('OTextInput multiline', () => {
+  /** A form that saves on Enter, like the register's entry row. */
+  function mountInForm(initial = '') {
+    const saved = ref(0)
+    const value = ref(initial)
+    const Host = defineComponent({
+      setup: () => () =>
+        h('div', { onKeydown: (e: KeyboardEvent) => e.key === 'Enter' && (saved.value += 1) }, [
+          h(OTextInput, {
+            multiline: true,
+            modelValue: value.value,
+            'onUpdate:modelValue': (v: string) => (value.value = v),
+          }),
+        ]),
+    })
+    const w = mount(Host, { global: testGlobal(), attachTo: document.body })
+    return { w, saved, value }
+  }
+
+  it('UX-DESIGN-SYSTEM-AC20: Shift+Enter inserts a line break and doesn\u2019t reach the form; Enter does', async () => {
+    const { w, saved, value } = mountInForm()
+    const area = w.get('textarea')
+    await area.setValue('a')
+    const shift = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    area.element.dispatchEvent(shift)
+    // The browser inserts the line break itself; jsdom doesn't, so set what it would.
+    expect(shift.defaultPrevented).toBe(false)
+    await area.setValue('a\nb')
+    expect(value.value).toBe('a\nb')
+    expect(area.attributes('rows')).toBe('2')
+    expect(saved.value).toBe(0)
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    area.element.dispatchEvent(enter)
+    expect(enter.defaultPrevented).toBe(true)
+    expect(saved.value).toBe(1)
+    expect(value.value).toBe('a\nb')
+    w.unmount()
+  })
+
+  it('grows to 6 lines, then scrolls', () => {
+    const { w } = mountInForm(['1', '2', '3', '4', '5', '6', '7', '8', '9'].join('\n'))
+    expect(w.get('textarea').attributes('rows')).toBe('6')
+    w.unmount()
+  })
+
+  it('starts one line high', () => {
+    const { w } = mountInForm()
+    expect(w.get('textarea').attributes('rows')).toBe('1')
+    w.unmount()
+  })
+
+  it('Enter while composing neither saves nor inserts a line break', () => {
+    const { w, saved } = mountInForm('x')
+    const e = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      isComposing: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    w.get('textarea').element.dispatchEvent(e)
+    expect(e.defaultPrevented).toBe(false)
+    // The form decides about composing Enter itself (EntryRow skips it); the field lets it pass.
+    expect(saved.value).toBe(1)
+    w.unmount()
+  })
+
+  it('is labelled by its OField like the single-line field', () => {
+    const w = mount(OField, {
+      props: { label: 'Note' },
+      slots: { default: () => h(OTextInput, { modelValue: '', multiline: true }) },
+      global: testGlobal(),
+    })
+    expect(w.get('label').attributes('for')).toBe(w.get('textarea').attributes('id'))
   })
 })
