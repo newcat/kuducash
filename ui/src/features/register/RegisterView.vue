@@ -60,6 +60,8 @@ import ViewHeader from '@/shell/ViewHeader.vue'
 import { useDraftsStore } from '@/stores/drafts'
 import { usePrefsStore } from '@/stores/prefs'
 import { useRegisterFilters } from '@/stores/register-filters'
+import { useSearchSession } from '@/features/search/session'
+import { DEFAULT_SEARCH_URL } from '@/features/search/url'
 import { useConnectionStore } from '@/stores/connection'
 import { useRegisterSession } from '@/stores/register-session'
 import { useShellStore } from '@/stores/shell'
@@ -139,6 +141,7 @@ const scope = computed<RegisterScopeDto>(() => ({
 }))
 const today = localToday()
 const filters = useRegisterFilters()
+const searchSession = useSearchSession()
 /** The filter as the core takes it (FEAT-REGISTER 9); null while everything is at its default. */
 const filter = computed<RegisterFilterDto | null>(() => {
   const f = filters.get(id.value)
@@ -1066,6 +1069,15 @@ const ops: RegisterOps = {
   goToDate: () => {
     goToDateOpen.value = true
   },
+  searchAll: () => {
+    const f = filters.get(id.value)
+    void searchSession.open(f.text, {
+      ...DEFAULT_SEARCH_URL,
+      period: f.period,
+      from: f.custom.from,
+      to: f.custom.to,
+    })
+  },
   filterActive: () => filterActive.value,
   clearFilters,
   focusFilter: () => {
@@ -1218,7 +1230,7 @@ const menuItems = computed<MenuItem[]>(() => {
       run: ops.toggleShowAllSplits,
     })
   }
-  for (const cid of ['register.reverseOrder', 'register.goToDate']) {
+  for (const cid of ['register.reverseOrder', 'register.goToDate', 'register.searchAll']) {
     const c = registry.byId(cid)
     if (c) items.push(toMenuItem(c, platform, tr))
   }

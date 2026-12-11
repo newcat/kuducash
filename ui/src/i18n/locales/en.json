@@ -145,6 +145,7 @@
       "include_subaccounts": "Include sub-accounts",
       "newest_first": "Show newest first",
       "oldest_first": "Show oldest first",
+      "search_all": "Search all accounts",
       "show_all_splits": {
         "expert": "Show all splits"
       }
@@ -794,6 +795,7 @@
       "commands": "Commands",
       "goto": "Go to",
       "recent": "Recent",
+      "transactions": "Transactions",
       "view": "Commands in this view"
     },
     "hidden": "Hidden",
@@ -802,8 +804,8 @@
     },
     "label": "Search commands, accounts and categories",
     "placeholder": "Search or jump to…",
-    "title": "Command palette",
-    "transactions_later": "Searching transactions isn't available yet."
+    "search_all": "Search all transactions for \"{query}\"",
+    "title": "Command palette"
   },
   "parse": {
     "amount": {

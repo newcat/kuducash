@@ -1,10 +1,12 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PreviewDto } from '@/api/generated/types'
+import type { PreviewDto, SearchPageRequest } from '@/api/generated/types'
 import type { Platform } from '@/platform/platform'
 import { useShellStore } from '@/stores/shell'
-import { openBookHandlers, mountShell, settle, stubLayout } from '@/test/shell'
+import { resultRow, searchHandlers } from '@/features/search/testing'
+import { flushDebounced } from '@/test/debounce'
+import { EUR, openBookHandlers, mountShell, settle, stubLayout } from '@/test/shell'
 import { shortcutText, useCommandRegistry } from '../registry'
 
 const current: { platform: Platform } = { platform: undefined as unknown as Platform }
@@ -128,18 +130,139 @@ describe('command palette', () => {
     expect(groupItems(dialog, 'commands')).toContain('command:go.overview')
   })
 
-  it('# explains that transaction search comes later; no match shows the empty text', async () => {
+  it('a single character without a match shows the empty text', async () => {
     await mountShell({ path: '/settings' })
     const dialog = await openPalette()
-    await userEvent.type(input(), '#rewe')
-    expect(within(dialog).getByText("Searching transactions isn't available yet.")).toBeTruthy()
-    await userEvent.clear(input())
-    await userEvent.type(input(), 'qqxz')
+    await userEvent.type(input(), 'q')
     expect(
-      within(dialog).getByText(
-        "No results for 'qqxz'. Try another word, or search all transactions.",
-      ),
+      within(dialog).getByText("No results for 'q'. Try another word, or search all transactions."),
     ).toBeTruthy()
+  })
+
+  describe('the Transactions group (FEAT-SEARCH 7)', () => {
+    const IKEA = resultRow('t1', 'IKEA Möbel', {
+      post_date: '2026-04-12',
+      amount: { amount: '210.00', commodity: EUR },
+    })
+    const IKEA_FOOD = resultRow('t2', 'Ikea food', {
+      post_date: '2026-06-01',
+      from: ['card'],
+      to: ['food'],
+      amount: { amount: '8.50', commodity: EUR },
+      open_account: 'card',
+    })
+    const rows = () => [IKEA, IKEA_FOOD]
+    const pages = (c: { calls: { name: string; request: unknown }[] }) =>
+      c.calls.filter((x) => x.name === 'search_page').map((x) => x.request as SearchPageRequest)
+    async function open(path = '/settings') {
+      const mounted = await mountShell({ path, handlers: searchHandlers(rows) })
+      await settle()
+      return mounted
+    }
+
+    it('FEAT-SEARCH-AC14: #ikea shows only Transactions with both results and Search all transactions for "ikea"', async () => {
+      const { router } = await open()
+      const dialog = await openPalette()
+      await userEvent.type(input(), '#ikea')
+      await settle()
+      const groups = [...dialog.querySelectorAll('[data-group]')].map((g) =>
+        g.getAttribute('data-group'),
+      )
+      expect(groups).toEqual(['transactions'])
+      const items = [...dialog.querySelectorAll<HTMLElement>('[data-palette-id]')]
+      expect(items.map((i) => i.dataset.paletteId)).toEqual([
+        'transaction:t2',
+        'transaction:t1',
+        'search:all',
+      ])
+      const text = (el: HTMLElement) => el.textContent.replace(/\s+/g, ' ')
+      expect(text(items[0] as HTMLElement)).toContain('Ikea food')
+      expect(text(items[0] as HTMLElement)).toContain('€8.50')
+      expect(text(items[0] as HTMLElement)).toContain('Credit card → Food')
+      expect(text(items[2] as HTMLElement)).toContain('Search all transactions for "ikea"')
+      await userEvent.click(items[2] as HTMLElement)
+      await settle()
+      expect(router.currentRoute.value.path).toBe('/search')
+      expect(screen.getByRole('searchbox', { name: 'Search transactions' })).toHaveProperty(
+        'value',
+        'ikea',
+      )
+    })
+
+    it('FEAT-SEARCH-AC14: without a prefix the group follows Commands and Go to, from 2 characters', async () => {
+      await open()
+      const dialog = await openPalette()
+      await userEvent.type(input(), 'i')
+      await settle()
+      expect(dialog.querySelector('[data-group="transactions"]')).toBeNull()
+      await userEvent.type(input(), 'kea')
+      await settle()
+      const groups = [...dialog.querySelectorAll('[data-group]')].map((g) =>
+        g.getAttribute('data-group'),
+      )
+      expect(groups.at(-1)).toBe('transactions')
+      expect(groups.indexOf('transactions')).toBeGreaterThan(groups.indexOf('commands'))
+    })
+
+    it('FEAT-SEARCH-AC14: choosing a result opens it as in 4.7 and closes the palette', async () => {
+      const { router } = await open()
+      const dialog = await openPalette()
+      await userEvent.type(input(), '#ikea')
+      await settle()
+      const visited: string[] = []
+      router.afterEach((to) => {
+        visited.push(to.fullPath)
+      })
+      await userEvent.click(
+        dialog.querySelector<HTMLElement>('[data-palette-id="transaction:t1"]') as HTMLElement,
+      )
+      await settle()
+      // The register may tidy the address once it has looked the transaction up.
+      expect(visited[0]).toBe('/accounts/checking/transactions/t1')
+      expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull()
+    })
+
+    it('FEAT-SEARCH-AC25: the palette never sends close_matches', async () => {
+      const { client } = await open('/search?close=1')
+      await openPalette()
+      await userEvent.type(input(), '#reew')
+      await settle()
+      const sent = pages(client).filter((r) => r.limit === 5)
+      expect(sent.length).toBeGreaterThan(0)
+      for (const r of sent) {
+        expect(r.criteria.close_matches).toBe(false)
+        expect(r.criteria.account).toBeNull()
+      }
+    })
+
+    it('a response for an older query is dropped', async () => {
+      const gate: { release: () => void } = { release: () => undefined }
+      const slow = new Promise<void>((resolve) => {
+        gate.release = resolve
+      })
+      const base = searchHandlers(rows)
+      const handlers = {
+        ...base,
+        search_page: async (r: SearchPageRequest) => {
+          if (r.criteria.terms[0]?.text === 'ikea') await slow
+          return (base.search_page as (r: SearchPageRequest) => unknown)(r)
+        },
+      } as typeof base
+      await mountShell({ path: '/settings', handlers })
+      await settle()
+      const dialog = await openPalette()
+      await userEvent.type(input(), '#ikea')
+      flushDebounced()
+      await userEvent.clear(input())
+      await userEvent.type(input(), '#food')
+      await settle()
+      gate.release()
+      await settle()
+      const ids = [...dialog.querySelectorAll<HTMLElement>('[data-palette-id]')].map(
+        (i) => i.dataset.paletteId,
+      )
+      expect(ids).toEqual(['transaction:t2', 'search:all'])
+    })
   })
 
   it('UX-APP-SHELL-AC4: a hidden account is found by the palette and marked hidden', async () => {

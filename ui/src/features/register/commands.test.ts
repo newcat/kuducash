@@ -51,6 +51,7 @@ function ops(): RegisterOps {
     oldestFirst: () => false,
     reverseOrder: vi.fn(),
     goToDate: vi.fn(),
+    searchAll: vi.fn(),
     filterActive: () => false,
     clearFilters: vi.fn(),
     focusFilter: vi.fn(),
@@ -225,6 +226,27 @@ describe('history entry points of the register', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Show account history' }))
     await settle()
     expect(router.currentRoute.value.path).toBe('/history/accounts/checking')
+  })
+
+  it('FEAT-SEARCH-AC18: Search all accounts opens search with the register text and period, no account', async () => {
+    const { router } = await openRegister()
+    useRegisterFilters().set('checking', {
+      ...useRegisterFilters().get('checking'),
+      text: 'rewe',
+      period: 'this_year',
+    })
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await settle()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Search all accounts' }))
+    await settle()
+    const route = router.currentRoute.value
+    expect(route.path).toBe('/search')
+    expect(route.query).toEqual({ period: 'this_year' })
+    expect(screen.getByRole('searchbox', { name: 'Search transactions' })).toHaveProperty(
+      'value',
+      'rewe',
+    )
   })
 })
 
@@ -415,6 +437,7 @@ describe('register commands in the palette', () => {
       'register.filter': 'F',
       'register.includeSubaccounts': null,
       'register.goToDate': null,
+      'register.searchAll': null,
       'register.reverseOrder': null,
     }
     for (const [id, key] of Object.entries(shortcuts)) {

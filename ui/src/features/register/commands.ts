@@ -11,6 +11,8 @@ export interface RegisterOps {
   oldestFirst: () => boolean
   reverseOrder: () => void
   goToDate: () => void
+  /** Opens search with the filter's text and period, in all accounts (FEAT-SEARCH 1.3). */
+  searchAll: () => void
   filterActive: () => boolean
   clearFilters: () => void
   focusFilter: () => void
@@ -314,6 +316,15 @@ export function registerCommands(ctx: RegisterContext): Command[] {
       available: () => true,
       run: () => {
         ops.goToDate()
+      },
+    }),
+    defineCommand({
+      id: 'register.searchAll',
+      label: 'command.register.search_all',
+      context: view,
+      available: () => true,
+      run: () => {
+        ops.searchAll()
       },
     }),
     defineCommand({
