@@ -146,12 +146,25 @@ describe('SearchView', () => {
     expect(cellOf?.textContent).toContain('Amazon')
   })
 
-  it('FEAT-SEARCH-AC4: summary strip shows Spent · Received, and Total … spent with Groceries', async () => {
-    const mounted = await open('/search', () => [resultRow('t4', 'REWE Markt')], {
-      total: () => flows('412.80'),
+  it('FEAT-SEARCH-AC4: Spent · Received without an account; choosing Groceries sends it and shows Total … spent with its signed amounts', async () => {
+    const rewe = resultRow('t4', 'REWE Markt')
+    const mounted = await open('/search', () => [rewe], {
+      // The core answers per account filter: Groceries' own split is +42.50.
+      search_page: (r: SearchPageRequest) => ({
+        total: 1,
+        offset: 0,
+        rows: [
+          r.criteria.account === null
+            ? rewe
+            : { ...rewe, account_amounts: [{ amount: '42.50', commodity: EUR }] },
+        ],
+      }),
+      search_total: (r: SearchTotalRequest) =>
+        r.criteria.account === null ? flows('412.80') : { kind: 'account', total: eur('412.80') },
     })
     const strip = () => visible(document.querySelector('.search-total') as Element)
     expect(strip()).toBe('Spent €412.80 · Received €0.00')
+    expect(rowTexts()[0]).not.toContain('+€42.50')
     const user = userEvent.setup()
     await user.click(screen.getByRole('combobox', { name: 'Account or category' }))
     await user.click(await screen.findByRole('option', { name: 'Groceries' }))
@@ -160,15 +173,22 @@ describe('SearchView', () => {
       account: 'groceries',
       include_subaccounts: false,
     })
+    expect(strip()).toBe('Total: €412.80 spent')
+    expect(rowTexts()[0]).toContain('+€42.50')
   })
 
-  it('FEAT-SEARCH-AC4: with an account filter the total reads "Total: … spent"', async () => {
-    let filtered = false
-    await open('/search?account=groceries', () => [resultRow('t4', 'REWE Markt')], {
-      total: () => (filtered ? flows('0.00') : { kind: 'account', total: eur('412.80') }),
-    })
-    filtered = false
-    expect(visible(document.querySelector('.search-total') as Element)).toBe('Total: €412.80 spent')
+  it('FEAT-SEARCH 4.8: Shift+F10 on a selected row opens the context menu with the row commands', async () => {
+    await open('/search', BOOK)
+    const user = userEvent.setup()
+    await user.click(within(grid()).getByText('IKEA Möbel'))
+    await user.keyboard('{Shift>}{F10}{/Shift}')
+    const menu = await screen.findByRole('menu')
+    const labels = within(menu)
+      .getAllByRole('menuitem')
+      .map((i) => squash(i.textContent))
+    expect(labels.some((l) => l.startsWith('Open in register'))).toBe(true)
+    expect(labels.some((l) => l.startsWith('Go to other account…'))).toBe(true)
+    expect(labels.some((l) => l.startsWith('Show history'))).toBe(true)
   })
 
   it('FEAT-SEARCH-AC6: incomplete total shows the warning icon and Add a price in the tooltip', async () => {
