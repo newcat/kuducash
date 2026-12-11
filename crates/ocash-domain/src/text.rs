@@ -30,6 +30,29 @@ pub fn search_key(s: &str) -> String {
     CaseMapper::new().fold_string(&bare).into_owned()
 }
 
+/// `search_key` applied char by char: the fold under which search matches. Unlike
+/// `search_key` of the whole string it keeps every folded byte attributable to one
+/// original char, which highlighting needs.
+#[must_use]
+pub fn fold(s: &str) -> String {
+    fold_with_map(s).0
+}
+
+/// The folded text (see [`fold`]) and, per folded byte, the index of the original char
+/// it came from. A char that folds to nothing (a lone combining mark) adds no bytes.
+#[must_use]
+pub fn fold_with_map(s: &str) -> (String, Vec<usize>) {
+    let mut folded = String::with_capacity(s.len());
+    let mut map = Vec::with_capacity(s.len());
+    let mut buf = [0u8; 4];
+    for (index, c) in s.chars().enumerate() {
+        let key = search_key(c.encode_utf8(&mut buf));
+        map.extend(std::iter::repeat_n(index, key.len()));
+        folded.push_str(&key);
+    }
+    (folded, map)
+}
+
 /// The length of `s` in Unicode code points, which is what field limits count.
 #[must_use]
 pub fn char_len(s: &str) -> usize {

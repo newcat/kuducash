@@ -11,5 +11,6 @@ pub mod book;
 pub mod ids;
 pub mod money;
 pub mod price;
+pub mod search;
 pub mod text;
 pub mod transaction;
