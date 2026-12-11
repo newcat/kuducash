@@ -105,11 +105,11 @@ export function fakeStatement(
 ) {
   const rows = initial
   const isReady = (r: FakeLine) =>
-    r.status === 'match' || (r.status === 'new' && r.category !== null)
+    r.status === 'match' || (r.status === 'new' && r.category !== null && r.suggested !== 'check')
   const visible = (r: FakeLine, filter: string): boolean =>
     ({
       all: r.status !== 'already_imported',
-      needs_category: r.status === 'new' && r.category === null,
+      needs_category: r.status === 'new' && (r.category === null || r.suggested === 'check'),
       suggested: r.suggested !== null,
       matches: r.status === 'match',
       already_imported: r.status === 'already_imported',
@@ -131,6 +131,8 @@ export function fakeStatement(
       skipped: rows.filter((r) => r.status === 'skipped').length,
       problems: rows.filter((r) => r.status === 'problem').length,
       ready: ready.length,
+      suggested: rows.filter((r) => r.status === 'new' && r.suggested !== null).length,
+      to_check: rows.filter((r) => r.status === 'new' && r.suggested === 'check').length,
       money_in: sum((a) => a.isPositive()).toFixed(2),
       money_out: sum((a) => a.isNegative())
         .abs()
@@ -198,8 +200,15 @@ export function fakeStatement(
     statement_set_category: (r) => {
       for (const id of r.lines) {
         const row = x(id)
-        if (row.status === 'new') row.category = r.category
+        if (row.status === 'new') {
+          row.category = r.category
+          row.suggested = null
+        }
       }
+      return summary()
+    },
+    statement_accept_suggestions: (r) => {
+      for (const id of r.lines) x(id).suggested = null
       return summary()
     },
     statement_set_skipped: (r) => {

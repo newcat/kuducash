@@ -10,7 +10,7 @@ import { debounce } from '@/lib/debounce'
 import { FILTERS } from './present'
 
 /**
- * The review's filters (FEAT-IMPORT-BANK 5.5): All, Needs a category, Matches, Already
+ * The review's filters (FEAT-IMPORT-BANK 5.5): All, Needs a category, Suggested, Matches, Already
  * imported, Skipped and Problems, each with its count, and a text filter on description
  * and payment text. The counts stay visible without scrolling.
  */

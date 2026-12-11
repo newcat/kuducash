@@ -17,12 +17,14 @@ import { useAllAccounts, useAllCommodities } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
 import OAmount from '@/design-system/components/OAmount.vue'
 import OButton from '@/design-system/components/OButton.vue'
+import OContextMenu from '@/design-system/components/OContextMenu.vue'
 import OCombobox from '@/design-system/components/OCombobox.vue'
 import OIcon from '@/design-system/components/OIcon.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import OEmptyState from '@/design-system/components/OEmptyState.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OTable from '@/design-system/components/OTable.vue'
+import type { MenuItem } from '@/design-system/components/menu'
 import type { OColumn } from '@/design-system/components/table'
 import { useAccountDialogs } from '@/features/accounts/dialogs'
 import {
@@ -39,6 +41,7 @@ import { useToast } from '@/design-system/components/toast'
 import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
 import MatchBadge from './MatchBadge.vue'
+import SuggestionBadge from './SuggestionBadge.vue'
 import LineDetailsDialog from './LineDetailsDialog.vue'
 import { NONE, reasonText, statementError, STATUS_KEY } from './present'
 import { reviewCommands, type ReviewOps } from './review-commands'
@@ -147,6 +150,8 @@ async function commit(): Promise<void> {
 }
 const setCategory = (ids: number[], category: string | null) =>
   send(() => client.call('statement_set_category', { source: props.source, lines: ids, category }))
+const acceptSuggestions = (ids: number[]) =>
+  send(() => client.call('statement_accept_suggestions', { source: props.source, lines: ids }))
 const choose = (line: number, choice: MatchChoiceDto, split: string | null) =>
   send(() => client.call('statement_set_choice', { source: props.source, line, choice, split }))
 const categoryName = (c: CategoryLabelDto): string =>
@@ -263,7 +268,7 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
       cell: (r): VNode | string => {
         if (r.status === 'new' && r.amount !== null) {
           const amount = r.amount
-          return h(OCombobox<string>, {
+          const combobox = h(OCombobox<string>, {
             modelValue: r.category,
             label: t('import_bank.review.category_for', { description: r.description }),
             options: options.value,
@@ -271,6 +276,14 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
             'onUpdate:modelValue': (v: string | null) => void setCategory([r.id], v),
             onCreate: (id: string, q: string) => void onCreate(id, q, [r.id], amount),
           })
+          if (r.suggested === null || r.category === null) return combobox
+          return h('span', { class: 'review__category' }, [
+            combobox,
+            h(SuggestionBadge, {
+              level: r.suggested,
+              category: byId.value.get(r.category)?.name ?? '',
+            }),
+          ])
         }
         return r.category === null ? '' : (byId.value.get(r.category)?.name ?? '')
       },
@@ -313,11 +326,16 @@ const matchRow = (): LineRowDto | null => {
   const [only, ...rest] = selectedRows.value
   return only?.status === 'match' && rest.length === 0 ? only : null
 }
+/** The selected New lines whose category is still a suggestion (FEAT-IMPORT-RULES 4.7). */
+const suggestedIds = () =>
+  selectedRows.value.filter((r) => r.status === 'new' && r.suggested !== null).map((r) => r.id)
 const ops: ReviewOps = {
   canSetCategory: () => idsWhere(['new']).length > 0,
   setCategory: () => {
     categoryDialog.value = true
   },
+  canAcceptSuggestion: () => suggestedIds().length > 0,
+  acceptSuggestion: () => acceptSuggestions(suggestedIds()),
   canSkip: () => idsWhere(['new', 'match']).length > 0,
   skip: () => setSkipped(idsWhere(['new', 'match']), true),
   canInclude: () => idsWhere(['skipped']).length > 0,
@@ -334,6 +352,38 @@ const ops: ReviewOps = {
   commit,
 }
 onBeforeUnmount(registry.register(reviewCommands(ops)))
+
+const rowMenuItems = computed<MenuItem[]>(() =>
+  (
+    [
+      [
+        'import.setCategory',
+        'command.import.set_category',
+        'K',
+        ops.canSetCategory,
+        ops.setCategory,
+      ],
+      [
+        'import.acceptSuggestion',
+        'command.import.accept_suggestion',
+        'A',
+        ops.canAcceptSuggestion,
+        ops.acceptSuggestion,
+      ],
+      ['import.skip', 'command.import.skip', 'Delete', ops.canSkip, ops.skip],
+      ['import.include', 'command.import.include', 'Shift+Delete', ops.canInclude, ops.include],
+    ] as const
+  )
+    .filter(([, , , can]) => can())
+    .map(([id, label, shortcut, , run]) => ({
+      id,
+      label: t(label),
+      shortcut,
+      run: () => {
+        void run()
+      },
+    })),
+)
 
 async function applyCategory(category: string) {
   categoryDialog.value = false
@@ -400,18 +450,20 @@ const filtering = computed(() => filter.value !== 'all' || text.value !== '')
       </template>
     </OEmptyState>
     <div v-else class="review__table">
-      <OTable
-        :rows="lines.rows.value"
-        :columns="columns"
-        :row-key="keyOf"
-        :label="t('import_bank.review.table')"
-        selection="multiple"
-        :selected-keys="selectedKeys"
-        :muted="(r: LineRowDto) => r.status === 'already_imported' || r.status === 'skipped'"
-        @update:selected-keys="(k: ReadonlySet<string>) => (selectedKeys = k)"
-        @activate="(r: LineRowDto) => (details = r)"
-        @range="lines.setRange"
-      />
+      <OContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
+        <OTable
+          :rows="lines.rows.value"
+          :columns="columns"
+          :row-key="keyOf"
+          :label="t('import_bank.review.table')"
+          selection="multiple"
+          :selected-keys="selectedKeys"
+          :muted="(r: LineRowDto) => r.status === 'already_imported' || r.status === 'skipped'"
+          @update:selected-keys="(k: ReadonlySet<string>) => (selectedKeys = k)"
+          @activate="(r: LineRowDto) => (details = r)"
+          @range="lines.setRange"
+        />
+      </OContextMenu>
     </div>
     <SetCategoryDialog
       v-if="categoryDialog"
@@ -459,6 +511,11 @@ const filtering = computed(() => filter.value !== 'all' || text.value !== '')
   display: inline-flex;
   align-items: center;
   gap: var(--o-space-2);
+}
+.review :deep(.review__category) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-space-3);
 }
 .review :deep(.review__reason) {
   color: var(--o-color-text-muted);

@@ -43,6 +43,15 @@ const canCommit = computed(() => props.summary.ready > 0 && !props.busy)
         })
       }}
     </p>
+    <p v-if="summary.suggested > 0" class="summary__suggested">
+      {{
+        t(
+          'import_bank.summary.suggested',
+          { n: n(summary.suggested), m: n(summary.to_check) },
+          summary.suggested,
+        )
+      }}
+    </p>
     <p class="summary__ready" aria-live="polite">
       <strong>{{ t('import_bank.summary.ready', { n: n(summary.ready) }) }}</strong>
       <span class="summary__money">{{

@@ -269,3 +269,132 @@ describe('the review table', () => {
     expect(within(screen.getByRole('dialog')).queryByText('REF-9')).toBeNull()
   })
 })
+
+describe('suggestions in the review', () => {
+  const suggested = (): FakeLine[] => [
+    aLine({ id: 0, description: 'REWE Markt', category: 'groceries', suggested: 'confident' }),
+    aLine({ id: 1, description: 'dm drogerie', category: 'groceries', suggested: 'check' }),
+    aLine({ id: 2, description: 'Fahrradladen' }),
+  ]
+
+  it('FEAT-IMPORT-RULES-AC15: markers have the sparkles icon and text; screen readers hear "Groceries, suggested" and "Groceries, suggested, check"', async () => {
+    await review(suggested())
+    const sure = rowOf('REWE Markt')
+    const check = rowOf('dm drogerie')
+    expect(within(sure).getByText('Suggested')).toBeTruthy()
+    expect(within(check).getByText('Check')).toBeTruthy()
+    expect(sure.querySelector('svg.lucide-sparkles')).not.toBeNull()
+    expect(check.querySelector('svg.lucide-sparkles')).not.toBeNull()
+    expect(within(sure).getByText('Groceries, suggested')).toBeTruthy()
+    expect(within(check).getByText('Groceries, suggested, check')).toBeTruthy()
+    expect(within(rowOf('Fahrradladen')).queryByText('Suggested')).toBeNull()
+  })
+
+  it('the badge uses the neutral OBadge tone', async () => {
+    await review(suggested())
+    for (const [row, text] of [
+      ['REWE Markt', 'Suggested'],
+      ['dm drogerie', 'Check'],
+    ] as const) {
+      const badge = within(rowOf(row)).getByText(text).closest('.o-badge')!
+      expect(badge.className).toContain('o-badge--neutral')
+      expect(badge.className).not.toContain('warning')
+    }
+  })
+
+  it('FEAT-IMPORT-RULES-AC15: A accepts the suggestions of every selected line', async () => {
+    const m = await review(suggested())
+    await userEvent.click(within(rowOf('REWE Markt')).getAllByRole('gridcell')[1]!)
+    await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}')
+    await userEvent.keyboard('a')
+    await settle()
+    expect(callsOf(m, 'statement_accept_suggestions')).toEqual([{ source: 's1', lines: [0, 1] }])
+    expect(screen.queryByText('Suggested', { selector: '.o-badge' })).toBeNull()
+    expect(screen.queryByText('Check', { selector: '.o-badge' })).toBeNull()
+  })
+
+  it('FEAT-IMPORT-RULES-AC15: Accept suggestion is in the row context menu', async () => {
+    const m = await review(suggested())
+    await userEvent.click(within(rowOf('dm drogerie')).getAllByRole('gridcell')[1]!)
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}')
+    const menu = await screen.findByRole('menu')
+    await userEvent.click(within(menu).getByRole('menuitem', { name: /Accept suggestion/ }))
+    await settle()
+    expect(callsOf(m, 'statement_accept_suggestions')).toEqual([{ source: 's1', lines: [1] }])
+  })
+
+  it('FEAT-IMPORT-RULES-AC15: Accept suggestion is in the palette only while a selected line has one', async () => {
+    const m = await review(suggested())
+    await userEvent.click(within(rowOf('Fahrradladen')).getAllByRole('gridcell')[1]!)
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await settle()
+    const dialog = screen.getByRole('dialog', { name: 'Command palette' })
+    expect(dialog.querySelector('[data-palette-id="command:import.acceptSuggestion"]')).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await settle()
+    await userEvent.click(within(rowOf('REWE Markt')).getAllByRole('gridcell')[1]!)
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await settle()
+    const item = screen
+      .getByRole('dialog', { name: 'Command palette' })
+      .querySelector('[data-palette-id="command:import.acceptSuggestion"]')!
+    await userEvent.click(item)
+    await settle()
+    expect(callsOf(m, 'statement_accept_suggestions')).toEqual([{ source: 's1', lines: [0] }])
+  })
+
+  it('FEAT-IMPORT-RULES-AC3: after Accept the marker disappears and the line is ready', async () => {
+    await review(suggested())
+    expect(screen.getByText('Ready to import: 1')).toBeTruthy()
+    await userEvent.click(within(rowOf('dm drogerie')).getAllByRole('gridcell')[1]!)
+    await userEvent.keyboard('a')
+    await settle()
+    expect(within(rowOf('dm drogerie')).queryByText('Check')).toBeNull()
+    expect(screen.getByText('Ready to import: 2')).toBeTruthy()
+  })
+
+  it('FEAT-IMPORT-RULES-AC12: the Suggested filter and the summary count with plurals', async () => {
+    await review([
+      ...suggested(),
+      aLine({ id: 3, description: 'A', category: 'groceries', suggested: 'confident' }),
+      aLine({ id: 4, description: 'B', category: 'groceries', suggested: 'confident' }),
+      aLine({ id: 5, description: 'C', category: 'groceries', suggested: 'check' }),
+    ])
+    expect(screen.getByText('5 categories suggested, 2 to check')).toBeTruthy()
+    const chips = screen
+      .getAllByRole('button')
+      .map((b) => b.textContent.replace(/\s+/g, ' ').trim())
+    expect(chips.indexOf('Suggested 5')).toBe(chips.indexOf('Needs a category 3') + 1)
+    await userEvent.click(screen.getByRole('button', { name: /^Suggested/ }))
+    await settle()
+    expect(within(grid()).getAllByRole('row').length).toBeGreaterThanOrEqual(5)
+    expect(within(grid()).queryByText('Fahrradladen')).toBeNull()
+  })
+
+  it('FEAT-IMPORT-RULES-AC12: one suggestion reads in the singular and none shows no text', async () => {
+    await review([aLine({ id: 0, category: 'groceries', suggested: 'confident' })])
+    expect(screen.getByText('1 category suggested, 0 to check')).toBeTruthy()
+    cleanup()
+    await review(five())
+    expect(screen.queryByText(/suggested,/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Suggested/ })).not.toBeNull()
+  })
+
+  it('FEAT-IMPORT-RULES-AC11: choosing a category replaces the marker', async () => {
+    const m = await review(suggested())
+    await userEvent.click(within(rowOf('REWE Markt')).getAllByRole('gridcell')[1]!)
+    await userEvent.keyboard('k')
+    await settle()
+    const dialog = screen.getByRole('dialog')
+    const field = within(dialog).getByRole('combobox', { name: 'Category' })
+    await userEvent.click(field)
+    await userEvent.type(field, 'Salary')
+    await userEvent.click(await screen.findByRole('option', { name: /Salary/ }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Set category' }))
+    await settle()
+    expect(callsOf(m, 'statement_set_category')).toEqual([
+      { source: 's1', lines: [0], category: 'salary' },
+    ])
+    expect(within(rowOf('REWE Markt')).queryByText('Suggested')).toBeNull()
+  })
+})

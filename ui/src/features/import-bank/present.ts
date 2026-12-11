@@ -32,6 +32,7 @@ export const STATUS_KEY = {
 export const FILTERS = [
   'all',
   'needs_category',
+  'suggested',
   'matches',
   'already_imported',
   'skipped',

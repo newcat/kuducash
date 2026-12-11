@@ -6,6 +6,9 @@ export interface ReviewOps {
   /** Set category… applies to the selected New lines. */
   canSetCategory: () => boolean
   setCategory: () => void
+  /** Accept suggestion applies to the selected New lines whose category is a suggestion. */
+  canAcceptSuggestion: () => boolean
+  acceptSuggestion: () => void | Promise<void>
   /** Skip applies to the selected lines that aren't skipped, imported or problems. */
   canSkip: () => boolean
   skip: () => void | Promise<void>
@@ -33,6 +36,14 @@ export function reviewCommands(ops: ReviewOps): Command[] {
       run: () => {
         ops.setCategory()
       },
+    }),
+    defineCommand({
+      id: 'import.acceptSuggestion',
+      label: 'command.import.accept_suggestion',
+      shortcut: 'A',
+      context: view,
+      available: () => ops.canAcceptSuggestion(),
+      run: () => ops.acceptSuggestion(),
     }),
     defineCommand({
       id: 'import.skip',

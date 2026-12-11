@@ -190,6 +190,7 @@
     },
     "import": {
       "set_category": "Kategorie setzen…",
+      "accept_suggestion": "Vorschlag übernehmen",
       "skip": "Überspringen",
       "include": "Einbeziehen",
       "commit": "Bereite Zeilen importieren",
@@ -2100,6 +2101,7 @@
       "search": "Beschreibung und Verwendungszweck durchsuchen",
       "all": "Alle",
       "needs_category": "Braucht Kategorie",
+      "suggested": "Vorgeschlagen",
       "matches": "Treffer",
       "already_imported": "Bereits importiert",
       "skipped": "Übersprungen",
@@ -2112,7 +2114,14 @@
       "money": "Eingang {in} · Ausgang {out}",
       "closing": "Der Kontoauszug nennt {balance} am {date}. Nach diesem Import hat {account} an diesem Tag {after}.",
       "commit": "Bereite Zeilen importieren",
-      "nothing_ready": "Geben Sie mindestens einer Zeile eine Kategorie."
+      "nothing_ready": "Geben Sie mindestens einer Zeile eine Kategorie.",
+      "suggested": "{n} Kategorie vorgeschlagen, {m} zu prüfen | {n} Kategorien vorgeschlagen, {m} zu prüfen"
+    },
+    "suggestion": {
+      "suggested": "Vorgeschlagen",
+      "check": "Prüfen",
+      "aria_suggested": "{category}, vorgeschlagen",
+      "aria_check": "{category}, vorgeschlagen, prüfen"
     },
     "review": {
       "category_for": "Kategorie für {description}",

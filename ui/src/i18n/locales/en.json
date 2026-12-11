@@ -190,6 +190,7 @@
     },
     "import": {
       "set_category": "Set category…",
+      "accept_suggestion": "Accept suggestion",
       "skip": "Skip",
       "include": "Include",
       "commit": "Import ready lines",
@@ -2100,6 +2101,7 @@
       "search": "Search description and payment text",
       "all": "All",
       "needs_category": "Needs a category",
+      "suggested": "Suggested",
       "matches": "Matches",
       "already_imported": "Already imported",
       "skipped": "Skipped",
@@ -2112,7 +2114,14 @@
       "money": "Money in {in} · Money out {out}",
       "closing": "The statement says {balance} on {date}. After this import, {account} will be {after} on that date.",
       "commit": "Import ready lines",
-      "nothing_ready": "Give at least one line a category."
+      "nothing_ready": "Give at least one line a category.",
+      "suggested": "{n} category suggested, {m} to check | {n} categories suggested, {m} to check"
+    },
+    "suggestion": {
+      "suggested": "Suggested",
+      "check": "Check",
+      "aria_suggested": "{category}, suggested",
+      "aria_check": "{category}, suggested, check"
     },
     "review": {
       "category_for": "Category for {description}",
