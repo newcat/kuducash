@@ -18,6 +18,37 @@ const bigOptions = Array.from({ length: 500 }, (_, i) => ({
   label: `Account ${String(i)}`,
   depth: i % 3,
 }))
+const treeChoice = ref<string | null>('liability')
+const treeOptions = [
+  { value: 'expenses', label: 'Expenses', group: 'Categories', path: '', depth: 0, heading: true },
+  {
+    value: 'insurance',
+    label: 'Insurance',
+    group: 'Categories',
+    path: 'Expenses',
+    depth: 1,
+    heading: true,
+  },
+  {
+    value: 'household',
+    label: 'Household',
+    group: 'Categories',
+    path: 'Expenses › Insurance',
+    depth: 2,
+  },
+  {
+    value: 'liability',
+    label: 'Liability',
+    group: 'Categories',
+    path: 'Expenses › Insurance',
+    depth: 2,
+  },
+  { value: 'tools', label: 'Tools', group: 'Categories', path: 'Expenses', depth: 1 },
+  { value: 'wohnen', label: 'Wohnen', group: 'Categories', path: '', depth: 0, heading: true },
+  { value: 'sonst-w', label: 'Sonstiges', group: 'Categories', path: 'Wohnen', depth: 1 },
+  { value: 'freizeit', label: 'Freizeit', group: 'Categories', path: '', depth: 0, heading: true },
+  { value: 'sonst-f', label: 'Sonstiges', group: 'Categories', path: 'Freizeit', depth: 1 },
+]
 const checked = ref<boolean | 'indeterminate'>(true)
 const unchecked = ref<boolean | 'indeterminate'>(false)
 const mixed = ref<boolean | 'indeterminate'>('indeterminate')
@@ -56,6 +87,7 @@ const tab = ref<'general' | 'appearance'>('general')
             { value: 'old', label: 'Old category', group: 'Income', disabled: true },
           ]"
         />
+        <OCombobox v-model="treeChoice" label="Category (tree options)" :options="treeOptions" />
         <OCombobox
           v-model="big"
           label="Account (500 options)"

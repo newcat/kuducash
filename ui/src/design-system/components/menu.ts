@@ -24,6 +24,18 @@ export interface ComboOption<T extends string> {
   disabled?: boolean
   /** Listed only when the search text matches it (e.g. hidden accounts, FEAT-REGISTER 5.2). */
   untilTyped?: boolean
+  /**
+   * Makes this a tree option (UX-DESIGN-SYSTEM 11): the ancestors' names joined with " › ",
+   * "" at the top. A tree option's label is its own name.
+   */
+  path?: string
+  /** A row for an ancestor that can't be chosen; listed only while nothing is typed. */
+  heading?: boolean
+}
+
+/** "Expenses › Insurance › Liability", or the label when the option has no path. */
+export function optionPath(o: { label: string; path?: string }): string {
+  return o.path ? `${o.path} › ${o.label}` : o.label
 }
 
 /** An action listed after the options, such as "Create category 'Coffee'". */

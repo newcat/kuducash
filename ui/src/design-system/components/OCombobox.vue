@@ -22,7 +22,7 @@ import {
 } from 'reka-ui'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { markListKey, type ComboAction, type ComboOption } from './menu'
+import { markListKey, optionPath, type ComboAction, type ComboOption } from './menu'
 import OIcon from './OIcon.vue'
 
 const props = defineProps<{
@@ -54,8 +54,20 @@ const VIRTUAL_ABOVE = 200
 const ACTION = '\u0000action:'
 const search = ref('')
 const open = ref(false)
-const chosenLabel = computed(
-  () => props.options.find((o) => o.value === model.value)?.label.toLocaleLowerCase() ?? null,
+/** Tree options (UX-DESIGN-SYSTEM 11): a tree of names while browsing, name and path while searching. */
+const isTree = computed(() => props.options.some((o) => o.path !== undefined))
+const chosen = computed(() => props.options.find((o) => o.value === model.value) ?? null)
+/**
+ * The closed field's text: a tree option's name, followed by its parent's name when another
+ * option has the same name ("Sonstiges (Wohnen)").
+ */
+function displayOf(o: ComboOption<T>): string {
+  if (!o.path) return o.label
+  const twin = props.options.some((x) => x !== o && !x.heading && x.label === o.label)
+  return twin ? `${o.label} (${o.path.split(' › ').at(-1) ?? ''})` : o.label
+}
+const chosenLabel = computed(() =>
+  chosen.value === null ? null : displayOf(chosen.value).toLocaleLowerCase(),
 )
 /** The search text, unless it only shows the chosen option's label. */
 const query = computed(() => {
@@ -65,10 +77,20 @@ const query = computed(() => {
 const filtered = computed(() => {
   const q = query.value
   if (q === '') return props.options.filter((o) => !o.untilTyped)
+  // A tree option matches by its name or any ancestor's name.
   const match =
-    props.filter ?? ((s: string, o: ComboOption<T>) => o.label.toLocaleLowerCase().includes(s))
-  return props.options.filter((o) => match(q, o))
+    props.filter ??
+    ((s: string, o: ComboOption<T>) => optionPath(o).toLocaleLowerCase().includes(s))
+  return props.options.filter((o) => !o.heading && match(q, o))
 })
+/** Searching a tree lists name and path, flat; browsing it lists names, indented. */
+const searchingTree = computed(() => isTree.value && query.value !== '')
+const indent = (o: ComboOption<T>) =>
+  searchingTree.value
+    ? {}
+    : {
+        paddingInlineStart: `calc(var(--o-control-padding-x) + var(--o-space-5) * ${String(o.depth ?? 0)})`,
+      }
 const actions = computed(() => props.create?.(search.value.trim()) ?? [])
 const virtual = computed(() => props.options.length > VIRTUAL_ABOVE && actions.value.length === 0)
 const groups = computed(() => {
@@ -80,7 +102,10 @@ const groups = computed(() => {
   }
   return out
 })
-const labelOf = (v: unknown) => props.options.find((o) => o.value === v)?.label ?? ''
+const labelOf = (v: unknown) => {
+  const o = props.options.find((x) => x.value === v)
+  return o ? displayOf(o) : ''
+}
 
 // vue-tsc needs this cast; ESLint's view of the generic calls it unnecessary.
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
@@ -133,7 +158,7 @@ function optionToTake(): string | null {
   // not the list has caught up with the typing yet. Only an option: an action (Create
   // category…) runs only when chosen on purpose (FEAT-REGISTER-AC9).
   if (query.value === '') return null
-  return filtered.value.find((o) => !o.disabled)?.value ?? null
+  return filtered.value.find((o) => !o.disabled && !o.heading)?.value ?? null
 }
 function onTab(e: KeyboardEvent) {
   if (e.key !== 'Tab') return
@@ -224,6 +249,7 @@ function onFreeKeydown(e: KeyboardEvent) {
         :aria-label="label"
         :placeholder="placeholder"
         :display-value="labelOf"
+        :title="isTree && chosen ? optionPath(chosen) : undefined"
         @keydown="onTab"
       />
       <ComboboxTrigger class="o-combobox__trigger" tabindex="-1">
@@ -238,23 +264,31 @@ function onFreeKeydown(e: KeyboardEvent) {
             v-if="virtual"
             v-slot="{ option }"
             :options="filtered as ComboOption<T>[]"
-            :estimate-size="36"
+            :estimate-size="searchingTree ? 72 : 36"
             :text-content="(o: ComboOption<T>) => o.label"
           >
             <ComboboxItem
               :value="option.value"
-              :disabled="option.disabled ?? false"
-              class="o-combobox__item o-combobox__item--single"
-              :title="option.label"
-              :style="{
-                paddingInlineStart: `calc(var(--o-control-padding-x) + var(--o-space-5) * ${String(option.depth ?? 0)})`,
-              }"
+              :disabled="(option.disabled || option.heading) ?? false"
+              class="o-combobox__item"
+              :class="[
+                searchingTree ? 'o-combobox__item--two' : 'o-combobox__item--single',
+                { 'o-combobox__heading': option.heading },
+              ]"
+              :title="optionPath(option)"
+              :aria-label="isTree ? optionPath(option) : undefined"
+              :style="indent(option)"
             >
               <span class="o-option-check-slot"
                 ><ComboboxItemIndicator class="o-option-check"
                   ><OIcon :icon="Check" /></ComboboxItemIndicator
               ></span>
-              <span class="o-combobox__label">{{ option.label }}</span>
+              <span class="o-combobox__text">
+                <span class="o-combobox__label">{{ option.label }}</span>
+                <span v-if="searchingTree && option.path" class="o-combobox__path">{{
+                  option.path
+                }}</span>
+              </span>
             </ComboboxItem>
           </ComboboxVirtualizer>
           <template v-else>
@@ -264,17 +298,20 @@ function onFreeKeydown(e: KeyboardEvent) {
                 v-for="o in g.options"
                 :key="o.value"
                 :value="o.value"
-                :disabled="o.disabled ?? false"
+                :disabled="(o.disabled || o.heading) ?? false"
                 class="o-combobox__item"
-                :style="{
-                  paddingInlineStart: `calc(var(--o-control-padding-x) + var(--o-space-5) * ${String(o.depth ?? 0)})`,
-                }"
+                :class="{ 'o-combobox__heading': o.heading }"
+                :aria-label="isTree ? optionPath(o) : undefined"
+                :style="indent(o)"
               >
                 <span class="o-option-check-slot"
                   ><ComboboxItemIndicator class="o-option-check"
                     ><OIcon :icon="Check" /></ComboboxItemIndicator
                 ></span>
-                <span class="o-combobox__label">{{ o.label }}</span>
+                <span class="o-combobox__text">
+                  <span class="o-combobox__label">{{ o.label }}</span>
+                  <span v-if="searchingTree && o.path" class="o-combobox__path">{{ o.path }}</span>
+                </span>
                 <span v-if="o.hint" class="o-combobox__hint">{{ o.hint }}</span>
               </ComboboxItem>
             </ComboboxGroup>
@@ -357,9 +394,20 @@ function onFreeKeydown(e: KeyboardEvent) {
   cursor: pointer;
   outline: none;
 }
-.o-combobox__label {
+.o-combobox__text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-inline-size: 0;
+}
+.o-combobox__path {
+  color: var(--o-color-text-muted);
+  font-size: var(--o-text-sm);
+  line-height: var(--o-text-sm-lh);
+}
+.o-combobox__item.o-combobox__heading[data-disabled] {
+  color: var(--o-color-text-muted);
+  cursor: default;
 }
 .o-combobox__item[data-state='checked'] {
   font-weight: var(--o-weight-semibold);
@@ -371,7 +419,14 @@ function onFreeKeydown(e: KeyboardEvent) {
   block-size: var(--o-row-height);
   padding-block: 0;
 }
-.o-combobox__item--single .o-combobox__label {
+/* A virtualised search of tree options: two lines, name and path, each cut alike. */
+.o-combobox__item--two {
+  block-size: calc(var(--o-row-height) * 2);
+  padding-block: 0;
+}
+.o-combobox__item--single .o-combobox__label,
+.o-combobox__item--two .o-combobox__label,
+.o-combobox__item--two .o-combobox__path {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

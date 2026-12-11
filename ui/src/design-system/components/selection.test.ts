@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { testGlobal } from '@/test/global'
+import { stubLayout } from '@/test/shell'
 import OCheckbox from './OCheckbox.vue'
 import { handledByOpenList } from './menu'
 import OCombobox from './OCombobox.vue'
@@ -343,6 +344,125 @@ describe('selection', () => {
     const lit = document.querySelectorAll('[role="option"][data-highlighted]')
     expect(lit).toHaveLength(1)
     expect(lit[0]?.textContent.trim()).toBe('Rent')
+  })
+
+  describe('tree options', () => {
+    const tree = [
+      { value: 'exp', label: 'Expenses', path: '', depth: 0, heading: true },
+      { value: 'ins', label: 'Insurance', path: 'Expenses', depth: 1, heading: true },
+      { value: 'liab', label: 'Liability', path: 'Expenses › Insurance', depth: 2 },
+      { value: 'tools', label: 'Tools', path: 'Expenses', depth: 1 },
+    ]
+    const texts = () =>
+      screen
+        .getAllByRole('option')
+        .map((o) => o.querySelector('.o-combobox__label')?.textContent.trim())
+
+    it('UX-DESIGN-SYSTEM-AC22: browsing lists the tree; arrows skip headings; clicks on headings do nothing', async () => {
+      const r = render(OCombobox, {
+        props: { modelValue: null, label: 'Category', options: tree },
+        global: testGlobal(),
+      })
+      await userEvent.click(screen.getByRole('combobox', { name: 'Category' }))
+      expect(texts()).toEqual(['Expenses', 'Insurance', 'Liability', 'Tools'])
+      const lit = () =>
+        document.querySelector('[role="option"][data-highlighted]')?.getAttribute('aria-label')
+      expect(lit()).toBe('Expenses › Insurance › Liability')
+      await userEvent.keyboard('{ArrowDown}')
+      expect(lit()).toBe('Expenses › Tools')
+      await userEvent.click(screen.getByRole('option', { name: 'Expenses › Insurance' }))
+      expect(r.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it('UX-DESIGN-SYSTEM-AC22: searching lists name and path, flat, without headings', async () => {
+      render(OCombobox, {
+        props: { modelValue: null, label: 'Category', options: tree },
+        global: testGlobal(),
+      })
+      await userEvent.type(screen.getByRole('combobox', { name: 'Category' }), 'insur')
+      const options = screen.getAllByRole('option')
+      expect(options).toHaveLength(1)
+      expect(options[0]?.getAttribute('aria-label')).toBe('Expenses › Insurance › Liability')
+      expect(options[0]?.querySelector('.o-combobox__path')?.textContent).toBe(
+        'Expenses › Insurance',
+      )
+    })
+
+    it('UX-DESIGN-SYSTEM-AC22: Enter and Tab with text typed never take a heading', () => {
+      const r = render(OCombobox, {
+        props: { modelValue: null, label: 'Category', options: tree },
+        global: testGlobal(),
+      })
+      const box = screen.getByRole('combobox', { name: 'Category' })
+      typeNow(box, 'exp')
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      expect(r.emitted('update:modelValue')[0]).toEqual(['liab'])
+    })
+
+    it('UX-DESIGN-SYSTEM-AC23: the closed field shows the name, with the path as its title', async () => {
+      render(OCombobox, {
+        props: { modelValue: 'liab', label: 'Category', options: tree },
+        global: testGlobal(),
+      })
+      await flushPromises()
+      const box = screen.getByRole<HTMLInputElement>('combobox', { name: 'Category' })
+      expect(box.value).toBe('Liability')
+      expect(box.title).toBe('Expenses › Insurance › Liability')
+    })
+
+    it('UX-DESIGN-SYSTEM-AC23: a duplicate name adds its parent', async () => {
+      render(OCombobox, {
+        props: {
+          modelValue: 's1',
+          label: 'Category',
+          options: [
+            { value: 'w', label: 'Wohnen', path: '', depth: 0, heading: true },
+            { value: 's1', label: 'Sonstiges', path: 'Wohnen', depth: 1 },
+            { value: 'f', label: 'Freizeit', path: '', depth: 0, heading: true },
+            { value: 's2', label: 'Sonstiges', path: 'Freizeit', depth: 1 },
+          ],
+        },
+        global: testGlobal(),
+      })
+      await flushPromises()
+      const box = screen.getByRole<HTMLInputElement>('combobox', { name: 'Category' })
+      expect(box.value).toBe('Sonstiges (Wohnen)')
+    })
+
+    it('OCombobox: opening with a tree value lists the whole tree', async () => {
+      render(OCombobox, {
+        props: { modelValue: 'liab', label: 'Category', options: tree },
+        global: testGlobal(),
+      })
+      await flushPromises()
+      await userEvent.click(screen.getByRole('combobox', { name: 'Category' }))
+      expect(screen.getAllByRole('option')).toHaveLength(4)
+    })
+
+    it('OCombobox: virtualised tree search uses two-line items', async () => {
+      const options = [
+        { value: 'top', label: 'Top', path: '', depth: 0, heading: true },
+        ...Array.from({ length: 300 }, (_, i) => ({
+          value: `a${String(i)}`,
+          label: `Account ${String(i)}`,
+          path: 'Top',
+          depth: 1,
+        })),
+      ]
+      const restore = stubLayout()
+      try {
+        render(OCombobox, {
+          props: { modelValue: null, label: 'Account', options },
+          global: testGlobal(),
+        })
+        await userEvent.type(screen.getByRole('combobox', { name: 'Account' }), 'account 1')
+        const rendered = document.querySelectorAll('.o-combobox__item')
+        expect(rendered.length).toBeGreaterThan(0)
+        for (const o of rendered) expect(o.classList).toContain('o-combobox__item--two')
+      } finally {
+        restore()
+      }
+    })
   })
 
   it('OSwitch, ORadioGroup and OSelect have accessible names', () => {
