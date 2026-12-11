@@ -320,6 +320,25 @@ describe('register commands in the palette', () => {
     ).not.toBeNull()
   })
 
+  it("FEAT-REGISTER-AC27: Remove line isn't offered from this account's own memo line", async () => {
+    await mountShell({ path: '/accounts/checking', handlers: openBookHandlers() })
+    await settle()
+    const entry = screen.getByRole('group', { name: 'New transaction' })
+    await userEvent.click(within(entry).getByRole('combobox', { name: 'Description' }))
+    await userEvent.keyboard('Shop')
+    await userEvent.click(within(entry).getByRole('button', { name: 'Split' }))
+    await settle()
+    await userEvent.click(
+      within(within(entry).getByRole('group', { name: 'Checking' })).getByLabelText('Memo'),
+    )
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await settle()
+    const dialog = screen.getByRole('dialog', { name: 'Command palette' })
+    expect(
+      dialog.querySelector('[data-palette-id="command:transaction.removeSplitLine"]'),
+    ).toBeNull()
+  })
+
   /** A register with one row t1 (REWE Markt, 12.50 out) that can be edited and saved. */
   function editable(o: { voided?: boolean } = {}) {
     const saved: SaveEntryRequest[] = []

@@ -121,7 +121,9 @@ function onFocusin(e: FocusEvent) {
   if (props.locked && !(e.relatedTarget instanceof Node && root.value?.contains(e.relatedTarget)))
     emit('locked')
   const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-line]') : null
-  lastLine.value = el?.dataset.line ?? null
+  // This account's own line (§7.2) holds only its memo: it can't be removed.
+  const line = el?.dataset.line ?? null
+  lastLine.value = line === 'own' ? null : line
 }
 
 async function split() {

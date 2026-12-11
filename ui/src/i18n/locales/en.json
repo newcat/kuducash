@@ -1607,7 +1607,8 @@
         "expert": "Hide splits"
       },
       "speech": "{account}, {amount}",
-      "speech_memo": "{account}"
+      "speech_with_memo": "{account}, {amount}: {memo}",
+      "speech_memo": "{account}: {memo}"
     },
     "empty_import": "Import…"
   },

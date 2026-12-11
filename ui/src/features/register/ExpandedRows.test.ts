@@ -190,7 +190,9 @@ describe('expanding a transaction (FEAT-REGISTER 2.7)', () => {
     const hide = within(row('IKEA')).getByRole('button', { name: 'Hide categories' })
     expect(hide.getAttribute('aria-expanded')).toBe('true')
     // The lines are part of the Category cell's accessible text.
-    expect(cell('IKEA', 'category').textContent).toContain('Groceries, minus 150 euros')
+    expect(cell('IKEA', 'category').textContent).toContain(
+      'Groceries, minus 150 euros: shelves; Credit card, minus 35 euros: candles; Cash, minus 25 euros',
+    )
     // A transaction with one other split and no memos has nothing to expand.
     expect(within(row('REWE')).queryByRole('button', { name: /categories/ })).toBeNull()
   })
@@ -202,7 +204,10 @@ describe('expanding a transaction (FEAT-REGISTER 2.7)', () => {
     expect(lineCells('ALDI', 'description')).toEqual(['card 4711', 'milk'])
     expect(lineCells('ALDI', 'category')).toEqual(['Checking', 'Groceries'])
     expect(lineCells('ALDI', 'amount')).toEqual(['', '−42.50'])
-    expect(cell('ALDI', 'category').textContent).toContain('Checking; Groceries, minus 42 euros 50')
+    // The lines, memos included, are the Category cell's accessible text.
+    expect(cell('ALDI', 'category').textContent).toContain(
+      'Checking: card 4711; Groceries, minus 42 euros 50: milk',
+    )
   })
 
   it('FEAT-REGISTER-AC39: Space on the selected row expands and collapses it', async () => {

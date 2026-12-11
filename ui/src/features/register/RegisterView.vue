@@ -605,11 +605,14 @@ function linesSpeech(e: RegisterEntryDto): string {
     .map((l) => {
       const s = e.transaction.splits.find((x) => x.id === l.split)
       const a = s === undefined ? undefined : byId.value.get(s.account)
-      if (l.value === null) return t('register.lines.speech_memo', { account: a?.name ?? '' })
-      return t('register.lines.speech', {
-        account: a?.name ?? '',
-        amount: amountSpeech(l.value, currency, ctx.value, translate),
-      })
+      const account = a?.name ?? ''
+      const memo = s?.memo ?? ''
+      // The lines are aria-hidden in the table: their memos reach screen readers only here.
+      if (l.value === null) return t('register.lines.speech_memo', { account, memo })
+      const amount = amountSpeech(l.value, currency, ctx.value, translate)
+      return memo === ''
+        ? t('register.lines.speech', { account, amount })
+        : t('register.lines.speech_with_memo', { account, amount, memo })
     })
     .join('; ')
 }
