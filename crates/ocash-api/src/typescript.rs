@@ -16,6 +16,7 @@ use crate::dto::price::*;
 use crate::dto::protection::*;
 use crate::dto::reconcile::*;
 use crate::dto::register::*;
+use crate::dto::report::*;
 use crate::dto::search::*;
 use crate::dto::setup::*;
 use crate::dto::sidebar::*;
@@ -71,6 +72,12 @@ pub fn types_ts() -> String {
         EntryAmountDto, EntryLineDto, EntryFormDto, EntryFormViewDto, ConversionDto,
         SearchTermKindDto, SearchTermDto, SearchSortKeyDto, SearchSortDto, SearchLanguageDto,
         SearchCriteriaDto, TextSegmentDto, SearchResultRowDto, SearchPageDto, SearchTotalDto,
+        MonthText, ReportPeriodDto, ReportSideDto, BucketKindDto, BucketDto, ResolvedPeriodDto,
+        BucketRangeDto, MissingPriceDto, ShareDto, NetWorthPointDto, BalanceRowDto,
+        NetWorthReportDto, NetWorthResultDto, FlowBucketDto, CategoryRowDto,
+        IncomeSpendingReportDto, IncomeSpendingResultDto, BarKindDto, BarDto, LevelRowDto,
+        WhereMoneyGoesReportDto, WhereMoneyGoesResultDto, SeriesRowDto,
+        SpendingOverTimeReportDto, SpendingOverTimeResultDto,
         CategoryPeriodDto, SignModeDto, MoneyDto, ValuationStatusDto, PriceUseDto,
         ValuationDto, AggregateValuationDto, SidebarValueDto, SidebarRowDto,
         SidebarBalancesDto,

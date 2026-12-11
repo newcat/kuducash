@@ -38,6 +38,12 @@ export type ApiError = { code: string, params?: { [key in string]: string }, det
 
 export type BackupCountDto = { count: number, };
 
+export type BalanceRowDto = { account: IdText, depth: number, value: AggregateValuationDto, };
+
+export type BarDto = { kind: BarKindDto, account: IdText | null, total: AggregateValuationDto, share: ShareDto | null, };
+
+export type BarKindDto = { "kind": "category", has_children: boolean, } | { "kind": "directly" } | { "kind": "other", count: number, };
+
 export type BookFileDto = { file_name: string, status: BookFileStatusDto, };
 
 export type BookFileStatusDto = "unlockable" | "unencrypted" | "not_an_ocash_book";
@@ -56,9 +62,17 @@ export type BookSettingsDto = { default_currency: IdText,
  */
 fiscal_year_start: string, price_policy: PricePolicyDto, stale_securities_days: number, stale_currencies_days: number, };
 
+export type BucketDto = { first: DateText, last: DateText, so_far: boolean, whole: boolean, };
+
+export type BucketKindDto = "month" | "year";
+
+export type BucketRangeDto = { first_bucket: number, last_bucket: number, };
+
 export type CategoryLabelDto = { "kind": "account", account: IdText, } | { "kind": "split" };
 
 export type CategoryPeriodDto = "this_month" | "this_year" | "none";
+
+export type CategoryRowDto = { account: IdText, depth: number, total: AggregateValuationDto, };
 
 export type ChangeCountDto = { 
 /**
@@ -251,6 +265,8 @@ export type FailedAttemptsDto = { count: number, latest_at: TimestampText, lates
 
 export type FilterCountsDto = { all: number, needs_category: number, suggested: number, matches: number, already_imported: number, skipped: number, problems: number, };
 
+export type FlowBucketDto = { bucket: BucketDto, income: AggregateValuationDto, spending: AggregateValuationDto, difference: AggregateValuationDto, };
+
 export type HistoryCountBeforeRequest = { before: DateText, 
 /**
  * The start of `before` in the user's time zone.
@@ -339,6 +355,10 @@ export type ImportSourceRequest = { source: string, };
 
 export type ImportTextsDto = { unnamed_account: string, voided_in_gnucash: string, in_gnucash: string, labels: Array<string>, };
 
+export type IncomeSpendingReportDto = { period: ResolvedPeriodDto, buckets: Array<FlowBucketDto>, income: AggregateValuationDto, spending: AggregateValuationDto, difference: AggregateValuationDto, income_statement: Array<CategoryRowDto>, missing: Array<MissingPriceDto>, empty_period: boolean, };
+
+export type IncomeSpendingResultDto = { "kind": "empty_book" } | { "kind": "ready", report: IncomeSpendingReportDto, };
+
 export type IntegrityProblemDto = { "kind": "sqlite", message: string, } | { "kind": "foreign_key", table: string, rowid: number, } | { "kind": "missing_book_meta" } | { "kind": "invariant", entity: string, id: string, code: string, };
 
 export type IntegrityReportDto = { problems: Array<IntegrityProblemDto>, repairs: Array<RepairDto>, };
@@ -374,6 +394,8 @@ export type LastPriceDto = { rate: DecimalText, date: DateText,
 age_days: number | null, stale: boolean, used: Array<UsedPriceDto>, };
 
 export type LastReconciliationRequest = { account: IdText, };
+
+export type LevelRowDto = { account: IdText, depth: number, directly: boolean, total: AggregateValuationDto, share: ShareDto | null, };
 
 export type LineFilterDto = "all" | "needs_category" | "suggested" | "matches" | "already_imported" | "skipped" | "problems";
 
@@ -413,9 +435,21 @@ export type MatchOptionDto = { comparison: ComparisonDto, date: DateText, descri
 
 export type MigrateResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "failed", backup: string, } | { "kind": "other", result: OpenResultDto, };
 
+export type MissingPriceDto = { commodity: IdText, code: string, ranges: Array<BucketRangeDto>, };
+
 export type MoneyDto = { amount: DecimalText, commodity: IdText, };
 
+export type MonthText = string;
+
 export type MoveAccountRequest = { id: IdText, parent: IdText | null, };
+
+export type NetWorthPointDto = { bucket: BucketDto, own: AggregateValuationDto, owe: AggregateValuationDto, net: AggregateValuationDto, };
+
+export type NetWorthReportDto = { period: ResolvedPeriodDto, points: Array<NetWorthPointDto>, today_net: AggregateValuationDto, change: AggregateValuationDto, balance_sheet: Array<BalanceRowDto>, missing: Array<MissingPriceDto>, empty_period: boolean, };
+
+export type NetWorthRequest = { period: ReportPeriodDto, today: DateText, sign: SignModeDto | null, };
+
+export type NetWorthResultDto = { "kind": "empty_book" } | { "kind": "ready", report: NetWorthReportDto, };
 
 export type OpenBookRequest = { path: string, key: KeyInput | null, remember: boolean, };
 
@@ -561,7 +595,15 @@ export type RenameBookRequest = { name: string, };
 
 export type RepairDto = { "kind": "ordering_copies", splits: number, } | { "kind": "checkpoints", account: IdText, } | { "kind": "text_index" };
 
+export type ReportPeriodDto = { "kind": "last_12_months" } | { "kind": "this_year" } | { "kind": "last_year" } | { "kind": "last_3_years" } | { "kind": "all_time" } | { "kind": "this_fiscal_year" } | { "kind": "last_fiscal_year" } | { "kind": "custom", from: MonthText, to: MonthText, };
+
+export type ReportRequest = { period: ReportPeriodDto, today: DateText, };
+
+export type ReportSideDto = "spending" | "income";
+
 export type RequestOpenDto = { "kind": "here" } | { "kind": "focused", label: string, } | { "kind": "new_window", label: string, };
+
+export type ResolvedPeriodDto = { first: DateText, last: DateText, kind: BucketKindDto, buckets: Array<BucketDto>, };
 
 export type ReviewSummaryDto = { lines: number, new: number, matches: number, already_imported: number, skipped: number, problems: number, ready: number, 
 /**
@@ -626,6 +668,12 @@ export type SecurityColumnsDto = { value: DecimalText, price: DecimalText | null
 
 export type SecurityDraftDto = { namespace: string, symbol: string, name: string, scale: number, };
 
+export type SeriesRowDto = { 
+/**
+ * `null` = Other.
+ */
+account: IdText | null, colour: number, cells: Array<AggregateValuationDto>, total: AggregateValuationDto, };
+
 export type ServerInfoDto = { show_book_list: boolean, 
 /**
  * False when this connection may not send a passphrase (NFR-SECURITY 5.4).
@@ -654,6 +702,8 @@ export type SetUpAccountsRequest = { rows: Array<SetUpAccountRowDto>, as_of: Dat
 
 export type SetUpCategoriesRequest = { template: TemplateKeyDto, categories: Array<TemplateCategoryDto>, };
 
+export type ShareDto = { "kind": "percent", value: DecimalText, } | { "kind": "below_one", negative: boolean, };
+
 export type SharedWordDto = { in_file: CharRangeDto, in_book: CharRangeDto, };
 
 export type ShowRecoveryKeyRequest = { passphrase: SecretText, };
@@ -669,6 +719,10 @@ export type SidebarRowDto = { account: IdText, value: SidebarValueDto, };
 export type SidebarValueDto = { "kind": "balance", money: MoneyDto, } | { "kind": "valued", valuation: ValuationDto, holding: HoldingDto, } | { "kind": "aggregate", aggregate: AggregateValuationDto, } | { "kind": "not_shown" };
 
 export type SignModeDto = "plain" | "expert";
+
+export type SpendingOverTimeReportDto = { period: ResolvedPeriodDto, series: Array<SeriesRowDto>, folded: Array<SeriesRowDto>, column_totals: Array<AggregateValuationDto>, total: AggregateValuationDto, missing: Array<MissingPriceDto>, empty_period: boolean, };
+
+export type SpendingOverTimeResultDto = { "kind": "empty_book" } | { "kind": "ready", report: SpendingOverTimeReportDto, };
 
 export type SplitDraftDto = { id: IdText | null, account: IdText, value: DecimalText, amount: DecimalText, memo: string, action: string | null, reconcile: ReconcileDto, };
 
@@ -796,6 +850,12 @@ export type VoidDto = { reason: string, voided_at: TimestampText, originals: Arr
 
 export type VoidTransactionRequest = { id: IdText, reason: string, };
 
+export type WhereMoneyGoesReportDto = { period: ResolvedPeriodDto, side: ReportSideDto, category: IdText | null, path: Array<IdText>, bars: Array<BarDto>, rows: Array<LevelRowDto>, total: AggregateValuationDto, missing: Array<MissingPriceDto>, empty_period: boolean, };
+
+export type WhereMoneyGoesRequest = { period: ReportPeriodDto, today: DateText, side: ReportSideDto, category: IdText | null, };
+
+export type WhereMoneyGoesResultDto = { "kind": "empty_book" } | { "kind": "ready", report: WhereMoneyGoesReportDto, };
+
 export type WindowStartDto = { pending_path: string | null, 
 /**
  * The window was opened for the GnuCash import (FEAT-IMPORT-GNUCASH 1.1), with the
@@ -847,6 +907,10 @@ export interface Operations {
   register_summary: { request: RegisterSummaryRequest; response: RegisterSummaryDto };
   search_page: { request: SearchPageRequest; response: SearchPageDto };
   search_total: { request: SearchTotalRequest; response: SearchTotalDto };
+  report_net_worth: { request: NetWorthRequest; response: NetWorthResultDto };
+  report_income_and_spending: { request: ReportRequest; response: IncomeSpendingResultDto };
+  report_where_the_money_goes: { request: WhereMoneyGoesRequest; response: WhereMoneyGoesResultDto };
+  report_spending_over_time: { request: ReportRequest; response: SpendingOverTimeResultDto };
   set_cleared: { request: SetClearedRequest; response: CommittedDto<Array<TransactionDto>> };
   save_entry: { request: SaveEntryRequest; response: CommittedDto<TransactionEditDto> };
   entry_form: { request: EntryFormRequest; response: EntryFormViewDto };

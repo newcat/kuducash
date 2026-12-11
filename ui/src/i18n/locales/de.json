@@ -466,6 +466,15 @@
       "account_not_in_transaction": "Diese Buchung gehört nicht mehr zu diesem Konto. Lade das Kontoblatt neu und versuche es noch einmal.",
       "conversion_request": "ocash konnte keinen umgerechneten Betrag vorschlagen. Gib ihn selbst ein."
     },
+    "report": {
+      "category": "Diese Kategorie kann hier nicht angezeigt werden. Gehen Sie zurück zum Bericht und wählen Sie eine andere.",
+      "fiscal_not_offered": "Das Geschäftsjahr dieses Buchs ist das Kalenderjahr. Wählen Sie Dieses Jahr oder Letztes Jahr.",
+      "invalid_month": "Dieser Zeitraum ist ungültig. Wählen Sie die Monate aus den Listen.",
+      "period_empty": "Für diesen Zeitraum gibt es nichts anzuzeigen. Wählen Sie einen anderen Zeitraum.",
+      "period_future": "Dieser Zeitraum beginnt in der Zukunft. Wählen Sie einen früheren Monat.",
+      "period_reversed": "Der Zeitraum endet, bevor er beginnt. Tauschen Sie die beiden Monate.",
+      "unknown_account": "Diese Kategorie gibt es nicht mehr. Gehen Sie zurück zum Bericht."
+    },
     "search": {
       "amount_range": "Der untere Betrag darf nicht größer als der obere sein. Verkleinern Sie den ersten Betrag oder erhöhen Sie den zweiten.",
       "status_category": "Der Status kann nur für ein Konto gewählt werden. Wählen Sie ein Konto oder entfernen Sie den Status."

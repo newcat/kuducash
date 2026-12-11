@@ -54,6 +54,10 @@ use crate::dto::reconcile::{
     StartReconciliationRequest,
 };
 use crate::dto::register::{RegisterPageDto, RegisterSummaryDto};
+use crate::dto::report::{
+    IncomeSpendingResultDto, NetWorthRequest, NetWorthResultDto, ReportRequest,
+    SpendingOverTimeResultDto, WhereMoneyGoesRequest, WhereMoneyGoesResultDto,
+};
 use crate::dto::requests::*;
 use crate::dto::search::{SearchPageDto, SearchPageRequest, SearchTotalDto, SearchTotalRequest};
 use crate::dto::setup::{
@@ -329,6 +333,10 @@ operations! {
         register_summary: RegisterSummaryRequest => RegisterSummaryDto;
         search_page [list]: SearchPageRequest => SearchPageDto;
         search_total: SearchTotalRequest => SearchTotalDto;
+        report_net_worth: NetWorthRequest => NetWorthResultDto;
+        report_income_and_spending: ReportRequest => IncomeSpendingResultDto;
+        report_where_the_money_goes: WhereMoneyGoesRequest => WhereMoneyGoesResultDto;
+        report_spending_over_time: ReportRequest => SpendingOverTimeResultDto;
         set_cleared: SetClearedRequest => CommittedDto<Vec<TransactionDto>>;
         save_entry: SaveEntryRequest => CommittedDto<TransactionEditDto>;
         entry_form: EntryFormRequest => EntryFormViewDto;

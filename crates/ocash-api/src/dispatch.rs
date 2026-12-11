@@ -8,6 +8,7 @@ use ocash_app::ports::{BookFiles, BookStore};
 use ocash_app::queries::conversion::ConversionRequest;
 use ocash_app::queries::entry::EntryForm;
 use ocash_app::queries::search::SearchCriteria;
+use ocash_app::queries::sidebar::SignMode;
 use ocash_app::reconcile::{ReconcileQuery, StatementInput};
 use ocash_app::rewrite::{RewriteDone, RewriteKind};
 use ocash_app::session::{
@@ -47,6 +48,14 @@ use crate::dto::reconcile::{
     StartReconciliationRequest,
 };
 use crate::dto::register::{RegisterPageDto, RegisterSummaryDto};
+use crate::dto::report::{
+    Codes, IncomeSpendingReportDto, NetWorthReportDto, SpendingOverTimeReportDto,
+    WhereMoneyGoesReportDto,
+};
+use crate::dto::report::{
+    IncomeSpendingResultDto, NetWorthRequest, NetWorthResultDto, ReportRequest,
+    SpendingOverTimeResultDto, WhereMoneyGoesRequest, WhereMoneyGoesResultDto,
+};
 use crate::dto::requests::*;
 use crate::dto::search::{SearchPageDto, SearchPageRequest, SearchTotalDto, SearchTotalRequest};
 use crate::dto::setup::{
@@ -551,6 +560,85 @@ pub(crate) fn search_total<S: BookStore>(
 ) -> Result<SearchTotalDto, ApiError> {
     let criteria = SearchCriteria::try_from(&r.criteria)?;
     Ok((&s.search_total(&criteria, r.today.parse("today")?)?).into())
+}
+
+/// The commodities' symbols, for the reports' missing-price notes.
+fn commodity_codes<S: BookStore>(s: &Session<S>) -> Result<Codes, ApiError> {
+    let all = s.store().read(|r| r.commodities())?;
+    Ok(all
+        .iter()
+        .map(|c| (c.id(), c.symbol().to_owned()))
+        .collect())
+}
+
+pub(crate) fn report_net_worth<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: NetWorthRequest,
+) -> Result<NetWorthResultDto, ApiError> {
+    let sign = r.sign.map_or(SignMode::Plain, Into::into);
+    let report = s.report_net_worth((&r.period).try_into()?, r.today.parse("today")?, sign)?;
+    Ok(match report {
+        None => NetWorthResultDto::EmptyBook,
+        Some(report) => NetWorthResultDto::Ready {
+            report: Box::new(NetWorthReportDto::new(&report, &commodity_codes(s)?)),
+        },
+    })
+}
+
+pub(crate) fn report_income_and_spending<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: ReportRequest,
+) -> Result<IncomeSpendingResultDto, ApiError> {
+    let report = s.report_income_and_spending((&r.period).try_into()?, r.today.parse("today")?)?;
+    Ok(match report {
+        None => IncomeSpendingResultDto::EmptyBook,
+        Some(report) => IncomeSpendingResultDto::Ready {
+            report: Box::new(IncomeSpendingReportDto::new(&report, &commodity_codes(s)?)),
+        },
+    })
+}
+
+pub(crate) fn report_where_the_money_goes<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: WhereMoneyGoesRequest,
+) -> Result<WhereMoneyGoesResultDto, ApiError> {
+    let category = r
+        .category
+        .as_ref()
+        .map(|c| id(c, "category", AccountId::from_uuid))
+        .transpose()?;
+    let report = s.report_where_the_money_goes(
+        (&r.period).try_into()?,
+        r.today.parse("today")?,
+        r.side.into(),
+        category,
+    )?;
+    Ok(match report {
+        None => WhereMoneyGoesResultDto::EmptyBook,
+        Some(report) => WhereMoneyGoesResultDto::Ready {
+            report: Box::new(WhereMoneyGoesReportDto::new(&report, &commodity_codes(s)?)),
+        },
+    })
+}
+
+pub(crate) fn report_spending_over_time<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: ReportRequest,
+) -> Result<SpendingOverTimeResultDto, ApiError> {
+    let report = s.report_spending_over_time((&r.period).try_into()?, r.today.parse("today")?)?;
+    Ok(match report {
+        None => SpendingOverTimeResultDto::EmptyBook,
+        Some(report) => SpendingOverTimeResultDto::Ready {
+            report: Box::new(SpendingOverTimeReportDto::new(
+                &report,
+                &commodity_codes(s)?,
+            )),
+        },
+    })
 }
 
 pub(crate) fn register_summary<S: BookStore>(

@@ -257,6 +257,37 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
 }
 
 #[test]
+fn feat_reports_basic_report_operations_are_routed() {
+    let h = Harness::new();
+    let path = plain_book(&h.dir);
+    let w = h.window("main");
+    ok(&w, "open_book", open(&path, Value::Null, false));
+    let request = json!({"period": {"kind": "last_12_months"}, "today": "2026-03-01"});
+    let empty = ok(&w, "report_income_and_spending", request.clone());
+    assert_eq!(empty["kind"], "empty_book");
+    let checking = account(&w, "Checking", "asset");
+    let food = account(&w, "Food", "expense");
+    let eur = ok(&w, "list_commodities", json!({"offset": 0, "limit": 10}))["rows"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let draft = json!({
+        "currency": eur, "post_date": "2026-03-01", "number": null,
+        "description": "Bakery", "notes": null,
+        "splits": [
+            {"id": null, "account": checking, "value": "-4.00", "amount": "-4.00", "memo": "",
+             "action": null, "reconcile": {"kind": "not_reconciled"}},
+            {"id": null, "account": food, "value": "4.00", "amount": "4.00", "memo": "",
+             "action": null, "reconcile": {"kind": "not_reconciled"}}
+        ]
+    });
+    ok(&w, "create_transaction", json!({"draft": draft}));
+    let r = ok(&w, "report_income_and_spending", request);
+    assert_eq!(r["kind"], "ready", "{r}");
+    assert_eq!(r["report"]["spending"]["known"]["amount"], "4.00");
+}
+
+#[test]
 fn web_operations_are_not_exposed() {
     let h = Harness::new();
     let w = h.window("main");

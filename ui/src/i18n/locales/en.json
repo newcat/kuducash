@@ -466,6 +466,15 @@
       "account_not_in_transaction": "This transaction isn't in this account any more. Reload the register and try again.",
       "conversion_request": "ocash couldn't suggest a converted amount. Enter it yourself."
     },
+    "report": {
+      "category": "This category can't be shown here. Go back to the report and choose another.",
+      "fiscal_not_offered": "This book's fiscal year is the calendar year. Choose This year or Last year.",
+      "invalid_month": "This period isn't valid. Choose months from the lists.",
+      "period_empty": "There's nothing to show for this period. Choose another period.",
+      "period_future": "This period starts in the future. Choose an earlier month.",
+      "period_reversed": "The period ends before it starts. Swap the two months.",
+      "unknown_account": "This category no longer exists. Go back to the report."
+    },
     "search": {
       "amount_range": "The lower amount can't be larger than the upper amount. Lower the first amount or raise the second.",
       "status_category": "Status can only be chosen for an account. Choose an account, or remove the status."

@@ -16,6 +16,7 @@ pub mod price;
 pub mod protection;
 pub mod reconcile;
 pub mod register;
+pub mod report;
 pub mod requests;
 pub mod search;
 pub mod setup;
