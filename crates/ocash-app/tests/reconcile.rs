@@ -726,6 +726,7 @@ fn entry_form(f: &Fixture, transaction: Option<TransactionId>, total: Decimal) -
             amount: None,
         },
         memo: String::new(),
+        notes: String::new(),
         lines: vec![EntryLine {
             split: None,
             account: f.groceries,

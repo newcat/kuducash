@@ -107,6 +107,7 @@ function formOf(id: string): EntryFormDto {
     description: id === 'ikea' ? 'IKEA' : 'REWE Markt',
     total: { value: (splits[0] as SplitDto).value, amount: null },
     memo: '',
+    notes: '',
     lines: splits.slice(1).map((s) => ({
       split: s.id,
       account: s.account,

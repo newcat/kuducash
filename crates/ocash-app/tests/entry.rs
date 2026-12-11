@@ -71,6 +71,7 @@ fn form(account: AccountId, total: Decimal, lines: Vec<EntryLine>) -> EntryForm 
         description: "REWE Markt".into(),
         total: amt(total),
         memo: String::new(),
+        notes: String::new(),
         lines,
     }
 }
@@ -378,6 +379,7 @@ fn edit_keeps_split_ids_states_actions_and_notes() {
         .entry_form(t.id, f.checking, SignMode::Plain)
         .unwrap()
         .form;
+    assert_eq!(fm.notes, "n");
     assert_eq!(fm.total.value, dec!(-42.50));
     fm.total.value = dec!(-50.00);
     fm.lines[0].portion.value = dec!(-50.00);
@@ -399,6 +401,62 @@ fn edit_keeps_split_ids_states_actions_and_notes() {
     assert_eq!(new.entered_at, t.entered_at);
     let last = last_entries(&f);
     assert_eq!(last[0].summary.key, "history.update_transaction");
+}
+
+#[test]
+fn feat_register_ac42_notes_are_saved_on_the_transaction_and_memos_stay_empty() {
+    let f = Fixture::new();
+    let mut fm = form(
+        f.checking,
+        dec!(-42.50),
+        vec![line(f.groceries, dec!(-42.50))],
+    );
+    fm.notes = "Weekly\nshop".into();
+    let t = save(&f, fm);
+    let t = stored(&f, t.id);
+    assert_eq!(t.notes.as_deref(), Some("Weekly\nshop"));
+    assert!(t.splits.iter().all(|s| s.memo.is_empty()));
+}
+
+#[test]
+fn notes_of_only_whitespace_are_stored_as_none() {
+    let f = Fixture::new();
+    let mut fm = form(
+        f.checking,
+        dec!(-42.50),
+        vec![line(f.groceries, dec!(-42.50))],
+    );
+    fm.notes = " \n ".into();
+    let t = save(&f, fm);
+    assert_eq!(stored(&f, t.id).notes, None);
+}
+
+#[test]
+fn feat_register_ac43_saving_a_simple_edit_keeps_both_memos() {
+    let f = Fixture::new();
+    let mut dr = draft_txn(
+        &f,
+        &[
+            (f.checking, dec!(-42.50), dec!(-42.50)),
+            (f.groceries, dec!(42.50), dec!(42.50)),
+        ],
+    );
+    dr.splits[0].memo = "card 4711".into();
+    dr.splits[1].memo = "milk".into();
+    let t = f
+        .session
+        .create_transaction(Origin::Desktop, dr)
+        .unwrap()
+        .value;
+    let fm = f
+        .session
+        .entry_form(t.id, f.checking, SignMode::Plain)
+        .unwrap()
+        .form;
+    f.session.save_entry(Origin::Desktop, fm, false).unwrap();
+    let new = stored(&f, t.id);
+    let memos: Vec<&str> = new.splits.iter().map(|s| s.memo.as_str()).collect();
+    assert_eq!(memos, vec!["card 4711", "milk"]);
 }
 
 #[test]
@@ -861,7 +919,7 @@ fn suggest(f: &Fixture, account: AccountId, q: &str) -> Vec<String> {
 }
 
 #[test]
-fn feat_register_ac6_suggestions_match_word_prefixes_accent_insensitively() {
+fn feat_register_ac38_suggestions_match_word_prefixes_accent_insensitively() {
     let f = Fixture::new();
     for desc in ["REWE Markt", "Café Rewe", "Rewind Records", "Sparkasse"] {
         txn(
@@ -943,7 +1001,7 @@ fn suggestions_rank_this_account_then_uses_then_recency_and_stop_at_8() {
 }
 
 #[test]
-fn feat_register_ac6_quickfill_copies_category_amount_direction_and_memo() {
+fn feat_register_ac38_quickfill_copies_note_and_memos() {
     let f = Fixture::new();
     let mut dr = draft(
         f.eur,
@@ -954,7 +1012,9 @@ fn feat_register_ac6_quickfill_copies_category_amount_direction_and_memo() {
             (f.groceries, dec!(42.50), dec!(42.50)),
         ],
     );
-    dr.splits[0].memo = "weekly".into();
+    dr.splits[0].memo = "card".into();
+    dr.splits[1].memo = "milk".into();
+    dr.notes = Some("weekly".into());
     dr.number = Some("17".into());
     f.session.create_transaction(Origin::Desktop, dr).unwrap();
     let fm = f
@@ -965,8 +1025,10 @@ fn feat_register_ac6_quickfill_copies_category_amount_direction_and_memo() {
     assert_eq!(fm.transaction, None);
     assert_eq!(fm.number, None);
     assert_eq!(fm.total.value, dec!(-42.50));
-    assert_eq!(fm.memo, "weekly");
+    assert_eq!(fm.notes, "weekly");
+    assert_eq!(fm.memo, "card");
     assert_eq!(fm.lines.len(), 1);
+    assert_eq!(fm.lines[0].memo, "milk");
     assert_eq!(fm.lines[0].split, None);
     assert_eq!(
         (fm.lines[0].account, fm.lines[0].portion.value),

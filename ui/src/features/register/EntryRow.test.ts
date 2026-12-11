@@ -150,6 +150,7 @@ function source(over: Partial<EntryFormDto> = {}): EntryFormDto {
     description: 'REWE Markt',
     total: { value: '-42.50', amount: null },
     memo: 'weekly',
+    notes: '',
     lines: [
       { split: null, account: 'groceries', memo: '', portion: { value: '-42.50', amount: null } },
     ],
@@ -227,6 +228,7 @@ describe('entry row', () => {
       description: 'REWE Markt',
       total: { value: '-42.50', amount: null },
       memo: '',
+      notes: '',
       lines: [
         { split: null, account: 'groceries', memo: '', portion: { value: '-42.50', amount: null } },
       ],
@@ -574,6 +576,7 @@ describe('entry row', () => {
         description: 'Existing',
         total: { value: '-1.00', amount: null },
         memo: '',
+        notes: '',
         lines: [],
       }),
     )
@@ -646,6 +649,7 @@ describe('entry row', () => {
         description: 'REWE Markt',
         total: { value: '-42.50' },
         memo: 'weekly',
+        notes: '',
         lines: [{ account: 'groceries', portion: { value: '-42.50' } }],
       })
     })
@@ -684,6 +688,7 @@ describe('entry row', () => {
           description: 'IKEA',
           total: { value: '-100.00', amount: null },
           memo: '',
+          notes: '',
           lines: [
             {
               split: null,

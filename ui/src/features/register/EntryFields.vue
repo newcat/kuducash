@@ -347,7 +347,7 @@ defineExpose({
       <OTextInput
         :model-value="form.memo"
         v-bind="columns ? { placeholder: t('register.entry.field.memo') } : {}"
-        @update:model-value="(v) => update({ memo: v }, 'memo')"
+        @update:model-value="(v) => update({ memo: v }, 'split')"
       />
     </OField>
     <div v-else class="entry-fields__cell entry-fields__note" :style="at(grid.description, 2)">

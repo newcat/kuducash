@@ -74,7 +74,10 @@ pub struct EntryFormDto {
     pub number: Option<String>,
     pub description: String,
     pub total: EntryAmountDto,
+    /// The memo of this account's split.
     pub memo: String,
+    /// The transaction's notes (FEAT-REGISTER 5.2.7).
+    pub notes: String,
     pub lines: Vec<EntryLineDto>,
 }
 
@@ -100,6 +103,7 @@ impl TryFrom<&EntryFormDto> for EntryForm {
             description: f.description.clone(),
             total: f.total.parse("form.total")?,
             memo: f.memo.clone(),
+            notes: f.notes.clone(),
             lines: f
                 .lines
                 .iter()
@@ -132,6 +136,7 @@ impl From<&EntryForm> for EntryFormDto {
             description: f.description.clone(),
             total: (&f.total).into(),
             memo: f.memo.clone(),
+            notes: f.notes.clone(),
             lines: f.lines.iter().map(Into::into).collect(),
         }
     }

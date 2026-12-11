@@ -223,13 +223,8 @@ export function useEntry(opts: {
   }
 
   const expertMutation = useOcashMutation({
-    mutationFn: async (v: {
-      id: string | null
-      state: ExpertState
-      header: EntryFormState
-      notes: string | null
-    }) => {
-      const built = expertDraft(v.state, v.header, needsConverted, v.notes)
+    mutationFn: async (v: { id: string | null; state: ExpertState; header: EntryFormState }) => {
+      const built = expertDraft(v.state, v.header, needsConverted)
       const tick = v.id === null && (opts.cleared?.value ?? false)
       const own = opts.register.value.id
       // The expert editor's own states stay; only open splits of this account are ticked.
@@ -313,7 +308,6 @@ export function useEntry(opts: {
         id: form.value.transaction,
         state,
         header: form.value,
-        notes: stored.value?.notes ?? null,
       })
     } catch (e) {
       coreError.value = e as OcashError

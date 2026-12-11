@@ -111,6 +111,7 @@ function formOf(t: Txn): EntryFormDto {
     description: t.description,
     total: { value: t.value, amount: null },
     memo: '',
+    notes: '',
     lines: [
       { split: `${t.id}-b`, account: t.other, memo: '', portion: { value: t.value, amount: null } },
     ],
@@ -427,6 +428,12 @@ describe('edit rows', () => {
     const rows = [entryOf(TXNS[0] as Txn), salary]
     const { handlers } = book({
       register_page: (r) => ({ total: 2, matched: 2, offset: r.offset, rows }),
+      // The core's form carries the stored notes (FEAT-REGISTER 5.2.7).
+      entry_form: (r) => {
+        const t = TXNS.find((x) => x.id === r.transaction) as Txn
+        const notes = r.transaction === salary.transaction.id ? 'Bonus included' : ''
+        return { form: { ...formOf(t), notes }, reconciled: false }
+      },
       update_transaction: (r) => {
         updates.push(r)
         return {
@@ -512,6 +519,7 @@ describe('edit rows', () => {
         description: 'Transfer',
         total: { value: '100.00', amount: '110.00' },
         memo: '',
+        notes: '',
         lines: [
           {
             split: 't9-b',

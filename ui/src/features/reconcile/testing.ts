@@ -227,6 +227,7 @@ export function reconcileBook(
           description: x.desc,
           total: { value: x.amount, amount: null },
           memo: '',
+          notes: '',
           lines: [
             {
               split: null,

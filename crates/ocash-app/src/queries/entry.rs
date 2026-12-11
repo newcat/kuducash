@@ -54,8 +54,10 @@ pub struct EntryForm {
     pub number: Option<String>,
     pub description: String,
     pub total: EntryAmount,
-    /// The memo of this account's split.
+    /// The memo of this account's split, edited in the split editor (FEAT-REGISTER 7.2).
     pub memo: String,
+    /// The transaction's notes, the register's "Note" (FEAT-REGISTER 5.2.7), as typed.
+    pub notes: String,
     pub lines: Vec<EntryLine>,
 }
 
@@ -145,7 +147,8 @@ pub(crate) fn remaining(form: &EntryForm) -> Result<Decimal, AppError> {
 }
 
 /// Builds the stored transaction draft of a form. `old` is the stored transaction of an
-/// edit: its currency, notes, split ids, actions and reconcile states are kept.
+/// edit: its currency, split ids, actions and reconcile states are kept. Notes that are
+/// empty or only blanks are stored as none; others as typed.
 pub(crate) fn form_to_draft(
     r: &dyn StoreRead,
     form: &EntryForm,
@@ -202,7 +205,7 @@ pub(crate) fn form_to_draft(
         post_date: form.post_date,
         number: form.number.clone(),
         description: form.description.clone(),
-        notes: old.and_then(|t| t.notes.clone()),
+        notes: (!form.notes.trim().is_empty()).then(|| form.notes.clone()),
         splits,
     })
 }
@@ -274,6 +277,7 @@ pub(crate) fn transaction_to_form(
             description: txn.description.clone(),
             total: to_amount(own_index, false)?,
             memo: own_split.memo.clone(),
+            notes: txn.notes.clone().unwrap_or_default(),
             lines,
         },
     })

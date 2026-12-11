@@ -39,7 +39,7 @@ export interface LineState {
 }
 
 /** Fields QuickFill never overwrites once the user typed into them (§6.2). */
-export type Touched = 'date' | 'number' | 'category' | 'amount' | 'memo' | 'split'
+export type Touched = 'date' | 'number' | 'category' | 'amount' | 'notes' | 'split'
 
 export interface EntryFormState {
   transaction: string | null
@@ -60,7 +60,10 @@ export interface EntryFormState {
    */
   totalConverted: DecimalText | null
   totalConvertedTouched: boolean
+  /** The memo of this account's split, edited in the split editor (FEAT-REGISTER 7.2). */
   memo: string
+  /** The transaction's notes: the register's "Note" (FEAT-REGISTER 5.2.7). */
+  notes: string
   lines: LineState[]
   touched: readonly Touched[]
 }
@@ -99,6 +102,7 @@ export function newForm(opts: {
     totalConverted: null,
     totalConvertedTouched: false,
     memo: '',
+    notes: '',
     lines: [emptyLine(opts.defaultDirection)],
     touched: [],
   }
@@ -179,6 +183,7 @@ export function toDto(s: EntryFormState, opts: DtoOptions): EntryFormDto {
     description: s.description.trim(),
     total,
     memo: s.memo,
+    notes: s.notes,
     lines: lines.map((l) => {
       const direction = simple ? s.total.direction : l.portion.direction
       const value = simple ? totalValue : signed(l.portion.magnitude, direction)
@@ -211,6 +216,7 @@ export function fromDto(dto: EntryFormDto, opts: { defaultDirection: Direction }
     totalConverted: own ? unsigned(dto.total.value).magnitude : null,
     totalConvertedTouched: own,
     memo: dto.memo,
+    notes: dto.notes,
     lines: dto.lines.map((l) => {
       const p = unsigned(l.portion.value)
       return {
@@ -232,8 +238,9 @@ export function fromDto(dto: EntryFormDto, opts: { defaultDirection: Direction }
 }
 
 /**
- * QuickFill (§6.2): copies the category or lines, the amount with its direction and the
- * memo from `dto`, except fields the user typed into. Never the date or the number.
+ * QuickFill (§6.2): copies the category or lines with their memos, this account's memo,
+ * the amount with its direction and the note from `dto`, except fields the user typed
+ * into. Never the date or the number.
  */
 export function applyQuickfill(
   s: EntryFormState,
@@ -249,7 +256,9 @@ export function applyQuickfill(
     total: has('amount') ? s.total : from.total,
     totalConverted: has('amount') ? s.totalConverted : from.totalConverted,
     totalConvertedTouched: has('amount') ? s.totalConvertedTouched : from.totalConvertedTouched,
-    memo: has('memo') ? s.memo : from.memo,
+    notes: has('notes') ? s.notes : from.notes,
+    // This account's memo is edited with the lines, in the split editor.
+    memo: has('split') ? s.memo : from.memo,
     lines: has('category') || has('split') ? s.lines : from.lines,
   }
 }
@@ -528,16 +537,15 @@ export function imbalance(e: ExpertState): DecimalText {
 
 export function expertDraft(
   e: ExpertState,
-  header: Pick<EntryFormState, 'date' | 'number' | 'description'>,
+  header: Pick<EntryFormState, 'date' | 'number' | 'description' | 'notes'>,
   needsAmount: (account: string) => boolean,
-  notes: string | null = null,
 ): TransactionDraftDto {
   return {
     currency: e.currency,
     post_date: header.date,
     number: header.number.trim() === '' ? null : header.number.trim(),
     description: header.description.trim(),
-    notes,
+    notes: header.notes.trim() === '' ? null : header.notes,
     splits: e.lines
       .filter((l) => !isEmptyExpert(l))
       .map((l) => {

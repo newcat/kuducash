@@ -46,6 +46,7 @@ describe('entry form', () => {
       description: 'REWE Markt',
       total: { value: '-42.50', amount: null },
       memo: '',
+      notes: '',
       lines: [
         {
           split: null,
@@ -140,27 +141,57 @@ describe('entry form', () => {
     expect(back.touched).toEqual([])
   })
 
-  it('FEAT-REGISTER-AC6: applyQuickfill fills category, amount, direction and memo, not date', () => {
+  /** QuickFill's source: note "weekly", Checking memo "card", Groceries memo "milk". */
+  const weekly = (f: EntryFormState): EntryFormDto => ({
+    ...toDto(f, plainOpts),
+    post_date: '2020-01-01',
+    number: '9',
+    memo: 'card',
+    notes: 'weekly',
+    total: { value: '-42.50', amount: null },
+    lines: [
+      {
+        split: null,
+        account: 'groceries',
+        memo: 'milk',
+        portion: { value: '-42.50', amount: null },
+      },
+    ],
+  })
+
+  it('FEAT-REGISTER-AC38: applyQuickfill fills category, amount, direction, the note and the memos, not date', () => {
     const f = simple({ description: 'REWE Markt' })
-    const qf: EntryFormDto = {
-      ...toDto(f, plainOpts),
-      post_date: '2020-01-01',
-      number: '9',
-      memo: 'weekly',
-      total: { value: '-42.50', amount: null },
-      lines: [
-        { split: null, account: 'groceries', memo: '', portion: { value: '-42.50', amount: null } },
-      ],
-    }
-    const g = applyQuickfill(f, qf, { defaultDirection: 'minus' })
+    const g = applyQuickfill(f, weekly(f), { defaultDirection: 'minus' })
     expect(g.date).toBe('2026-03-01')
     expect(g.number).toBe('')
     expect(g.total).toEqual({ magnitude: '42.50', direction: 'minus' })
-    expect(g.memo).toBe('weekly')
-    expect(g.lines.map((l) => l.account)).toEqual(['groceries'])
+    expect(g.notes).toBe('weekly')
+    expect(g.memo).toBe('card')
+    expect(g.lines.map((l) => [l.account, l.memo])).toEqual([['groceries', 'milk']])
   })
 
-  it('FEAT-REGISTER-AC6: applyQuickfill keeps a touched amount', () => {
+  it('FEAT-REGISTER-AC38: applyQuickfill keeps a touched note', () => {
+    const f = touch(simple({ notes: 'mine' }), 'notes')
+    const g = applyQuickfill(f, weekly(f), { defaultDirection: 'minus' })
+    expect(g.notes).toBe('mine')
+    expect(g.memo).toBe('card')
+  })
+
+  it('FEAT-REGISTER-AC38: applyQuickfill keeps the memos and lines once Split was touched', () => {
+    const f = touch(simple({ memo: 'own' }), 'split')
+    const g = applyQuickfill(f, weekly(f), { defaultDirection: 'minus' })
+    expect(g.memo).toBe('own')
+    expect(g.lines.map((l) => l.memo)).toEqual([''])
+    expect(g.notes).toBe('weekly')
+  })
+
+  it('toDto sends the notes as typed, and fromDto reads them back', () => {
+    const f = simple({ notes: 'a\nb' })
+    expect(toDto(f, plainOpts).notes).toBe('a\nb')
+    expect(fromDto(toDto(f, plainOpts), { defaultDirection: 'minus' }).notes).toBe('a\nb')
+  })
+
+  it('FEAT-REGISTER-AC38: applyQuickfill keeps a touched amount', () => {
     let f = simple()
     f.total = { magnitude: '10.00', direction: 'minus' }
     f = touch(f, 'amount')
@@ -382,6 +413,15 @@ describe('expert split editor model (FEAT-REGISTER 7.3)', () => {
       ['household', '30.00', '30.00'],
     ])
     expect(draft).toMatchObject({ currency: 'c-eur', post_date: '2026-03-01', description: 'IKEA' })
+  })
+
+  it('expertDraft takes the notes from the form; blank notes are none', () => {
+    const f = newForm({ account: 'checking', date: '2026-03-01', defaultDirection: 'minus' })
+    f.total = { magnitude: '10.00', direction: 'minus' }
+    f.lines = [{ ...f.lines[0]!, account: 'groceries' }]
+    const e = toExpert(f, 'c-eur')
+    expect(expertDraft(e, { ...f, notes: 'Weekly\nshop' }, () => false).notes).toBe('Weekly\nshop')
+    expect(expertDraft(e, { ...f, notes: ' \n' }, () => false).notes).toBeNull()
   })
 
   it('a split in another commodity carries its own amount; the imbalance is a preview', () => {

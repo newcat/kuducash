@@ -348,6 +348,7 @@ describe('register commands in the palette', () => {
           description: 'REWE Markt',
           total: { value: '-12.50', amount: null },
           memo: '',
+          notes: '',
           lines: [
             {
               split: 's-groceries',

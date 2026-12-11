@@ -225,7 +225,15 @@ export type EntryFormDto = { transaction: IdText | null, account: IdText,
  * The transaction currency the values are in: the stored one in a form from
  * `entry_form` or `quickfill`; null in a new entry takes the register's.
  */
-currency: IdText | null, sign: SignModeDto, post_date: DateText, number: string | null, description: string, total: EntryAmountDto, memo: string, lines: Array<EntryLineDto>, };
+currency: IdText | null, sign: SignModeDto, post_date: DateText, number: string | null, description: string, total: EntryAmountDto, 
+/**
+ * The memo of this account's split.
+ */
+memo: string, 
+/**
+ * The transaction's notes (FEAT-REGISTER 5.2.7).
+ */
+notes: string, lines: Array<EntryLineDto>, };
 
 export type EntryFormRequest = { transaction: IdText, account: IdText, sign: SignModeDto, };
 
