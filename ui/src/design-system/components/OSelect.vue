@@ -1,8 +1,9 @@
 <script setup lang="ts" generic="T extends string">
-import { ChevronDown } from '@lucide/vue'
+import { Check, ChevronDown } from '@lucide/vue'
 import {
   SelectContent,
   SelectItem,
+  SelectItemIndicator,
   SelectItemText,
   SelectPortal,
   SelectRoot,
@@ -30,6 +31,11 @@ const selected = computed(() => props.options.find((o) => o.value === model.valu
       <SelectContent class="o-select__content" position="popper" :side-offset="4">
         <div data-viewport class="o-select__viewport">
           <SelectItem v-for="o in options" :key="o.value" :value="o.value" class="o-select__item">
+            <span class="o-option-check-slot">
+              <SelectItemIndicator class="o-option-check"
+                ><OIcon :icon="Check"
+              /></SelectItemIndicator>
+            </span>
             <SelectItemText>{{ o.label }}</SelectItemText>
           </SelectItem>
         </div>
@@ -81,9 +87,6 @@ const selected = computed(() => props.options.find((o) => o.value === model.valu
   border-radius: var(--o-radius-sm);
   cursor: pointer;
   outline: none;
-}
-.o-select__item[data-highlighted] {
-  background: var(--o-color-surface-hover);
 }
 .o-select__item[data-state='checked'] {
   font-weight: var(--o-weight-semibold);

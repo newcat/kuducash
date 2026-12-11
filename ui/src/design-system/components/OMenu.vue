@@ -88,9 +88,6 @@ const open = defineModel<boolean>('open')
   cursor: pointer;
   outline: none;
 }
-.o-menu__item[data-highlighted] {
-  background: var(--o-color-surface-hover);
-}
 .o-menu__item[data-disabled] {
   color: var(--o-color-text-subtle);
   cursor: default;

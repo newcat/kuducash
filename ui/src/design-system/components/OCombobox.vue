@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string">
-import { ChevronDown } from '@lucide/vue'
+import { Check, ChevronDown } from '@lucide/vue'
 import {
   AutocompleteAnchor,
   AutocompleteContent,
@@ -13,6 +13,7 @@ import {
   ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
+  ComboboxItemIndicator,
   ComboboxLabel,
   ComboboxPortal,
   ComboboxRoot,
@@ -249,6 +250,10 @@ function onFreeKeydown(e: KeyboardEvent) {
                 paddingInlineStart: `calc(var(--o-control-padding-x) + var(--o-space-5) * ${String(option.depth ?? 0)})`,
               }"
             >
+              <span class="o-option-check-slot"
+                ><ComboboxItemIndicator class="o-option-check"
+                  ><OIcon :icon="Check" /></ComboboxItemIndicator
+              ></span>
               <span class="o-combobox__label">{{ option.label }}</span>
             </ComboboxItem>
           </ComboboxVirtualizer>
@@ -265,6 +270,10 @@ function onFreeKeydown(e: KeyboardEvent) {
                   paddingInlineStart: `calc(var(--o-control-padding-x) + var(--o-space-5) * ${String(o.depth ?? 0)})`,
                 }"
               >
+                <span class="o-option-check-slot"
+                  ><ComboboxItemIndicator class="o-option-check"
+                    ><OIcon :icon="Check" /></ComboboxItemIndicator
+                ></span>
                 <span class="o-combobox__label">{{ o.label }}</span>
                 <span v-if="o.hint" class="o-combobox__hint">{{ o.hint }}</span>
               </ComboboxItem>
@@ -349,7 +358,11 @@ function onFreeKeydown(e: KeyboardEvent) {
   outline: none;
 }
 .o-combobox__label {
+  flex: 1;
   min-inline-size: 0;
+}
+.o-combobox__item[data-state='checked'] {
+  font-weight: var(--o-weight-semibold);
 }
 /* The virtualised list places items at a fixed pitch (Reka doesn't measure them), so its
    items stay one line high and cut long labels with an ellipsis; the full label is the
@@ -362,9 +375,6 @@ function onFreeKeydown(e: KeyboardEvent) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.o-combobox__item[data-highlighted] {
-  background: var(--o-color-surface-hover);
 }
 .o-combobox__action {
   color: var(--o-color-accent);

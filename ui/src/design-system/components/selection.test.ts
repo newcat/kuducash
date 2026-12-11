@@ -296,6 +296,55 @@ describe('selection', () => {
     expect(screen.getByRole('checkbox', { name: 'All' }).getAttribute('aria-checked')).toBe('mixed')
   })
 
+  it('UX-DESIGN-SYSTEM-AC21: OCombobox and OSelect mark only the chosen option with a check', async () => {
+    const options = [
+      { value: 'food', label: 'Food' },
+      { value: 'groceries', label: 'Groceries' },
+      { value: 'rent', label: 'Rent' },
+    ]
+    render(OCombobox, {
+      props: { modelValue: 'groceries', label: 'Category', options },
+      global: testGlobal(),
+    })
+    await flushPromises()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Category' }))
+    const checks = document.querySelectorAll('.o-option-check')
+    expect(checks).toHaveLength(1)
+    expect(checks[0]?.closest('[role="option"]')?.textContent.trim()).toBe('Groceries')
+    cleanup()
+    document.body.replaceChildren()
+
+    render(OSelect, {
+      props: { modelValue: 'groceries', label: 'Pick', options },
+      global: testGlobal(),
+    })
+    await userEvent.click(screen.getByRole('combobox', { name: 'Pick' }))
+    const selectChecks = document.querySelectorAll('.o-option-check')
+    expect(selectChecks).toHaveLength(1)
+    expect(selectChecks[0]?.closest('[role="option"]')?.textContent.trim()).toBe('Groceries')
+  })
+
+  it('UX-DESIGN-SYSTEM-AC21: one highlighted option at a time', async () => {
+    render(OCombobox, {
+      props: {
+        modelValue: null,
+        label: 'Category',
+        options: [
+          { value: 'food', label: 'Food' },
+          { value: 'groceries', label: 'Groceries' },
+          { value: 'rent', label: 'Rent' },
+        ],
+      },
+      global: testGlobal(),
+    })
+    await userEvent.click(screen.getByRole('combobox', { name: 'Category' }))
+    // Opening highlights the first option; each ArrowDown moves the one highlight on.
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    const lit = document.querySelectorAll('[role="option"][data-highlighted]')
+    expect(lit).toHaveLength(1)
+    expect(lit[0]?.textContent.trim()).toBe('Rent')
+  })
+
   it('OSwitch, ORadioGroup and OSelect have accessible names', () => {
     render(OSwitch, { props: { modelValue: true, label: 'Compact' }, global: testGlobal() })
     expect(screen.getByRole('switch', { name: 'Compact' }).getAttribute('aria-checked')).toBe(
