@@ -401,7 +401,7 @@ fn feat_search_ac7_subaccounts() {
     add(&f, d(2026, 1, 3), "C", f.checking, household, dec!(5));
     let mut c = crit(&[]);
     c.account = scope(household, true);
-    assert_eq!(page(&f, &c).total, 3);
+    assert_eq!(descriptions(&page(&f, &c)), ["C", "B", "A"]);
     c.account = scope(household, false);
     assert_eq!(descriptions(&page(&f, &c)), ["C"]);
 }
@@ -558,11 +558,25 @@ fn feat_search_ac11_open_account() {
         f.groceries,
         dec!(42.50),
     );
-    // Groceries first, Equity second: neither is an Asset or Liability.
-    add(&f, d(2026, 1, 2), "Opening", equity, f.groceries, dec!(30));
+    // The AC's case: Groceries is the first split, Equity the second; neither is an
+    // Asset or Liability, so the first split's account opens.
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.eur,
+                d(2026, 1, 2),
+                "Opening",
+                &[
+                    (f.groceries, dec!(30), dec!(30)),
+                    (equity, dec!(-30), dec!(-30)),
+                ],
+            ),
+        )
+        .unwrap();
     let p = page(&f, &crit(&[]));
     assert_eq!(p.rows[1].open_account, f.checking);
-    assert_eq!(p.rows[0].open_account, equity);
+    assert_eq!(p.rows[0].open_account, f.groceries);
     let mut c = crit(&[]);
     c.account = scope(f.groceries, false);
     let p = page(&f, &c);
@@ -655,6 +669,8 @@ fn feat_search_ac17_voided_and_upcoming() {
         [false, true, false]
     );
     assert_eq!(p.rows[1].amount.amount(), dec!(99.00));
+    assert_eq!(p.rows[1].from, [f.checking]);
+    assert_eq!(p.rows[1].to, [f.groceries]);
     assert_eq!(spent_received(total(&f, &c)), (dec!(15.00), dec!(0)));
 }
 
@@ -712,6 +728,9 @@ fn feat_search_ac24_close_total_includes_close_matches() {
     c.close_matches = true;
     c.terms.push(SearchTerm::amount_word("42.51", dec!(42.51)));
     assert_eq!(page(&f, &c).total, 0);
+    let mut c = crit(&["21O"]);
+    c.close_matches = true;
+    assert_eq!(page(&f, &c).total, 0);
 }
 
 #[test]
@@ -750,4 +769,200 @@ fn debug_output_hides_the_search_text() {
     let p = page(&a.f, &crit(&["ikea"]));
     let text = format!("{p:?}");
     assert!(!text.contains("IKEA") && !text.contains("210"), "{text}");
+}
+
+fn account_total(f: &Fixture, c: &SearchCriteria) -> ocash_domain::price::AggregateValuation {
+    match total(f, c) {
+        SearchTotal::Account { total } => total,
+        t => panic!("{t:?}"),
+    }
+}
+
+fn rate(f: &Fixture, date: Date, value: Decimal) {
+    f.session
+        .set_price(
+            Origin::Desktop,
+            PriceDraft {
+                commodity: f.usd,
+                currency: f.eur,
+                date,
+                value,
+                source: PriceSource::User,
+            },
+            None,
+        )
+        .unwrap();
+}
+
+#[test]
+fn account_total_of_an_asset_is_signed_like_its_register() {
+    let f = Fixture::new();
+    rewe(&f);
+    let mut c = crit(&["rewe"]);
+    c.from = Some(d(2026, 1, 1));
+    c.to = Some(d(2026, 12, 31));
+    c.account = scope(f.checking, false);
+    // Checking is an Asset, never negated: its three payments are money out, -412.80, in
+    // plain and expert signs alike (FEAT-REGISTER 4).
+    assert_eq!(account_total(&f, &c).known.amount(), dec!(-412.80));
+    c.sign = SignMode::Expert;
+    assert_eq!(account_total(&f, &c).known.amount(), dec!(-412.80));
+    // An Equity account is negated in plain signs only.
+    let equity = new_account(
+        &f,
+        "Opening",
+        AccountClass::Equity,
+        AccountKind::OpeningBalance,
+        f.eur,
+        None,
+    );
+    add(&f, d(2026, 1, 5), "Start", equity, f.checking, dec!(100));
+    let mut c = crit(&["start"]);
+    c.account = scope(equity, false);
+    assert_eq!(account_total(&f, &c).known.amount(), dec!(100));
+    c.sign = SignMode::Expert;
+    assert_eq!(account_total(&f, &c).known.amount(), dec!(-100));
+}
+
+#[test]
+fn account_total_stays_in_the_accounts_commodity() {
+    let f = Fixture::new();
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.usd,
+                d(2026, 2, 1),
+                "Dollar rent",
+                &[
+                    (f.savings_us, dec!(-70.00), dec!(-70.00)),
+                    (
+                        new_account(
+                            &f,
+                            "US rent",
+                            AccountClass::Expense,
+                            AccountKind::Category,
+                            f.usd,
+                            None,
+                        ),
+                        dec!(70.00),
+                        dec!(70.00),
+                    ),
+                ],
+            ),
+        )
+        .unwrap();
+    let mut c = crit(&["rent"]);
+    c.account = scope(f.savings_us, false);
+    let t = account_total(&f, &c);
+    assert_eq!(t.known, Money::new(dec!(-70.00), f.usd));
+    assert!(t.unconverted.is_empty());
+}
+
+#[test]
+fn account_total_converts_sub_accounts_at_todays_rate() {
+    let f = Fixture::new();
+    let wallet = new_account(
+        &f,
+        "Wallet",
+        AccountClass::Asset,
+        AccountKind::Cash,
+        f.eur,
+        None,
+    );
+    let dollars = new_account(
+        &f,
+        "Dollars",
+        AccountClass::Asset,
+        AccountKind::Cash,
+        f.usd,
+        Some(wallet),
+    );
+    add(
+        &f,
+        d(2026, 2, 1),
+        "Cash eur",
+        f.checking,
+        wallet,
+        dec!(10.00),
+    );
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.usd,
+                d(2026, 2, 1),
+                "Cash usd",
+                &[
+                    (f.savings_us, dec!(-100.00), dec!(-100.00)),
+                    (dollars, dec!(100.00), dec!(100.00)),
+                ],
+            ),
+        )
+        .unwrap();
+    rate(&f, d(2026, 2, 1), dec!(0.80)); // the post date
+    rate(&f, d(2026, 12, 1), dec!(0.90)); // before today
+    let mut c = crit(&["cash"]);
+    c.account = scope(wallet, true);
+    // 10.00 + 100 USD at today's 0.90, not the post date's 0.80.
+    assert_eq!(account_total(&f, &c).known, Money::new(dec!(100.00), f.eur));
+}
+
+#[test]
+fn account_total_of_a_security_sums_shares() {
+    let f = Fixture::new();
+    for (day, shares) in [(1, dec!(5.0000)), (2, dec!(3.0000))] {
+        f.session
+            .create_transaction(
+                Origin::Desktop,
+                draft(
+                    f.eur,
+                    d(2026, 3, day),
+                    "Buy acme",
+                    &[
+                        (f.checking, dec!(-100.00), dec!(-100.00)),
+                        (f.acme_shares, dec!(100.00), shares),
+                    ],
+                ),
+            )
+            .unwrap();
+    }
+    let mut c = crit(&["acme"]);
+    c.account = scope(f.acme_shares, false);
+    let t = account_total(&f, &c);
+    assert_eq!(t.known, Money::new(dec!(8.0000), f.acme));
+    assert!(t.unconverted.is_empty());
+}
+
+#[test]
+fn category_total_in_another_currency_converts_at_the_post_date() {
+    let f = Fixture::new();
+    let travel = expense(&f, "Travel");
+    let shop = new_account(
+        &f,
+        "US shopping",
+        AccountClass::Expense,
+        AccountKind::Category,
+        f.usd,
+        Some(travel),
+    );
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.usd,
+                d(2026, 5, 2),
+                "Shop usd",
+                &[
+                    (f.savings_us, dec!(-50.00), dec!(-50.00)),
+                    (shop, dec!(50.00), dec!(50.00)),
+                ],
+            ),
+        )
+        .unwrap();
+    rate(&f, d(2026, 5, 1), dec!(0.80));
+    rate(&f, d(2026, 12, 1), dec!(0.90));
+    let mut c = crit(&[]);
+    c.account = scope(travel, true);
+    assert_eq!(account_total(&f, &c).known, Money::new(dec!(40.00), f.eur));
 }

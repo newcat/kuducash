@@ -1,13 +1,12 @@
 //! The total over all search results (FEAT-SEARCH 5, decision 18).
 
-use std::collections::HashMap;
 use std::fmt;
 
 use jiff::civil::Date;
 use ocash_domain::account::AccountClass;
 use ocash_domain::ids::CommodityId;
 use ocash_domain::money::{Commodity, Money};
-use ocash_domain::price::{AggregateValuation, FlowItem, PriceError, PriceTable};
+use ocash_domain::price::{AggregateValuation, FlowItem, PriceError, PriceTable, ValuationStatus};
 
 use super::search::{Matched, SearchCriteria, is_category_scope, matching};
 use crate::AppError;
@@ -40,6 +39,42 @@ fn price_error(e: PriceError) -> AppError {
     AppError::Price(vec![e])
 }
 
+/// The total of a security account's scope: its shares (a price converts into a currency
+/// only, so shares of other commodities in the scope are listed as unconverted).
+fn share_total(
+    items: impl Iterator<Item = Money>,
+    target: CommodityId,
+) -> Result<AggregateValuation, AppError> {
+    let mut known = rust_decimal::Decimal::ZERO;
+    let mut others: std::collections::BTreeMap<CommodityId, rust_decimal::Decimal> =
+        std::collections::BTreeMap::new();
+    for item in items {
+        let sum = if item.commodity() == target {
+            &mut known
+        } else {
+            others.entry(item.commodity()).or_default()
+        };
+        *sum = sum
+            .checked_add(item.amount())
+            .ok_or_else(super::register::overflow)?;
+    }
+    let unconverted: Vec<Money> = others
+        .into_iter()
+        .filter(|(_, a)| !a.is_zero())
+        .map(|(c, a)| Money::new(a, c))
+        .collect();
+    Ok(AggregateValuation {
+        status: if unconverted.is_empty() {
+            ValuationStatus::Exact
+        } else {
+            ValuationStatus::Missing
+        },
+        known: Money::new(known, target),
+        unconverted,
+        prices_used: Vec::new(),
+    })
+}
+
 fn negated(mut a: AggregateValuation) -> AggregateValuation {
     fn flip(m: Money) -> Money {
         Money::new(-m.amount(), m.commodity())
@@ -56,24 +91,31 @@ impl<S: BookStore> BookSession<S> {
             let m = matching(r, c)?;
             let settings = r.settings()?;
             let (policy, default) = (settings.price_policy, settings.default_currency);
-            let commodities: HashMap<CommodityId, Commodity> =
+            let commodities: std::collections::HashMap<CommodityId, Commodity> =
                 r.commodities()?.into_iter().map(|c| (c.id(), c)).collect();
             let is_currency =
                 |id: CommodityId| commodities.get(&id).is_some_and(Commodity::is_currency);
             let table = PriceTable::new(r.prices()?, commodities.clone(), settings);
             match (&c.account, &m.scope) {
                 (Some(chosen), Some(info)) => {
-                    let own = m.facts.get(&chosen.account).map(|f| f.commodity);
-                    let target = own.filter(|c| is_currency(*c)).unwrap_or(default);
+                    // The chosen account's own commodity, a security included (FEAT-SEARCH
+                    // 5.2): then the total is a sum of shares.
+                    let target = m.fact(chosen.account)?.commodity;
                     let total = if is_category_scope(info) {
                         table
                             .flow_total(scope_flows(&m, 1)?, target, policy)
                             .map_err(price_error)?
                     } else {
+                        // Asset, Liability and Equity are accounts, not categories: valued as
+                        // of today (DOM-PRICE rule 13), not at each post date.
                         let items = scope_flows(&m, 1)?.into_iter().map(|i| i.amount);
-                        table
-                            .value_total(items, target, today, policy)
-                            .map_err(price_error)?
+                        if is_currency(target) {
+                            table
+                                .value_total(items, target, today, policy)
+                                .map_err(price_error)?
+                        } else {
+                            share_total(items, target)?
+                        }
                     };
                     Ok(SearchTotal::Account {
                         total: if info.negate(c.sign) {
@@ -103,11 +145,7 @@ fn flow(
     s: &crate::ports::ScanSplit,
     sign: i64,
 ) -> Result<FlowItem, AppError> {
-    let commodity = m
-        .facts
-        .get(&s.account)
-        .ok_or_else(super::register::overflow)?
-        .commodity;
+    let commodity = m.fact(s.account)?.commodity;
     let (amount, value) = (
         s.amount * rust_decimal::Decimal::from(sign),
         s.value * rust_decimal::Decimal::from(sign),

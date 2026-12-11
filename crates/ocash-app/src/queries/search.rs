@@ -141,6 +141,13 @@ pub(super) struct Matched {
 }
 
 impl Matched {
+    /// What is known of an account; one missing from the book is an error.
+    pub(super) fn fact(&self, account: AccountId) -> Result<&Fact, AppError> {
+        self.facts.get(&account).ok_or(AppError::NotFound {
+            entity: EntityType::Account,
+        })
+    }
+
     pub(super) fn in_scope(&self, account: AccountId) -> bool {
         self.scope
             .as_ref()
@@ -413,7 +420,7 @@ impl Compare {
 fn account_amounts(m: &Matched, row: &ScanRow, negate: bool) -> Result<Vec<Money>, AppError> {
     let mut sums: BTreeMap<CommodityId, Decimal> = BTreeMap::new();
     for s in row.splits.iter().filter(|s| m.in_scope(s.account)) {
-        let c = m.facts.get(&s.account).ok_or_else(overflow)?.commodity;
+        let c = m.fact(s.account)?.commodity;
         let sum = sums.entry(c).or_insert(Decimal::ZERO);
         *sum = sum.checked_add(s.amount).ok_or_else(overflow)?;
     }
