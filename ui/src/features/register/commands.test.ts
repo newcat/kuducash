@@ -248,6 +248,27 @@ describe('history entry points of the register', () => {
       'rewe',
     )
   })
+
+  it('FEAT-SEARCH-AC18: Search all accounts carries a custom period', async () => {
+    const { router } = await openRegister()
+    useRegisterFilters().set('checking', {
+      ...useRegisterFilters().get('checking'),
+      text: 'rewe',
+      period: 'custom',
+      custom: { from: '2026-02-01', to: '2026-02-28' },
+    })
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await settle()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Search all accounts' }))
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/search')
+    expect(router.currentRoute.value.query).toEqual({
+      period: 'custom',
+      from: '2026-02-01',
+      to: '2026-02-28',
+    })
+  })
 })
 
 describe('register commands in the palette', () => {

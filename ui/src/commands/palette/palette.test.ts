@@ -224,10 +224,15 @@ describe('command palette', () => {
 
     it('FEAT-SEARCH-AC25: the palette never sends close_matches', async () => {
       const { client } = await open('/search?close=1')
+      // The precondition: the search view itself sends Close matches.
+      expect(pages(client).some((r) => r.criteria.close_matches)).toBe(true)
+      const before = pages(client).length
       await openPalette()
       await userEvent.type(input(), '#reew')
       await settle()
-      const sent = pages(client).filter((r) => r.limit === 5)
+      const sent = pages(client)
+        .slice(before)
+        .filter((r) => r.limit === 5)
       expect(sent.length).toBeGreaterThan(0)
       for (const r of sent) {
         expect(r.criteria.close_matches).toBe(false)
@@ -235,7 +240,23 @@ describe('command palette', () => {
       }
     })
 
-    it('a response for an older query is dropped', async () => {
+    const txIds = (dialog: HTMLElement) =>
+      [...dialog.querySelectorAll<HTMLElement>('[data-palette-id]')].map((i) => i.dataset.paletteId)
+
+    it('FEAT-SEARCH-AC14: right after the query changes, no rows of the older query are shown', async () => {
+      await open()
+      const dialog = await openPalette()
+      await userEvent.type(input(), '#ikea')
+      await settle()
+      expect(txIds(dialog)).toEqual(['transaction:t2', 'transaction:t1', 'search:all'])
+      // The last keystroke leaves its pause pending: the new query hasn't been sent yet.
+      await userEvent.type(input(), 's')
+      expect(txIds(dialog)).toEqual(['search:all'])
+      await settle()
+      expect(txIds(dialog)).toEqual(['search:all'])
+    })
+
+    it('FEAT-SEARCH-AC14: a response that arrives after the query changed never shows', async () => {
       const gate: { release: () => void } = { release: () => undefined }
       const slow = new Promise<void>((resolve) => {
         gate.release = resolve
@@ -256,12 +277,10 @@ describe('command palette', () => {
       await userEvent.clear(input())
       await userEvent.type(input(), '#food')
       await settle()
+      expect(txIds(dialog)).toEqual(['transaction:t2', 'search:all'])
       gate.release()
       await settle()
-      const ids = [...dialog.querySelectorAll<HTMLElement>('[data-palette-id]')].map(
-        (i) => i.dataset.paletteId,
-      )
-      expect(ids).toEqual(['transaction:t2', 'search:all'])
+      expect(txIds(dialog)).toEqual(['transaction:t2', 'search:all'])
     })
   })
 
