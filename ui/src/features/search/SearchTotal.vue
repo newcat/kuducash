@@ -51,7 +51,7 @@ function markerText(v: AggregateValuationDto): string | null {
 }
 
 /** One amount of the strip with its warning icon; a missing price links to Update prices. */
-const Part = (p: { value: AggregateValuationDto }) => {
+const Part = (p: { value: AggregateValuationDto; magnitude?: boolean }) => {
   const text = markerText(p.value)
   const focus = p.value.unconverted[0]?.commodity
   const icon = h(OIcon, { icon: TriangleAlert, size: 'sm', label: text ?? '' })
@@ -59,7 +59,8 @@ const Part = (p: { value: AggregateValuationDto }) => {
     h(OAmount, {
       value: p.value.known.amount,
       commodity: props.commodity(p.value.known.commodity),
-      role: 'headline',
+      // The direction word carries the sign, so the amount shows its magnitude ('expert' is unsigned).
+      role: p.magnitude === true ? 'expert' : 'headline',
     }),
     text === null
       ? null
@@ -92,7 +93,7 @@ const Part = (p: { value: AggregateValuationDto }) => {
       tag="span"
       scope="global"
     >
-      <template #amount><Part :value="total.total" /></template>
+      <template #amount><Part :value="total.total" :magnitude="direction !== null" /></template>
       <template v-if="direction !== null" #direction>{{ direction }}</template>
     </i18n-t>
     <span v-if="pending && total !== undefined" class="search-total__pending" aria-hidden="true">

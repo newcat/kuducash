@@ -177,6 +177,18 @@ describe('SearchView', () => {
     expect(rowTexts()[0]).toContain('+€42.50')
   })
 
+  it('FEAT-SEARCH-AC4: a negative total beside a direction word shows its magnitude, Total: €12.00 refund', async () => {
+    await open('/search', () => [resultRow('t4', 'REWE Markt')], {
+      search_total: (r: SearchTotalRequest) =>
+        r.criteria.account === null ? flows('412.80') : { kind: 'account', total: eur('-12.00') },
+    })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('combobox', { name: 'Account or category' }))
+    await user.click(await screen.findByRole('option', { name: 'Groceries' }))
+    await settle()
+    expect(visible(document.querySelector('.search-total') as Element)).toBe('Total: €12.00 refund')
+  })
+
   it('FEAT-SEARCH 4.8: Shift+F10 on a selected row opens the context menu with the row commands', async () => {
     await open('/search', BOOK)
     const user = userEvent.setup()

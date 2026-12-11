@@ -60,15 +60,19 @@ impl PriceTable {
             }
         }
         total.known = Money::new(direct, target);
+        let mut unconverted: BTreeMap<CommodityId, Decimal> = BTreeMap::new();
         for ((commodity, date), amount) in groups {
             if amount.is_zero() {
                 continue;
             }
             let part = self.value_of(Money::new(amount, commodity), target, date, policy)?;
-            total.status = total.status.max(part.status);
             match part.amount {
-                None => total.unconverted.push(Money::new(amount, commodity)),
+                None => {
+                    let sum = unconverted.entry(commodity).or_insert(Decimal::ZERO);
+                    *sum = exact_add(*sum, amount).map_err(|_| PriceError::Overflow)?;
+                }
                 Some(converted) => {
+                    total.status = total.status.max(part.status);
                     let sum = exact_add(total.known.amount(), converted.amount())
                         .map_err(|_| PriceError::Overflow)?;
                     total.known = Money::new(sum, target);
@@ -79,6 +83,15 @@ impl PriceTable {
                     total.prices_used.push(used);
                 }
             }
+        }
+        // One entry per commodity, like `value_total`; parts of different dates may cancel.
+        total.unconverted = unconverted
+            .into_iter()
+            .filter(|(_, amount)| !amount.is_zero())
+            .map(|(commodity, amount)| Money::new(amount, commodity))
+            .collect();
+        if !total.unconverted.is_empty() {
+            total.status = ValuationStatus::Missing;
         }
         Ok(total)
     }

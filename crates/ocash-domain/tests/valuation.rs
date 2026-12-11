@@ -357,6 +357,39 @@ fn feat_search_ac6_missing_rate_leaves_the_part_unconverted() {
     assert!(total.is_incomplete());
 }
 
+fn usd_flow(d: jiff::civil::Date, amount: rust_decimal::Decimal) -> FlowItem {
+    flow(
+        d,
+        Money::new(amount, usd().id()),
+        Money::new(amount, usd().id()),
+    )
+}
+
+#[test]
+fn feat_search_ac6_unconverted_parts_are_summed_per_commodity_across_dates() {
+    let items = vec![
+        usd_flow(date(2026, 3, 1), dec!(50.00)),
+        usd_flow(date(2026, 4, 1), dec!(20.00)),
+    ];
+    let total = table(vec![])
+        .flow_total(items, eur().id(), NearestInTime)
+        .unwrap();
+    assert_eq!(total.unconverted, vec![Money::new(dec!(70.00), usd().id())]);
+}
+
+#[test]
+fn feat_search_ac6_unconverted_parts_summing_to_zero_are_dropped() {
+    let items = vec![
+        usd_flow(date(2026, 3, 1), dec!(50.00)),
+        usd_flow(date(2026, 4, 1), dec!(-50.00)),
+    ];
+    let total = table(vec![])
+        .flow_total(items, eur().id(), NearestInTime)
+        .unwrap();
+    assert!(total.unconverted.is_empty());
+    assert!(!total.is_incomplete());
+}
+
 #[test]
 fn the_transaction_value_is_used_when_its_currency_is_the_target() {
     let items = vec![flow(

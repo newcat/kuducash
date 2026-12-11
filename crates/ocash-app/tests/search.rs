@@ -382,6 +382,41 @@ fn feat_search_ac6_mixed_currencies_and_missing_rate() {
 }
 
 #[test]
+fn feat_search_ac6_missing_rate_on_two_dates_is_one_unconverted_entry() {
+    let f = Fixture::new();
+    usd_expense(&f);
+    let more = new_account(
+        &f,
+        "US more",
+        AccountClass::Expense,
+        AccountKind::Category,
+        f.usd,
+        None,
+    );
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.usd,
+                d(2026, 6, 2),
+                "Shop usd later",
+                &[
+                    (f.savings_us, dec!(-20.00), dec!(-20.00)),
+                    (more, dec!(20.00), dec!(20.00)),
+                ],
+            ),
+        )
+        .unwrap();
+    match total(&f, &crit(&["shop"])) {
+        SearchTotal::Flows { spent, .. } => {
+            assert!(spent.is_incomplete());
+            assert_eq!(spent.unconverted, [Money::new(dec!(70.00), f.usd)]);
+        }
+        t => panic!("{t:?}"),
+    }
+}
+
+#[test]
 fn feat_search_ac7_subaccounts() {
     let f = Fixture::new();
     let household = expense(&f, "Household");

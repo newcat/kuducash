@@ -223,3 +223,13 @@ fn debug_output_redacts_text_and_amounts() {
         assert!(!out.contains(secret), "{secret} leaked: {out}");
     }
 }
+
+#[test]
+fn feat_search_ac2_amount_words_compare_as_absolute_values() {
+    let half = SearchFields {
+        amounts: vec![dec!(42.50)],
+        ..fields("x")
+    };
+    let q = TextQuery::new(vec![SearchTerm::amount_word("-42.5", dec!(-42.5))], false);
+    assert!(q.matches(&half));
+}

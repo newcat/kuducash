@@ -33,7 +33,7 @@ impl SearchTerm {
     pub fn amount_word(text: &str, amount: Decimal) -> Self {
         Self::Word {
             text: text.to_owned(),
-            amount: Some(amount),
+            amount: Some(amount.abs()),
         }
     }
 
