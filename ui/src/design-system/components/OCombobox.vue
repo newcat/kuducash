@@ -264,7 +264,7 @@ function onFreeKeydown(e: KeyboardEvent) {
             v-if="virtual"
             v-slot="{ option }"
             :options="filtered as ComboOption<T>[]"
-            :estimate-size="searchingTree ? 72 : 36"
+            :estimate-size="searchingTree ? 54 : 36"
             :text-content="(o: ComboOption<T>) => o.label"
           >
             <ComboboxItem
@@ -415,13 +415,18 @@ function onFreeKeydown(e: KeyboardEvent) {
 /* The virtualised list places items at a fixed pitch (Reka doesn't measure them), so its
    items stay one line high and cut long labels with an ellipsis; the full label is the
    item's title. */
+.o-combobox__item--single,
+.o-combobox__item--two {
+  /* Placed absolutely by the virtualiser: span the list, so the highlight fills the row. */
+  inline-size: 100%;
+}
 .o-combobox__item--single {
   block-size: var(--o-row-height);
   padding-block: 0;
 }
 /* A virtualised search of tree options: two lines, name and path, each cut alike. */
 .o-combobox__item--two {
-  block-size: calc(var(--o-row-height) * 2);
+  block-size: calc(var(--o-row-height) + var(--o-text-sm-lh));
   padding-block: 0;
 }
 .o-combobox__item--single .o-combobox__label,
