@@ -2362,6 +2362,11 @@
       "label": "Show as",
       "chart": "Chart",
       "table": "Table"
+    },
+    "so_far": "{label} so far",
+    "incomplete": {
+      "message": "Some values are incomplete because prices are missing: {list}.",
+      "add_price": "Add a price"
     }
   }
 }

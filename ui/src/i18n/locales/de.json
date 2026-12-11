@@ -2362,6 +2362,11 @@
       "label": "Anzeigen als",
       "chart": "Diagramm",
       "table": "Tabelle"
+    },
+    "so_far": "{label} bisher",
+    "incomplete": {
+      "message": "Einige Werte sind unvollständig, weil Preise fehlen: {list}.",
+      "add_price": "Preis hinzufügen"
     }
   }
 }
