@@ -42,13 +42,13 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | [FEAT-UNLOCK](features/FEAT-UNLOCK.md)                   | Unlock screen, recovery-key unlock, remembered devices, locking                         | implemented |
 | [FEAT-ACCOUNTS](features/FEAT-ACCOUNTS.md)               | Manage accounts and categories, starting balances, sidebar balances                     | implemented |
 | [FEAT-REGISTER](features/FEAT-REGISTER.md)               | Account register: view, enter, edit, split, void and delete transactions                | implemented |
-| [FEAT-SEARCH](features/FEAT-SEARCH.md)                   | Find and filter transactions                                                            | accepted    |
+| [FEAT-SEARCH](features/FEAT-SEARCH.md)                   | Find and filter transactions                                                            | implemented |
 | [FEAT-RECONCILE](features/FEAT-RECONCILE.md)             | Reconcile an account against a statement                                                | implemented |
 | [FEAT-REPORTS-BASIC](features/FEAT-REPORTS-BASIC.md)     | Basic reports: net worth, income and spending, where the money goes, spending over time | accepted    |
 | [FEAT-IMPORT-GNUCASH](features/FEAT-IMPORT-GNUCASH.md)   | Import a GnuCash book (XML and SQLite)                                                  | implemented |
 | [FEAT-IMPORT-BANK](features/FEAT-IMPORT-BANK.md)         | Import bank statements: OFX/QFX, CAMT.053, review and matching                          | implemented |
 | [FEAT-IMPORT-CSV](features/FEAT-IMPORT-CSV.md)           | Import CSV statements: column layout per account                                        | implemented |
-| [FEAT-IMPORT-RULES](features/FEAT-IMPORT-RULES.md)       | Suggest categories for imported transactions, learned from past transactions            | accepted    |
+| [FEAT-IMPORT-RULES](features/FEAT-IMPORT-RULES.md)       | Suggest categories for imported transactions, learned from past transactions            | implemented |
 | FEAT-EXPORT                                              | Export to CSV and open formats                                                          | planned     |
 | [FEAT-OVERVIEW](features/FEAT-OVERVIEW.md)               | Overview: key figures, what needs attention, recent transactions                        | accepted    |
 | [FEAT-PRICES](features/FEAT-PRICES.md)                   | Prices: update prices, view, add and correct prices                                     | implemented |

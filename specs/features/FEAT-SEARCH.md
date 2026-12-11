@@ -1,7 +1,7 @@
 ---
 id: FEAT-SEARCH
 title: Find and filter transactions
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,
@@ -236,7 +236,7 @@ not part of this spec (resolved question 1).
 
 1. **Search page:** criteria (text, close matches, period, account with or without
    sub-accounts, amount range, status, sort, UI language for collation), returning one page of
-   result rows (date, number, description, matched note, from and to accounts, amount,
+   result rows (date, number, description, matched note or memo, from and to accounts, amount,
    status, voided, upcoming) and the total count. At most 500 rows per page.
 2. **Search total:** the same criteria, returning the aggregate of section 5.
 3. **Indexing:** the 1 s budget over 100,000 transactions needs a text index over

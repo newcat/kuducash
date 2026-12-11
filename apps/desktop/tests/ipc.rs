@@ -211,6 +211,10 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
             json!({"query": {"scope": {"account": checking, "include_subaccounts": false}, "order": "newest_first", "sign": "plain", "filter": null}, "offset": 0, "limit": 501}),
         ),
         (
+            "search_page",
+            json!({"criteria": {"terms": [], "close_matches": false, "from": null, "to": null, "account": null, "amount_from": null, "amount_to": null, "status": null, "sort": {"key": "date", "descending": true}, "language": "en", "sign": "plain"}, "today": "2026-03-01", "offset": 0, "limit": 501}),
+        ),
+        (
             "description_suggestions",
             json!({"account": checking, "query": "a", "limit": 501}),
         ),

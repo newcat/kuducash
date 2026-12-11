@@ -467,8 +467,8 @@
       "conversion_request": "ocash couldn't suggest a converted amount. Enter it yourself."
     },
     "search": {
-      "amount_range": "The lower amount can't be larger than the upper amount.",
-      "status_category": "Status can only be chosen for an account."
+      "amount_range": "The lower amount can't be larger than the upper amount. Lower the first amount or raise the second.",
+      "status_category": "Status can only be chosen for an account. Choose an account, or remove the status."
     },
     "reconcile": {
       "not_available": "This account can't be reconciled. Only bank, cash, card and loan accounts in a currency can.",

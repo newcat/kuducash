@@ -467,8 +467,8 @@
       "conversion_request": "ocash konnte keinen umgerechneten Betrag vorschlagen. Gib ihn selbst ein."
     },
     "search": {
-      "amount_range": "Der untere Betrag darf nicht größer als der obere sein.",
-      "status_category": "Der Status kann nur für ein Konto gewählt werden."
+      "amount_range": "Der untere Betrag darf nicht größer als der obere sein. Verkleinern Sie den ersten Betrag oder erhöhen Sie den zweiten.",
+      "status_category": "Der Status kann nur für ein Konto gewählt werden. Wählen Sie ein Konto oder entfernen Sie den Status."
     },
     "reconcile": {
       "not_available": "Dieses Konto kann nicht abgeglichen werden. Nur Bank-, Bargeld-, Karten- und Kreditkonten in einer Währung können abgeglichen werden.",

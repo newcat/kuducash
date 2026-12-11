@@ -1,7 +1,7 @@
 ---
 id: FEAT-IMPORT-RULES
 title: Suggest categories for imported transactions, learned from past transactions
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,
