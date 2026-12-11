@@ -11,8 +11,8 @@ use ocash_app::history::{
 };
 use ocash_app::integrity::IntegrityReport;
 use ocash_app::ports::{
-    BookStore, DescriptionStat, PastTransaction, RegisterRow, ScanRow, SearchRow, SearchScan,
-    StateBalances, StoreRead, StoreWrite,
+    BookStore, DescriptionStat, FlowSum, PastTransaction, RegisterRow, ScanRow, SearchRow,
+    SearchScan, StateBalances, StoreRead, StoreWrite,
 };
 use ocash_app::{AppError, BackupReason, Clock};
 use ocash_domain::account::Account;
@@ -25,7 +25,7 @@ use rust_decimal::Decimal;
 
 use crate::book::{Book, BookReader, BookWriter};
 use crate::history_json::Scales;
-use crate::repo::{account_scale, commodity_scale};
+use crate::repo::{account_scale, commodity_scale, report};
 use crate::sql::queries;
 use crate::{
     StorageError, checkpoint, history, integrity, quickfill, scan_read, statement, text_index,
@@ -323,6 +323,23 @@ macro_rules! store_read {
                 date: Date,
             ) -> Result<HashMap<AccountId, Decimal>, AppError> {
                 Ok(checkpoint::own_balances_as_of(self.r().conn(), date)?)
+            }
+            fn category_flows(&self, from: Date, to: Date) -> Result<Vec<FlowSum>, AppError> {
+                Ok(report::category_flows(self.r().conn(), from, to)?)
+            }
+            fn oldest_post_date(&self) -> Result<Option<Date>, AppError> {
+                Ok(report::oldest_post_date(self.r().conn())?)
+            }
+            fn transaction_count_between(
+                &self,
+                from: Option<Date>,
+                to: Date,
+            ) -> Result<u64, AppError> {
+                Ok(report::transaction_count_between(
+                    self.r().conn(),
+                    from,
+                    to,
+                )?)
             }
             fn transactions(&self, ids: &[TransactionId]) -> Result<Vec<Transaction>, AppError> {
                 let mut out = Vec::with_capacity(ids.len());

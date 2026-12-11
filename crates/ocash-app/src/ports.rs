@@ -227,6 +227,26 @@ impl std::fmt::Debug for ScanRow {
     }
 }
 
+/// Category splits summed per (account, post date, transaction currency) (decision 8).
+/// `amount` is in the account's commodity, `value` in the transaction currency.
+#[derive(Clone, PartialEq, Eq)]
+pub struct FlowSum {
+    pub account: AccountId,
+    pub date: Date,
+    pub currency: CommodityId,
+    pub amount: Decimal,
+    pub value: Decimal,
+}
+
+impl std::fmt::Debug for FlowSum {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FlowSum")
+            .field("account", &self.account)
+            .field("date", &self.date)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Read access to one book.
 pub trait StoreRead {
     fn settings(&self) -> Result<BookSettings, AppError>;
@@ -345,6 +365,15 @@ pub trait StoreRead {
     /// Every account's own balance as of `date`; accounts with no splits by then are
     /// left out.
     fn own_balances_as_of(&self, date: Date) -> Result<HashMap<AccountId, Decimal>, AppError>;
+    /// The splits of income and expense accounts of non-voided transactions posted from
+    /// `from` to `to` inclusive, summed per (account, post date, transaction currency)
+    /// and ordered by (date, account, currency).
+    fn category_flows(&self, from: Date, to: Date) -> Result<Vec<FlowSum>, AppError>;
+    /// The post date of the oldest transaction, voided ones included.
+    fn oldest_post_date(&self) -> Result<Option<Date>, AppError>;
+    /// The transactions posted from `from` (or the start) to `to` inclusive, voided ones
+    /// included.
+    fn transaction_count_between(&self, from: Option<Date>, to: Date) -> Result<u64, AppError>;
     /// One account's own balance as of `date` (DOM-ACCOUNT rule 15).
     fn own_balance_as_of(&self, account: AccountId, date: Date) -> Result<Decimal, AppError>;
     /// The account's amounts summed by reconcile state.

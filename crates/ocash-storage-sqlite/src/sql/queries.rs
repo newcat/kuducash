@@ -752,3 +752,21 @@ pub(crate) const SCAN_SPLITS: &str = "SELECT t.id, t.post_date, t.entered_at, t.
         AND x.account_id IN (SELECT value FROM json_each(?3))))
       AND (?4 IS NULL OR t.id IN (SELECT value FROM json_each(?4)))
     ORDER BY t.post_date, t.entered_at, t.id, s.position";
+
+// --- reports (FEAT-REPORTS-BASIC, decision 8): decimals are summed in Rust, not here ---
+
+pub(crate) const REPORT_FLOWS: &str = "SELECT s.account_id, t.post_date, t.currency_id,
+        s.amount, s.value, ac.scale, tc.scale
+    FROM split s
+    JOIN txn t ON t.id = s.txn_id
+    JOIN account a ON a.id = s.account_id
+    JOIN commodity ac ON ac.id = a.commodity_id
+    JOIN commodity tc ON tc.id = t.currency_id
+    WHERE a.class IN ('income', 'expense') AND t.void_reason IS NULL
+        AND t.post_date BETWEEN ?1 AND ?2
+    ORDER BY t.post_date, s.account_id, t.currency_id";
+
+pub(crate) const REPORT_OLDEST_POST_DATE: &str = "SELECT MIN(post_date) FROM txn";
+
+pub(crate) const REPORT_TXN_COUNT: &str =
+    "SELECT COUNT(*) FROM txn WHERE (?1 IS NULL OR post_date >= ?1) AND post_date <= ?2";
