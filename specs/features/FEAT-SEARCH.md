@@ -79,7 +79,7 @@ not part of this spec (resolved question 1).
 1. **Text** (`OTextInput` of type search, label "Search transactions"): the words
    typed, separated by spaces. A transaction matches if **every word** matches at
    least one of:
-   - its description, number, or the note of any split;
+   - its description, number, notes, or the memo of any split;
    - the name of any account or category it touches (the account's own name, not its
      path);
    - an amount, if the word parses as a decimal in the user's locale (NFR-I18N): the
@@ -90,7 +90,7 @@ not part of this spec (resolved question 1).
      (NFR-I18N 8.3), and a word matches anywhere inside a field ("arkt" finds "REWE
      Markt").
      **Quoted phrases:** text in double quotes is one term. `"rewe 42"` matches a
-     transaction whose description, number, note or account name contains "rewe 42" as
+     transaction whose description, number, notes or memo, or account name contains "rewe 42" as
      written (with the same case and accent rules), and doesn't match amounts. Words and
      phrases combine: `"rewe markt" 42.50` needs both. A quote without its closing quote
      runs to the end of the text. Empty quotes (`""`) are ignored. Typographic quotes
@@ -114,7 +114,7 @@ not part of this spec (resolved question 1).
 7. **No criteria at all:** the view lists every transaction in the book, newest first.
    This makes it an all-transactions list (resolved question 4).
 8. **Close matches** (`OCheckbox` next to the text field, off by default): when on, a
-   word of the text also matches a word in a description, number, note or account name
+   word of the text also matches a word in a description, number, notes or memo, or account name
    (3.1) that differs from it by a typo.
    - Both are normalised as in 3.1, and the field is split into words at spaces and
      punctuation.
@@ -138,7 +138,7 @@ not part of this spec (resolved question 1).
 2. **Columns without an account filter:**
    - **Date** (`ODate`).
    - **Description**, with the number before it if there is one, and the first matching
-     note beneath it in `text-muted` when the match was in a note.
+     note or memo beneath it in `text-muted` when the match was in a note or memo.
    - **From** and **To:** the accounts or categories the money came from and went to.
      A transaction with more than one on a side shows "Several (3)" with the full list
      in a tooltip and in screen-reader text. Expert mode shows full paths and labels
@@ -154,7 +154,7 @@ not part of this spec (resolved question 1).
    section 3, plain signs of section 4): Date, Description, the other side
    (Category or Account), the status icon, and that account's signed amount. There's
    no running balance (resolved question 5).
-5. **Highlighting:** the matched text in Description and the note is in semibold,
+5. **Highlighting:** the matched text in Description and in the notes or memo is in semibold,
    inside a `<mark>` element so screen readers can announce it. No colour is added
    (UX-PRINCIPLES P3). For a close match (3.8), the whole word that matched is marked.
 6. **Sorting:** clicking a column header (or `Enter` on a focused header) sorts by Date
@@ -240,7 +240,7 @@ not part of this spec (resolved question 1).
    status, voided, upcoming) and the total count. At most 500 rows per page.
 2. **Search total:** the same criteria, returning the aggregate of section 5.
 3. **Indexing:** the 1 s budget over 100,000 transactions needs a text index over
-   descriptions, numbers and notes. It is a trigram index, so that one index serves
+   descriptions, numbers, notes and memos. It is a trigram index, so that one index serves
    part-of-word matching (3.1), close matches (3.8) and the similarity of
    FEAT-IMPORT-RULES 2. Before the MVP release it is added to the schema directly,
    without a migration or a new book format version (DOM-DATA-MODEL 3, as amended by
@@ -441,3 +441,13 @@ None.
    The distance rule and its limits (1 for 4–7 characters, 2 from 8, exact for
    shorter words, digits, amounts and phrases) were proposed and accepted with it.)
    _Decided_
+9. **Notes and memos.** Section 3.1 says "the note of any split", written before the
+   Notes/Memo rename. (Proposal: 3.1 reads "its description, number, notes, or the memo
+   of any split"; 3.8 and 4.2 likewise say "notes or memo"; DOM-DATA-MODEL 3 rule 5
+   indexes "description, number, notes and memos".)
+   _Proposal accepted_
+10. **Sortable table headers.** Section 4.6 is the first sortable table. (Proposal:
+    UX-DESIGN-SYSTEM's `OTable` entry gains "Opt-in sortable columns (FEAT-SEARCH 4.6):
+    the header is a button with `aria-sort`, activated by click or `Enter`; repeating
+    reverses.")
+    _Proposal accepted_
