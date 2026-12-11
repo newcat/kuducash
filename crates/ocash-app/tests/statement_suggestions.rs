@@ -14,15 +14,15 @@ use jiff::civil::Date;
 use ocash_app::Origin;
 use ocash_app::history::HistoryKind;
 use ocash_app::ports::BookStore;
-use ocash_app::session::{SplitDraft, TransactionDraft};
+use ocash_app::session::{AccountDraft, CommodityChoice, SplitDraft, TransactionDraft};
 use ocash_app::statement::{
     CommitOutcome, CsvHints, CsvOpen, LineFilter, LineId, LineProblem, LineRow, LineStatus,
-    OpenOutcome, OpenRequest, RawLine, ReviewSummary, StatementFormat, StatementSources,
-    StatementTexts,
+    MatchChoice, OpenOutcome, OpenRequest, RawLine, ReviewSummary, StatementFormat,
+    StatementSources, StatementTexts,
 };
 use ocash_domain::account::{
-    AccountClass, AccountKind, CsvDateFormat, CsvEncoding, CsvFileSettings, CsvLayout, CsvRole,
-    CsvSeparator, DecimalSeparator,
+    AccountClass, AccountKind, AccountName, CsvDateFormat, CsvEncoding, CsvFileSettings, CsvLayout,
+    CsvRole, CsvSeparator, DecimalSeparator,
 };
 use ocash_domain::ids::{AccountId, TransactionId};
 use ocash_domain::suggestion::SuggestionLevel::{Check, Confident};
@@ -375,6 +375,27 @@ fn feat_import_rules_ac10_placeholder_or_other_currency_category() {
     // The same when the old category is in another currency.
     let s = read(&[("Amazon", "")], |f| {
         let h = household(f);
+        let usd = f
+            .session
+            .create_account(
+                Origin::Desktop,
+                AccountDraft {
+                    name: AccountName::parse("Shopping").unwrap(),
+                    class: AccountClass::Expense,
+                    kind: Some(AccountKind::Category),
+                    commodity: CommodityChoice::Existing(f.usd),
+                    parent: None,
+                    placeholder: false,
+                    hidden: false,
+                    code: None,
+                    description: None,
+                    notes: None,
+                    statement_ref: None,
+                },
+            )
+            .unwrap()
+            .value
+            .id;
         for n in 0..8 {
             f.session
                 .create_transaction(
@@ -385,7 +406,7 @@ fn feat_import_rules_ac10_placeholder_or_other_currency_category() {
                         "Amazon",
                         &[
                             (f.checking, dec!(-10.00), dec!(-10.00)),
-                            (f.savings_us, dec!(10.00), dec!(11.00)),
+                            (usd, dec!(10.00), dec!(11.00)),
                         ],
                     ),
                 )
@@ -424,7 +445,7 @@ fn feat_import_rules_ac11_user_choices_survive_rematch() {
         let r = row(&s, id);
         assert_eq!((r.category, r.suggested, r.ready), (Some(h), None, true));
     }
-    // Clearing a suggestion leaves the field empty.
+    // Clearing a suggestion leaves the field empty, and stays a decision.
     s.set_category(&[2], None);
     assert_none(&row(&s, 2));
 
@@ -436,8 +457,9 @@ fn feat_import_rules_ac11_user_choices_survive_rematch() {
         assert_eq!((r.category, r.suggested), (Some(h), None));
     }
     assert_suggested(&row(&s, 3), h, Confident);
-    assert_suggested(&row(&s, 2), s.f.groceries, Check);
-    assert_eq!((sum.suggested, sum.to_check), (2, 1));
+    // The cleared line stays empty: clearing is the user's choice (4.5, 4.8).
+    assert_none(&row(&s, 2));
+    assert_eq!((sum.suggested, sum.to_check), (1, 0));
 }
 
 #[test]
@@ -473,6 +495,74 @@ fn feat_import_rules_ac12_counts_and_import_ready_lines_keep_suggestions() {
     let sum = summary(&s);
     assert_eq!((sum.suggested, sum.to_check, sum.ready), (2, 2, 0));
     assert_eq!(s.rows(LineFilter::Suggested).total, 2);
+}
+
+#[test]
+fn feat_import_rules_ac12_import_ready_lines_keeps_the_others_suggestions() {
+    // Two older Groceries and one newer Household "Lidl": Groceries to check (2/4).
+    let mut h = None;
+    let s = read(&[("Lidl", ""), ("Lidl", ""), ("Lidl", "")], |f| {
+        h = Some(household(f));
+        pasts(f, 0, 2, "Lidl", f.groceries);
+        pasts(f, 2, 1, "Lidl", h.unwrap());
+    });
+    let h = h.unwrap();
+    let before: Vec<_> = [1, 2].map(|id| row(&s, id)).to_vec();
+    for r in &before {
+        assert_suggested(r, s.f.groceries, Check);
+    }
+    s.set_category(&[0], Some(h));
+    match commit(&s) {
+        CommitOutcome::Done { added, left, .. } => assert_eq!((added, left), (1, 2)),
+        other => panic!("{other:?}"),
+    }
+    // The imported "Lidl" to Household is now the newest neighbour, so computing again
+    // would tie 2 against 2 and give Household. The lines left keep what they had.
+    let after: Vec<_> = [1, 2].map(|id| row(&s, id)).to_vec();
+    assert_eq!(before, after);
+    assert_eq!(s.rows(LineFilter::Suggested).total, 2);
+    // The positive control: the matching run again does compute it again.
+    rematch(&s);
+    assert_suggested(&row(&s, 1), h, Check);
+}
+
+#[test]
+fn feat_import_rules_lines_that_become_new_show_their_suggestion() {
+    let raw = vec![
+        line(d(2026, 11, 3), dec!(-42.50), "REWE MARKT", Some("A")),
+        line(d(2026, 11, 4), dec!(-7.00), "REWE MARKT", Some("B")),
+    ];
+    let s = setup(file(vec![statement(None, Some("EUR"), None, raw)]));
+    pasts(&s.f, 0, 12, "REWE Markt", s.f.groceries);
+    spend(&s.f, d(2026, 11, 3), "REWE Markt", dec!(-42.50));
+    s.review(s.f.checking);
+    // A Match shows none; "Not a match" makes it New, with its suggestion at once.
+    assert_eq!(s.status_of(0), LineStatus::Match);
+    assert_eq!(row(&s, 0).suggested, None);
+    s.sources
+        .set_choice(
+            OWNER,
+            &s.id,
+            &s.f.session,
+            LineId(0),
+            MatchChoice::NotAMatch,
+            None,
+        )
+        .unwrap();
+    assert_eq!(s.status_of(0), LineStatus::New);
+    assert_suggested(&row(&s, 0), s.f.groceries, Confident);
+    assert_eq!(summary(&s).suggested, 2);
+
+    // A skipped line that was matched again keeps its suggestion when it is included.
+    s.sources
+        .set_skipped(OWNER, &s.id, &s.f.session, &[LineId(1)], true)
+        .unwrap();
+    assert_eq!(row(&s, 1).suggested, None);
+    rematch(&s);
+    s.sources
+        .set_skipped(OWNER, &s.id, &s.f.session, &[LineId(1)], false)
+        .unwrap();
+    assert_suggested(&row(&s, 1), s.f.groceries, Confident);
 }
 
 #[test]

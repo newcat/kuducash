@@ -19,6 +19,12 @@ use crate::AppError;
 use crate::import::ImportJob;
 use crate::ports::{PastTransaction, StoreRead};
 
+/// Whether `candidate` is one of the Category field's options for a statement of `target`
+/// (FEAT-IMPORT-BANK 5.3): in the target's commodity, not a placeholder, not the target.
+pub(super) fn offers_category(target: &Account, candidate: &Account) -> bool {
+    candidate.id != target.id && !candidate.placeholder && candidate.commodity == target.commodity
+}
+
 /// What the suggestions read from the book. A seam so that unit tests can count the reads.
 pub(super) trait HistoryRead {
     fn accounts(&self) -> Result<Vec<Account>, AppError>;
@@ -128,16 +134,14 @@ pub(super) fn suggest_lines(
     let accounts = book.accounts()?;
     let classes: HashMap<AccountId, AccountClass> =
         accounts.iter().map(|a| (a.id, a.class)).collect();
-    let commodity = accounts
-        .iter()
-        .find(|a| a.id == target)
-        .map(|a| a.commodity);
-    // The Category field's options (FEAT-IMPORT-BANK 5.3).
-    let offered: HashSet<AccountId> = accounts
-        .iter()
-        .filter(|a| a.id != target && !a.placeholder && Some(a.commodity) == commodity)
-        .map(|a| a.id)
-        .collect();
+    let offered: HashSet<AccountId> = match accounts.iter().find(|a| a.id == target) {
+        Some(t) => accounts
+            .iter()
+            .filter(|a| offers_category(t, a))
+            .map(|a| a.id)
+            .collect(),
+        None => HashSet::new(),
+    };
     let mut past: HashMap<TransactionId, Option<Past>> = HashMap::new();
     let mut memo: HashMap<BTreeSet<String>, Option<CategorySuggestion>> = HashMap::new();
     job.set_total(lines.len() as u64);

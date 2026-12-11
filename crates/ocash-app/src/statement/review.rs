@@ -182,6 +182,8 @@ pub(crate) struct LineState {
     category: Option<AccountId>,
     /// Learned from past transactions; never carried over (FEAT-IMPORT-RULES 4.8).
     suggestion: Option<CategorySuggestion>,
+    /// The user cleared the category: a choice, so no suggestion comes back (4.5, 4.8).
+    cleared: bool,
     skipped: bool,
     choice: Option<MatchChoice>,
     /// The split the user picked among the line's candidates.
@@ -325,7 +327,11 @@ impl StatementReview {
             .iter()
             .zip(&self.state)
             .filter(|(_, s)| {
-                (s.category.is_some() || s.skipped || s.choice.is_some() || s.chosen.is_some())
+                (s.category.is_some()
+                    || s.cleared
+                    || s.skipped
+                    || s.choice.is_some()
+                    || s.chosen.is_some())
                     && !s.imported
             })
             .map(|(l, s)| (Self::key(l), s.clone()))
@@ -349,6 +355,7 @@ impl StatementReview {
                 .and_then(VecDeque::pop_front)
             {
                 state.category = old.category;
+                state.cleared = old.cleared;
                 state.skipped = old.skipped;
                 state.choice = old.choice;
                 state.chosen = old.chosen;
@@ -580,6 +587,7 @@ impl StatementReview {
             return false;
         }
         st.category.is_some()
+            || st.cleared
             || st.chosen.is_some()
             || st.choice.is_some_and(|c| c != MatchChoice::KeepMine)
             || st.skipped != self.duplicate_of[i].is_some()
@@ -801,6 +809,7 @@ impl StatementReview {
             let Some(i) = self.index(*id) else { continue };
             if self.status_of(i, &effective) == LineStatus::New {
                 self.state[i].category = category;
+                self.state[i].cleared = category.is_none();
                 self.state[i].suggestion = None;
             }
         }
@@ -817,6 +826,7 @@ impl StatementReview {
             }
             if let Some(sg) = self.state[i].suggestion.take() {
                 self.state[i].category = Some(sg.category);
+                self.state[i].cleared = false;
             }
         }
     }
@@ -832,7 +842,15 @@ impl StatementReview {
         let effective = self.effective();
         let wanted: Vec<usize> = (0..self.lines.len())
             .filter(|&i| {
-                self.state[i].category.is_none() && self.status_of(i, &effective) == LineStatus::New
+                // A line becomes New when the user says "Not a match" or includes it
+                // again, so Match and Skipped lines are computed too; they show it only
+                // while New.
+                self.state[i].category.is_none()
+                    && !self.state[i].cleared
+                    && matches!(
+                        self.status_of(i, &effective),
+                        LineStatus::New | LineStatus::Match | LineStatus::Skipped
+                    )
             })
             .collect();
         let texts: Vec<(&str, &str)> = wanted

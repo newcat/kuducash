@@ -18,6 +18,7 @@ use super::review::{
     LineFilter, LineKey, LinePage, LineState, MatchChoice, MatchDetails, ReviewSummary,
     StatementReview,
 };
+use super::suggest::offers_category;
 use super::{
     CsvColumns, CsvOpen, CsvPreview, CsvReviewed, CsvTable, LineId, MAX_STATEMENT_LINES,
     RawStatementFile, StatementFormat, StatementReader, StatementTexts, statement_eligible,
@@ -636,8 +637,7 @@ impl StatementSources {
                     .read(|s| s.accounts_by_id(&[category, r.account]))?;
                 let find = |id| accounts.iter().find(|a| a.id == id);
                 match (find(category), find(r.account)) {
-                    (Some(c), Some(t))
-                        if c.id != t.id && !c.placeholder && c.commodity == t.commodity => {}
+                    (Some(c), Some(t)) if offers_category(t, c) => {}
                     _ => return Err(AppError::InvalidTarget),
                 }
             }

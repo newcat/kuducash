@@ -610,14 +610,16 @@ fn feat_import_bank_ac26_decisions_count_what_leaving_would_lose() {
             .unwrap()
     };
     assert_eq!(skip(&[2], true).decisions, 3);
-    // Including the repeated line is a decision too; clearing a category takes one away.
+    // Including the repeated line is a decision too; clearing a category is one as well
+    // (FEAT-IMPORT-RULES 4.5: no suggestion comes back), replacing the category.
     assert_eq!(skip(&[4], false).decisions, 4);
-    assert_eq!(s.set_category(&[1], None).decisions, 3);
-    // After importing the ready line, the skip and the inclusion are still decisions.
+    assert_eq!(s.set_category(&[1], None).decisions, 4);
+    // After importing the ready line, the cleared line, the skip and the inclusion are
+    // still decisions.
     let after = s.sources.commit(OWNER, &s.id, &s.f.session).unwrap();
     match after {
         ocash_app::statement::CommitOutcome::Done { summary, .. } => {
-            assert_eq!(summary.decisions, 2);
+            assert_eq!(summary.decisions, 3);
         }
         other => panic!("{other:?}"),
     }
