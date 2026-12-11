@@ -304,4 +304,55 @@ describe('OTable', () => {
       expect(w.emitted('update:selectedKeys')).toBeUndefined()
     })
   })
+
+  describe('sortable headers (FEAT-SEARCH 4.6)', () => {
+    const sortable: OColumn<Row>[] = columns.map((c) => ({ ...c, sortable: c.id === 'name' }))
+    const mountSortable = (sort?: { column: string; descending: boolean } | null) =>
+      mount(OTable<Row>, {
+        props: {
+          rows: rows.slice(0, 5),
+          columns: sortable,
+          rowKey: (r: Row) => r.id,
+          label: 'Rows',
+          ...(sort === undefined ? {} : { sort }),
+        },
+        global: testGlobal(),
+        attachTo: document.body,
+      })
+
+    it('a sortable header is a button with aria-sort', async () => {
+      const w = mountSortable()
+      const [name, amount] = w.findAll('[role="columnheader"]')
+      expect(name?.attributes('aria-sort')).toBe('none')
+      expect(name?.find('button[type="button"]').text()).toBe('Name')
+      expect(amount?.attributes('aria-sort')).toBeUndefined()
+      await w.setProps({ sort: { column: 'name', descending: false } })
+      expect(w.findAll('[role="columnheader"]')[0]?.attributes('aria-sort')).toBe('ascending')
+      await w.setProps({ sort: { column: 'name', descending: true } })
+      expect(w.findAll('[role="columnheader"]')[0]?.attributes('aria-sort')).toBe('descending')
+      await w.setProps({ sort: { column: 'amount', descending: true } })
+      expect(w.findAll('[role="columnheader"]')[0]?.attributes('aria-sort')).toBe('none')
+    })
+
+    it('click and Enter emit sort with the column id', async () => {
+      const w = mountSortable()
+      const button = w.get('[role="columnheader"] button')
+      await button.trigger('click')
+      expect(w.emitted('sort')).toEqual([['name']])
+      // Enter on a header button is the button's own (a click), not the grid's row activation.
+      await button.trigger('keydown', { key: 'Enter' })
+      expect(w.emitted('activate')).toBeUndefined()
+    })
+
+    it('headers without sortable stay plain text', () => {
+      const w = mount(OTable<Row>, {
+        props: { rows: rows.slice(0, 5), columns, rowKey: (r: Row) => r.id, label: 'Rows' },
+        global: testGlobal(),
+      })
+      const heads = w.findAll('[role="columnheader"]')
+      expect(heads.map((h) => h.text())).toEqual(['Name', 'Amount'])
+      expect(w.find('[role="columnheader"] button').exists()).toBe(false)
+      expect(heads.some((h) => h.attributes('aria-sort') !== undefined)).toBe(false)
+    })
+  })
 })

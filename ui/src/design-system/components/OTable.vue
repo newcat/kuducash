@@ -1,6 +1,8 @@
 <script setup lang="ts" generic="Row extends object">
+import { ArrowDown, ArrowUp, ArrowUpDown } from '@lucide/vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, ref, useId, watch, type VNode } from 'vue'
+import OIcon from './OIcon.vue'
 import { columnTemplate, moveCell, type ActivateAt, type CellPosition, type OColumn } from './table'
 
 const props = withDefaults(
@@ -34,6 +36,11 @@ const props = withDefaults(
      * carry their text too.
      */
     lines?: (row: Row) => readonly Readonly<Record<string, string | VNode>>[]
+    /**
+     * The column the rows are sorted by, for `sortable` columns (FEAT-SEARCH 4.6). The table
+     * doesn't sort: the parent does (the core) and passes the result back.
+     */
+    sort?: { column: string; descending: boolean } | null
   }>(),
   {
     selected: null,
@@ -44,6 +51,7 @@ const props = withDefaults(
     muted: () => false,
     editing: null,
     lines: () => [],
+    sort: null,
   },
 )
 defineSlots<{ editor?: (props: { row: Row }) => unknown }>()
@@ -53,6 +61,8 @@ const emit = defineEmits<{
   'update:selectedKeys': [keys: ReadonlySet<string>]
   /** The first and last rendered row index (with overscan), whenever they change. */
   range: [start: number, end: number]
+  /** A sortable header was activated; the parent decides the direction (repeating reverses). */
+  sort: [column: string]
 }>()
 
 const id = useId()
@@ -105,6 +115,13 @@ const minInline = computed(() => {
   const parts = props.columns.map((c) => c.width ?? c.minWidth).filter((w) => w !== undefined)
   return parts.length === 0 ? undefined : `calc(${parts.join(' + ')})`
 })
+
+function ariaSort(id: string): 'none' | 'ascending' | 'descending' {
+  if (props.sort?.column !== id) return 'none'
+  return props.sort.descending ? 'descending' : 'ascending'
+}
+const sortIcon = (id: string) =>
+  props.sort?.column !== id ? ArrowUpDown : props.sort.descending ? ArrowDown : ArrowUp
 
 /** Renders a cell's text or node. */
 const Cell = (p: { content: string | VNode }) => p.content
@@ -269,8 +286,18 @@ function onClick(row: number, col: number, e?: MouseEvent) {
           class="o-table__header"
           :class="{ 'o-cell--numeric': col.numeric }"
           role="columnheader"
+          :aria-sort="col.sortable ? ariaSort(col.id) : undefined"
         >
-          {{ col.header }}
+          <button
+            v-if="col.sortable"
+            type="button"
+            class="o-table__sort"
+            @click="emit('sort', col.id)"
+          >
+            {{ col.header }}
+            <OIcon :icon="sortIcon(col.id)" />
+          </button>
+          <template v-else>{{ col.header }}</template>
         </div>
       </div>
     </div>
@@ -434,6 +461,21 @@ function onClick(row: number, col: number, e?: MouseEvent) {
 .o-table__header {
   font-weight: var(--o-weight-semibold);
   color: var(--o-color-text-muted);
+}
+.o-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-space-1);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.o-table__sort:hover {
+  color: var(--o-color-text);
 }
 .o-table__row--muted,
 .o-table__row--muted :deep(*) {

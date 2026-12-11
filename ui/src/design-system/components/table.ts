@@ -6,6 +6,8 @@ export interface OColumn<Row> {
   header: string
   cell: (row: Row) => string | VNode
   numeric?: boolean
+  /** Opt-in (FEAT-SEARCH 4.6): the header is a button that emits the table's `sort` event. */
+  sortable?: boolean
   /** A CSS width from a token, e.g. `var(--o-space-9)`; columns share the rest. */
   width?: string
   /**
