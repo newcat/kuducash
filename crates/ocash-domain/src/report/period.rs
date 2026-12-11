@@ -153,7 +153,7 @@ pub fn resolve_period(
         ReportPeriod::ThisFiscalYear | ReportPeriod::LastFiscalYear => {
             // Only the month counts: periods are whole months (decision 1).
             let start_month = i32::from(fiscal.month());
-            if start_month == 1 {
+            if start_month == 1 && fiscal.day() == 1 {
                 return Err(PeriodError::FiscalNotOffered);
             }
             let this_year_start = now.index() - i32::from(now.month) + start_month;
@@ -310,6 +310,17 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(r.first, d(2026, 4, 1));
+    }
+
+    #[test]
+    fn fiscal_start_jan_15_is_offered() {
+        let r = resolve_period(ReportPeriod::ThisFiscalYear, today(), fy("01-15"), None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (r.first, r.last, r.buckets.len()),
+            (d(2026, 1, 1), today(), 12)
+        );
     }
 
     #[test]
