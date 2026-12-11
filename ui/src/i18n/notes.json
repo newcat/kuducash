@@ -192,5 +192,12 @@
   "unlock.status.idle": "{n}: whole minutes. Plural forms: one | other.",
   "unlock.status.max_age": "{n}: whole hours. Plural forms: one | other.",
   "unlock.title": "Heading of the unlock screen. {book}: the book name or its file name.",
-  "unlock.too_many": "{time}: the time left, already in words, e.g. \"1 second\" or \"3 minutes\"."
+  "unlock.too_many": "{time}: the time left, already in words, e.g. \"1 second\" or \"3 minutes\".",
+  "search.count": "Plural forms: one | other. {count}: the number of matching transactions.",
+  "search.several": "A From or To cell with more than one account. {count}: how many.",
+  "search.no_match.text": "{text}: the words typed, in quotes.",
+  "search.total.flows": "The summary above the results. {spent}: the amount spent; {received}: the amount received. Keep the dot between them.",
+  "search.total.account": "The total for the account or category chosen. {amount}: the amount.",
+  "search.total.account_direction": "Total with a direction word. {amount}: the amount; {direction}: a lower-case word such as spent or received.",
+  "search.total.incomplete": "Tooltip of the warning icon. {list}: the amounts that couldn't be converted, e.g. USD 50.00. The last sentence invites adding a price."
 }

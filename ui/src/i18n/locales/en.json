@@ -207,6 +207,17 @@
       "edit": "Edit price…",
       "go_to_transaction": "Go to transaction",
       "history": "Show history"
+    },
+    "search": {
+      "open": "Search transactions",
+      "clear_filters": "Clear filters",
+      "close_matches": "Close matches",
+      "focus_text": "Search"
+    },
+    "search_result": {
+      "open": "Open in register",
+      "go_to_other": "Go to other account…",
+      "history": "Show history"
     }
   },
   "drafts": {
@@ -2252,6 +2263,46 @@
       "row_actions": "Actions for the price of {date}",
       "transaction_tip": "Change the transaction to change this price.",
       "used": "Used"
+    }
+  },
+  "search": {
+    "title": "Search",
+    "label": "Search transactions",
+    "count": "{count} transaction | {count} transactions",
+    "several": "Several ({count})",
+    "account": "Account or category",
+    "account_any": "Any",
+    "include_subaccounts": "Include sub-accounts",
+    "amount_from": "Amount from",
+    "amount_to": "to",
+    "amount_to_label": "Amount up to",
+    "amount_range": "The lower amount can't be larger than the upper amount.",
+    "close_matches": "Close matches",
+    "error": "The search couldn't be completed. Check the connection and try again.",
+    "results": "Search results",
+    "empty_book": "No transactions yet.",
+    "no_match": {
+      "text": "No transactions match \"{text}\".",
+      "filters": "No transactions match these filters.",
+      "hint": "Try fewer words or a longer period.",
+      "close_hint": "Turn on Close matches to allow for typos."
+    },
+    "column": {
+      "from": "From",
+      "to": "To",
+      "amount": "Amount",
+      "credit": {
+        "expert": "Credit"
+      },
+      "debit": {
+        "expert": "Debit"
+      }
+    },
+    "total": {
+      "flows": "Spent {spent} · Received {received}",
+      "account": "Total: {amount}",
+      "account_direction": "Total: {amount} {direction}",
+      "incomplete": "Not included in this total: {list}. Add a price."
     }
   }
 }

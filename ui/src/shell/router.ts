@@ -100,6 +100,12 @@ export function createOcashRouter(history: RouterHistory = createWebHistory()): 
       meta: { state: 'open', titleKey: 'history.item.title', view: 'history-item' },
     },
     {
+      // FEAT-SEARCH 2.1: the criteria except text and amounts are query parameters.
+      path: '/search',
+      component: () => import('@/features/search/SearchView.vue'),
+      meta: { state: 'open', titleKey: 'search.title', view: 'search' },
+    },
+    {
       // FEAT-PRICES 2: Update prices; `?focus=<commodity id>` focuses a row.
       path: '/prices',
       component: () => import('@/features/prices/UpdatePricesView.vue'),

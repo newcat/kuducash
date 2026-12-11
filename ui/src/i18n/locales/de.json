@@ -207,6 +207,17 @@
       "edit": "Kurs bearbeiten…",
       "go_to_transaction": "Zur Buchung",
       "history": "Verlauf zeigen"
+    },
+    "search": {
+      "open": "Buchungen durchsuchen",
+      "clear_filters": "Filter zurücksetzen",
+      "close_matches": "Ähnliche Treffer",
+      "focus_text": "Suchen"
+    },
+    "search_result": {
+      "open": "Im Konto öffnen",
+      "go_to_other": "Zum Gegenkonto…",
+      "history": "Verlauf anzeigen"
     }
   },
   "drafts": {
@@ -2252,6 +2263,46 @@
       "row_actions": "Aktionen für den Kurs vom {date}",
       "transaction_tip": "Ändern Sie die Buchung, um diesen Kurs zu ändern.",
       "used": "Verwendet"
+    }
+  },
+  "search": {
+    "title": "Suche",
+    "label": "Buchungen durchsuchen",
+    "count": "{count} Buchung | {count} Buchungen",
+    "several": "Mehrere ({count})",
+    "account": "Konto oder Kategorie",
+    "account_any": "Alle",
+    "include_subaccounts": "Unterkonten einbeziehen",
+    "amount_from": "Betrag von",
+    "amount_to": "bis",
+    "amount_to_label": "Betrag bis",
+    "amount_range": "Der untere Betrag darf nicht größer sein als der obere.",
+    "close_matches": "Ähnliche Treffer",
+    "error": "Die Suche konnte nicht abgeschlossen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "results": "Suchergebnisse",
+    "empty_book": "Noch keine Buchungen.",
+    "no_match": {
+      "text": "Keine Buchungen passen zu „{text}“.",
+      "filters": "Keine Buchungen passen zu diesen Filtern.",
+      "hint": "Versuchen Sie weniger Wörter oder einen längeren Zeitraum.",
+      "close_hint": "Schalten Sie „Ähnliche Treffer“ ein, um Tippfehler zuzulassen."
+    },
+    "column": {
+      "from": "Von",
+      "to": "An",
+      "amount": "Betrag",
+      "credit": {
+        "expert": "Haben"
+      },
+      "debit": {
+        "expert": "Soll"
+      }
+    },
+    "total": {
+      "flows": "Ausgegeben {spent} · Erhalten {received}",
+      "account": "Summe: {amount}",
+      "account_direction": "Summe: {amount} {direction}",
+      "incomplete": "Nicht in dieser Summe enthalten: {list}. Fügen Sie einen Preis hinzu."
     }
   }
 }

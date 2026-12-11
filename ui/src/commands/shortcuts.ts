@@ -164,7 +164,7 @@ export const RESERVED_WEB: readonly string[] = [
 export const RESERVED_EXCEPTIONS: readonly string[] = ['Mod+K', 'F6']
 
 /**
- * Taken by later features' global commands (Search; plan decision 14). `N` was kept here
- * until FEAT-REGISTER's `transaction.new` took it (M7b).
+ * Kept for later features' global commands (plan decision 14). `N` was kept here until
+ * FEAT-REGISTER's `transaction.new` took it (M7b), and `/` until FEAT-SEARCH's `search.open`.
  */
-export const RESERVED_FOR_LATER: readonly string[] = ['/']
+export const RESERVED_FOR_LATER: readonly string[] = []

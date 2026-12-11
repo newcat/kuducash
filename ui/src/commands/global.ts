@@ -13,6 +13,7 @@ import { useDraftsStore } from '@/stores/drafts'
 import { useRecentBooks } from '@/stores/recent'
 import { useConnectionStore } from '@/stores/connection'
 import { useRegisterSession } from '@/stores/register-session'
+import { useSearchSession } from '@/features/search/session'
 
 export interface GlobalDeps {
   router: Router
@@ -34,7 +35,22 @@ export function globalCommands(d: GlobalDeps): Command[] {
   const desktop = d.platform.mode === 'desktop'
   const session = useRegisterSession()
   const connection = useConnectionStore()
+  const search = useSearchSession()
   return [
+    defineCommand({
+      // FEAT-SEARCH 1.1: opens this session's search with its text selected.
+      id: 'search.open',
+      label: 'command.search.open',
+      shortcut: '/',
+      context: 'open',
+      group: 'global',
+      available: open,
+      run: () => {
+        search.requestFocus()
+        if (d.router.currentRoute.value.path !== '/search')
+          void d.router.push({ path: '/search', query: search.lastQuery })
+      },
+    }),
     defineCommand({
       // In a register it focuses the entry row; elsewhere it opens the last register shown
       // (FEAT-REGISTER 5.1; M7b plan decision 12).

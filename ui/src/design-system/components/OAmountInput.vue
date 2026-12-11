@@ -24,6 +24,8 @@ const props = defineProps<{
    * in. Not bound to that currency's scale, keeps the decimals typed, greater than zero.
    */
   price?: boolean
+  /** No commodity affix: a range of amounts compared without their currency (FEAT-SEARCH 3.4). */
+  bare?: boolean
 }>()
 const emit = defineEmits<OAmountInputEmits>()
 const { t } = useI18n()
@@ -187,7 +189,7 @@ const describedBy = computed(
         @input="onInput"
         @blur="onBlur"
       />
-      <span class="o-amount-input__affix" aria-hidden="true">{{ marker }}</span>
+      <span v-if="!bare" class="o-amount-input__affix" aria-hidden="true">{{ marker }}</span>
     </div>
     <p v-if="preview" class="o-amount-input__preview" aria-live="polite">{{ preview }}</p>
     <OFieldError v-if="error" :id="errorId">{{ error }}</OFieldError>
