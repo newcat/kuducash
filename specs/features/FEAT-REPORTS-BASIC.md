@@ -79,8 +79,7 @@ view, which also serves as a basic balance sheet and income statement.
    marked "so far" in labels and in the table. Transactions dated after today are never
    included. Fiscal periods start on the 1st of the fiscal start month.
 3. **Buckets:** the time-based reports (Net worth, Income and spending, Spending over
-   time) use one bucket per month for periods of up to 36 months, and one bucket per
-   year (calendar or fiscal, matching the period) for longer periods. A partial first
+   time) use one bucket per month for periods of up to 36 months, and one bucket per calendar year (resolved question 9) for longer periods. A partial first
    or last year is marked "so far" or with its months ("Mar–Dec 2006").
 4. **All time** starts with the month of the book's oldest transaction.
 5. The period is remembered per book on this device.
