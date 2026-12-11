@@ -135,6 +135,98 @@ impl std::fmt::Debug for ReconcileSplitRow {
     }
 }
 
+/// A past transaction as category suggestions read it (FEAT-IMPORT-RULES 6.2).
+#[derive(Clone, PartialEq, Eq)]
+pub struct PastTransaction {
+    pub id: TransactionId,
+    pub post_date: Date,
+    pub entered_at: Timestamp,
+    pub description: String,
+    pub notes: Option<String>,
+    pub voided: bool,
+    /// The account of every split, in split order.
+    pub accounts: Vec<AccountId>,
+}
+
+// Descriptions and notes are financial data (NFR-SECURITY 9).
+impl std::fmt::Debug for PastTransaction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PastTransaction")
+            .field("id", &self.id)
+            .field("voided", &self.voided)
+            .finish_non_exhaustive()
+    }
+}
+
+/// What a search scan reads (FEAT-SEARCH 8): the period (inclusive, either end open), an
+/// optional account scope (a split in one of them), an optional candidate list from the
+/// text index, and whether to read split memos.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SearchScan {
+    pub from: Option<Date>,
+    pub to: Option<Date>,
+    pub accounts: Option<Vec<AccountId>>,
+    pub transactions: Option<Vec<TransactionId>>,
+    pub with_texts: bool,
+}
+
+impl std::fmt::Debug for SearchScan {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SearchScan")
+            .field("from", &self.from)
+            .field("to", &self.to)
+            .field("with_texts", &self.with_texts)
+            .finish_non_exhaustive()
+    }
+}
+
+/// One split of a scanned transaction. A voided transaction reports the original value
+/// and amount.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ScanSplit {
+    pub account: AccountId,
+    pub value: Decimal,
+    pub amount: Decimal,
+    pub state: ReconcileState,
+}
+
+impl std::fmt::Debug for ScanSplit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ScanSplit")
+            .field("account", &self.account)
+            .field("value", &"[redacted]")
+            .field("amount", &"[redacted]")
+            .field("state", &self.state)
+            .finish()
+    }
+}
+
+/// One transaction of a search scan, in canonical order (post date, `entered_at`, id).
+#[derive(Clone, PartialEq, Eq)]
+pub struct ScanRow {
+    pub id: TransactionId,
+    pub post_date: Date,
+    pub entered_at: Timestamp,
+    pub currency: CommodityId,
+    pub description: String,
+    pub number: Option<String>,
+    pub notes: Option<String>,
+    /// The non-empty split memos in split order; empty unless the scan asked for texts.
+    pub memos: Vec<String>,
+    pub void: bool,
+    /// In split position order.
+    pub splits: Vec<ScanSplit>,
+}
+
+impl std::fmt::Debug for ScanRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ScanRow")
+            .field("id", &self.id)
+            .field("void", &self.void)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Read access to one book.
 pub trait StoreRead {
     fn settings(&self) -> Result<BookSettings, AppError>;
@@ -212,6 +304,25 @@ pub trait StoreRead {
         from: Option<Date>,
         to: Option<Date>,
     ) -> Result<Vec<SearchRow>, AppError>;
+    /// The transactions posting a word that contains the folded alphanumeric `part`
+    /// (FEAT-SEARCH 8.3): from 3 chars, through the words having all its trigrams; shorter,
+    /// over the whole vocabulary. Only narrows; the caller re-checks.
+    fn text_part_candidates(&self, part: &str) -> Result<Vec<TransactionId>, AppError>;
+    /// The index words whose length in chars lies within `min ..= max`.
+    fn index_words_by_length(&self, min: usize, max: usize) -> Result<Vec<String>, AppError>;
+    /// The transactions posting any of these exact index words.
+    fn transactions_with_words(&self, words: &[String]) -> Result<Vec<TransactionId>, AppError>;
+    /// For each trigram, in order, how many vocabulary words have it (0 when none).
+    fn trigram_word_counts(&self, trigrams: &[String]) -> Result<Vec<(String, u64)>, AppError>;
+    /// The transactions posting any word that has any of these trigrams.
+    fn transactions_with_trigrams(
+        &self,
+        trigrams: &[String],
+    ) -> Result<Vec<TransactionId>, AppError>;
+    /// These transactions as category suggestions read them, in canonical order.
+    fn past_transactions(&self, ids: &[TransactionId]) -> Result<Vec<PastTransaction>, AppError>;
+    /// The transactions a search must check, in canonical order.
+    fn search_scan(&self, scan: &SearchScan) -> Result<Vec<ScanRow>, AppError>;
     /// The rows at these canonical positions (ascending), with their running balances
     /// over the complete history.
     fn register_rows_at(

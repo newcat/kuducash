@@ -31,6 +31,7 @@ mod registry;
 mod repo;
 mod report_json;
 mod rewrite;
+mod scan_read;
 mod statement;
 mod store;
 mod text_index;

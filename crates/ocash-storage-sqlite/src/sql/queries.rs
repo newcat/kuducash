@@ -700,3 +700,55 @@ pub(crate) const SELECT_TEXT_WORDS_OF_TXN: &str = "SELECT w.word
     WHERE p.txn_id = ?1 ORDER BY w.word";
 
 pub(crate) const SELECT_TEXT_VOCABULARY: &str = "SELECT word FROM text_word ORDER BY word";
+
+// --- Reads of the text index and the search scan (FEAT-SEARCH 8.3, FEAT-IMPORT-RULES 6.2) ---
+// Only `instr` and bound parameters: no pattern matching on user text.
+
+/// Transactions posting a word that contains ?2 and has all of the ?3 distinct trigrams
+/// in the JSON array ?1.
+pub(crate) const TEXT_PART_CANDIDATES: &str = "SELECT DISTINCT p.txn_id FROM text_posting p
+    JOIN text_word w ON w.id = p.word_id
+    WHERE instr(w.word, ?2) > 0 AND w.id IN (SELECT word_id FROM text_trigram
+      WHERE trigram IN (SELECT value FROM json_each(?1))
+      GROUP BY word_id HAVING count(*) = ?3)";
+
+/// The same for a part shorter than a trigram: every word of the vocabulary.
+pub(crate) const TEXT_SHORT_PART_CANDIDATES: &str = "SELECT DISTINCT p.txn_id FROM text_posting p
+    JOIN text_word w ON w.id = p.word_id WHERE instr(w.word, ?1) > 0";
+
+pub(crate) const TEXT_WORDS_BY_LENGTH: &str =
+    "SELECT word FROM text_word WHERE length(word) BETWEEN ?1 AND ?2 ORDER BY word";
+
+pub(crate) const TEXT_TXNS_WITH_WORDS: &str = "SELECT DISTINCT p.txn_id FROM text_posting p
+    JOIN text_word w ON w.id = p.word_id
+    WHERE w.word IN (SELECT value FROM json_each(?1))";
+
+pub(crate) const TEXT_TRIGRAM_COUNT: &str = "SELECT count(*) FROM text_trigram WHERE trigram = ?1";
+
+pub(crate) const TEXT_TXNS_WITH_TRIGRAMS: &str = "SELECT DISTINCT p.txn_id FROM text_posting p
+    WHERE p.word_id IN (SELECT word_id FROM text_trigram
+      WHERE trigram IN (SELECT value FROM json_each(?1)))";
+
+/// The transactions in the JSON array ?1, in canonical order.
+pub(crate) const PAST_TXNS: &str = "SELECT id, post_date, entered_at, description, notes,
+    void_reason IS NOT NULL FROM txn WHERE id IN (SELECT value FROM json_each(?1))
+    ORDER BY post_date, entered_at, id";
+
+pub(crate) const PAST_TXN_ACCOUNTS: &str = "SELECT txn_id, account_id FROM split
+    WHERE txn_id IN (SELECT value FROM json_each(?1)) ORDER BY txn_id, position";
+
+/// The splits of the transactions of a scan, in canonical order then split position. ?1 and
+/// ?2 are the period ends, ?3 a JSON array of accounts and ?4 one of transaction ids
+/// (each NULL for no restriction).
+pub(crate) const SCAN_SPLITS: &str = "SELECT t.id, t.post_date, t.entered_at, t.currency_id,
+    t.description, t.number, t.notes, t.void_reason IS NOT NULL, s.account_id, s.amount,
+    s.value, s.void_amount, s.void_value, s.memo, s.reconcile_state, s.reconciled_on,
+    ac.scale, tc.scale
+    FROM txn t JOIN split s ON s.txn_id = t.id
+    JOIN account a ON a.id = s.account_id JOIN commodity ac ON ac.id = a.commodity_id
+    JOIN commodity tc ON tc.id = t.currency_id
+    WHERE (?1 IS NULL OR t.post_date >= ?1) AND (?2 IS NULL OR t.post_date <= ?2)
+      AND (?3 IS NULL OR EXISTS (SELECT 1 FROM split x WHERE x.txn_id = t.id
+        AND x.account_id IN (SELECT value FROM json_each(?3))))
+      AND (?4 IS NULL OR t.id IN (SELECT value FROM json_each(?4)))
+    ORDER BY t.post_date, t.entered_at, t.id, s.position";

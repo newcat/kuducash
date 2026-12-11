@@ -11,7 +11,8 @@ use ocash_app::history::{
 };
 use ocash_app::integrity::IntegrityReport;
 use ocash_app::ports::{
-    BookStore, DescriptionStat, RegisterRow, SearchRow, StateBalances, StoreRead, StoreWrite,
+    BookStore, DescriptionStat, PastTransaction, RegisterRow, ScanRow, SearchRow, SearchScan,
+    StateBalances, StoreRead, StoreWrite,
 };
 use ocash_app::{AppError, BackupReason, Clock};
 use ocash_domain::account::Account;
@@ -26,7 +27,9 @@ use crate::book::{Book, BookReader, BookWriter};
 use crate::history_json::Scales;
 use crate::repo::{account_scale, commodity_scale};
 use crate::sql::queries;
-use crate::{StorageError, checkpoint, history, integrity, quickfill, statement};
+use crate::{
+    StorageError, checkpoint, history, integrity, quickfill, scan_read, statement, text_index,
+};
 
 impl BookReader<'_> {
     fn meta_state(&self) -> Result<BookMetaState, StorageError> {
@@ -180,6 +183,46 @@ macro_rules! store_read {
                     from,
                     to,
                 )?)
+            }
+            fn text_part_candidates(&self, part: &str) -> Result<Vec<TransactionId>, AppError> {
+                Ok(text_index::part_candidates(self.r().conn(), part)?)
+            }
+            fn index_words_by_length(
+                &self,
+                min: usize,
+                max: usize,
+            ) -> Result<Vec<String>, AppError> {
+                Ok(text_index::words_by_length(self.r().conn(), min, max)?)
+            }
+            fn transactions_with_words(
+                &self,
+                words: &[String],
+            ) -> Result<Vec<TransactionId>, AppError> {
+                Ok(text_index::transactions_with_words(self.r().conn(), words)?)
+            }
+            fn trigram_word_counts(
+                &self,
+                trigrams: &[String],
+            ) -> Result<Vec<(String, u64)>, AppError> {
+                Ok(text_index::trigram_word_counts(self.r().conn(), trigrams)?)
+            }
+            fn transactions_with_trigrams(
+                &self,
+                trigrams: &[String],
+            ) -> Result<Vec<TransactionId>, AppError> {
+                Ok(text_index::transactions_with_trigrams(
+                    self.r().conn(),
+                    trigrams,
+                )?)
+            }
+            fn past_transactions(
+                &self,
+                ids: &[TransactionId],
+            ) -> Result<Vec<PastTransaction>, AppError> {
+                Ok(scan_read::past_transactions(self.r().conn(), ids)?)
+            }
+            fn search_scan(&self, scan: &SearchScan) -> Result<Vec<ScanRow>, AppError> {
+                Ok(scan_read::search_scan(self.r().conn(), scan)?)
             }
             fn register_rows_at(
                 &self,

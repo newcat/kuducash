@@ -668,6 +668,15 @@ impl Book {
         })
     }
 
+    /// The row id of a word of the text index.
+    #[doc(hidden)]
+    pub fn text_word_id_for_tests(&self, word: &str) -> Result<i64, StorageError> {
+        self.read(|r| {
+            Ok(r.conn()
+                .query_row(queries::SELECT_TEXT_WORD_ID, [word], |row| row.get(0))?)
+        })
+    }
+
     /// Whether the stored text index equals a fresh rebuild.
     #[doc(hidden)]
     pub fn text_index_is_current_for_tests(&self) -> Result<bool, StorageError> {

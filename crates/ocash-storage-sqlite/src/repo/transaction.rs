@@ -211,12 +211,13 @@ impl BookWriter<'_> {
     /// Replaces the transaction row and all its splits.
     pub fn replace_transaction(&self, t: &Transaction) -> Result<(), StorageError> {
         checkpoint::invalidate_txn(self.conn(), t.id)?;
-        text_index::unindex_txn(self.conn(), &t.id.to_string())?;
+        let old_words = text_index::drop_postings(self.conn(), &t.id.to_string())?;
         expect_one(self.write_txn_row(queries::UPDATE_TXN, t)?)?;
         self.conn()
             .execute(queries::DELETE_SPLITS_OF_TXN, [t.id.to_string()])?;
         self.insert_splits(t)?;
         text_index::index_txn(self.conn(), &t.id.to_string())?;
+        text_index::delete_orphans(self.conn(), &old_words)?;
         checkpoint::invalidate_txn(self.conn(), t.id)
     }
 
