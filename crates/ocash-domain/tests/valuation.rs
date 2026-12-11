@@ -378,10 +378,23 @@ fn feat_search_ac6_unconverted_parts_are_summed_per_commodity_across_dates() {
 }
 
 #[test]
-fn feat_search_ac6_unconverted_parts_summing_to_zero_are_dropped() {
+fn feat_search_ac6_unconverted_parts_netting_to_zero_across_dates_stay_incomplete() {
     let items = vec![
         usd_flow(date(2026, 3, 1), dec!(50.00)),
         usd_flow(date(2026, 4, 1), dec!(-50.00)),
+    ];
+    let total = table(vec![])
+        .flow_total(items, eur().id(), NearestInTime)
+        .unwrap();
+    assert_eq!(total.unconverted, vec![Money::new(dec!(0.00), usd().id())]);
+    assert!(total.is_incomplete());
+}
+
+#[test]
+fn feat_search_ac6_a_part_zero_on_its_own_date_is_skipped_and_leaves_the_total_complete() {
+    let items = vec![
+        usd_flow(date(2026, 3, 1), dec!(50.00)),
+        usd_flow(date(2026, 3, 1), dec!(-50.00)),
     ];
     let total = table(vec![])
         .flow_total(items, eur().id(), NearestInTime)

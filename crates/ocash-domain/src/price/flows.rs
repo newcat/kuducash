@@ -84,10 +84,10 @@ impl PriceTable {
                 }
             }
         }
-        // One entry per commodity, like `value_total`; parts of different dates may cancel.
+        // One entry per commodity with its net sum. A net of zero stays listed and keeps
+        // the total incomplete: the rates of different dates differ, so the value is unknown.
         total.unconverted = unconverted
             .into_iter()
-            .filter(|(_, amount)| !amount.is_zero())
             .map(|(commodity, amount)| Money::new(amount, commodity))
             .collect();
         if !total.unconverted.is_empty() {

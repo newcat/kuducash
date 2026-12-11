@@ -194,6 +194,9 @@ not part of this spec (resolved question 1).
 5. An **incomplete** aggregate (DOM-PRICE rule 13) shows the known part with the
    `triangle-alert` icon, and its tooltip lists what couldn't be converted, with "Add a
    price" (FEAT-PRICES 1.2). A `Stale` part shows the icon with the price date.
+   Amounts in a commodity without a rate that net to zero across dates still make the
+   total incomplete and are listed with their net (e.g. "USD 0.00"), because the rates
+   of different dates differ.
 6. The total may arrive after the first results. Until then the strip shows `OSkeleton`
    placeholders. It is never computed by the UI (CLAUDE.md §5.4).
 
