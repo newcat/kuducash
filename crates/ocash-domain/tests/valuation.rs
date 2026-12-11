@@ -304,3 +304,132 @@ fn amounts_that_cancel_to_zero_count_as_a_zero_holding() {
         (ValuationStatus::Exact, false)
     );
 }
+
+fn flow(d: jiff::civil::Date, amount: Money, value: Money) -> FlowItem {
+    FlowItem {
+        date: d,
+        amount,
+        value,
+    }
+}
+
+fn eur_usd_items() -> Vec<FlowItem> {
+    let d = date(2026, 3, 1);
+    vec![
+        flow(
+            d,
+            Money::new(dec!(100.00), eur().id()),
+            Money::new(dec!(100.00), eur().id()),
+        ),
+        flow(
+            d,
+            Money::new(dec!(50.00), usd().id()),
+            Money::new(dec!(50.00), usd().id()),
+        ),
+    ]
+}
+
+#[test]
+fn feat_search_ac6_flows_convert_at_post_date() {
+    let t = table(vec![price(
+        1,
+        &usd(),
+        &eur(),
+        date(2026, 3, 1),
+        dec!(0.90),
+        User,
+    )]);
+    let total = t
+        .flow_total(eur_usd_items(), eur().id(), NearestInTime)
+        .unwrap();
+    assert_eq!(total.known, Money::new(dec!(145.00), eur().id()));
+    assert!(!total.is_incomplete());
+    assert_eq!(total.status, ValuationStatus::Converted);
+}
+
+#[test]
+fn feat_search_ac6_missing_rate_leaves_the_part_unconverted() {
+    let total = table(vec![])
+        .flow_total(eur_usd_items(), eur().id(), NearestInTime)
+        .unwrap();
+    assert_eq!(total.known, Money::new(dec!(100.00), eur().id()));
+    assert_eq!(total.unconverted, vec![Money::new(dec!(50.00), usd().id())]);
+    assert!(total.is_incomplete());
+}
+
+#[test]
+fn the_transaction_value_is_used_when_its_currency_is_the_target() {
+    let items = vec![flow(
+        date(2026, 3, 1),
+        Money::new(dec!(50.00), usd().id()),
+        Money::new(dec!(46.00), eur().id()),
+    )];
+    let total = table(vec![])
+        .flow_total(items, eur().id(), NearestInTime)
+        .unwrap();
+    assert_eq!(total.known, Money::new(dec!(46.00), eur().id()));
+    assert_eq!(total.status, ValuationStatus::Exact);
+    assert!(total.prices_used.is_empty());
+}
+
+#[test]
+fn the_amount_wins_when_its_commodity_is_the_target() {
+    let items = vec![flow(
+        date(2026, 3, 1),
+        Money::new(dec!(10.00), eur().id()),
+        Money::new(dec!(99.00), usd().id()),
+    )];
+    let total = table(vec![])
+        .flow_total(items, eur().id(), NearestInTime)
+        .unwrap();
+    assert_eq!(total.known, Money::new(dec!(10.00), eur().id()));
+    assert!(total.unconverted.is_empty());
+}
+
+#[test]
+fn same_commodity_and_date_convert_once() {
+    let t = table(vec![price(
+        1,
+        &usd(),
+        &eur(),
+        date(2026, 3, 1),
+        dec!(1),
+        User,
+    )]);
+    let d = date(2026, 3, 1);
+    let item = || {
+        flow(
+            d,
+            Money::new(dec!(0.005), usd().id()),
+            Money::new(dec!(0.005), usd().id()),
+        )
+    };
+    let total = t
+        .flow_total(vec![item(), item()], eur().id(), NearestInTime)
+        .unwrap();
+    // 0.010 rounded once; converting each item would give 0.00 + 0.00.
+    assert_eq!(total.known, Money::new(dec!(0.01), eur().id()));
+}
+
+#[test]
+fn different_dates_convert_at_their_own_rates() {
+    let t = table(vec![
+        price(1, &usd(), &eur(), date(2026, 3, 1), dec!(0.90), User),
+        price(2, &usd(), &eur(), date(2026, 4, 1), dec!(0.80), User),
+    ]);
+    let u = |d| {
+        flow(
+            d,
+            Money::new(dec!(100.00), usd().id()),
+            Money::new(dec!(100.00), usd().id()),
+        )
+    };
+    let total = t
+        .flow_total(
+            vec![u(date(2026, 3, 1)), u(date(2026, 4, 1))],
+            eur().id(),
+            NearestInTime,
+        )
+        .unwrap();
+    assert_eq!(total.known, Money::new(dec!(170.00), eur().id()));
+}

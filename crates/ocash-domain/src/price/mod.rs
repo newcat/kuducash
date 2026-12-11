@@ -1,11 +1,13 @@
 //! The price database and valuation (DOM-PRICE).
 
 mod derive;
+mod flows;
 mod lookup;
 mod model;
 mod valuation;
 
 pub use derive::{TransactionPrice, transaction_prices};
+pub use flows::FlowItem;
 pub use lookup::{PriceLookup, PriceTable, PriceUse, Rate, source_rank};
 pub use model::{Price, PriceSource, validate_price};
 pub use valuation::{AggregateValuation, Valuation, ValuationStatus};
