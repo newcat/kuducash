@@ -18,7 +18,7 @@ const fmt = (ctx: FormatContext, o: Intl.DateTimeFormatOptions) =>
 
 const iso = (date: string, ctx: FormatContext): boolean => ctx.dateFormat === 'iso' && !!date
 
-function monthYear(date: string, ctx: FormatContext): string {
+export function monthYear(date: string, ctx: FormatContext): string {
   if (iso(date, ctx)) return date.slice(0, 7)
   return fmt(ctx, { month: 'short', year: 'numeric' }).format(instant(date))
 }

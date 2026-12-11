@@ -2367,6 +2367,29 @@
     "incomplete": {
       "message": "Some values are incomplete because prices are missing: {list}.",
       "add_price": "Add a price"
+    },
+    "net_worth": {
+      "own": "What you own",
+      "own_expert": {
+        "expert": "Assets"
+      },
+      "owe": "What you owe",
+      "owe_expert": {
+        "expert": "Liabilities"
+      },
+      "net": "Net worth",
+      "since": "{amount} since {month}",
+      "summary": "Net worth is {amount}, {change}.",
+      "chart_name": "Net worth, {from} to {to}",
+      "line": "{name}: {amount}",
+      "line_marked": "{name}: {amount} ({marker})",
+      "item": "{label}: {values}",
+      "balance_sheet": "Balance sheet on {date}",
+      "account": "Account",
+      "balance": "Balance"
+    },
+    "marker": {
+      "incomplete": "Not included in this value: {list}"
     }
   }
 }

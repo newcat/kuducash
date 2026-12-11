@@ -2367,6 +2367,29 @@
     "incomplete": {
       "message": "Einige Werte sind unvollständig, weil Preise fehlen: {list}.",
       "add_price": "Preis hinzufügen"
+    },
+    "net_worth": {
+      "own": "Was Sie besitzen",
+      "own_expert": {
+        "expert": "Aktiva"
+      },
+      "owe": "Was Sie schulden",
+      "owe_expert": {
+        "expert": "Passiva"
+      },
+      "net": "Vermögen",
+      "since": "{amount} seit {month}",
+      "summary": "Das Vermögen beträgt {amount}, {change}.",
+      "chart_name": "Vermögen, {from} bis {to}",
+      "line": "{name}: {amount}",
+      "line_marked": "{name}: {amount} ({marker})",
+      "item": "{label}: {values}",
+      "balance_sheet": "Bilanz zum {date}",
+      "account": "Konto",
+      "balance": "Saldo"
+    },
+    "marker": {
+      "incomplete": "In diesem Wert nicht enthalten: {list}"
     }
   }
 }

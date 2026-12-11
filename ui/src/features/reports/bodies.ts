@@ -1,6 +1,7 @@
 import { computed, defineComponent, h, type Component, type PropType } from 'vue'
 import type { DateText, ReportPeriodDto, ReportSideDto, SignModeDto } from '@/api/generated/types'
 import { useReport, type ReportOp, type RequestOf, type ResponseOf } from './queries'
+import NetWorthReport from './NetWorthReport.vue'
 import type { ReportId } from './url'
 
 /** What the view hands to every report body: the route's state and the device's `today`. */
@@ -53,11 +54,7 @@ const range = (r: { kind: string; report?: { period: { first: DateText; last: Da
   r.kind === 'ready' && r.report ? r.report.period : null
 
 export const REPORT_BODIES: Record<ReportId, Component> = {
-  'net-worth': placeholder(
-    'report_net_worth',
-    (p) => ({ period: p.period, today: p.today, sign: p.sign }),
-    range,
-  ),
+  'net-worth': NetWorthReport,
   'income-and-spending': placeholder(
     'report_income_and_spending',
     (p) => ({ period: p.period, today: p.today }),

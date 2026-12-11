@@ -22,7 +22,7 @@ function mount(extra: Record<string, unknown> = {}) {
     },
     slots: {
       default:
-        '<template #default="{ active }"><text data-testid="active">{{ active }}</text></template>',
+        '<template #default="{ active, focused }"><text data-testid="active">{{ active }}</text><text data-testid="focused">{{ focused }}</text></template>',
     },
     global: { plugins: [createPinia(), createOcashI18n('en')] },
   })
@@ -94,5 +94,28 @@ describe('ChartFrame', () => {
     const patterns = container.querySelectorAll('svg defs pattern')
     expect(patterns).toHaveLength(8)
     expect(new Set([...patterns].map((p) => p.id)).size).toBe(8)
+  })
+
+  it('the focus mark follows real focus and disappears on blur', async () => {
+    const user = userEvent.setup()
+    mount()
+    expect(screen.getByTestId('focused').textContent).toBe('false')
+    await user.tab()
+    expect(screen.getByTestId('focused').textContent).toBe('true')
+    await user.tab()
+    await settle()
+    expect(screen.getByTestId('focused').textContent).toBe('false')
+  })
+
+  it('clamps the active point when fewer items arrive, and resets with none', async () => {
+    const user = userEvent.setup()
+    const view = mount()
+    await user.tab()
+    await user.keyboard('{End}')
+    expect(screen.getByTestId('active').textContent).toBe('2')
+    await view.rerender({ items: items.slice(0, 2) })
+    expect(screen.getByTestId('active').textContent).toBe('1')
+    await view.rerender({ items: [] })
+    expect(screen.getByTestId('active').textContent).toBe('-1')
   })
 })

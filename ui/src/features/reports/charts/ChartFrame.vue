@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { announce } from '@/shell/announce'
 import { usePrefsStore } from '@/stores/prefs'
 
@@ -39,6 +39,16 @@ const summaryId = `${uid}-summary`
 const patternId = (index: number): string => `${uid}-pattern-${String(index % PATTERNS)}`
 
 const active = ref(-1)
+/** Whether the chart really has DOM focus: the focus mark shows only then. */
+const hasFocus = ref(false)
+// New data may have fewer points than the old: keep the position inside it.
+watch(
+  () => props.items.length,
+  (count) => {
+    if (count === 0) active.value = -1
+    else if (active.value >= count) active.value = count - 1
+  },
+)
 const activeId = computed(() => props.items[active.value]?.id ?? null)
 
 const width = ref(640)
@@ -60,7 +70,12 @@ function move(to: number): void {
   if (item) announce(item.text)
 }
 
+function onBlur(): void {
+  hasFocus.value = false
+}
+
 function onFocus(): void {
+  hasFocus.value = true
   if (active.value < 0 && props.items.length > 0) active.value = 0
 }
 
@@ -76,8 +91,6 @@ function onKey(e: KeyboardEvent): void {
   } else return
   e.preventDefault()
 }
-
-defineExpose({ active })
 </script>
 
 <template>
@@ -90,6 +103,7 @@ defineExpose({ active })
     :aria-label="name"
     :aria-describedby="summaryId"
     @focus="onFocus"
+    @blur="onBlur"
     @keydown="onKey"
   >
     <span :id="summaryId" class="o-visually-hidden">{{ summary }}</span>
@@ -120,7 +134,7 @@ defineExpose({ active })
       <slot
         :active="active"
         :active-id="activeId"
-        :focused="active >= 0"
+        :focused="hasFocus && active >= 0"
         :width="width"
         :height="height"
         :pattern-id="patternId"

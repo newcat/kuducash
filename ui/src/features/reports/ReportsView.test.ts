@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { NetWorthResultDto, ReportRequest } from '@/api/generated/types'
 import { mountShell, settle, stubLayout } from '@/test/shell'
 import { expectNoForbiddenTerm } from '@/test/terms'
-import { readyFor, reportHandlers } from './testing'
+import { agg, netWorthReady, nwPoint, reportHandlers } from './testing'
 
-const shown = () => document.querySelector('[data-report-range]')?.getAttribute('data-report-range')
+// The chart's accessible name carries the first and last month of the response on screen.
+const shown = () =>
+  document.querySelector('[aria-roledescription="chart"]')?.getAttribute('aria-label')
 
 describe('ReportsView', () => {
   let restore: () => void = () => undefined
@@ -116,11 +118,12 @@ describe('ReportsView', () => {
             pending.push({
               period: r.period.kind,
               resolve: () => {
+                const month = r.period.kind === 'this_year' ? '2026-01' : '2025-01'
                 resolve(
-                  readyFor(
-                    r.period.kind === 'this_year' ? '2026-01-01' : '2025-01-01',
-                    '2026-12-31',
-                  ),
+                  netWorthReady([
+                    nwPoint(month, agg('1.00'), agg('0.00'), agg('1.00')),
+                    nwPoint('2026-12', agg('1.00'), agg('0.00'), agg('1.00')),
+                  ]),
                 )
               },
             })
@@ -134,11 +137,11 @@ describe('ReportsView', () => {
     // The newer period answers first, then the older one arrives late.
     pending[1]?.resolve()
     await settle()
-    expect(shown()).toBe('2025-01-01..2026-12-31')
+    expect(shown()).toBe('Net worth, Jan 2025 to Dec 2026')
     pending[0]?.resolve()
     await settle()
     await waitFor(() => {
-      expect(shown()).toBe('2025-01-01..2026-12-31')
+      expect(shown()).toBe('Net worth, Jan 2025 to Dec 2026')
     })
     // The late answer filled its own cache entry only.
     expect(
