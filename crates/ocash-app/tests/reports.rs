@@ -5,7 +5,11 @@ mod common;
 use common::*;
 use jiff::civil::Date;
 use ocash_app::Origin;
-use ocash_app::queries::report::{BalanceRow, NetWorthPoint, NetWorthReport};
+use ocash_app::queries::report::{
+    BalanceRow, FlowBucket, IncomeSpendingReport, NetWorthPoint, NetWorthReport,
+};
+use ocash_app::queries::search::{SearchCriteria, SearchSort, SearchSortKey};
+use ocash_app::queries::search_total::SearchTotal;
 use ocash_app::queries::sidebar::SignMode;
 use ocash_app::session::{AccountDraft, CommodityChoice, PriceDraft, SecurityDraft};
 use ocash_domain::account::{AccountClass, AccountKind, AccountName};
@@ -382,4 +386,175 @@ fn change_since_period_start() {
     // From the start of the book, the change is the whole net worth.
     let r = net_worth(&f, ReportPeriod::ThisYear, TODAY());
     assert_eq!(r.change.known, eur(&f, dec!(3900.00)));
+}
+
+fn income_spending(f: &Fixture, period: ReportPeriod, today: Date) -> IncomeSpendingReport {
+    f.session
+        .report_income_and_spending(period, today)
+        .unwrap()
+        .unwrap()
+}
+
+fn nov(r: &IncomeSpendingReport) -> &FlowBucket {
+    r.buckets
+        .iter()
+        .find(|b| b.bucket.first == d(2026, 11, 1))
+        .unwrap()
+}
+
+/// November: salary 3,000.00, groceries 400.00, rent 950.00, a 20.00 refund on
+/// Groceries and a 500.00 transfer to savings.
+fn ac4_book() -> Fixture {
+    let f = Fixture::new();
+    let rent = new_account(
+        &f,
+        "Rent",
+        AccountClass::Expense,
+        AccountKind::Category,
+        f.eur,
+        None,
+        false,
+    );
+    let savings = new_account(
+        &f,
+        "Savings",
+        AccountClass::Asset,
+        AccountKind::Bank,
+        f.eur,
+        None,
+        false,
+    );
+    eur_transfer(&f, d(2026, 11, 1), f.salary, f.checking, dec!(3000.00));
+    eur_transfer(&f, d(2026, 11, 5), f.checking, f.groceries, dec!(400.00));
+    eur_transfer(&f, d(2026, 11, 6), f.checking, rent, dec!(950.00));
+    eur_transfer(&f, d(2026, 11, 20), f.groceries, f.checking, dec!(20.00));
+    eur_transfer(&f, d(2026, 11, 21), f.checking, savings, dec!(500.00));
+    f
+}
+
+#[test]
+fn feat_reports_basic_ac4_nov_income_spending() {
+    let f = ac4_book();
+    let r = income_spending(&f, ReportPeriod::LastTwelveMonths, d(2026, 12, 9));
+    let b = nov(&r);
+    assert_eq!(b.income.known, eur(&f, dec!(3000.00)));
+    assert_eq!(b.spending.known, eur(&f, dec!(1330.00)));
+    assert_eq!(b.difference.known, eur(&f, dec!(1670.00)));
+    assert_eq!(r.income.known, eur(&f, dec!(3000.00)));
+    assert_eq!(r.spending.known, eur(&f, dec!(1330.00)));
+    assert_eq!(r.difference.known, eur(&f, dec!(1670.00)));
+    assert!(!r.empty_period);
+}
+
+#[test]
+fn feat_reports_basic_ac5_matches_search_total() {
+    let f = ac4_book();
+    let r = income_spending(&f, ReportPeriod::LastTwelveMonths, d(2026, 12, 9));
+    let criteria = SearchCriteria {
+        terms: Vec::new(),
+        close_matches: false,
+        from: Some(d(2026, 11, 1)),
+        to: Some(d(2026, 11, 30)),
+        account: None,
+        amount_from: None,
+        amount_to: None,
+        status: None,
+        sort: SearchSort {
+            key: SearchSortKey::Date,
+            descending: true,
+        },
+        language: "en".into(),
+        sign: SignMode::Plain,
+    };
+    match f.session.search_total(&criteria, d(2026, 12, 9)).unwrap() {
+        SearchTotal::Flows { spent, received } => {
+            assert_eq!(spent.known, eur(&f, dec!(1330.00)));
+            assert_eq!(received.known, eur(&f, dec!(3000.00)));
+            assert_eq!(spent.known, nov(&r).spending.known);
+            assert_eq!(received.known, nov(&r).income.known);
+        }
+        SearchTotal::Account { .. } => panic!("expected flows"),
+    }
+}
+
+#[test]
+fn feat_reports_basic_ac6_difference_negative() {
+    let f = Fixture::new();
+    eur_transfer(&f, d(2026, 11, 1), f.salary, f.checking, dec!(1000.00));
+    eur_transfer(&f, d(2026, 11, 5), f.checking, f.groceries, dec!(2020.00));
+    let r = income_spending(&f, ReportPeriod::LastTwelveMonths, d(2026, 12, 9));
+    assert_eq!(nov(&r).difference.known, eur(&f, dec!(-1020.00)));
+    assert_eq!(r.difference.known, eur(&f, dec!(-1020.00)));
+}
+
+#[test]
+fn equity_splits_count_in_neither() {
+    let f = Fixture::new();
+    let opening = new_account(
+        &f,
+        "Opening",
+        AccountClass::Equity,
+        AccountKind::OpeningBalance,
+        f.eur,
+        None,
+        false,
+    );
+    eur_transfer(&f, d(2026, 11, 1), opening, f.checking, dec!(800.00));
+    let r = income_spending(&f, ReportPeriod::LastTwelveMonths, d(2026, 12, 9));
+    assert!(r.income.known.amount().is_zero());
+    assert!(r.spending.known.amount().is_zero());
+    assert!(!r.empty_period);
+}
+
+#[test]
+fn voided_counts_as_zero() {
+    let f = Fixture::new();
+    eur_transfer(&f, d(2026, 11, 1), f.salary, f.checking, dec!(100.00));
+    let v = f
+        .session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.eur,
+                d(2026, 11, 5),
+                "x",
+                &[
+                    (f.checking, dec!(-99.00), dec!(-99.00)),
+                    (f.groceries, dec!(99.00), dec!(99.00)),
+                ],
+            ),
+        )
+        .unwrap();
+    f.session
+        .void_transaction(Origin::Desktop, v.value.id, "oops")
+        .unwrap();
+    let r = income_spending(&f, ReportPeriod::LastTwelveMonths, d(2026, 12, 9));
+    assert!(r.spending.known.amount().is_zero());
+    assert_eq!(r.income.known, eur(&f, dec!(100.00)));
+}
+
+#[test]
+fn income_statement_parent_includes_children() {
+    let f = Fixture::new();
+    let fruit = new_account(
+        &f,
+        "Fruit",
+        AccountClass::Expense,
+        AccountKind::Category,
+        f.eur,
+        Some(f.groceries),
+        false,
+    );
+    eur_transfer(&f, d(2026, 11, 1), f.salary, f.checking, dec!(1000.00));
+    eur_transfer(&f, d(2026, 11, 5), f.checking, f.groceries, dec!(40.00));
+    eur_transfer(&f, d(2026, 11, 6), f.checking, fruit, dec!(10.00));
+    let r = income_spending(&f, ReportPeriod::LastTwelveMonths, d(2026, 12, 9));
+    let total = |a: AccountId| r.income_statement.iter().find(|c| c.account == a).unwrap();
+    assert_eq!(total(f.groceries).total.known, eur(&f, dec!(50.00)));
+    assert_eq!(total(f.groceries).depth, 0);
+    assert_eq!(total(fruit).total.known, eur(&f, dec!(10.00)));
+    assert_eq!(total(fruit).depth, 1);
+    assert_eq!(total(f.salary).total.known, eur(&f, dec!(1000.00)));
+    // The Income tree comes first.
+    assert_eq!(r.income_statement[0].account, f.salary);
 }

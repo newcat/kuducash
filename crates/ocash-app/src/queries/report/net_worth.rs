@@ -6,12 +6,14 @@ use std::fmt;
 use jiff::civil::Date;
 use ocash_domain::account::{AccountClass, plain_display, total_balance};
 use ocash_domain::ids::{AccountId, CommodityId};
-use ocash_domain::money::{Money, MoneyError};
+use ocash_domain::money::Money;
 use ocash_domain::price::AggregateValuation;
 use ocash_domain::report::{Bucket, ReportPeriod, ResolvedPeriod};
 use rust_decimal::Decimal;
 
-use super::{MissingPrice, ReportContext, add, load, missing_ranges, price_error};
+use super::{
+    MissingPrice, ReportContext, add, load, missing_ranges, overflow, price_error, subtract,
+};
 use crate::AppError;
 use crate::ports::{BookStore, StoreRead};
 use crate::queries::sidebar::SignMode;
@@ -65,29 +67,6 @@ macro_rules! redacted_debug {
 }
 
 redacted_debug!(NetWorthPoint, BalanceRow, NetWorthReport);
-
-fn overflow() -> AppError {
-    AppError::Money(MoneyError::Overflow)
-}
-
-fn negate(m: &Money) -> Result<Money, AppError> {
-    let amount = Decimal::ZERO.checked_sub(m.amount()).ok_or_else(overflow)?;
-    Ok(Money::new(amount, m.commodity()))
-}
-
-/// `a - b`: `b` negated, then added (decision 5), so incomplete if either side is.
-fn subtract(
-    a: &AggregateValuation,
-    b: &AggregateValuation,
-) -> Result<AggregateValuation, AppError> {
-    let negated = AggregateValuation {
-        status: b.status,
-        known: negate(&b.known)?,
-        unconverted: b.unconverted.iter().map(negate).collect::<Result<_, _>>()?,
-        prices_used: b.prices_used.clone(),
-    };
-    add(a, &negated)
-}
 
 /// The Asset and Liability balances of `own` valued on `date`, as (own, owe).
 fn sides(

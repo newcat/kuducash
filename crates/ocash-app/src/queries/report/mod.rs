@@ -1,5 +1,8 @@
 //! Shared loading and flow conversion of the basic reports (FEAT-REPORTS-BASIC 3.3-3.5).
+mod income_spending;
 mod net_worth;
+
+pub use income_spending::{CategoryRow, FlowBucket, IncomeSpendingReport};
 
 pub use net_worth::{BalanceRow, NetWorthPoint, NetWorthReport};
 
@@ -13,6 +16,7 @@ use ocash_domain::ids::{AccountId, CommodityId};
 use ocash_domain::money::{Commodity, Money, MoneyError};
 use ocash_domain::price::{AggregateValuation, FlowItem, PriceError, PriceTable, ValuationStatus};
 use ocash_domain::report::{ReportPeriod, ResolvedPeriod, resolve_period};
+use rust_decimal::Decimal;
 
 use crate::AppError;
 use crate::ports::{FlowSum, StoreRead};
@@ -57,7 +61,7 @@ fn price_error(e: PriceError) -> AppError {
     AppError::Price(vec![e])
 }
 
-fn overflow() -> AppError {
+pub(crate) fn overflow() -> AppError {
     AppError::Money(MoneyError::Overflow)
 }
 
@@ -101,15 +105,12 @@ pub(crate) fn load(
     }))
 }
 
-#[allow(dead_code)] // Used by `flow_value`.
 fn flip(m: Money) -> Money {
     Money::new(-m.amount(), m.commodity())
 }
 
 /// The flows in `[from, to]` of `accounts` valued in the default currency at their post
 /// dates (3.4); Income is negated so it reads as a positive (3.3).
-// Called by the income and spending queries (tasks 7-9).
-#[allow(dead_code)]
 pub(crate) fn flow_value(
     ctx: &ReportContext,
     flows: &[FlowSum],
@@ -209,6 +210,25 @@ pub(crate) fn add(
         unconverted,
         prices_used,
     })
+}
+
+fn negate(m: &Money) -> Result<Money, AppError> {
+    let amount = Decimal::ZERO.checked_sub(m.amount()).ok_or_else(overflow)?;
+    Ok(Money::new(amount, m.commodity()))
+}
+
+/// `a - b`: `b` negated, then added (decision 5), so incomplete if either side is.
+pub(crate) fn subtract(
+    a: &AggregateValuation,
+    b: &AggregateValuation,
+) -> Result<AggregateValuation, AppError> {
+    let negated = AggregateValuation {
+        status: b.status,
+        known: negate(&b.known)?,
+        unconverted: b.unconverted.iter().map(negate).collect::<Result<_, _>>()?,
+        prices_used: b.prices_used.clone(),
+    };
+    add(a, &negated)
 }
 
 #[cfg(test)]
