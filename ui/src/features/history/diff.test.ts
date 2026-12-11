@@ -155,6 +155,24 @@ describe('field diffs', () => {
     ])
   })
 
+  it('FEAT-HISTORY: a changed transaction lists "Note", and a line its "Memo"', () => {
+    const after = txn({
+      notes: 'Weekly',
+      splits: [
+        split('s1', 'groceries', '42.50', { memo: 'milk' }),
+        split('s2', 'checking', '-42.50'),
+      ],
+    })
+    const d = diffChange(
+      change(tx(txn()), tx(after), { before: shown4250, after: shown4250 }),
+      ctx(),
+    )
+    expect(rows(d)).toEqual(['Note: – → Weekly', 'changed Groceries: Memo – → milk'])
+    const de = createOcashI18n('de')
+    expect(de.global.t('history.field.notes')).toBe('Notiz')
+    expect(de.global.t('history.field.memo')).toBe('Memo')
+  })
+
   it('FEAT-HISTORY-AC2: a creation lists the fields with a value and both lines', () => {
     const d = diffChange(change(null, tx(txn()), { after: shown4250 }), ctx())
     expect(d.kind).toBe('created')

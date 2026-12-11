@@ -588,9 +588,9 @@
       "hidden": "Hidden",
       "last_statement": "Last statement",
       "line_account": "Account or category",
-      "memo": "Note",
+      "memo": "Memo",
       "name": "Name",
-      "notes": "Notes",
+      "notes": "Note",
       "number": "Number",
       "parent": "Parent",
       "pending_statement": "Pending statement",
@@ -895,7 +895,7 @@
     },
     "quick_fill": {
       "label": "Suggest from previous transactions",
-      "description": "Choosing a suggested description fills in the category, amount and note from the last transaction with that description."
+      "description": "Choosing a suggested description fills in the category, amount, note and memos from the last transaction with that description."
     }
   },
   "shell": {

@@ -588,9 +588,9 @@
       "hidden": "Ausgeblendet",
       "last_statement": "Letzter Kontoauszug",
       "line_account": "Konto oder Kategorie",
-      "memo": "Notiz",
+      "memo": "Memo",
       "name": "Name",
-      "notes": "Notizen",
+      "notes": "Notiz",
       "number": "Nummer",
       "parent": "Übergeordnet",
       "pending_statement": "Offener Kontoauszug",
@@ -895,7 +895,7 @@
     },
     "quick_fill": {
       "label": "Aus früheren Buchungen vorschlagen",
-      "description": "Wählst du eine vorgeschlagene Beschreibung, werden Kategorie, Betrag und Notiz aus der letzten Buchung mit dieser Beschreibung übernommen."
+      "description": "Wählst du eine vorgeschlagene Beschreibung, werden Kategorie, Betrag, Notiz und Memos aus der letzten Buchung mit dieser Beschreibung übernommen."
     }
   },
   "shell": {
@@ -1724,7 +1724,7 @@
       "label_code": "Kontonummer",
       "label_description": "Beschreibung",
       "label_number": "Nummer",
-      "label_memo": "Notiz ({account})",
+      "label_memo": "Memo ({account})",
       "label_action": "Aktion ({account})"
     },
     "check": {
@@ -1810,7 +1810,7 @@
       "account_description_shortened": "Kontobeschreibungen gekürzt",
       "number_shortened": "Nummern gekürzt",
       "description_shortened": "Beschreibungen gekürzt",
-      "memo_shortened": "Notizen gekürzt",
+      "memo_shortened": "Memos gekürzt",
       "action_shortened": "Aktionen gekürzt",
       "entered_at_missing": "Buchungen ohne Erfassungszeit",
       "reconcile_date_missing": "Abgeglichen ohne Datum",
@@ -1868,7 +1868,7 @@
       "code": "Kontonummer",
       "description": "Beschreibung",
       "number": "Nummer",
-      "memo": "Notiz",
+      "memo": "Memo",
       "action": "Aktion"
     },
     "not_imported": {
