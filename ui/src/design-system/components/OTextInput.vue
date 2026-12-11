@@ -16,13 +16,20 @@ const rows = computed(() => Math.min(Math.max(model.value.split('\n').length, 1)
 
 /**
  * Shift+Enter inserts a line break and stops here, so the surrounding row doesn't save.
- * Enter inserts nothing and travels on, as in a single-line field. A composing Enter is
+ * Enter travels on unhandled, as in a single-line field (a row may skip keys already
+ * handled), and only the line break it would insert is cancelled. A composing Enter is
  * left alone: it confirms the composition.
  */
+let breakAllowed = false
 function onKeydown(e: KeyboardEvent) {
   if (e.key !== 'Enter' || e.isComposing) return
+  breakAllowed = e.shiftKey
   if (e.shiftKey) e.stopPropagation()
-  else e.preventDefault()
+}
+function onBeforeinput(e: InputEvent) {
+  const lineBreak = e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph'
+  if (lineBreak && !breakAllowed) e.preventDefault()
+  breakAllowed = false
 }
 </script>
 
@@ -37,6 +44,7 @@ function onKeydown(e: KeyboardEvent) {
     :aria-describedby="field?.describedBy.value"
     :aria-invalid="field?.invalid.value ? 'true' : undefined"
     @keydown="onKeydown"
+    @beforeinput="onBeforeinput"
   />
   <input
     v-else

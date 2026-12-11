@@ -344,7 +344,7 @@ describe('edit rows', () => {
     expect(queryEditRow()).toBeNull()
   })
 
-  it('editing only the memo of a reconciled transaction shows no warning', async () => {
+  it('editing only the note of a reconciled transaction shows no warning', async () => {
     const { handlers } = book()
     await open('/accounts/checking', handlers)
     await editByEnter('Salary')

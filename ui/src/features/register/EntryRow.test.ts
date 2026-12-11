@@ -149,10 +149,15 @@ function source(over: Partial<EntryFormDto> = {}): EntryFormDto {
     number: null,
     description: 'REWE Markt',
     total: { value: '-42.50', amount: null },
-    memo: 'weekly',
-    notes: '',
+    memo: 'card',
+    notes: 'weekly',
     lines: [
-      { split: null, account: 'groceries', memo: '', portion: { value: '-42.50', amount: null } },
+      {
+        split: null,
+        account: 'groceries',
+        memo: 'milk',
+        portion: { value: '-42.50', amount: null },
+      },
     ],
     ...over,
   }
@@ -623,8 +628,32 @@ describe('entry row', () => {
     expect(within(entryRow()).getByLabelText('Number')).toBeTruthy()
   })
 
+  it('FEAT-REGISTER-AC42: Add note, Shift+Enter, Enter saves the notes with a line break and empty memos', async () => {
+    const { handlers, saved } = book()
+    await open('/accounts/checking', handlers)
+    await userEvent.click(description())
+    await userEvent.keyboard('REWE Markt')
+    await userEvent.tab()
+    await userEvent.keyboard('Groceries')
+    await userEvent.tab()
+    await userEvent.keyboard('42.50')
+    await userEvent.click(within(entryRow()).getByRole('button', { name: 'Add note' }))
+    await settle()
+    await userEvent.keyboard('Weekly{Shift>}{Enter}{/Shift}shop')
+    expect(saved).toHaveLength(0)
+    expect((field('Note') as HTMLTextAreaElement).value).toBe('Weekly\nshop')
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    expect(saved).toHaveLength(1)
+    expect(saved[0]?.form).toMatchObject({
+      notes: 'Weekly\nshop',
+      memo: '',
+      lines: [{ account: 'groceries', memo: '' }],
+    })
+  })
+
   describe('QuickFill', () => {
-    it('FEAT-REGISTER-AC6: "rew" suggests "REWE Markt"; accepting it fills Groceries, 42,50, Money out and "weekly", keeps the date, and selects the amount', async () => {
+    it('FEAT-REGISTER-AC38: "rew" suggests "REWE Markt"; accepting it fills Groceries, 42,50, Money out, the note "weekly" and the memos, keeps the date, and selects the amount', async () => {
       localStorage.setItem(PREFS_KEY, JSON.stringify({ formats: 'de-DE' }))
       const { handlers, saved } = quickfillBook()
       await open('/accounts/checking', handlers)
@@ -648,13 +677,13 @@ describe('entry row', () => {
         post_date: localToday(),
         description: 'REWE Markt',
         total: { value: '-42.50' },
-        memo: 'weekly',
-        notes: '',
-        lines: [{ account: 'groceries', portion: { value: '-42.50' } }],
+        memo: 'card',
+        notes: 'weekly',
+        lines: [{ account: 'groceries', memo: 'milk', portion: { value: '-42.50' } }],
       })
     })
 
-    it("FEAT-REGISTER-AC6: an amount typed first isn't overwritten", async () => {
+    it("FEAT-REGISTER-AC38: an amount typed first isn't overwritten", async () => {
       const { handlers, saved } = quickfillBook()
       await open('/accounts/checking', handlers)
       await userEvent.click(amount())
@@ -724,7 +753,7 @@ describe('entry row', () => {
       expect(client.calls.some((c) => c.name === 'quickfill')).toBe(true)
     })
 
-    it('FEAT-REGISTER-AC6: an amount replaced in one go after Tab picked a suggestion is what saves', async () => {
+    it('FEAT-REGISTER-AC38: an amount replaced in one go after Tab picked a suggestion is what saves', async () => {
       const { handlers, saved } = quickfillBook()
       await open('/accounts/checking', handlers)
       await userEvent.click(description())

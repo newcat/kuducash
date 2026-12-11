@@ -71,26 +71,39 @@ describe('OTextInput multiline', () => {
     return { w, saved, value }
   }
 
+  /** What a browser fires for Enter in a textarea: keydown, then beforeinput (line break). */
+  function press(area: Element, shiftKey: boolean) {
+    const key = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      shiftKey,
+      bubbles: true,
+      cancelable: true,
+    })
+    area.dispatchEvent(key)
+    const input = new InputEvent('beforeinput', {
+      inputType: 'insertLineBreak',
+      bubbles: true,
+      cancelable: true,
+    })
+    if (!key.defaultPrevented) area.dispatchEvent(input)
+    return { key, input }
+  }
+
   it('UX-DESIGN-SYSTEM-AC20: Shift+Enter inserts a line break and doesn\u2019t reach the form; Enter does', async () => {
     const { w, saved, value } = mountInForm()
     const area = w.get('textarea')
     await area.setValue('a')
-    const shift = new KeyboardEvent('keydown', {
-      key: 'Enter',
-      shiftKey: true,
-      bubbles: true,
-      cancelable: true,
-    })
-    area.element.dispatchEvent(shift)
+    const shift = press(area.element, true)
+    expect(shift.input.defaultPrevented).toBe(false)
     // The browser inserts the line break itself; jsdom doesn't, so set what it would.
-    expect(shift.defaultPrevented).toBe(false)
     await area.setValue('a\nb')
     expect(value.value).toBe('a\nb')
     expect(area.attributes('rows')).toBe('2')
     expect(saved.value).toBe(0)
-    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
-    area.element.dispatchEvent(enter)
-    expect(enter.defaultPrevented).toBe(true)
+    const enter = press(area.element, false)
+    // Enter reaches the form unhandled, so a row that skips handled keys still saves.
+    expect(enter.key.defaultPrevented).toBe(false)
+    expect(enter.input.defaultPrevented).toBe(true)
     expect(saved.value).toBe(1)
     expect(value.value).toBe('a\nb')
     w.unmount()

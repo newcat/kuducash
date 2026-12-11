@@ -1521,7 +1521,8 @@
       "field": {
         "amount": "Amount",
         "direction": "Direction",
-        "memo": "Note"
+        "memo": "Memo",
+        "notes": "Note"
       },
       "add_note": "Add note",
       "debit": {

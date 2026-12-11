@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 describe('EntryAmountField', () => {
-  it('FEAT-REGISTER-AC6: a keystroke reaches the amount before the row hears the field was touched', () => {
+  it('FEAT-REGISTER-AC38: a keystroke reaches the amount before the row hears the field was touched', () => {
     // A browser runs microtasks between the listeners of a real keystroke. A change to the
     // form in an earlier listener re-renders the field, which puts the old text back before
     // the input reads the key: after QuickFill no key could change the amount.

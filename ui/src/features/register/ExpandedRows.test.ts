@@ -288,13 +288,21 @@ describe('the edit row in the columns (FEAT-REGISTER 5.10, 10.2)', () => {
     })
   })
 
-  it('FEAT-REGISTER-AC35: note, Split and direction are on the second line; Discard and Save end the footer', async () => {
+  it('FEAT-REGISTER-AC40: note, Split and direction are on the second line; Discard and Save end the footer', async () => {
     await open()
     await userEvent.dblClick(cell('REWE', 'description'))
     await settle()
     const note = within(editRow()).getByRole('button', { name: 'Add note' })
     expect(placed(note).gridColumn).toBe(columnOf('Description'))
     expect(placed(note).gridRow).toBe('2')
+    await userEvent.click(note)
+    await settle()
+    const field = within(editRow()).getByLabelText('Note')
+    expect(field.tagName).toBe('TEXTAREA')
+    expect(field.closest('[data-field="notes"]')).not.toBeNull()
+    expect(document.activeElement).toBe(field)
+    expect(placed(field).gridColumn).toBe(columnOf('Description'))
+    expect(placed(field).gridRow).toBe('2')
     const split = within(editRow()).getByRole('button', { name: 'Split' })
     expect(placed(split).gridColumn).toBe(columnOf('Category'))
     expect(placed(split).gridRow).toBe('2')
@@ -319,7 +327,7 @@ describe('the edit row in the columns (FEAT-REGISTER 5.10, 10.2)', () => {
     await userEvent.dblClick(cell('IKEA', 'description'))
     await settle()
     const third = within(editRow()).getByRole('group', { name: 'Line 3' })
-    expect(placed(within(third).getByLabelText('Note')).gridColumn).toBe(columnOf('Description'))
+    expect(placed(within(third).getByLabelText('Memo')).gridColumn).toBe(columnOf('Description'))
     expect(placed(within(third).getByRole('combobox', { name: 'Category' })).gridColumn).toBe(
       columnOf('Category'),
     )

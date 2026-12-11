@@ -221,8 +221,14 @@ async function focusAt(column: string | null, line: number | null) {
   const id = column as ColumnId | null
   if (at && id !== null && line !== null) {
     const part = PART[id]
-    const lines = at.querySelectorAll('[data-line]')
-    if (part && focusIn(lines[line]?.querySelector(`[data-part="${part}"]`))) return
+    // The plain editor always has this account's line; the expanded row shows it first
+    // only when its memo isn't empty (§2.7, §7.2).
+    const all = [...at.querySelectorAll('[data-line]')]
+    const own = all.find((l) => l.getAttribute('data-line') === 'own')
+    const others = all.filter((l) => l !== own)
+    const lines = own && entry.form.value.memo !== '' ? [own, ...others] : others
+    const target = own && lines[line] === own && part === 'memo' ? 'own-memo' : part
+    if (target && focusIn(lines[line]?.querySelector(`[data-part="${target}"]`))) return
   }
   const field = id === null ? undefined : FIELD[id]
   if (at && field && focusIn(at.querySelector(`[data-field="${field}"]`))) return

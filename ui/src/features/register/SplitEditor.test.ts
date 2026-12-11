@@ -130,6 +130,21 @@ describe('SplitEditor', () => {
     expect(footer.classList.contains('split-editor__footer--warning')).toBe(true)
   })
 
+  it('FEAT-REGISTER-AC44: below the total, a Checking line has a memo field in the Description column', async () => {
+    const { form } = mountPlain(receipt([['groceries', '100.00']]), { layout: 'columns' })
+    const own = screen.getByRole('group', { name: 'Checking' })
+    expect(own.textContent).toContain('Checking')
+    const memo = within(own).getByLabelText('Memo')
+    expect(memo.closest('[data-part="own-memo"]')).not.toBeNull()
+    expect(memo.closest('[style*="grid-column"]')?.getAttribute('style')).toContain(
+      `grid-column: ${GRID.description}`,
+    )
+    expect(within(own).queryByLabelText('Amount')).toBeNull()
+    await userEvent.type(memo, 'card 4711')
+    expect(form.value.memo).toBe('card 4711')
+    expect(form.value.touched).toContain('split')
+  })
+
   it('too much assigned reads "… too much assigned"', () => {
     mountPlain(
       receipt([

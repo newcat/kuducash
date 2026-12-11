@@ -100,6 +100,14 @@ const errorOf = (key: string): { error?: string } => {
 
 const columns = computed(() => props.layout === 'columns')
 const at = (column: string | null, row: number) => place(props.layout, column, row)
+/** This account's line (§7.2): the account the total is for, and its split's memo. */
+const ownName = computed(() => {
+  const id = props.form.account ?? props.register.id
+  return props.accounts.find((a) => a.id === id)?.name ?? props.register.name
+})
+function updateOwnMemo(memo: string) {
+  edit((f) => touch({ ...f, memo }, 'split'))
+}
 /** The footer, right-aligned with the lines' amounts (§7.2). */
 const footerPlace = computed(() => at(`${props.grid.description} / ${props.grid.trail ?? '-1'}`, 1))
 
@@ -166,6 +174,24 @@ defineExpose({
 
 <template>
   <div ref="root" class="split-editor" :class="`split-editor--${layout}`">
+    <div class="split-editor__line" role="group" :aria-label="ownName" data-line="own">
+      <OField
+        :label="t('register.entry.field.memo')"
+        :hide-label="columns"
+        class="split-editor__cell"
+        data-part="own-memo"
+        :style="at(grid.description, 1)"
+      >
+        <OTextInput
+          :model-value="form.memo"
+          v-bind="columns ? { placeholder: t('register.entry.field.memo') } : {}"
+          @update:model-value="updateOwnMemo"
+        />
+      </OField>
+      <span class="split-editor__cell split-editor__own" :style="at(grid.category, 1)">{{
+        ownName
+      }}</span>
+    </div>
     <div
       v-for="(l, i) in form.lines"
       :key="l.key"

@@ -171,12 +171,13 @@ const convertedPlace = computed(() =>
 )
 
 const noteOpen = ref(false)
-const showNote = computed(() => props.expert || props.form.memo !== '' || noteOpen.value)
+/** The transaction's note (§5.2.7): collapsed behind "Add note" unless used or in expert mode. */
+const showNote = computed(() => props.expert || props.form.notes !== '' || noteOpen.value)
 const root = ref<HTMLElement | null>(null)
 async function openNote() {
   noteOpen.value = true
   await nextTick()
-  root.value?.querySelector<HTMLInputElement>('[data-field="memo"] input')?.focus()
+  root.value?.querySelector<HTMLTextAreaElement>('[data-field="notes"] textarea')?.focus()
 }
 
 defineExpose({
@@ -335,19 +336,19 @@ defineExpose({
         >{{ t(expert ? 'register.split.open_expert.expert' : 'register.split.open') }}</OButton
       >
     </div>
-    <template v-if="splitting === 'expert'" />
     <OField
-      v-else-if="showNote"
-      :label="t('register.entry.field.memo')"
+      v-if="showNote"
+      :label="t('register.entry.field.notes')"
       :hide-label="columns"
-      class="entry-fields__cell entry-fields__memo"
-      data-field="memo"
+      class="entry-fields__cell entry-fields__notes"
+      data-field="notes"
       :style="at(grid.description, 2)"
     >
       <OTextInput
-        :model-value="form.memo"
-        v-bind="columns ? { placeholder: t('register.entry.field.memo') } : {}"
-        @update:model-value="(v) => update({ memo: v }, 'split')"
+        multiline
+        :model-value="form.notes"
+        v-bind="columns ? { placeholder: t('register.entry.field.notes') } : {}"
+        @update:model-value="(v) => update({ notes: v }, 'notes')"
       />
     </OField>
     <div v-else class="entry-fields__cell entry-fields__note" :style="at(grid.description, 2)">
@@ -369,7 +370,7 @@ defineExpose({
   flex: 1 1 calc(var(--o-space-9) * 3);
 }
 /* The note starts the second group on a line of its own. */
-.entry-fields--stacked .entry-fields__memo,
+.entry-fields--stacked .entry-fields__notes,
 .entry-fields--stacked .entry-fields__note {
   flex-basis: 100%;
 }
