@@ -360,7 +360,7 @@ impl StatementSources {
         }
         let candidates = to_candidates(statement, u32::from(commodity.scale().get()), texts);
         job.check()?;
-        let review = StatementReview::new(
+        let mut review = StatementReview::new(
             session,
             format,
             account.id,
@@ -370,6 +370,8 @@ impl StatementSources {
             statement.closing,
             None,
         )?;
+        job.check()?;
+        review.suggest(session, &job)?;
         job.check()?;
         let summary = review.summary(session)?;
         self.with(owner, id, |s| {
@@ -548,6 +550,7 @@ impl StatementSources {
         if let Some(decisions) = src.decisions.clone() {
             review.carry(session, decisions)?;
         }
+        review.suggest(session, src.job)?;
         src.job.check()?;
         let summary = review.summary(session)?;
         let csv = review.csv.clone();
@@ -691,6 +694,22 @@ impl StatementSources {
     ) -> Result<ReviewSummary, AppError> {
         self.with_review(owner, id, session, |r| {
             r.rematch(session)?;
+            r.suggest(session, &ImportJob::new())?;
+            r.summary(session)
+        })
+    }
+
+    /// Turns the suggestions of the New lines among `lines` into the user's choice
+    /// (FEAT-IMPORT-RULES 4.4).
+    pub fn accept_suggestions<S: BookStore>(
+        &self,
+        owner: &str,
+        id: &ImportSourceId,
+        session: &BookSession<S>,
+        lines: &[LineId],
+    ) -> Result<ReviewSummary, AppError> {
+        self.with_review(owner, id, session, |r| {
+            r.accept_suggestions(lines);
             r.summary(session)
         })
     }
@@ -740,6 +759,7 @@ impl StatementSources {
                 }
                 Err(AppError::StatementChanged { .. }) => {
                     r.rematch(session)?;
+                    r.suggest(session, &ImportJob::new())?;
                     Ok(CommitOutcome::Changed(r.summary(session)?))
                 }
                 Err(e) => Err(e),

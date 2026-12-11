@@ -7,6 +7,7 @@ mod matching;
 mod raw;
 mod review;
 mod sources;
+mod suggest;
 
 use std::path::Path;
 

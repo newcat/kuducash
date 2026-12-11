@@ -413,7 +413,8 @@ fn re_matching_keeps_categories_skips_and_choices() {
         .rows(LineFilter::All)
         .rows
         .iter()
-        .filter(|r| r.category.is_some())
+        // "Shop 4" in the book now makes the other shops' lines a suggestion to check.
+        .filter(|r| r.category.is_some() && r.suggested.is_none())
         .map(|r| r.id)
         .collect();
     assert_eq!(cats, [LineId(0), LineId(1)]);

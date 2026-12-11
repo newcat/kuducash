@@ -7,6 +7,7 @@ use jiff::Span;
 use jiff::civil::Date;
 use ocash_domain::account::{AccountClass, plain_display};
 use ocash_domain::ids::{AccountId, SplitId, TransactionId};
+use ocash_domain::suggestion::{CategorySuggestion, SuggestionLevel};
 use ocash_domain::text::search_key;
 use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
@@ -14,9 +15,11 @@ use rust_decimal::Decimal;
 use super::CsvReviewed;
 use super::candidate::{Candidates, ImportCandidate, LineId, LineProblem};
 use super::matching::{Comparison, ExistingSplit, LineMatch, MatchStatus, Score, match_lines};
+use super::suggest::suggest_lines;
 use super::{MATCH_WINDOW_DAYS, StatementFormat};
 use crate::AppError;
 use crate::commands::bank_import::{BankFields, BankImportPlan, MatchLine, NewLine};
+use crate::import::ImportJob;
 use crate::ports::BookStore;
 use crate::session::BookSession;
 
@@ -43,6 +46,8 @@ pub enum LineStatus {
 pub enum LineFilter {
     All,
     NeedsCategory,
+    /// New lines whose category is still a suggestion (FEAT-IMPORT-RULES 4.6).
+    Suggested,
     Matches,
     AlreadyImported,
     Skipped,
@@ -66,7 +71,10 @@ pub struct LineRow {
     pub bank_ref: Option<String>,
     /// `None` only on a line that couldn't be read.
     pub amount: Option<Decimal>,
+    /// The effective category: the user's, else the suggestion's.
     pub category: Option<AccountId>,
+    /// Set exactly when `category` is a suggestion.
+    pub suggested: Option<SuggestionLevel>,
     /// The choice, for a line that has a proposed match.
     pub choice: Option<MatchChoice>,
     pub score: Option<Score>,
@@ -79,6 +87,7 @@ pub struct LineRow {
 pub struct FilterCounts {
     pub all: u64,
     pub needs_category: u64,
+    pub suggested: u64,
     pub matches: u64,
     pub already_imported: u64,
     pub skipped: u64,
@@ -111,6 +120,10 @@ pub struct ReviewSummary {
     pub skipped: u64,
     pub problems: u64,
     pub ready: u64,
+    /// New lines whose category is a suggestion, of either level.
+    pub suggested: u64,
+    /// Of those, the ones to check.
+    pub to_check: u64,
     /// The ready lines' money in and money out, both as positive amounts.
     pub money_in: Decimal,
     pub money_out: Decimal,
@@ -167,6 +180,8 @@ pub(crate) type LineKey = (
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LineState {
     category: Option<AccountId>,
+    /// Learned from past transactions; never carried over (FEAT-IMPORT-RULES 4.8).
+    suggestion: Option<CategorySuggestion>,
     skipped: bool,
     choice: Option<MatchChoice>,
     /// The split the user picked among the line's candidates.
@@ -546,7 +561,14 @@ impl StatementReview {
     fn is_ready(&self, i: usize, status: LineStatus) -> bool {
         match status {
             LineStatus::Match => true,
-            LineStatus::New => self.state[i].category.is_some(),
+            LineStatus::New => {
+                let st = &self.state[i];
+                st.category.is_some()
+                    || st
+                        .suggestion
+                        .as_ref()
+                        .is_some_and(|s| s.level == SuggestionLevel::Confident)
+            }
             _ => false,
         }
     }
@@ -609,9 +631,13 @@ impl StatementReview {
             bank_ref: line.bank_ref.clone(),
             amount: line.amount,
             category: match status {
-                LineStatus::New | LineStatus::Skipped => st.category,
+                LineStatus::New => st.category.or(st.suggestion.as_ref().map(|s| s.category)),
+                LineStatus::Skipped => st.category,
                 _ => None,
             },
+            suggested: (status == LineStatus::New && st.category.is_none())
+                .then(|| st.suggestion.as_ref().map(|s| s.level))
+                .flatten(),
             choice: has_match.then(|| st.choice.unwrap_or(MatchChoice::KeepMine)),
             score: has_match.then(|| comparison.map(|c| c.score)).flatten(),
             ready: self.is_ready(i, status),
@@ -636,18 +662,28 @@ impl StatementReview {
         let skip = usize::try_from(offset).unwrap_or(usize::MAX);
         for &i in &self.order {
             let status = self.status_of(i, &effective);
-            let needs = status == LineStatus::New && self.state[i].category.is_none();
+            let is_new = status == LineStatus::New;
+            let st = &self.state[i];
+            let suggestion = st
+                .suggestion
+                .as_ref()
+                .filter(|_| is_new && st.category.is_none());
+            let needs = is_new
+                && st.category.is_none()
+                && suggestion.is_none_or(|s| s.level == SuggestionLevel::Check);
             match status {
                 LineStatus::AlreadyImported => counts.already_imported += 1,
                 _ => counts.all += 1,
             }
             counts.needs_category += u64::from(needs);
+            counts.suggested += u64::from(suggestion.is_some());
             counts.matches += u64::from(status == LineStatus::Match);
             counts.skipped += u64::from(status == LineStatus::Skipped);
             counts.problems += u64::from(status == LineStatus::Problem);
             let in_filter = match filter {
                 LineFilter::All => status != LineStatus::AlreadyImported,
                 LineFilter::NeedsCategory => needs,
+                LineFilter::Suggested => suggestion.is_some(),
                 LineFilter::Matches => status == LineStatus::Match,
                 LineFilter::AlreadyImported => status == LineStatus::AlreadyImported,
                 LineFilter::Skipped => status == LineStatus::Skipped,
@@ -681,6 +717,8 @@ impl StatementReview {
             skipped: 0,
             problems: 0,
             ready: 0,
+            suggested: 0,
+            to_check: 0,
             money_in: Decimal::ZERO,
             money_out: Decimal::ZERO,
             skipped_zero: self.skipped_zero,
@@ -701,6 +739,14 @@ impl StatementReview {
                 LineStatus::Problem => s.problems += 1,
             }
             s.decisions += u64::from(self.has_decision(i, status));
+            if let (LineStatus::New, None, Some(sg)) = (
+                status,
+                self.state[i].category,
+                self.state[i].suggestion.as_ref(),
+            ) {
+                s.suggested += 1;
+                s.to_check += u64::from(sg.level == SuggestionLevel::Check);
+            }
             if !self.is_ready(i, status) {
                 continue;
             }
@@ -747,15 +793,68 @@ impl StatementReview {
         Ok(s)
     }
 
-    /// Gives `category` to the New lines among `ids`.
+    /// Gives `category` to the New lines among `ids`; `None` clears it. Either way the
+    /// line's suggestion is gone: the user's choice wins (FEAT-IMPORT-RULES 4.5).
     pub(crate) fn set_category(&mut self, ids: &[LineId], category: Option<AccountId>) {
         let effective = self.effective();
         for id in ids {
             let Some(i) = self.index(*id) else { continue };
             if self.status_of(i, &effective) == LineStatus::New {
                 self.state[i].category = category;
+                self.state[i].suggestion = None;
             }
         }
+    }
+
+    /// Turns the suggestions of the New lines among `ids` into the user's choice (4.4).
+    pub(crate) fn accept_suggestions(&mut self, ids: &[LineId]) {
+        let effective = self.effective();
+        for id in ids {
+            let Some(i) = self.index(*id) else { continue };
+            if self.status_of(i, &effective) != LineStatus::New || self.state[i].category.is_some()
+            {
+                continue;
+            }
+            if let Some(sg) = self.state[i].suggestion.take() {
+                self.state[i].category = Some(sg.category);
+            }
+        }
+    }
+
+    /// Computes the suggestions of the New lines without a category of the user from the
+    /// book as it is now (FEAT-IMPORT-RULES 4.8). The other lines have none. Nothing
+    /// changes when `job` is cancelled.
+    pub(crate) fn suggest<S: BookStore>(
+        &mut self,
+        session: &BookSession<S>,
+        job: &ImportJob,
+    ) -> Result<(), AppError> {
+        let effective = self.effective();
+        let wanted: Vec<usize> = (0..self.lines.len())
+            .filter(|&i| {
+                self.state[i].category.is_none() && self.status_of(i, &effective) == LineStatus::New
+            })
+            .collect();
+        let texts: Vec<(&str, &str)> = wanted
+            .iter()
+            .map(|&i| {
+                (
+                    self.lines[i].description.as_str(),
+                    self.lines[i].payment_text.as_str(),
+                )
+            })
+            .collect();
+        let target = self.account;
+        let found = session
+            .store()
+            .read(|r| suggest_lines(&r, job, target, &texts))?;
+        for st in &mut self.state {
+            st.suggestion = None;
+        }
+        for (i, sg) in wanted.into_iter().zip(found) {
+            self.state[i].suggestion = sg;
+        }
+        Ok(())
     }
 
     /// Skips or includes lines. Problem and already imported lines ignore it.
@@ -895,8 +994,10 @@ impl StatementReview {
             lines.push(line.id);
             match status {
                 LineStatus::New => {
+                    // Ready: the user's category or a confident suggestion.
                     let category = self.state[i]
                         .category
+                        .or_else(|| self.state[i].suggestion.as_ref().map(|s| s.category))
                         .ok_or_else(|| invalid("import.nothing_ready"))?;
                     plan.new_lines.push(NewLine {
                         line: line.id,
