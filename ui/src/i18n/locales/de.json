@@ -1605,7 +1605,8 @@
       "hide_expert": {
         "expert": "Buchungszeilen ausblenden"
       },
-      "speech": "{account}, {amount}"
+      "speech": "{account}, {amount}",
+      "speech_memo": "{account}"
     },
     "empty_import": "Importieren…"
   },

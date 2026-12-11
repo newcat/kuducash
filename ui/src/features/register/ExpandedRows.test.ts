@@ -32,7 +32,7 @@ function split(id: string, account: string, value: string, memo = ''): SplitDto 
   }
 }
 
-/** A −210.00 purchase split three ways (AC31), and a simple −42.50 one. */
+/** A −210.00 purchase split three ways (AC39), and a simple −42.50 one. */
 const IKEA = [
   split('s1', 'checking', '-210.00'),
   split('s2', 'groceries', '150.00', 'shelves'),
@@ -40,17 +40,31 @@ const IKEA = [
   split('s4', 'cash', '25.00'),
 ]
 const REWE = [split('r1', 'checking', '-42.50'), split('r2', 'groceries', '42.50')]
+/** A simple −42.50 purchase whose splits have memos (AC43). */
+const ALDI = [
+  split('a1', 'checking', '-42.50', 'card 4711'),
+  split('a2', 'groceries', '42.50', 'milk'),
+]
 
-/** The lines the core sends (its tests prove the signs): plain is the other side, negated. */
+/**
+ * The lines the core sends (its tests prove the rules and signs): rows with several
+ * splits or any memo expand; plain is Checking's memo line (no value), then the other
+ * side, negated.
+ */
 function linesOf(splits: SplitDto[], sign: 'plain' | 'expert'): RegisterLineDto[] {
+  const memos = splits.some((s) => s.memo !== '')
   if (sign === 'expert')
-    return splits.length > 2 ? splits.map((s) => ({ split: s.id, value: s.value })) : []
+    return splits.length > 2 || memos ? splits.map((s) => ({ split: s.id, value: s.value })) : []
+  const own = splits.filter((s) => s.account === 'checking')
   const others = splits.filter((s) => s.account !== 'checking')
-  if (others.length < 2) return []
-  return others.map((s) => ({
-    split: s.id,
-    value: s.value.startsWith('-') ? s.value.slice(1) : `-${s.value}`,
-  }))
+  if (others.length < 2 && !memos) return []
+  return [
+    ...own.filter((s) => s.memo !== '').map((s) => ({ split: s.id, value: null })),
+    ...others.map((s) => ({
+      split: s.id,
+      value: s.value.startsWith('-') ? s.value.slice(1) : `-${s.value}`,
+    })),
+  ]
 }
 
 function entry(
@@ -102,7 +116,7 @@ function formOf(id: string): EntryFormDto {
   }
 }
 
-function handlers(empty = false) {
+function handlers(empty = false, withMemos = false) {
   return openBookHandlers({
     list_accounts: (r) => ({ total: ACCOUNTS.length, offset: r.offset, rows: ACCOUNTS }),
     list_commodities: () => ({ total: 1, offset: 0, rows: COMMODITIES }),
@@ -112,6 +126,7 @@ function handlers(empty = false) {
         : [
             entry('ikea', 'IKEA', IKEA, r.query.sign),
             entry('rewe', 'REWE Markt', REWE, r.query.sign),
+            ...(withMemos ? [entry('aldi', 'ALDI', ALDI, r.query.sign)] : []),
           ]
       return { total: rows.length, matched: rows.length, offset: r.offset, rows }
     },
@@ -122,8 +137,8 @@ function handlers(empty = false) {
   })
 }
 
-async function open(empty = false) {
-  await mountShell({ path: '/accounts/checking', handlers: handlers(empty) })
+async function open(empty = false, withMemos = false) {
+  await mountShell({ path: '/accounts/checking', handlers: handlers(empty, withMemos) })
   await settle()
 }
 
@@ -160,7 +175,7 @@ afterEach(() => {
 })
 
 describe('expanding a transaction (FEAT-REGISTER 2.7)', () => {
-  it('FEAT-REGISTER-AC31: the disclosure shows the other side in the columns, in this account’s direction', async () => {
+  it('FEAT-REGISTER-AC39: the disclosure shows the other side in the columns, in this account’s direction', async () => {
     await open()
     expect(lineCells('IKEA', 'category')).toEqual([])
     const show = within(row('IKEA')).getByRole('button', { name: 'Show categories' })
@@ -175,11 +190,21 @@ describe('expanding a transaction (FEAT-REGISTER 2.7)', () => {
     expect(hide.getAttribute('aria-expanded')).toBe('true')
     // The lines are part of the Category cell's accessible text.
     expect(cell('IKEA', 'category').textContent).toContain('Groceries, minus 150 euros')
-    // A transaction with one other split has nothing to expand.
+    // A transaction with one other split and no memos has nothing to expand.
     expect(within(row('REWE')).queryByRole('button', { name: /categories/ })).toBeNull()
   })
 
-  it('FEAT-REGISTER-AC31: Space on the selected row expands and collapses it', async () => {
+  it('FEAT-REGISTER-AC43: a two-split row with memos expands; its first line is the memo with Checking and no amount', async () => {
+    await open(false, true)
+    await userEvent.click(within(row('ALDI')).getByRole('button', { name: 'Show categories' }))
+    await settle()
+    expect(lineCells('ALDI', 'description')).toEqual(['card 4711', 'milk'])
+    expect(lineCells('ALDI', 'category')).toEqual(['Checking', 'Groceries'])
+    expect(lineCells('ALDI', 'amount')).toEqual(['', '−42.50'])
+    expect(cell('ALDI', 'category').textContent).toContain('Checking; Groceries, minus 42 euros 50')
+  })
+
+  it('FEAT-REGISTER-AC39: Space on the selected row expands and collapses it', async () => {
     await open()
     await userEvent.click(cell('IKEA', 'date'))
     await settle()

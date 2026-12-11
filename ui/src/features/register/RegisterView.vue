@@ -577,6 +577,8 @@ function lineCells(e: RegisterEntryDto): Record<string, VNode | string>[] {
       description: h('span', { class: 'register__line-memo' }, s.memo),
       category: lineAccount(s.account),
     }
+    // This account's own memo line: the row already shows its amount (§2.7).
+    if (l.value === null) return [cells]
     if (expert.value) {
       const negative = l.value.startsWith('-')
       const side = h(RegisterAmount, { value: l.value, commodity: currency, marker, sign: 'never' })
@@ -602,6 +604,7 @@ function linesSpeech(e: RegisterEntryDto): string {
     .map((l) => {
       const s = e.transaction.splits.find((x) => x.id === l.split)
       const a = s === undefined ? undefined : byId.value.get(s.account)
+      if (l.value === null) return t('register.lines.speech_memo', { account: a?.name ?? '' })
       return t('register.lines.speech', {
         account: a?.name ?? '',
         amount: amountSpeech(l.value, currency, ctx.value, translate),

@@ -109,10 +109,12 @@ pub struct RegisterEntry {
 /// A line of an expanded row (FEAT-REGISTER 2.7): a split and its value in the transaction
 /// currency, in display signs. Plain: a split on the other side, in this register's
 /// direction, so the lines add up to the row's amount. Expert: the split's own raw value.
+/// `None` is the plain line of this register's own split, shown for its memo; the row
+/// already shows its amount.
 #[derive(Clone, PartialEq, Eq)]
 pub struct RegisterLine {
     pub split: SplitId,
-    pub value: Decimal,
+    pub value: Option<Decimal>,
 }
 
 impl std::fmt::Debug for RegisterLine {
@@ -304,9 +306,11 @@ pub(crate) fn entry(
     })
 }
 
-/// The lines of an expandable row (FEAT-REGISTER 2.7). Plain: more than one split on the
-/// other side, each negated into this register's direction. Expert: more than two splits,
-/// each with its raw value. A voided transaction has none.
+/// The lines of an expandable row (FEAT-REGISTER 2.7). A row expands when it has more
+/// than one split on the other side (plain) or more than two splits (expert), or when any
+/// split has a memo. Plain: this register's splits with a memo (no value), then every split
+/// on the other side, negated into this register's direction. Expert: every split with its
+/// raw value. A voided transaction has none.
 fn lines(
     txn: &Transaction,
     in_scope: &dyn Fn(&AccountId) -> bool,
@@ -316,31 +320,33 @@ fn lines(
     if txn.void.is_some() {
         return Vec::new();
     }
+    let memos = txn.splits.iter().any(|s| !s.memo.is_empty());
     match sign {
-        SignMode::Expert if txn.splits.len() > 2 => txn
+        SignMode::Expert if txn.splits.len() > 2 || memos => txn
             .splits
             .iter()
             .map(|s| RegisterLine {
                 split: s.id,
-                value: s.value,
+                value: Some(s.value),
             })
             .collect(),
         SignMode::Expert => Vec::new(),
         SignMode::Plain => {
-            let others: Vec<_> = txn
-                .splits
-                .iter()
-                .filter(|s| !in_scope(&s.account))
-                .collect();
-            if others.len() < 2 {
+            let (own, others): (Vec<_>, Vec<_>) =
+                txn.splits.iter().partition(|s| in_scope(&s.account));
+            if others.len() < 2 && !memos {
                 return Vec::new();
             }
-            others
-                .into_iter()
+            own.into_iter()
+                .filter(|s| !s.memo.is_empty())
                 .map(|s| RegisterLine {
                     split: s.id,
-                    value: signed(-s.value, negate),
+                    value: None,
                 })
+                .chain(others.into_iter().map(|s| RegisterLine {
+                    split: s.id,
+                    value: Some(signed(-s.value, negate)),
+                }))
                 .collect()
         }
     }

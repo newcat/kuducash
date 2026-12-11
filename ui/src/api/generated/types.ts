@@ -513,7 +513,11 @@ export type RegisterFilterDto = { from: DateText | null, to: DateText | null, te
 
 export type RegisterGoToDateRequest = { query: RegisterQueryDto, date: DateText, };
 
-export type RegisterLineDto = { split: IdText, value: DecimalText, };
+export type RegisterLineDto = { split: IdText, 
+/**
+ * `None` for this register's own split, shown only for its memo (FEAT-REGISTER 2.7).
+ */
+value: DecimalText | null, };
 
 export type RegisterOrderDto = "newest_first" | "oldest_first";
 

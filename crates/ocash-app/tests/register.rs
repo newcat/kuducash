@@ -1159,7 +1159,7 @@ fn has_numbers_reflects_any_row_with_a_number() {
     assert!(summary(&f, f.groceries, d(2026, 12, 7)).has_numbers);
 }
 
-/// A −210.00 purchase from Checking split into three categories (FEAT-REGISTER-AC31).
+/// A −210.00 purchase from Checking split into three categories (FEAT-REGISTER-AC39).
 fn ikea(f: &Fixture) -> (ocash_domain::transaction::Transaction, AccountId) {
     let household = new_account(
         f,
@@ -1183,7 +1183,7 @@ fn ikea(f: &Fixture) -> (ocash_domain::transaction::Transaction, AccountId) {
     (t, household)
 }
 
-fn line_values(page: &RegisterPage) -> Vec<(AccountId, Decimal)> {
+fn line_values(page: &RegisterPage) -> Vec<(AccountId, Option<Decimal>)> {
     let row = &page.rows[0];
     row.lines
         .iter()
@@ -1200,26 +1200,26 @@ fn line_values(page: &RegisterPage) -> Vec<(AccountId, Decimal)> {
 }
 
 #[test]
-fn feat_register_ac31_plain_lines_are_the_other_side_in_this_accounts_direction() {
+fn feat_register_ac39_plain_lines_are_the_other_side_in_this_accounts_direction() {
     let f = Fixture::new();
     let (_, household) = ikea(&f);
     let page = oldest(&f, &scoped(f.checking, false, SignMode::Plain));
     assert_eq!(
         line_values(&page),
         vec![
-            (f.groceries, dec!(-150.00)),
-            (household, dec!(-35.00)),
-            (f.salary, dec!(-25.00)),
+            (f.groceries, Some(dec!(-150.00))),
+            (household, Some(dec!(-35.00))),
+            (f.salary, Some(dec!(-25.00))),
         ]
     );
     // An income register negates in plain signs; its lines follow it.
     let income = oldest(&f, &scoped(f.salary, false, SignMode::Plain));
-    let total: Decimal = line_values(&income).iter().map(|(_, v)| *v).sum();
+    let total: Decimal = line_values(&income).iter().filter_map(|(_, v)| *v).sum();
     assert_eq!(total, income.rows[0].amounts[0].amount());
 }
 
 #[test]
-fn feat_register_ac31_a_row_with_one_other_split_has_no_lines() {
+fn feat_register_ac39_a_row_with_one_other_split_and_no_memos_has_no_lines() {
     let f = Fixture::new();
     f.session
         .create_transaction(Origin::Desktop, payment(&f, d(2026, 3, 1), dec!(-42.50)))
@@ -1238,10 +1238,10 @@ fn feat_register_ac32_expert_lines_are_every_split_with_raw_values() {
     assert_eq!(
         line_values(&page),
         vec![
-            (f.checking, dec!(-210.00)),
-            (f.groceries, dec!(150.00)),
-            (household, dec!(35.00)),
-            (f.salary, dec!(25.00)),
+            (f.checking, Some(dec!(-210.00))),
+            (f.groceries, Some(dec!(150.00))),
+            (household, Some(dec!(35.00))),
+            (f.salary, Some(dec!(25.00))),
         ]
     );
 }
@@ -1255,4 +1255,61 @@ fn a_voided_split_transaction_has_no_lines() {
         .unwrap();
     let page = oldest(&f, &scoped(f.checking, false, SignMode::Plain));
     assert!(page.rows[0].lines.is_empty());
+}
+
+/// A −42.50 payment from Checking to Groceries with the given memos (FEAT-REGISTER-AC43).
+fn payment_with_memos(f: &Fixture, own: &str, other: &str) {
+    let mut dr = payment(f, d(2026, 3, 1), dec!(-42.50));
+    dr.splits[0].memo = own.into();
+    dr.splits[1].memo = other.into();
+    f.session.create_transaction(Origin::Desktop, dr).unwrap();
+}
+
+#[test]
+fn feat_register_ac43_a_two_split_row_with_memos_has_own_memo_line_first() {
+    let f = Fixture::new();
+    payment_with_memos(&f, "card 4711", "milk");
+    let page = oldest(&f, &scoped(f.checking, false, SignMode::Plain));
+    assert_eq!(
+        line_values(&page),
+        vec![(f.checking, None), (f.groceries, Some(dec!(-42.50)))]
+    );
+}
+
+#[test]
+fn feat_register_ac43_only_the_other_side_has_a_memo() {
+    let f = Fixture::new();
+    payment_with_memos(&f, "", "milk");
+    let page = oldest(&f, &scoped(f.checking, false, SignMode::Plain));
+    assert_eq!(line_values(&page), vec![(f.groceries, Some(dec!(-42.50)))]);
+}
+
+#[test]
+fn feat_register_ac43_expert_two_splits_with_a_memo_show_both() {
+    let f = Fixture::new();
+    payment_with_memos(&f, "card 4711", "");
+    let page = oldest(&f, &scoped(f.checking, false, SignMode::Expert));
+    assert_eq!(
+        line_values(&page),
+        vec![
+            (f.checking, Some(dec!(-42.50))),
+            (f.groceries, Some(dec!(42.50)))
+        ]
+    );
+}
+
+#[test]
+fn a_voided_transaction_with_memos_has_no_lines() {
+    let f = Fixture::new();
+    payment_with_memos(&f, "card 4711", "milk");
+    let t = oldest(&f, &scoped(f.checking, false, SignMode::Plain)).rows[0]
+        .transaction
+        .id;
+    f.session
+        .void_transaction(Origin::Desktop, t, "wrong")
+        .unwrap();
+    for sign in [SignMode::Plain, SignMode::Expert] {
+        let page = oldest(&f, &scoped(f.checking, false, sign));
+        assert!(page.rows[0].lines.is_empty());
+    }
 }

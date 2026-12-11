@@ -144,6 +144,7 @@
   "register.filter.to": "End date of a custom period.",
   "register.label": "Accessible name of the register table; {name} is the account.",
   "register.lines.speech": "Screen-reader text of one line of an expanded transaction. {account}: the category or account name. {amount}: the spoken amount.",
+  "register.lines.speech_memo": "Screen-reader text of the line of this account's own split in an expanded transaction, shown for its memo; it has no amount. {account}: the account name.",
   "register.menu.more": "Accessible name and tooltip of the register header's overflow menu button.",
   "register.other.label": "Menu of a split transaction's other accounts (Go to other account).",
   "register.split.amount.expert": "{code}: a currency code or security symbol, e.g. USD.",

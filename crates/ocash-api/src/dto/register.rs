@@ -165,7 +165,8 @@ pub struct RegisterEntryDto {
 #[derive(Serialize, Deserialize, TS)]
 pub struct RegisterLineDto {
     pub split: IdText,
-    pub value: DecimalText,
+    /// `None` for this register's own split, shown only for its memo (FEAT-REGISTER 2.7).
+    pub value: Option<DecimalText>,
 }
 
 impl From<&RegisterEntry> for RegisterEntryDto {
@@ -182,7 +183,7 @@ impl From<&RegisterEntry> for RegisterEntryDto {
                 .iter()
                 .map(|l| RegisterLineDto {
                     split: l.split.as_uuid().into(),
-                    value: l.value.into(),
+                    value: l.value.map(Into::into),
                 })
                 .collect(),
         }
