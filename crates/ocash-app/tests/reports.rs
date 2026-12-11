@@ -799,7 +799,12 @@ fn zero_month_is_not_marked_negative() {
     eur_transfer(&f, d(2026, 11, 5), f.checking, f.groceries, dec!(20.00));
     eur_transfer(&f, d(2026, 11, 6), f.groceries, f.checking, dec!(20.00));
     let r = spending_over_time(&f, ReportPeriod::LastTwelveMonths);
-    let cell = &r.folded[0].cells[column(&r, 2026, 11)];
+    let row = r
+        .folded
+        .iter()
+        .find(|s| s.account == Some(f.groceries))
+        .unwrap();
+    let cell = &row.cells[column(&r, 2026, 11)];
     assert_eq!(cell.known, eur(&f, dec!(0.00)));
     assert!(!cell.known.amount().is_sign_negative());
 }
