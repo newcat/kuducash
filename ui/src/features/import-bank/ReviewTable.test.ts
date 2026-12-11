@@ -54,6 +54,21 @@ const callsOf = (m: Awaited<ReturnType<typeof review>>, name: string) =>
   m.client.calls.filter((c) => c.name === name).map((c) => c.request)
 
 describe('the review table', () => {
+  it('FEAT-IMPORT-BANK-AC34: the Description cell shows the payment text below the description', async () => {
+    await review([
+      aLine({ id: 0, description: 'REWE Markt GmbH', payment_text: 'REWE SAGT DANKE 4711' }),
+      aLine({ id: 1, description: 'Sammler', payment_text: 'Collective debit\nPart 2' }),
+      aLine({ id: 2, description: 'Plain', payment_text: '' }),
+    ])
+    expect(rowOf('REWE Markt GmbH').querySelector('.o-note-line')?.textContent).toBe(
+      'REWE SAGT DANKE 4711',
+    )
+    const note = rowOf('Sammler').querySelector('.o-note-line')
+    expect(note?.querySelector('[aria-hidden="true"]')?.textContent).toBe('Collective debit…')
+    expect(note?.querySelector('.o-visually-hidden')?.textContent).toBe('Collective debit\nPart 2')
+    expect(rowOf('Plain').querySelector('.o-note-line')).toBeNull()
+  })
+
   it('FEAT-IMPORT-BANK-AC12: Import is disabled until a line has a category; K sets one for the selected lines', async () => {
     const m = await review(five())
     const commit = screen.getByRole('button', { name: 'Import ready lines' })

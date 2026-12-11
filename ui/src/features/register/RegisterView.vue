@@ -45,6 +45,7 @@ import OMenu from '@/design-system/components/OMenu.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OTable from '@/design-system/components/OTable.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
+import NoteLine from './NoteLine.vue'
 import { notePreview } from './note'
 import type { MenuItem } from '@/design-system/components/menu'
 import { useToast } from '@/design-system/components/toast'
@@ -623,13 +624,9 @@ const rowLines = (r: DisplayRow) =>
  * first line ending in "…", the full text in a tooltip and for screen readers.
  */
 function noteNode(notes: string | null): VNode | null {
-  const preview = notePreview(notes)
-  if (preview === null || notes === null) return null
-  if (!preview.more) return h('span', { class: 'register__note' }, preview.first)
-  return h('span', { class: 'register__note' }, [
-    h(OTooltip, { text: notes }, () => h('span', { 'aria-hidden': 'true' }, `${preview.first}…`)),
-    h('span', { class: 'o-visually-hidden' }, notes),
-  ])
+  return notes === null || notePreview(notes) === null
+    ? null
+    : h(NoteLine, { text: notes, class: 'register__note' })
 }
 
 function flowAmount(m: MoneyDto): VNode {
@@ -1492,10 +1489,6 @@ const showing = computed(() =>
 }
 :deep(.register__line-memo) {
   padding-inline-start: var(--o-space-4);
-  color: var(--o-color-text-muted);
-}
-:deep(.register__note) {
-  font-size: var(--o-text-sm);
   color: var(--o-color-text-muted);
 }
 :deep(.register__amounts) {

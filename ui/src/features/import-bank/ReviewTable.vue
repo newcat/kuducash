@@ -19,6 +19,7 @@ import OAmount from '@/design-system/components/OAmount.vue'
 import OButton from '@/design-system/components/OButton.vue'
 import OContextMenu from '@/design-system/components/OContextMenu.vue'
 import OCombobox from '@/design-system/components/OCombobox.vue'
+import NoteLine from '@/features/register/NoteLine.vue'
 import OIcon from '@/design-system/components/OIcon.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import OEmptyState from '@/design-system/components/OEmptyState.vue'
@@ -246,8 +247,11 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
       cell: (r): VNode => {
         const why = reason(r)
         return h('span', { class: 'review__description' }, [
-          r.description,
-          why === null ? null : h('span', { class: 'review__reason' }, ` · ${why}`),
+          h('span', [
+            r.description,
+            why === null ? null : h('span', { class: 'review__reason' }, ` · ${why}`),
+          ]),
+          h(NoteLine, { text: r.payment_text }),
         ])
       },
     },
@@ -516,6 +520,11 @@ const filtering = computed(() => filter.value !== 'all' || text.value !== '')
   display: inline-flex;
   align-items: center;
   gap: var(--o-space-3);
+}
+.review :deep(.review__description) {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
 }
 .review :deep(.review__reason) {
   color: var(--o-color-text-muted);
