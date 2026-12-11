@@ -45,6 +45,7 @@ import OMenu from '@/design-system/components/OMenu.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OTable from '@/design-system/components/OTable.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
+import { notePreview } from './note'
 import type { MenuItem } from '@/design-system/components/menu'
 import { useToast } from '@/design-system/components/toast'
 import { columnTemplate, type ActivateAt, type OColumn } from '@/design-system/components/table'
@@ -618,8 +619,19 @@ const rowLines = (r: DisplayRow) =>
     : []
 
 // --- Cells ---
-const memoOf = (e: RegisterEntryDto) =>
-  e.transaction.splits.find((s) => scopeIds.value.has(s.account) && s.memo !== '')?.memo ?? ''
+/**
+ * The transaction's note below the description (§3.1). A note of several lines shows its
+ * first line ending in "…", the full text in a tooltip and for screen readers.
+ */
+function noteNode(notes: string | null): VNode | null {
+  const preview = notePreview(notes)
+  if (preview === null || notes === null) return null
+  if (!preview.more) return h('span', { class: 'register__note' }, preview.first)
+  return h('span', { class: 'register__note' }, [
+    h(OTooltip, { text: notes }, () => h('span', { 'aria-hidden': 'true' }, `${preview.first}…`)),
+    h('span', { class: 'o-visually-hidden' }, notes),
+  ])
+}
 
 function flowAmount(m: MoneyDto): VNode {
   const negative = m.amount.startsWith('-')
@@ -741,13 +753,12 @@ const CELLS: Record<
   description: {
     header: () => t('register.column.description'),
     cell: (e) => {
-      const memo = memoOf(e)
       return h('span', { class: 'register__description' }, [
         h('span', { class: 'register__line' }, [
           h('span', { class: 'register__text' }, e.transaction.description),
           e.transaction.void !== null ? h(OBadge, null, () => t('register.voided')) : null,
         ]),
-        memo === '' ? null : h('span', { class: 'register__memo' }, memo),
+        noteNode(e.transaction.notes),
       ])
     },
   },
@@ -1475,7 +1486,7 @@ const showing = computed(() =>
   padding-inline-start: var(--o-space-4);
   color: var(--o-color-text-muted);
 }
-:deep(.register__memo) {
+:deep(.register__note) {
   font-size: var(--o-text-sm);
   color: var(--o-color-text-muted);
 }

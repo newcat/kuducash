@@ -12,6 +12,7 @@ import {
   EUR,
   VWCE,
   entry,
+  split,
   money,
   summary,
   handlers,
@@ -99,6 +100,41 @@ describe('RegisterView', () => {
     await userEvent.click(within(strip).getByRole('button', { name: 'Continue' }))
     await settle()
     expect(router.currentRoute.value.path).toBe('/accounts/checking/reconcile')
+  })
+
+  it('FEAT-REGISTER-AC41: the row shows the note below the description, not the memo', async () => {
+    const splits = [
+      { ...split('checking', '-42.50'), memo: 'card 4711' },
+      split('groceries', '42.50'),
+    ]
+    const row = entry('t1', { desc: 'REWE Markt', amount: '-42.50', splits })
+    row.transaction.notes = 'Weekly shop'
+    await open('/accounts/checking', handlers(list([row])))
+    const description = cell(bodyRows()[0] as Element, 'Description')
+    expect(visible(description)).toBe('REWE MarktWeekly shop')
+    expect(description.querySelector('.register__note')?.textContent).toBe('Weekly shop')
+    expect(description.textContent).not.toContain('card 4711')
+  })
+
+  it('FEAT-REGISTER-AC41: a note of several lines shows its first line with "…", the full text in tooltip and accessible text', async () => {
+    const row = entry('t1', { desc: 'REWE Markt' })
+    row.transaction.notes = 'Line one\nLine two'
+    await open('/accounts/checking', handlers(list([row])))
+    const description = cell(bodyRows()[0] as Element, 'Description')
+    const note = description.querySelector('.register__note') as HTMLElement
+    expect(visible(note)).toBe('Line one…')
+    expect(speech(description)).toContain('Line one\nLine two')
+    await userEvent.hover(note.querySelector('[aria-hidden="true"]') as HTMLElement)
+    const tooltip = await screen.findByRole('tooltip', {}, { timeout: 2000 })
+    expect(tooltip.textContent).toContain('Line one\nLine two')
+  })
+
+  it('FEAT-REGISTER-AC41: a note starting with a blank line shows its first non-empty line', async () => {
+    const row = entry('t1', { desc: 'REWE Markt' })
+    row.transaction.notes = '\nsecond'
+    await open('/accounts/checking', handlers(list([row])))
+    const description = cell(bodyRows()[0] as Element, 'Description')
+    expect(visible(description.querySelector('.register__note') as Element)).toBe('second')
   })
 
   it('no badge without a pending statement', async () => {
