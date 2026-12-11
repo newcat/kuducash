@@ -44,7 +44,7 @@ fn page_and_summary_keep_decimals_as_strings() {
     let (f, checking, _, txn) = setup();
     let page = f.ok(
         "reconcile_page",
-        json!({"query": {"account": checking, "sign": "plain", "include_later": false, "text": null, "amount": null},
+        json!({"query": {"account": checking, "sign": "plain", "include_later": false, "terms": []},
                "offset": 0, "limit": 100}),
     );
     assert_eq!(page["total"], json!(1));
@@ -72,7 +72,7 @@ fn limit_and_unbalanced_finish_are_refused() {
         .call(
             Origin::Desktop,
             "reconcile_page",
-            json!({"query": {"account": checking, "sign": "plain", "include_later": false, "text": null, "amount": null},
+            json!({"query": {"account": checking, "sign": "plain", "include_later": false, "terms": []},
                    "offset": 0, "limit": 501}),
         )
         .unwrap_err();

@@ -249,7 +249,7 @@ export type ExistsDto = { exists: Array<boolean>, };
 
 export type FailedAttemptsDto = { count: number, latest_at: TimestampText, latest_address: string, };
 
-export type FilterCountsDto = { all: number, needs_category: number, matches: number, already_imported: number, skipped: number, problems: number, };
+export type FilterCountsDto = { all: number, needs_category: number, suggested: number, matches: number, already_imported: number, skipped: number, problems: number, };
 
 export type HistoryCountBeforeRequest = { before: DateText, 
 /**
@@ -375,7 +375,7 @@ age_days: number | null, stale: boolean, used: Array<UsedPriceDto>, };
 
 export type LastReconciliationRequest = { account: IdText, };
 
-export type LineFilterDto = "all" | "needs_category" | "matches" | "already_imported" | "skipped" | "problems";
+export type LineFilterDto = "all" | "needs_category" | "suggested" | "matches" | "already_imported" | "skipped" | "problems";
 
 export type LineRowDto = { id: number, status: LineStatusDto, 
 /**
@@ -393,7 +393,15 @@ date: DateText | null, description: string, payment_text: string, number: string
 /**
  * Empty only for a line that couldn't be read.
  */
-amount: DecimalText | null, category: IdText | null, choice: MatchChoiceDto | null, score: ScoreDto | null, ready: boolean, reconciled_match: boolean, };
+amount: DecimalText | null, 
+/**
+ * The effective category: the user's, else the suggestion's.
+ */
+category: IdText | null, 
+/**
+ * Set exactly when `category` is still a suggestion.
+ */
+suggested: SuggestionLevelDto | null, choice: MatchChoiceDto | null, score: ScoreDto | null, ready: boolean, reconciled_match: boolean, };
 
 export type LineStatusDto = "new" | "match" | "already_imported" | "skipped" | "problem";
 
@@ -481,11 +489,11 @@ export type ReconcilePageDto = { total: number, matched: number, offset: number,
 
 export type ReconcilePageRequest = { query: ReconcileQueryDto, offset: number, limit: number, };
 
-export type ReconcileQueryDto = { account: IdText, sign: SignModeDto, include_later: boolean, text: string | null, 
+export type ReconcileQueryDto = { account: IdText, sign: SignModeDto, include_later: boolean, 
 /**
- * The filter text read as an amount with the user's locale, when it is one.
+ * The filter text as terms, like the register's filter (FEAT-REGISTER 9).
  */
-amount: DecimalText | null, };
+terms: Array<SearchTermDto>, };
 
 export type ReconcileRowDto = { entry: RegisterEntryDto, ticked: boolean, later: boolean, };
 
@@ -517,7 +525,7 @@ export type RegisterEntryDto = { transaction: TransactionDto, amounts: Array<Mon
  */
 lines: Array<RegisterLineDto>, };
 
-export type RegisterFilterDto = { from: DateText | null, to: DateText | null, text: string | null, amount: DecimalText | null, status: RowStatusDto | null, };
+export type RegisterFilterDto = { from: DateText | null, to: DateText | null, terms: Array<SearchTermDto>, status: RowStatusDto | null, };
 
 export type RegisterGoToDateRequest = { query: RegisterQueryDto, date: DateText, };
 
@@ -555,7 +563,11 @@ export type RepairDto = { "kind": "ordering_copies", splits: number, } | { "kind
 
 export type RequestOpenDto = { "kind": "here" } | { "kind": "focused", label: string, } | { "kind": "new_window", label: string, };
 
-export type ReviewSummaryDto = { lines: number, new: number, matches: number, already_imported: number, skipped: number, problems: number, ready: number, money_in: DecimalText, money_out: DecimalText, skipped_zero: number, skipped_pending: number, closing: ClosingCheckDto | null, 
+export type ReviewSummaryDto = { lines: number, new: number, matches: number, already_imported: number, skipped: number, problems: number, ready: number, 
+/**
+ * New lines whose category is a suggestion, and of those the ones to check.
+ */
+suggested: number, to_check: number, money_in: DecimalText, money_out: DecimalText, skipped_zero: number, skipped_pending: number, closing: ClosingCheckDto | null, 
 /**
  * Lines with a decision not imported yet; leaving asks first when there are any.
  */
@@ -585,6 +597,28 @@ export type SaveRecoveryKeyRequest = { default_name: string, contents: SecretTex
 export type SavedDto = { saved: boolean, };
 
 export type ScoreDto = { matching: number, available: number, };
+
+export type SearchCriteriaDto = { terms: Array<SearchTermDto>, close_matches: boolean, from: DateText | null, to: DateText | null, account: RegisterScopeDto | null, amount_from: DecimalText | null, amount_to: DecimalText | null, status: RowStatusDto | null, sort: SearchSortDto, language: SearchLanguageDto, sign: SignModeDto, };
+
+export type SearchLanguageDto = "en" | "de";
+
+export type SearchPageDto = { total: number, offset: number, rows: Array<SearchResultRowDto>, };
+
+export type SearchPageRequest = { criteria: SearchCriteriaDto, today: DateText, offset: number, limit: number, };
+
+export type SearchResultRowDto = { transaction: IdText, post_date: DateText, number: string | null, description: Array<TextSegmentDto>, note: Array<TextSegmentDto> | null, from: Array<IdText>, to: Array<IdText>, amount: MoneyDto, account_amounts: Array<MoneyDto>, status: RowStatusDto | null, voided: boolean, upcoming: boolean, open_account: IdText, };
+
+export type SearchSortDto = { key: SearchSortKeyDto, descending: boolean, };
+
+export type SearchSortKeyDto = "date" | "description" | "amount";
+
+export type SearchTermDto = { kind: SearchTermKindDto, text: string, amount: DecimalText | null, };
+
+export type SearchTermKindDto = "word" | "phrase";
+
+export type SearchTotalDto = { "kind": "account", total: AggregateValuationDto, } | { "kind": "flows", spent: AggregateValuationDto, received: AggregateValuationDto, };
+
+export type SearchTotalRequest = { criteria: SearchCriteriaDto, today: DateText, };
 
 export type SecretText = string;
 
@@ -670,6 +704,8 @@ export type StatementLineRequest = { source: string, line: number, };
 
 export type StatementLinesDto = { total: number, counts: FilterCountsDto, rows: Array<LineRowDto>, };
 
+export type StatementLinesIdsRequest = { source: string, lines: Array<number>, };
+
 export type StatementLinesRequest = { source: string, filter: LineFilterDto, 
 /**
  * Matches description and memo; empty means no text filter.
@@ -712,6 +748,8 @@ weak: boolean, warning: string | null, suggestions: Array<string>, };
 
 export type SuggestConversionRequest = { commodity: IdText, currency: IdText, date: DateText, value: DecimalText | null, amount: DecimalText | null, };
 
+export type SuggestionLevelDto = "confident" | "check";
+
 export type SummaryDto = { key: string, params: { [key in string]: string }, };
 
 export type TargetPurposeDto = "parent" | "transactions" | "children" | "reconcile_adjustment";
@@ -721,6 +759,8 @@ export type TemplateCategoryDto = { slug: string, name: string, };
 export type TemplateKeyDto = "everyday" | "minimal";
 
 export type TemplateNodeDto = { slug: string, parent: string | null, class: AccountClassDto, };
+
+export type TextSegmentDto = { text: string, marked: boolean, };
 
 export type TimestampText = string;
 
@@ -805,6 +845,8 @@ export interface Operations {
   register_position_of: { request: RegisterPositionOfRequest; response: number | null };
   register_page: { request: RegisterPageRequest; response: RegisterPageDto };
   register_summary: { request: RegisterSummaryRequest; response: RegisterSummaryDto };
+  search_page: { request: SearchPageRequest; response: SearchPageDto };
+  search_total: { request: SearchTotalRequest; response: SearchTotalDto };
   set_cleared: { request: SetClearedRequest; response: CommittedDto<Array<TransactionDto>> };
   save_entry: { request: SaveEntryRequest; response: CommittedDto<TransactionEditDto> };
   entry_form: { request: EntryFormRequest; response: EntryFormViewDto };
@@ -858,6 +900,7 @@ export interface Operations {
   statement_summary: { request: ImportSourceRequest; response: ReviewSummaryDto };
   statement_match: { request: StatementLineRequest; response: MatchDetailsDto };
   statement_set_category: { request: StatementSetCategoryRequest; response: ReviewSummaryDto };
+  statement_accept_suggestions: { request: StatementLinesIdsRequest; response: ReviewSummaryDto };
   statement_set_skipped: { request: StatementSetSkippedRequest; response: ReviewSummaryDto };
   statement_set_choice: { request: StatementSetChoiceRequest; response: ReviewSummaryDto };
   statement_progress: { request: ImportSourceRequest; response: ImportProgressDto };

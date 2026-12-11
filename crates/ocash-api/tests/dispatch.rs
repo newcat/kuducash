@@ -159,8 +159,7 @@ fn register_page_round_trips_a_filtered_query() {
             json!({"draft": f.draft(&checking, &food, amount.0, amount.1)}),
         );
     }
-    let filter =
-        json!({"text": "bakery", "from": null, "to": null, "amount": "3.00", "status": null});
+    let filter = json!({"terms": [{"kind": "word", "text": "bakery", "amount": "3.00"}], "from": null, "to": null, "status": null});
     let page = f.ok(
         "register_page",
         json!({"query": query(&checking, Some(filter)), "offset": 0, "limit": 50}),
@@ -168,7 +167,7 @@ fn register_page_round_trips_a_filtered_query() {
     assert_eq!(page["total"], json!(2));
     assert_eq!(page["matched"], json!(2));
     assert_eq!(page["rows"][0]["balance"], json!("-15.50"));
-    let filter = json!({"text": null, "from": null, "to": null, "amount": "3.00", "status": null});
+    let filter = json!({"terms": [{"kind": "word", "text": "3.00", "amount": "3.00"}], "from": null, "to": null, "status": null});
     let page = f.ok(
         "register_page",
         json!({"query": query(&checking, Some(filter)), "offset": 0, "limit": 50}),

@@ -161,12 +161,13 @@ export function reconcileBook(
     reconcile_page: (r) => {
       const q = r.query
       const all = shown(q.include_later)
-      const text = q.text?.toLowerCase() ?? null
-      const matched = all.filter(
-        (x) =>
-          text === null ||
-          x.desc.toLowerCase().includes(text) ||
-          (q.amount !== null && new Decimal(x.amount).abs().eq(new Decimal(q.amount).abs())),
+      // The core matches; this stand-in checks each term as text or, with an amount, as an amount.
+      const matched = all.filter((x) =>
+        q.terms.every(
+          (t) =>
+            x.desc.toLowerCase().includes(t.text.toLowerCase()) ||
+            (t.amount !== null && new Decimal(x.amount).abs().eq(new Decimal(t.amount).abs())),
+        ),
       )
       return {
         total: all.length,

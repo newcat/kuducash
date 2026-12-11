@@ -379,6 +379,7 @@ fn start_records_one_history_entry() {
 // --- Task 2: the list and the summary ---
 
 use ocash_app::reconcile::{ReconcilePage, ReconcileQuery};
+use ocash_domain::search::SearchTerm;
 
 fn query(
     f: &Fixture,
@@ -391,8 +392,14 @@ fn query(
         account,
         sign: SignMode::Plain,
         include_later,
-        text: text.map(str::to_owned),
-        amount: text.and_then(|t| t.parse().ok()),
+        // What the UI's tokenizer makes of one word: an amount when it reads as one.
+        terms: text
+            .map(|t| match t.parse::<Decimal>() {
+                Ok(a) => SearchTerm::amount_word(t, a),
+                Err(_) => SearchTerm::word(t),
+            })
+            .into_iter()
+            .collect(),
     }
 }
 

@@ -7,6 +7,7 @@ use ocash_app::library::{BookHandle, Library};
 use ocash_app::ports::{BookFiles, BookStore};
 use ocash_app::queries::conversion::ConversionRequest;
 use ocash_app::queries::entry::EntryForm;
+use ocash_app::queries::search::SearchCriteria;
 use ocash_app::reconcile::{ReconcileQuery, StatementInput};
 use ocash_app::rewrite::{RewriteDone, RewriteKind};
 use ocash_app::session::{
@@ -47,6 +48,7 @@ use crate::dto::reconcile::{
 };
 use crate::dto::register::{RegisterPageDto, RegisterSummaryDto};
 use crate::dto::requests::*;
+use crate::dto::search::{SearchPageDto, SearchPageRequest, SearchTotalDto, SearchTotalRequest};
 use crate::dto::setup::{
     SetUpAccountsRequest, SetUpCategoriesRequest, StarterTemplateDto, StarterTemplateRequest,
     TemplateNodeDto,
@@ -531,6 +533,24 @@ pub(crate) fn register_page<S: BookStore>(
 ) -> Result<RegisterPageDto, ApiError> {
     Ok(s.register_page(&r.query.parse()?, r.offset, r.limit)?
         .into())
+}
+
+pub(crate) fn search_page<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: SearchPageRequest,
+) -> Result<SearchPageDto, ApiError> {
+    let criteria = SearchCriteria::try_from(&r.criteria)?;
+    Ok((&s.search_page(&criteria, r.today.parse("today")?, r.offset, r.limit)?).into())
+}
+
+pub(crate) fn search_total<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: SearchTotalRequest,
+) -> Result<SearchTotalDto, ApiError> {
+    let criteria = SearchCriteria::try_from(&r.criteria)?;
+    Ok((&s.search_total(&criteria, r.today.parse("today")?)?).into())
 }
 
 pub(crate) fn register_summary<S: BookStore>(

@@ -16,6 +16,7 @@ use crate::dto::price::*;
 use crate::dto::protection::*;
 use crate::dto::reconcile::*;
 use crate::dto::register::*;
+use crate::dto::search::*;
 use crate::dto::setup::*;
 use crate::dto::sidebar::*;
 use crate::dto::statement::*;
@@ -68,6 +69,8 @@ pub fn types_ts() -> String {
         RegisterOrderDto, RegisterEntryDto, RegisterLineDto, RegisterPageDto, RowStatusDto, RegisterScopeDto,
         RegisterFilterDto, RegisterQueryDto, SecurityColumnsDto, RegisterSummaryDto,
         EntryAmountDto, EntryLineDto, EntryFormDto, EntryFormViewDto, ConversionDto,
+        SearchTermKindDto, SearchTermDto, SearchSortKeyDto, SearchSortDto, SearchLanguageDto,
+        SearchCriteriaDto, TextSegmentDto, SearchResultRowDto, SearchPageDto, SearchTotalDto,
         CategoryPeriodDto, SignModeDto, MoneyDto, ValuationStatusDto, PriceUseDto,
         ValuationDto, AggregateValuationDto, SidebarValueDto, SidebarRowDto,
         SidebarBalancesDto,
@@ -76,7 +79,7 @@ pub fn types_ts() -> String {
         KeyInput, BookInfoDto, FailedAttemptsDto, BookOverviewDto, AccountPageDto, CommodityPageDto, OpenResultDto, BookFileStatusDto, BookFileDto, StrengthDto,
         ImportTextsDto, ImportListDto, KindCountDto, ItemRefDto, ImportAmountDto, AdjustmentDto,
         ProblemDto, ImportCountsDto, ImportReportDto, ImportItemDto, ImportPhaseDto,
-        StatementTextsDto, LineFilterDto, MatchChoiceDto, StatementInfoDto, ClosingCheckDto,
+        StatementTextsDto, SuggestionLevelDto, LineFilterDto, MatchChoiceDto, StatementInfoDto, ClosingCheckDto,
         ReviewSummaryDto, StatementOpenDto, LineStatusDto, ScoreDto, LineRowDto, FilterCountsDto,
         StatementLinesDto, VerdictDto, CharRangeDto, SharedWordDto, ComparisonDto,
         CategoryLabelDto, MatchOptionDto, MatchDetailsDto, ImportBankFileDto,

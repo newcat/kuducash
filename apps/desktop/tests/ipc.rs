@@ -224,7 +224,7 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
         ),
         (
             "reconcile_page",
-            json!({"query": {"account": checking, "sign": "plain", "include_later": false, "text": null, "amount": null}, "offset": 0, "limit": 501}),
+            json!({"query": {"account": checking, "sign": "plain", "include_later": false, "terms": []}, "offset": 0, "limit": 501}),
         ),
         (
             "sidebar_balances",

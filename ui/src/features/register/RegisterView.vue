@@ -54,7 +54,7 @@ import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatMoney, formatPrice } from '@/i18n/format/money'
 import { formatDecimal } from '@/i18n/format/number'
 import { amountSpeech } from '@/i18n/format/speech'
-import { parseAmount } from '@/i18n/parse/amount'
+import { searchTerms } from '@/lib/search-terms'
 import { usePlatform } from '@/platform/platform'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useDraftsStore } from '@/stores/drafts'
@@ -144,18 +144,11 @@ const filter = computed<RegisterFilterDto | null>(() => {
   const f = filters.get(id.value)
   const fiscal = parseFiscalStart(overview.data.value?.settings.fiscal_year_start)
   const range = periodRange(f.period, today, fiscal, f.custom)
-  const text = f.text.trim()
-  if (range.from === null && range.to === null && text === '' && f.status === null) return null
-  // The text also counts as an amount when it reads as one (plan decision 4).
-  const amount =
-    text === '' ? null : parseAmount(text, ctx.value.formats, viewOf(props.account.commodity))
-  return {
-    from: range.from,
-    to: range.to,
-    text: text === '' ? null : text,
-    amount: amount?.ok ? amount.value : null,
-    status: f.status,
-  }
+  // The terms are the one tokenizer's (FEAT-SEARCH 3.1); the core matches them.
+  const terms = searchTerms(f.text, ctx.value.formats)
+  if (range.from === null && range.to === null && terms.length === 0 && f.status === null)
+    return null
+  return { from: range.from, to: range.to, terms, status: f.status }
 })
 const filterActive = computed(() => filter.value !== null)
 function clearFilters() {

@@ -17,6 +17,7 @@ pub mod protection;
 pub mod reconcile;
 pub mod register;
 pub mod requests;
+pub mod search;
 pub mod setup;
 pub mod sidebar;
 pub mod statement;

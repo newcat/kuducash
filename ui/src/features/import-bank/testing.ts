@@ -24,6 +24,8 @@ export function aSummary(over: Partial<ReviewSummaryDto> = {}): ReviewSummaryDto
     skipped: 0,
     problems: 0,
     ready: 0,
+    suggested: 0,
+    to_check: 0,
     money_in: '0.00',
     money_out: '0.00',
     skipped_zero: 0,
@@ -82,6 +84,7 @@ export function aLine(over: Partial<FakeLine> & { id: number }): FakeLine {
     bank_ref: null,
     amount: '-10.00',
     category: null,
+    suggested: null,
     choice: null,
     score: null,
     ready: false,
@@ -107,6 +110,7 @@ export function fakeStatement(
     ({
       all: r.status !== 'already_imported',
       needs_category: r.status === 'new' && r.category === null,
+      suggested: r.suggested !== null,
       matches: r.status === 'match',
       already_imported: r.status === 'already_imported',
       skipped: r.status === 'skipped',
@@ -150,6 +154,7 @@ export function fakeStatement(
     return {
       all: n('all'),
       needs_category: n('needs_category'),
+      suggested: n('suggested'),
       matches: n('matches'),
       already_imported: n('already_imported'),
       skipped: n('skipped'),

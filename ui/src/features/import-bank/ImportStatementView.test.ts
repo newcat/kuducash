@@ -487,6 +487,7 @@ describe('the statement import view', () => {
           counts: {
             all: 0,
             needs_category: 0,
+            suggested: 0,
             matches: 0,
             already_imported: 0,
             skipped: 0,
@@ -528,6 +529,7 @@ describe('the statement import view', () => {
           counts: {
             all: 0,
             needs_category: 0,
+            suggested: 0,
             matches: 0,
             already_imported: 0,
             skipped: 0,
@@ -579,6 +581,7 @@ describe('the statement import view', () => {
           counts: {
             all: 0,
             needs_category: 0,
+            suggested: 0,
             matches: 0,
             already_imported: 0,
             skipped: 0,

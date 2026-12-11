@@ -400,11 +400,12 @@ describe('RegisterView', () => {
     function filtered(): MockHandlers {
       return handlers(list(forty), summary(), {
         register_page: (r) => {
-          const text = r.query.filter?.text?.toLowerCase() ?? null
-          const rows =
-            text === null
-              ? forty
-              : forty.filter((e) => e.transaction.description.toLowerCase().includes(text))
+          const terms = r.query.filter?.terms ?? []
+          const rows = forty.filter((e) =>
+            terms.every((t) =>
+              e.transaction.description.toLowerCase().includes(t.text.toLowerCase()),
+            ),
+          )
           return {
             total: 40,
             matched: rows.length,
@@ -421,7 +422,7 @@ describe('RegisterView', () => {
         }
       ).query
 
-    it('FEAT-REGISTER-AC22: This month + "rewe" sends from/to/text and shows "Showing 4 of 40 transactions"; balances equal the unfiltered ones', async () => {
+    it('FEAT-REGISTER-AC22: This month + "rewe" sends from/to/terms and shows "Showing 4 of 40 transactions"; balances equal the unfiltered ones', async () => {
       const { client } = await open('/accounts/checking', filtered())
       const unfiltered = new Map(
         bodyRows().map((r) => [r.textContent, visible(cell(r, 'Balance'))] as const),
@@ -433,7 +434,10 @@ describe('RegisterView', () => {
       await settle()
       const today = localToday()
       const filter = lastQuery(client).filter
-      expect(filter).toMatchObject({ text: 'rewe', from: `${today.slice(0, 7)}-01`, amount: null })
+      expect(filter).toMatchObject({
+        terms: [{ kind: 'word', text: 'rewe', amount: null }],
+        from: `${today.slice(0, 7)}-01`,
+      })
       expect(String(filter?.to)).toMatch(new RegExp(`^${today.slice(0, 7)}-(28|29|30|31)$`))
       expect(screen.getByText('Showing 4 of 40 transactions')).toBeTruthy()
       const rows = bodyRows()
@@ -446,12 +450,30 @@ describe('RegisterView', () => {
       expect(visible(cell(rows[1] as Element, 'Balance'))).toBe('−13.00')
     })
 
-    it('typing an amount in de-DE ("42,50") also sends amount 42.50', async () => {
+    it('FEAT-SEARCH-AC19: the filter sends terms; "42,50" in de-DE is a word with amount 42.50', async () => {
       setPrefs({ formats: 'de-DE' })
       const { client } = await open('/accounts/checking', filtered())
       await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), '42,50')
       await settle()
-      expect(lastQuery(client).filter).toMatchObject({ text: '42,50', amount: '42.50' })
+      expect(lastQuery(client).filter).toMatchObject({
+        terms: [{ kind: 'word', text: '42,50', amount: '42.50' }],
+      })
+    })
+
+    it('FEAT-SEARCH-AC19: the filter sends words, phrases and amounts as terms', async () => {
+      const { client } = await open('/accounts/checking', filtered())
+      await userEvent.type(
+        screen.getByRole('searchbox', { name: 'Search' }),
+        'rewe 42.50 "rewe markt',
+      )
+      await settle()
+      expect(lastQuery(client).filter).toMatchObject({
+        terms: [
+          { kind: 'word', text: 'rewe', amount: null },
+          { kind: 'word', text: '42.50', amount: '42.50' },
+          { kind: 'phrase', text: 'rewe markt', amount: null },
+        ],
+      })
     })
 
     it('Clear filters resets the store and the query', async () => {
@@ -482,7 +504,9 @@ describe('RegisterView', () => {
       expect(lastQuery(client).filter).toBeNull()
       await router.push('/accounts/checking')
       await settle()
-      expect(lastQuery(client).filter).toMatchObject({ text: 'rewe' })
+      expect(lastQuery(client).filter).toMatchObject({
+        terms: [{ kind: 'word', text: 'rewe', amount: null }],
+      })
       expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search' }).value).toBe('rewe')
     })
 

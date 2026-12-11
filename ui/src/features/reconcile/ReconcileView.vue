@@ -47,7 +47,7 @@ import RegisterAmount from '@/features/register/RegisterAmount.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
-import { parseAmount } from '@/i18n/parse/amount'
+import { searchTerms } from '@/lib/search-terms'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useDraftsStore } from '@/stores/drafts'
 import { usePrefsStore } from '@/stores/prefs'
@@ -140,14 +140,11 @@ const includeLater = ref(false)
 const text = ref('')
 const active = computed(() => pending.value !== null && !leaving.value)
 const query = computed<ReconcileQueryDto>(() => {
-  const trimmed = text.value.trim()
-  const amount = trimmed === '' ? null : parseAmount(trimmed, ctx.value.formats, own.value)
   return {
     account: id.value,
     sign: sign.value,
     include_later: includeLater.value,
-    text: trimmed === '' ? null : trimmed,
-    amount: amount?.ok ? amount.value : null,
+    terms: searchTerms(text.value, ctx.value.formats),
   }
 })
 const summary = useReconcileSummary(id, includeLater, active)

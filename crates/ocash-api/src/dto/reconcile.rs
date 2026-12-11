@@ -10,6 +10,7 @@ use ts_rs::TS;
 
 use crate::dto::account::StatementDto;
 use crate::dto::register::RegisterEntryDto;
+use crate::dto::search::{SearchTermDto, parse_terms};
 use crate::dto::sidebar::SignModeDto;
 use crate::error::ApiError;
 use crate::wire::{DateText, DecimalText, IdText};
@@ -81,9 +82,8 @@ pub struct ReconcileQueryDto {
     pub account: IdText,
     pub sign: SignModeDto,
     pub include_later: bool,
-    pub text: Option<String>,
-    /// The filter text read as an amount with the user's locale, when it is one.
-    pub amount: Option<DecimalText>,
+    /// The filter text as terms, like the register's filter (FEAT-REGISTER 9).
+    pub terms: Vec<SearchTermDto>,
 }
 
 impl TryFrom<&ReconcileQueryDto> for ReconcileQuery {
@@ -94,12 +94,7 @@ impl TryFrom<&ReconcileQueryDto> for ReconcileQuery {
             account: q.account.parse("query.account").map(AccountId::from_uuid)?,
             sign: q.sign.into(),
             include_later: q.include_later,
-            text: q.text.clone(),
-            amount: q
-                .amount
-                .as_ref()
-                .map(|a| a.parse("query.amount"))
-                .transpose()?,
+            terms: parse_terms(&q.terms)?,
         })
     }
 }

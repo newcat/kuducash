@@ -25,7 +25,10 @@ fn list_request(name: &str, account: &str, commodity: &str, limit: u32) -> Value
             json!({"today": "2026-03-01", "period": "this_month", "sign_mode": "plain", "offset": 0, "limit": limit})
         }
         "reconcile_page" => {
-            json!({"query": {"account": account, "sign": "plain", "include_later": false, "text": null, "amount": null}, "offset": 0, "limit": limit})
+            json!({"query": {"account": account, "sign": "plain", "include_later": false, "terms": []}, "offset": 0, "limit": limit})
+        }
+        "search_page" => {
+            json!({"criteria": {"terms": [], "close_matches": false, "from": null, "to": null, "account": null, "amount_from": null, "amount_to": null, "status": null, "sort": {"key": "date", "descending": true}, "language": "en", "sign": "plain"}, "today": "2026-03-01", "offset": 0, "limit": limit})
         }
         "price_update_page" => {
             json!({"date": "2026-12-09", "show_all": false, "offset": 0, "limit": limit})
@@ -72,7 +75,7 @@ fn nfr_performance_ac3_every_list_operation_takes_a_page_size() {
         )
         .unwrap_or_else(|e| panic!("{}: {e:?}", op.name));
     }
-    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 12);
+    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 13);
 }
 
 #[test]

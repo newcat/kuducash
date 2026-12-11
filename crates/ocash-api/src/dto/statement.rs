@@ -12,6 +12,7 @@ use ocash_domain::account::{
     DecimalSeparator,
 };
 use ocash_domain::ids::{AccountId, SplitId};
+use ocash_domain::suggestion::SuggestionLevel;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -396,6 +397,7 @@ impl From<&CsvReviewed> for CsvReviewedDto {
 pub enum LineFilterDto {
     All,
     NeedsCategory,
+    Suggested,
     Matches,
     AlreadyImported,
     Skipped,
@@ -407,6 +409,7 @@ impl From<LineFilterDto> for LineFilter {
         match f {
             LineFilterDto::All => LineFilter::All,
             LineFilterDto::NeedsCategory => LineFilter::NeedsCategory,
+            LineFilterDto::Suggested => LineFilter::Suggested,
             LineFilterDto::Matches => LineFilter::Matches,
             LineFilterDto::AlreadyImported => LineFilter::AlreadyImported,
             LineFilterDto::Skipped => LineFilter::Skipped,
@@ -442,6 +445,15 @@ pub struct StatementSetCategoryRequest {
     pub source: String,
     pub lines: Vec<u32>,
     pub category: Option<IdText>,
+}
+
+/// `statement_accept_suggestions`: turns the suggestions of these lines into the user's
+/// choice (FEAT-IMPORT-RULES 4.4).
+#[derive(Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct StatementLinesIdsRequest {
+    pub source: String,
+    pub lines: Vec<u32>,
 }
 
 #[derive(Deserialize, TS)]
@@ -547,6 +559,9 @@ pub struct ReviewSummaryDto {
     pub skipped: u64,
     pub problems: u64,
     pub ready: u64,
+    /// New lines whose category is a suggestion, and of those the ones to check.
+    pub suggested: u64,
+    pub to_check: u64,
     pub money_in: DecimalText,
     pub money_out: DecimalText,
     pub skipped_zero: u32,
@@ -566,6 +581,8 @@ impl From<&ReviewSummary> for ReviewSummaryDto {
             skipped: s.skipped,
             problems: s.problems,
             ready: s.ready,
+            suggested: s.suggested,
+            to_check: s.to_check,
             money_in: s.money_in.into(),
             money_out: s.money_out.into(),
             skipped_zero: s.skipped_zero,
@@ -660,6 +677,23 @@ impl From<Score> for ScoreDto {
     }
 }
 
+/// How sure a suggestion is; the confidence itself never leaves the core.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SuggestionLevelDto {
+    Confident,
+    Check,
+}
+
+impl From<SuggestionLevel> for SuggestionLevelDto {
+    fn from(l: SuggestionLevel) -> SuggestionLevelDto {
+        match l {
+            SuggestionLevel::Confident => SuggestionLevelDto::Confident,
+            SuggestionLevel::Check => SuggestionLevelDto::Check,
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, TS)]
 pub struct LineRowDto {
     pub id: u32,
@@ -676,7 +710,10 @@ pub struct LineRowDto {
     pub bank_ref: Option<String>,
     /// Empty only for a line that couldn't be read.
     pub amount: Option<DecimalText>,
+    /// The effective category: the user's, else the suggestion's.
     pub category: Option<IdText>,
+    /// Set exactly when `category` is still a suggestion.
+    pub suggested: Option<SuggestionLevelDto>,
     pub choice: Option<MatchChoiceDto>,
     pub score: Option<ScoreDto>,
     pub ready: bool,
@@ -697,6 +734,7 @@ impl From<&LineRow> for LineRowDto {
             bank_ref: r.bank_ref.clone(),
             amount: r.amount.map(Into::into),
             category: r.category.map(|c| c.as_uuid().into()),
+            suggested: r.suggested.map(Into::into),
             choice: r.choice.map(Into::into),
             score: r.score.map(Into::into),
             ready: r.ready,
@@ -709,6 +747,7 @@ impl From<&LineRow> for LineRowDto {
 pub struct FilterCountsDto {
     pub all: u64,
     pub needs_category: u64,
+    pub suggested: u64,
     pub matches: u64,
     pub already_imported: u64,
     pub skipped: u64,
@@ -720,6 +759,7 @@ impl From<FilterCounts> for FilterCountsDto {
         FilterCountsDto {
             all: c.all,
             needs_category: c.needs_category,
+            suggested: c.suggested,
             matches: c.matches,
             already_imported: c.already_imported,
             skipped: c.skipped,

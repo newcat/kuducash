@@ -55,6 +55,7 @@ use crate::dto::reconcile::{
 };
 use crate::dto::register::{RegisterPageDto, RegisterSummaryDto};
 use crate::dto::requests::*;
+use crate::dto::search::{SearchPageDto, SearchPageRequest, SearchTotalDto, SearchTotalRequest};
 use crate::dto::setup::{
     SetUpAccountsRequest, SetUpCategoriesRequest, StarterTemplateDto, StarterTemplateRequest,
 };
@@ -62,8 +63,8 @@ use crate::dto::sidebar::SidebarBalancesDto;
 use crate::dto::statement::{
     ChooseStatementFileRequest, CsvPreviewDto, ImportBankFileDto, MatchDetailsDto,
     ReviewSummaryDto, StatementCsvPreviewRequest, StatementLineRequest, StatementLinesDto,
-    StatementLinesRequest, StatementOpenDto, StatementOpenRequest, StatementSetCategoryRequest,
-    StatementSetChoiceRequest, StatementSetSkippedRequest,
+    StatementLinesIdsRequest, StatementLinesRequest, StatementOpenDto, StatementOpenRequest,
+    StatementSetCategoryRequest, StatementSetChoiceRequest, StatementSetSkippedRequest,
 };
 use crate::dto::transaction::{TransactionDto, TransactionEditDto};
 use crate::error::ApiError;
@@ -326,6 +327,8 @@ operations! {
         register_position_of: RegisterPositionOfRequest => Option<u64>;
         register_page [list]: RegisterPageRequest => RegisterPageDto;
         register_summary: RegisterSummaryRequest => RegisterSummaryDto;
+        search_page [list]: SearchPageRequest => SearchPageDto;
+        search_total: SearchTotalRequest => SearchTotalDto;
         set_cleared: SetClearedRequest => CommittedDto<Vec<TransactionDto>>;
         save_entry: SaveEntryRequest => CommittedDto<TransactionEditDto>;
         entry_form: EntryFormRequest => EntryFormViewDto;
@@ -387,6 +390,7 @@ operations! {
         statement_summary: ImportSourceRequest => ReviewSummaryDto;
         statement_match: StatementLineRequest => MatchDetailsDto;
         statement_set_category: StatementSetCategoryRequest => ReviewSummaryDto;
+        statement_accept_suggestions: StatementLinesIdsRequest => ReviewSummaryDto;
         statement_set_skipped: StatementSetSkippedRequest => ReviewSummaryDto;
         statement_set_choice: StatementSetChoiceRequest => ReviewSummaryDto;
         statement_progress: ImportSourceRequest => ImportProgressDto;

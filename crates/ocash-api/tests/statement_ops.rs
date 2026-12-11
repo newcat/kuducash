@@ -166,6 +166,61 @@ fn statement_ops_round_trip() {
     assert_eq!(gone.code, "import.source_gone");
 }
 
+/// A past Checking-Groceries transaction that the New lines of the fixture resemble.
+#[test]
+fn accept_suggestions_over_both_transports() {
+    let e = Env::new();
+    let checking = e.account("Checking", "asset", "bank");
+    let groceries = e.account("Groceries", "expense", "category");
+    let source = e.source("twelve/camt053-08.xml");
+    e.ok(
+        "statement_open",
+        json!({"source": source, "account": checking, "statement": null, "keep_account": false, "texts": texts()}),
+    );
+    // Nothing to learn from yet: no line carries a suggestion, and accepting changes nothing.
+    let page = e.ok(
+        "statement_lines",
+        json!({"source": source, "filter": "suggested", "text": "", "offset": 0, "limit": 500}),
+    );
+    assert_eq!(page["total"], 0);
+    assert_eq!(page["counts"]["suggested"], 0);
+    assert_eq!(page["rows"], json!([]));
+    let summary = e.ok(
+        "statement_accept_suggestions",
+        json!({"source": source, "lines": [0, 1]}),
+    );
+    assert_eq!(summary["suggested"], 0);
+    assert_eq!(summary["to_check"], 0);
+    assert_eq!(summary["ready"], 0);
+    let _ = groceries;
+    // An unknown source is refused with the usual code.
+    let err = e
+        .call(
+            "statement_accept_suggestions",
+            json!({"source": "nope", "lines": []}),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, "import.source_gone");
+}
+
+#[test]
+fn review_lines_carry_suggested() {
+    let e = Env::new();
+    let checking = e.account("Checking", "asset", "bank");
+    let source = e.source("twelve/camt053-08.xml");
+    e.ok(
+        "statement_open",
+        json!({"source": source, "account": checking, "statement": null, "keep_account": false, "texts": texts()}),
+    );
+    let page = e.ok(
+        "statement_lines",
+        json!({"source": source, "filter": "all", "text": "", "offset": 0, "limit": 5}),
+    );
+    let row = &page["rows"][0];
+    assert!(row.get("suggested").is_some_and(Value::is_null));
+    assert!(page["counts"]["suggested"].is_u64());
+}
+
 #[test]
 fn statement_errors_use_stable_codes() {
     let e = Env::new();
@@ -242,6 +297,7 @@ fn feat_import_bank_the_statement_operations_are_listed_for_both_transports() {
         "statement_summary",
         "statement_match",
         "statement_set_category",
+        "statement_accept_suggestions",
         "statement_set_skipped",
         "statement_set_choice",
         "statement_progress",

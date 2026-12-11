@@ -93,10 +93,9 @@ pub struct ReconcileQuery {
     pub account: ocash_domain::ids::AccountId,
     pub sign: SignMode,
     pub include_later: bool,
-    pub text: Option<String>,
-    /// The filter text read as an amount, when it is one, as in the register's filter
-    /// (FEAT-REGISTER 9): the UI parses it with the user's locale.
-    pub amount: Option<Decimal>,
+    /// The filter text as terms, like the register's filter (FEAT-REGISTER 9): the UI
+    /// tokenizes it and parses amounts with the user's locale (FEAT-SEARCH 3.1).
+    pub terms: Vec<ocash_domain::search::SearchTerm>,
 }
 
 impl std::fmt::Debug for ReconcileQuery {
@@ -104,8 +103,7 @@ impl std::fmt::Debug for ReconcileQuery {
         f.debug_struct("ReconcileQuery")
             .field("account", &self.account)
             .field("include_later", &self.include_later)
-            .field("text", &self.text.as_ref().map(|_| "[redacted]"))
-            .field("amount", &self.amount.map(|_| "[redacted]"))
+            .field("terms", &self.terms.len())
             .finish_non_exhaustive()
     }
 }

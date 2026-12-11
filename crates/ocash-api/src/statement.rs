@@ -18,9 +18,9 @@ use crate::dto::import::{ImportProgressDto, ImportSourceDto, ImportSourceRequest
 use crate::dto::lifecycle::EmptyResponse;
 use crate::dto::statement::{
     CsvOpenDto, CsvPreviewDto, ImportBankFileDto, MatchDetailsDto, ReviewSummaryDto,
-    StatementCsvPreviewRequest, StatementLineRequest, StatementLinesDto, StatementLinesRequest,
-    StatementOpenDto, StatementOpenRequest, StatementSetCategoryRequest, StatementSetChoiceRequest,
-    StatementSetSkippedRequest, account_id, line_ids, split_id,
+    StatementCsvPreviewRequest, StatementLineRequest, StatementLinesDto, StatementLinesIdsRequest,
+    StatementLinesRequest, StatementOpenDto, StatementOpenRequest, StatementSetCategoryRequest,
+    StatementSetChoiceRequest, StatementSetSkippedRequest, account_id, line_ids, split_id,
 };
 use crate::error::ApiError;
 use crate::operations::{check_page, parse_request, to_response};
@@ -149,6 +149,15 @@ pub fn statement_call<F: BookFiles>(
             let lines = line_ids(&req.lines);
             with(&|session| {
                 let summary = sources.set_category(owner, &id, session, &lines, category)?;
+                to_response(&ReviewSummaryDto::from(&summary))
+            })
+        }
+        "statement_accept_suggestions" => {
+            let req: StatementLinesIdsRequest = parse_request(request)?;
+            let id = ImportSourceId::from_text(&req.source);
+            let lines = line_ids(&req.lines);
+            with(&|session| {
+                let summary = sources.accept_suggestions(owner, &id, session, &lines)?;
                 to_response(&ReviewSummaryDto::from(&summary))
             })
         }

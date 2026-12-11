@@ -235,8 +235,7 @@ fn feat_reconcile_ac15_reconcile_list_on_the_reference_book() {
         account,
         sign: SignMode::Plain,
         include_later: false,
-        text: None,
-        amount: None,
+        terms: Vec::new(),
     };
 
     let started = Instant::now();
