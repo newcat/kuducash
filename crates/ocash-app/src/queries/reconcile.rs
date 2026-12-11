@@ -7,6 +7,7 @@ use jiff::civil::Date;
 use ocash_domain::account::{Account, Statement};
 use ocash_domain::ids::{AccountId, CommodityId};
 use ocash_domain::money::Money;
+use ocash_domain::search::SearchTerm;
 
 use crate::AppError;
 use crate::history::EntityType;
@@ -232,9 +233,17 @@ impl<S: BookStore> BookSession<S> {
             let total = shown.len() as u64;
             let text = q.text.as_deref().map(str::trim).filter(|t| !t.is_empty());
             let matched: Vec<&Grouped> = if text.is_some() || q.amount.is_some() {
+                // The reconcile search keeps its whole-text rule: the text, or its amount.
+                let term = match (text, q.amount) {
+                    (Some(t), Some(a)) => SearchTerm::amount_word(t, a),
+                    (Some(t), None) => SearchTerm::phrase(t),
+                    (None, a) => SearchTerm::amount_word(
+                        &a.unwrap_or_default().to_string(),
+                        a.unwrap_or_default(),
+                    ),
+                };
                 let filter = RegisterFilter {
-                    text: text.map(str::to_owned),
-                    amount: q.amount,
+                    terms: vec![term],
                     ..RegisterFilter::default()
                 };
                 let matcher = Matcher::new(r, &filter)?;

@@ -10,6 +10,7 @@ use ocash_app::session::{AccountDraft, CommodityChoice, TransactionDraft};
 use ocash_domain::account::{AccountClass, AccountKind, AccountName};
 use ocash_domain::ids::AccountId;
 use ocash_domain::money::Money;
+use ocash_domain::search::SearchTerm;
 use ocash_domain::transaction::ReconcileState;
 use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
@@ -784,7 +785,7 @@ fn feat_register_ac22_filter_keeps_full_history_balances() {
             RegisterFilter {
                 from: Some(d(2026, 11, 1)),
                 to: Some(d(2026, 11, 30)),
-                text: Some("rewe".into()),
+                terms: vec![SearchTerm::word("rewe")],
                 ..RegisterFilter::default()
             },
         ),
@@ -858,7 +859,7 @@ fn text_matches_memo_number_and_other_account_name_accent_insensitively() {
             &filtered(
                 f.checking,
                 RegisterFilter {
-                    text: Some(text.into()),
+                    terms: vec![SearchTerm::word(text)],
                     ..RegisterFilter::default()
                 },
             ),
@@ -897,8 +898,7 @@ fn amount_filter_matches_magnitude() {
         &filtered(
             f.checking,
             RegisterFilter {
-                amount: Some(dec!(42.50)),
-                text: Some("42,50".into()),
+                terms: vec![SearchTerm::amount_word("42,50", dec!(42.50))],
                 ..RegisterFilter::default()
             },
         ),
@@ -952,12 +952,11 @@ fn voided_rows_match_by_original_amount() {
         .unwrap();
     for filter in [
         RegisterFilter {
-            text: Some("rewe".into()),
+            terms: vec![SearchTerm::word("rewe")],
             ..RegisterFilter::default()
         },
         RegisterFilter {
-            amount: Some(dec!(42.50)),
-            text: Some("42.50".into()),
+            terms: vec![SearchTerm::amount_word("42.50", dec!(42.50))],
             ..RegisterFilter::default()
         },
     ] {
@@ -985,7 +984,7 @@ fn go_to_date_and_position_of_respect_the_filter() {
         ..filtered(
             f.checking,
             RegisterFilter {
-                text: Some("rewe".into()),
+                terms: vec![SearchTerm::word("rewe")],
                 ..RegisterFilter::default()
             },
         )
@@ -1332,7 +1331,7 @@ fn feat_register_ac45_text_filter_matches_notes() {
             &filtered(
                 f.checking,
                 RegisterFilter {
-                    text: Some(text.into()),
+                    terms: vec![SearchTerm::word(text)],
                     ..RegisterFilter::default()
                 },
             ),
@@ -1340,4 +1339,53 @@ fn feat_register_ac45_text_filter_matches_notes() {
         let ids: Vec<_> = page.rows.iter().map(|r| r.transaction.id).collect();
         assert_eq!(ids, vec![noted], "{text}");
     }
+}
+
+fn find_terms(f: &Fixture, terms: Vec<SearchTerm>) -> Vec<ocash_domain::ids::TransactionId> {
+    oldest(
+        f,
+        &filtered(
+            f.checking,
+            RegisterFilter {
+                terms,
+                ..RegisterFilter::default()
+            },
+        ),
+    )
+    .rows
+    .iter()
+    .map(|r| r.transaction.id)
+    .collect()
+}
+
+#[test]
+fn feat_search_ac19_words_each_match_in_the_register() {
+    let f = Fixture::new();
+    let hit = described(&f, d(2026, 3, 1), "REWE Markt", dec!(42.50)).id;
+    described(&f, d(2026, 3, 2), "REWE Markt", dec!(10.00));
+    described(&f, d(2026, 3, 3), "Bakery", dec!(42.50));
+    let got = find_terms(
+        &f,
+        vec![
+            SearchTerm::word("rewe"),
+            SearchTerm::amount_word("42.50", dec!(42.50)),
+        ],
+    );
+    assert_eq!(got, vec![hit]);
+}
+
+#[test]
+fn feat_search_ac19_phrase_in_the_register() {
+    let f = Fixture::new();
+    let hit = described(&f, d(2026, 3, 1), "REWE 42 Markt", dec!(5.00)).id;
+    described(&f, d(2026, 3, 2), "REWE Markt 42", dec!(5.00));
+    let got = find_terms(&f, vec![SearchTerm::phrase("rewe 42")]);
+    assert_eq!(got, vec![hit]);
+}
+
+#[test]
+fn feat_search_ac25_register_never_matches_closely() {
+    let f = Fixture::new();
+    described(&f, d(2026, 3, 1), "REWE Markt", dec!(5.00));
+    assert!(find_terms(&f, vec![SearchTerm::word("reew")]).is_empty());
 }

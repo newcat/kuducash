@@ -295,7 +295,7 @@ mod filtered_register {
                 if offset >= page.total { break; }
             }
             for filter in [
-                RegisterFilter { text: Some("marked".into()), ..RegisterFilter::default() },
+                RegisterFilter { terms: vec![ocash_domain::search::SearchTerm::word("marked")], ..RegisterFilter::default() },
                 RegisterFilter { status: Some(RowStatus::Cleared), ..RegisterFilter::default() },
             ] {
                 let q = RegisterQuery { filter: Some(filter), ..base.clone() };

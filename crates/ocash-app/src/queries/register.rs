@@ -7,6 +7,7 @@ use ocash_domain::account::{AccountClass, AccountTree};
 use ocash_domain::ids::{AccountId, CommodityId, SplitId, TransactionId};
 use ocash_domain::money::{Money, RoundingRule, round_significant};
 use ocash_domain::price::PRICE_DIGITS;
+use ocash_domain::search::{SearchFields, SearchTerm, TextQuery};
 use ocash_domain::text::search_key;
 use ocash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
@@ -48,19 +49,21 @@ pub enum RowStatus {
 pub struct RegisterFilter {
     pub from: Option<Date>,
     pub to: Option<Date>,
-    pub text: Option<String>,
-    pub amount: Option<Decimal>,
+    /// Search terms; every one must match (FEAT-SEARCH 3.1), never closely (AC25).
+    pub terms: Vec<SearchTerm>,
     pub status: Option<RowStatus>,
 }
 
 impl std::fmt::Debug for RegisterFilter {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // The text and amount can be financial data (NFR-SECURITY 9).
+        // The terms can be financial data (NFR-SECURITY 9).
         f.debug_struct("RegisterFilter")
             .field("from", &self.from)
             .field("to", &self.to)
-            .field("text", &self.text.as_ref().map(|_| "[redacted]"))
-            .field("amount", &self.amount.map(|_| "[redacted]"))
+            .field(
+                "terms",
+                &self.terms.iter().map(|_| "[redacted]").collect::<Vec<_>>(),
+            )
             .field("status", &self.status)
             .finish()
     }
@@ -385,9 +388,12 @@ fn active(filter: Option<&RegisterFilter>) -> Option<&RegisterFilter> {
     filter.filter(|f| {
         f.from.is_some()
             || f.to.is_some()
-            || f.amount.is_some()
             || f.status.is_some()
-            || f.text.as_deref().is_some_and(|t| !t.trim().is_empty())
+            || f.terms.iter().any(|t| match t {
+                SearchTerm::Word { text, .. } | SearchTerm::Phrase { text } => {
+                    !text.trim().is_empty()
+                }
+            })
     })
 }
 
@@ -403,13 +409,11 @@ pub(crate) fn status_of(states: &[ReconcileState]) -> RowStatus {
         .unwrap_or(RowStatus::NotReconciled)
 }
 
-/// What a filter matches (decision 4 of the M7a plan): the text against description,
-/// number, notes, memos and the other accounts' names (FEAT-REGISTER 9.1), case- and
-/// accent-insensitively; or the
-/// amount against the row's amounts and every split value; and the status exactly.
+/// What a filter matches (FEAT-REGISTER 9.1): every search term against description,
+/// number, notes, memos, the other accounts' names and the row's amounts (its per-commodity
+/// sums and every split value), never closely (FEAT-SEARCH AC25); and the status exactly.
 pub(crate) struct Matcher {
-    needle: Option<String>,
-    amount: Option<Decimal>,
+    query: TextQuery,
     status: Option<RowStatus>,
     names: HashMap<AccountId, String>,
     commodities: HashMap<AccountId, CommodityId>,
@@ -417,47 +421,24 @@ pub(crate) struct Matcher {
 
 impl Matcher {
     pub(crate) fn new(r: &dyn StoreRead, filter: &RegisterFilter) -> Result<Matcher, AppError> {
-        let needle = filter
-            .text
-            .as_deref()
-            .map(str::trim)
-            .filter(|t| !t.is_empty())
-            .map(search_key);
+        let query = TextQuery::new(filter.terms.clone(), false);
         let accounts = r.accounts()?;
         Ok(Matcher {
-            names: if needle.is_some() {
+            names: if query.is_empty() {
+                HashMap::new()
+            } else {
                 accounts
                     .iter()
                     .map(|a| (a.id, search_key(a.name.as_str())))
                     .collect()
-            } else {
-                HashMap::new()
             },
             commodities: accounts.iter().map(|a| (a.id, a.commodity)).collect(),
-            needle,
-            amount: filter.amount.map(|a| a.abs()),
+            query,
             status: filter.status,
         })
     }
 
-    fn text(&self, needle: &str, row: &SearchRow) -> bool {
-        search_key(&row.description).contains(needle)
-            || row
-                .number
-                .as_deref()
-                .is_some_and(|n| search_key(n).contains(needle))
-            || row
-                .notes
-                .as_deref()
-                .is_some_and(|n| search_key(n).contains(needle))
-            || row.memos.iter().any(|m| search_key(m).contains(needle))
-            || row
-                .other_accounts
-                .iter()
-                .any(|a| self.names.get(a).is_some_and(|n| n.contains(needle)))
-    }
-
-    fn amount(&self, amount: Decimal, row: &SearchRow) -> bool {
+    fn amounts(&self, row: &SearchRow) -> Vec<Decimal> {
         let mut sums: BTreeMap<CommodityId, Decimal> = BTreeMap::new();
         for (account, a) in &row.amounts {
             if let Some(c) = self.commodities.get(account) {
@@ -465,20 +446,31 @@ impl Matcher {
                 *sum = sum.checked_add(*a).unwrap_or(*sum);
             }
         }
-        sums.values().any(|s| s.abs() == amount) || row.values.iter().any(|v| v.abs() == amount)
+        sums.values()
+            .map(|s| s.abs())
+            .chain(row.values.iter().map(|v| v.abs()))
+            .collect()
     }
 
     pub(crate) fn matches(&self, row: &SearchRow) -> bool {
         if self.status.is_some_and(|s| s != status_of(&row.states)) {
             return false;
         }
-        match (&self.needle, self.amount) {
-            (None, None) => true,
-            (needle, amount) => {
-                needle.as_deref().is_some_and(|n| self.text(n, row))
-                    || amount.is_some_and(|a| self.amount(a, row))
-            }
+        if self.query.is_empty() {
+            return true;
         }
+        self.query.matches(&SearchFields {
+            description: &row.description,
+            number: row.number.as_deref(),
+            notes: row.notes.as_deref(),
+            memos: row.memos.iter().map(String::as_str).collect(),
+            account_keys: row
+                .other_accounts
+                .iter()
+                .filter_map(|a| self.names.get(a).map(String::as_str))
+                .collect(),
+            amounts: self.amounts(row),
+        })
     }
 }
 

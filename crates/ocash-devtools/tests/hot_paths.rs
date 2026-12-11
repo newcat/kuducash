@@ -143,8 +143,7 @@ fn p1_filtered_largest_register_first_results() {
         filter: Some(RegisterFilter {
             from: None,
             to: None,
-            text: Some(word),
-            amount: None,
+            terms: vec![ocash_domain::search::SearchTerm::word(&word)],
             status: None,
         }),
         ..unfiltered

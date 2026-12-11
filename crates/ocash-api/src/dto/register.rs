@@ -5,6 +5,7 @@ use ocash_app::queries::register::{
     RegisterSummary, RowStatus, SecurityColumns,
 };
 use ocash_domain::ids::AccountId;
+use ocash_domain::search::SearchTerm;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -96,12 +97,21 @@ impl RegisterFilterDto {
                 .map(|d| d.parse("filter.from"))
                 .transpose()?,
             to: self.to.as_ref().map(|d| d.parse("filter.to")).transpose()?,
-            text: self.text.clone(),
-            amount: self
-                .amount
-                .as_ref()
-                .map(|a| a.parse("filter.amount"))
-                .transpose()?,
+            // Temporary until Task 11 (search terms DTO): the whole text as one term.
+            terms: match (self.text.as_deref(), &self.amount) {
+                (Some(text), Some(amount)) => vec![SearchTerm::amount_word(
+                    text,
+                    amount.parse("filter.amount")?,
+                )],
+                (Some(text), None) => vec![SearchTerm::phrase(text)],
+                (None, Some(amount)) => {
+                    vec![SearchTerm::amount_word(
+                        &amount.0,
+                        amount.parse("filter.amount")?,
+                    )]
+                }
+                (None, None) => Vec::new(),
+            },
             status: self.status.map(Into::into),
         })
     }
