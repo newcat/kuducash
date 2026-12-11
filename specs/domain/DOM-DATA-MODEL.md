@@ -268,6 +268,9 @@ where `reconciled = 1`.
 4. **Integrity of derived data:** the full integrity check (DOM-BOOK rule 20) rebuilds all
    derived data and compares it with what was stored. A mismatch is repaired and reported
    in the result, not treated as `Damaged`.
+5. **Text index:** a trigram index over each transaction's description, number and
+   notes, used by FEAT-SEARCH and FEAT-IMPORT-RULES. It is maintained by the storage layer
+   in the same SQL transaction as every change to a transaction.
 
 ### 4. Serialised states in the history
 

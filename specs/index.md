@@ -48,6 +48,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | [FEAT-IMPORT-GNUCASH](features/FEAT-IMPORT-GNUCASH.md)   | Import a GnuCash book (XML and SQLite)                                                  | implemented |
 | [FEAT-IMPORT-BANK](features/FEAT-IMPORT-BANK.md)         | Import bank statements: OFX/QFX, CAMT.053, review and matching                          | implemented |
 | [FEAT-IMPORT-CSV](features/FEAT-IMPORT-CSV.md)           | Import CSV statements: column layout per account                                        | implemented |
+| [FEAT-IMPORT-RULES](features/FEAT-IMPORT-RULES.md)       | Suggest categories for imported transactions, learned from past transactions            | accepted    |
 | FEAT-EXPORT                                              | Export to CSV and open formats                                                          | planned     |
 | [FEAT-OVERVIEW](features/FEAT-OVERVIEW.md)               | Overview: key figures, what needs attention, recent transactions                        | accepted    |
 | [FEAT-PRICES](features/FEAT-PRICES.md)                   | Prices: update prices, view, add and correct prices                                     | implemented |
@@ -55,12 +56,11 @@ Planned and existing specs, in rough dependency order. Status values are defined
 
 ## Features (Next, after MVP)
 
-| ID                  | Title                                                      | Status  |
-| ------------------- | ---------------------------------------------------------- | ------- |
-| FEAT-SCHEDULED      | Scheduled and recurring transactions                       | planned |
-| FEAT-BUDGETS        | Budgets                                                    | planned |
-| FEAT-IMPORT-RULES   | Rules for categorising imported transactions automatically | planned |
-| FEAT-REPORTS-CUSTOM | Customisable reports and charts                            | planned |
-| FEAT-INVESTMENTS    | Buy/sell/dividend forms, lots and capital gains            | planned |
-| FEAT-COMMODITIES    | Manage securities                                          | planned |
-| FEAT-BACKUP         | Scheduled backups, "Save a copy as", backup retention      | planned |
+| ID                  | Title                                                 | Status  |
+| ------------------- | ----------------------------------------------------- | ------- |
+| FEAT-SCHEDULED      | Scheduled and recurring transactions                  | planned |
+| FEAT-BUDGETS        | Budgets                                               | planned |
+| FEAT-REPORTS-CUSTOM | Customisable reports and charts                       | planned |
+| FEAT-INVESTMENTS    | Buy/sell/dividend forms, lots and capital gains       | planned |
+| FEAT-COMMODITIES    | Manage securities                                     | planned |
+| FEAT-BACKUP         | Scheduled backups, "Save a copy as", backup retention | planned |

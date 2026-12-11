@@ -23,7 +23,8 @@ depends_on:
 
 Search finds transactions across the whole book. The user types a few words or an
 amount, narrows the results by period, account or category, amount range and status,
-sorts them, and jumps to a transaction in its register. A total above the results
+sorts them, and jumps to a transaction in its register. With **Close matches** on, a
+word typed with a typo still finds what it was meant to. A total above the results
 answers "how much did I spend at REWE this year?". Search is reached with `/`, and
 its first results also appear in the command palette.
 
@@ -64,8 +65,9 @@ not part of this spec (resolved question 1).
 
 ### 2. Route and state
 
-1. **Route:** `/search`. The period, the account filter (an account id), the status and
-   the sort order are query parameters, so Back and reload restore them.
+1. **Route:** `/search`. The period, the account filter (an account id), the status,
+   the sort order and Close matches (3.8) are query parameters, so Back and reload
+   restore them.
 2. The **text** and the **amount range** are never put in the route, because a route
    never contains descriptions or amounts (UX-APP-SHELL 4.1).
 3. The text and the amount range are kept in memory for the session of this window or
@@ -111,6 +113,21 @@ not part of this spec (resolved question 1).
 6. Criteria combine with AND. **Clear filters** resets all of them except the text.
 7. **No criteria at all:** the view lists every transaction in the book, newest first.
    This makes it an all-transactions list (resolved question 4).
+8. **Close matches** (`OCheckbox` next to the text field, off by default): when on, a
+   word of the text also matches a word in a description, number, note or account name
+   (3.1) that differs from it by a typo.
+   - Both are normalised as in 3.1, and the field is split into words at spaces and
+     punctuation.
+   - **Distance** counts inserted, deleted and replaced characters and swapped
+     neighbouring characters (optimal string alignment distance). A word of 4–7
+     characters matches at distance 1, a word of 8 or more at distance 2. "reew" finds
+     "REWE", "stadwerk" finds "Stadtwerke", "riwa" doesn't find "REWE".
+   - Words shorter than 4 characters, words containing a digit, words that parse as an
+     amount, and quoted phrases match exactly, as in 3.1.
+   - A transaction matches if every word matches it exactly or closely. Close matches
+     are listed, sorted and counted like exact ones, and the total (section 5) includes
+     them.
+   - **Clear filters** doesn't change it, as it belongs to the text.
 
 ### 4. Results
 
@@ -139,7 +156,7 @@ not part of this spec (resolved question 1).
    no running balance (resolved question 5).
 5. **Highlighting:** the matched text in Description and the note is in semibold,
    inside a `<mark>` element so screen readers can announce it. No colour is added
-   (UX-PRINCIPLES P3).
+   (UX-PRINCIPLES P3). For a close match (3.8), the whole word that matched is marked.
 6. **Sorting:** clicking a column header (or `Enter` on a focused header) sorts by Date
    (default, newest first), Description (the UI language's collation, NFR-I18N 8.2),
    or Amount. Repeating reverses the order. Ties keep canonical order (DOM-TRANSACTION
@@ -159,7 +176,7 @@ not part of this spec (resolved question 1).
 ### 5. The total
 
 1. A **summary strip** above the results shows a total over **all** results (not only
-   the loaded pages), computed by the core.
+   the loaded pages, and close matches included, 3.8), computed by the core.
 2. **With an account or category filter:** "Total: {amount}", the sum of that
    account's split amounts (with sub-accounts if included, converted into the chosen
    account's commodity: for an Asset or Liability account per DOM-PRICE aggregates as
@@ -186,7 +203,8 @@ not part of this spec (resolved question 1).
    (`transaction.new`).
 2. **No matches:** "No transactions match "{text}"." (or "…match these filters." without
    text), with **Clear filters** when filters are set, and the hint "Try fewer words or
-   a longer period." The total isn't shown.
+   a longer period." With text and Close matches off, the hint adds "Turn on Close
+   matches to allow for typos." The total isn't shown.
 3. **Loading:** `OSkeleton` rows while the first page loads. Typing is debounced by
    about 100 ms (NFR-PERFORMANCE 3.4). Results of an older query never replace those of
    a newer one.
@@ -202,7 +220,8 @@ not part of this spec (resolved question 1).
 
 1. In the palette's **Transactions** group, each result shows the description, the date,
    the amount (4.3) and, in `text-muted`, From → To. At most 5 results, newest first,
-   with the same text matching as section 3.1 and no other criteria.
+   with the same text matching as section 3.1, without close matches, and no other
+   criteria.
 2. The last item of the group is **Search all transactions for "{query}"**, which opens
    the search view with that text.
 3. Choosing a result opens it as in 4.7 and closes the palette.
@@ -215,16 +234,19 @@ not part of this spec (resolved question 1).
 
 ### 8. Core and API additions
 
-1. **Search page:** criteria (text, period, account with or without sub-accounts,
-   amount range, status, sort, UI language for collation), returning one page of
+1. **Search page:** criteria (text, close matches, period, account with or without
+   sub-accounts, amount range, status, sort, UI language for collation), returning one page of
    result rows (date, number, description, matched note, from and to accounts, amount,
    status, voided, upcoming) and the total count. At most 500 rows per page.
 2. **Search total:** the same criteria, returning the aggregate of section 5.
-3. **Indexing:** the 1 s budget over 100,000 transactions may need a text index over
-   descriptions, numbers and notes. Before the MVP release it is added to the schema
-   directly, without a migration or a new book format version.
+3. **Indexing:** the 1 s budget over 100,000 transactions needs a text index over
+   descriptions, numbers and notes. It is a trigram index, so that one index serves
+   part-of-word matching (3.1), close matches (3.8) and the similarity of
+   FEAT-IMPORT-RULES 2. Before the MVP release it is added to the schema directly,
+   without a migration or a new book format version (DOM-DATA-MODEL 3, as amended by
+   FEAT-IMPORT-RULES 8.2).
 4. The register's filter (FEAT-REGISTER 9.1) uses the same text matching as 3.1
-   (resolved question 3).
+   (resolved question 3), without close matches.
 
 ## Acceptance criteria
 
@@ -302,6 +324,20 @@ not part of this spec (resolved question 1).
   searched, then only "REWE 42 Berlin" is listed. When `"rewe 42` (no closing quote) or
   `„rewe 42“` is searched, then the result is the same as for `"rewe 42"`. When
   `"rewe markt" 42` is searched, then only "REWE Markt" is listed.
+- **FEAT-SEARCH-AC22**: Given transactions "REWE Markt" (Checking → Groceries, 42.50 EUR)
+  and "IKEA Möbel" (210.00 EUR), when "reew" is searched with Close matches off, then
+  nothing is listed and the hint includes "Turn on Close matches to allow for typos.".
+  When Close matches is turned on, then "REWE Markt" is listed with "REWE" marked, and
+  the route contains the setting. When "möbbel" is searched, then "IKEA Möbel" is listed.
+- **FEAT-SEARCH-AC23**: Given transactions "Stadtwerke Strom" and "REWE Markt" and Close
+  matches on, then "stadwerk" (8 characters, distance 2) finds "Stadtwerke Strom",
+  "rewa" (distance 1) finds "REWE Markt", and "riwa" (4 characters, distance 2) and "rwe"
+  (3 characters) find nothing.
+- **FEAT-SEARCH-AC24**: Given AC22 with Close matches on, then "reew" with Period "This
+  year" shows "Spent €42.50 · Received €0.00", and `"reew markt"`, "42.51" and "21O" (with
+  a letter O) find nothing.
+- **FEAT-SEARCH-AC25**: Given Close matches on in the search view, then the palette's
+  Transactions group for "#reew" and the register's filter text "reew" find nothing.
 
 ## UX notes
 
@@ -311,6 +347,7 @@ not part of this spec (resolved question 1).
 | ------------------------ | -------------------- | ------------ | ----------------------------------------------- |
 | `search.open`            | Search transactions  | `/` (global) | Global                                          |
 | `search.clearFilters`    | Clear filters        | —            | Search, filter active                           |
+| `search.closeMatches`    | Close matches        | —            | Search view (toggles 3.8)                       |
 | `search.focusText`       | Search               | `F`          | Search view (same key as the register's filter) |
 | `searchResult.open`      | Open in register     | `Enter`      | Result selected                                 |
 | `searchResult.goToOther` | Go to other account… | `J`          | Result selected                                 |
@@ -328,7 +365,7 @@ shortcuts (FEAT-REGISTER UX notes) and aren't browser-reserved.
 other account…", "Search all accounts", "Search all transactions for "{query}"", "No
 transactions yet.", "No transactions match "{text}".", "No transactions match these
 filters.", "Try fewer words or a longer period.", "The lower amount can't be larger than
-the upper amount."
+the upper amount.", "Close matches", "Turn on Close matches to allow for typos."
 
 ### Illustrative layout (comfortable, plain, no account filter)
 
@@ -354,7 +391,8 @@ Spent €412.80 · Received €0.00                                 3 transactio
 - Searching accounts, prices or history. The palette's Go to finds accounts
   (UX-APP-SHELL 6.3), and FEAT-HISTORY has its own filters.
 - Exporting results (FEAT-EXPORT).
-- Fuzzy matching and typo tolerance.
+- ~~Fuzzy matching and typo tolerance.~~ (Close matches, section 3.8.)
+- Typo tolerance in the palette and the register's filter.
 
 ## Open questions
 
@@ -397,3 +435,9 @@ None.
    a reload loses the search text (2.2). (Proposal: accept this. Keeping the text in
    browser storage would put financial data on disk in web mode.)
    _Proposal accepted_
+8. **Fuzzy search.** Should search tolerate typos? (Decision: yes, as **Close matches**
+   (3.8), a switch that is off by default, and the total covers all listed results,
+   close matches included. The trigram index of 8.3 is shared with FEAT-IMPORT-RULES.
+   The distance rule and its limits (1 for 4–7 characters, 2 from 8, exact for
+   shorter words, digits, amounts and phrases) were proposed and accepted with it.)
+   _Decided_

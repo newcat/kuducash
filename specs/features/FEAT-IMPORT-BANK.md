@@ -59,9 +59,9 @@ ocash keeps both layers, and improves on GnuCash in three ways:
 - the user decides per match whether their own version or the bank's wins;
 - the whole import is one undoable change (DOM-HISTORY-AC9).
 
-Until FEAT-IMPORT-RULES exists, ocash does not guess categories: every new line starts
-without a category and the user fills it in. The review table is built so that
-FEAT-IMPORT-RULES can later pre-fill that column without changing the flow.
+ocash suggests the category of a new line from the book's past transactions
+(FEAT-IMPORT-RULES): confident suggestions make the line ready, the others wait for the
+user, and without a suggestion the user fills the category in.
 
 ## User stories
 
@@ -200,7 +200,8 @@ text and a bank reference.
    Columns: **Status**, **Date**, **Description**, **Category**, **Amount** (with the
    money in/out convention of FEAT-REGISTER 4), and **Match**.
 2. **Statuses** (with icon and text, never colour alone):
-   - **New:** no match. Needs a category before it can be imported.
+   - **New:** no match. Needs a category before it can be imported, unless its category
+     was suggested with confidence (FEAT-IMPORT-RULES 4.2).
    - **Match:** an existing transaction in the account is proposed (section 6). Ready
      with the choice **Keep mine** by default.
    - **Already imported:** an existing split in the account carries the same bank
@@ -211,14 +212,16 @@ text and a bank reference.
 3. **Category** for a New line: the same `OCombobox` as the register's Category / account
    field (FEAT-REGISTER 5.2 item 4), including "Create category '…'", but listing only
    accounts in the target account's currency. A transfer to another account is chosen
-   the same way. **Every New line starts empty**; ocash makes no suggestion.
+   the same way. A New line starts with the category suggested by FEAT-IMPORT-RULES, or
+   empty.
 4. **Several lines at once:** rows can be multi-selected (`Shift`+arrows, `Space`,
    `Ctrl`/`Cmd`+click). **Set category…** (`K`) applies one category to every selected
    New line. **Skip** and **Include** also work on a selection.
-5. **Filters:** All, Needs a category, Matches, Already imported, Skipped, Problems, each
-   with its count. A text filter matches description and payment text.
+5. **Filters:** All, Needs a category, Suggested (FEAT-IMPORT-RULES 4.6), Matches,
+   Already imported, Skipped, Problems, each with its count. A text filter matches description and payment text.
 6. **Summary bar:** "212 lines: 180 new, 25 matches, 7 already imported", "Ready to
-   import: 195", money in and money out of the ready lines, and, when the file states a
+   import: 195", the suggestion count of FEAT-IMPORT-RULES 4.7, money in and money out
+   of the ready lines, and, when the file states a
    closing balance (section 4.10): "The statement says {balance} on {date}. After this
    import, Checking will be {balance} on that date." The second balance is computed in
    the core as if every ready line were imported. A difference is shown neutrally, not as
@@ -315,7 +318,8 @@ Matching runs in the core when the file is read, against the target account's sp
    matched transaction was edited or deleted, or a split now has the same bank
    reference), the import is refused with "Checking changed while you were reviewing.
    ocash checked the statement again." and the table is matched again, keeping every
-   category the user set.
+   category the user set; categories that are still suggestions are suggested again
+   (FEAT-IMPORT-RULES 4.8).
 
 ### 8. Result
 
@@ -369,6 +373,7 @@ a migration.
 | `import.setCategory`                                      | Set category…                            | `K`                         | Review, New lines selected                                 |
 | `import.skip` / `import.include`                          | Skip / Include                           | `Delete` / `Shift`+`Delete` | Review, lines selected                                     |
 | `import.keepMine` / `import.useBank` / `import.notAMatch` | Keep mine / Use the bank's / Not a match | `1` / `2` / `3`             | Review, Match line selected                                |
+| `import.acceptSuggestion`                                 | Accept suggestion                        | `A`                         | Review, lines with a suggested category selected           |
 | `import.commit`                                           | Import ready lines                       | `Ctrl`/`Cmd`+`Enter`        | Review, at least one line ready                            |
 
 ## Acceptance criteria
@@ -533,7 +538,7 @@ a migration.
 ## Out of scope
 
 - CSV files and column mappings (FEAT-IMPORT-CSV), including GnuCash CSV import presets.
-- Suggesting or learning categories (FEAT-IMPORT-RULES).
+- Suggesting or learning categories (FEAT-IMPORT-RULES, which amends sections 5 and 7).
 - Splitting a line across several categories during review (split it in the register
   afterwards).
 - Categories in another currency than the target account.
