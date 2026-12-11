@@ -4,6 +4,8 @@
 
 mod distance;
 mod terms;
+mod trigram;
 
 pub use distance::{close_limit, field_words, osa_distance};
 pub use terms::{SearchFields, SearchTerm, TextQuery, TextSegment};
+pub use trigram::{SuggestionText, index_words, similarity, word_trigrams};

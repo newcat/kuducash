@@ -8,6 +8,7 @@
 
 pub mod account;
 pub mod book;
+pub mod fraction;
 pub mod ids;
 pub mod money;
 pub mod price;
