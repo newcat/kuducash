@@ -17,7 +17,7 @@ const bigOptions = Array.from({ length: 500 }, (_, i) => ({
   value: `a${String(i)}`,
   label: `Account ${String(i)}`,
   depth: i % 3,
-  path: ['', 'Assets', 'Assets › Banks'][i % 3],
+  path: ['', 'Assets', 'Assets › Banks'][i % 3] ?? '',
 }))
 const treeChoice = ref<string | null>('liability')
 const treeOptions = [
