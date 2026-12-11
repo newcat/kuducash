@@ -1,6 +1,7 @@
 //! Shared loading and flow conversion of the basic reports (FEAT-REPORTS-BASIC 3.3-3.5).
-// The four report queries (tasks 6-9) are the callers; until they land nothing uses this.
-#![allow(dead_code)]
+mod net_worth;
+
+pub use net_worth::{BalanceRow, NetWorthPoint, NetWorthReport};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
@@ -40,6 +41,8 @@ pub(crate) struct ReportContext {
     pub table: PriceTable,
     pub default: CommodityId,
     pub policy: PricePolicy,
+    // Read by the income and spending queries (tasks 7-9).
+    #[allow(dead_code)]
     pub empty_book: bool,
     pub empty_period: bool,
 }
@@ -98,12 +101,15 @@ pub(crate) fn load(
     }))
 }
 
+#[allow(dead_code)] // Used by `flow_value`.
 fn flip(m: Money) -> Money {
     Money::new(-m.amount(), m.commodity())
 }
 
 /// The flows in `[from, to]` of `accounts` valued in the default currency at their post
 /// dates (3.4); Income is negated so it reads as a positive (3.3).
+// Called by the income and spending queries (tasks 7-9).
+#[allow(dead_code)]
 pub(crate) fn flow_value(
     ctx: &ReportContext,
     flows: &[FlowSum],
