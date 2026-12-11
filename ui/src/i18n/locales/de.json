@@ -453,6 +453,10 @@
       "account_not_in_transaction": "Diese Buchung gehört nicht mehr zu diesem Konto. Lade das Kontoblatt neu und versuche es noch einmal.",
       "conversion_request": "ocash konnte keinen umgerechneten Betrag vorschlagen. Gib ihn selbst ein."
     },
+    "search": {
+      "amount_range": "Der untere Betrag darf nicht größer als der obere sein.",
+      "status_category": "Der Status kann nur für ein Konto gewählt werden."
+    },
     "reconcile": {
       "not_available": "Dieses Konto kann nicht abgeglichen werden. Nur Bank-, Bargeld-, Karten- und Kreditkonten in einer Währung können abgeglichen werden.",
       "no_pending": "Dieser Abgleich wurde abgeschlossen oder beendet, vielleicht auf einem anderen Gerät. Wähle „Abgleichen…“, um einen neuen zu beginnen.",

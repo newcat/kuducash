@@ -121,6 +121,8 @@
     "recovery_key.checksum",
     "recovery_key.invalid_char",
     "recovery_key.length",
+    "search.amount_range",
+    "search.status_category",
     "session.idle",
     "session.import_pending",
     "session.locked",

@@ -230,7 +230,7 @@ pub(crate) fn scope_accounts(
     })
 }
 
-fn overflow() -> AppError {
+pub(crate) fn overflow() -> AppError {
     AppError::Transaction(vec![ocash_domain::transaction::TransactionError::Overflow])
 }
 
@@ -391,7 +391,7 @@ fn active(filter: Option<&RegisterFilter>) -> Option<&RegisterFilter> {
     })
 }
 
-fn status_of(states: &[ReconcileState]) -> RowStatus {
+pub(crate) fn status_of(states: &[ReconcileState]) -> RowStatus {
     states
         .iter()
         .map(|s| match s {

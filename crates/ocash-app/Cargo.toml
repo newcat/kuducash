@@ -15,6 +15,8 @@ rust_decimal.workspace = true
 getrandom.workspace = true
 zeroize.workspace = true
 icu_normalizer.workspace = true
+icu_collator.workspace = true
+icu_locale_core.workspace = true
 sha2.workspace = true
 zxcvbn.workspace = true
 

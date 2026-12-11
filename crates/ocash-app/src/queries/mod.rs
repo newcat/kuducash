@@ -9,4 +9,6 @@ pub mod prices;
 pub mod quickfill;
 pub mod reconcile;
 pub mod register;
+pub mod search;
+pub mod search_total;
 pub mod sidebar;
