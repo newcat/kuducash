@@ -12,6 +12,7 @@ pub mod fraction;
 pub mod ids;
 pub mod money;
 pub mod price;
+pub mod report;
 pub mod search;
 pub mod suggestion;
 pub mod text;
