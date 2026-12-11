@@ -207,7 +207,7 @@ describe('the review table', () => {
 
   it('filter_counts_and_text_filter', async () => {
     const m = await review([
-      aLine({ id: 0, description: 'Bäckerei', memo: 'Brötchen' }),
+      aLine({ id: 0, description: 'Bäckerei', payment_text: 'Brötchen' }),
       aLine({ id: 1, description: 'Tankstelle', status: 'match', base: 'match' }),
       aLine({ id: 2, description: 'Alt', status: 'already_imported', base: 'already_imported' }),
     ])
@@ -224,7 +224,7 @@ describe('the review table', () => {
     expect(within(grid()).getByText('Tankstelle')).toBeTruthy()
     await userEvent.click(chip(/^All/))
     await userEvent.type(
-      screen.getByRole('searchbox', { name: 'Search description and memo' }),
+      screen.getByRole('searchbox', { name: 'Search description and payment text' }),
       'brötchen',
     )
     flushDebounced()
@@ -241,7 +241,7 @@ describe('the review table', () => {
         aLine({
           id: 0,
           description: 'Rewe',
-          memo: 'Kartenzahlung',
+          payment_text: 'Kartenzahlung',
           number: '77',
           bank_ref: 'REF-9',
         }),

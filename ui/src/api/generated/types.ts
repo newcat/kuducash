@@ -172,7 +172,7 @@ export type CsvPreviewDto = { columns: Array<string>, rows: Array<Array<string>>
 
 export type CsvProblemDto = { code: string, params: { [key in string]: string }, };
 
-export type CsvResultRowDto = { date: DateText | null, description: string, memo: string, amount: DecimalText | null, problem: CsvProblemDto | null, 
+export type CsvResultRowDto = { date: DateText | null, description: string, payment_text: string, amount: DecimalText | null, problem: CsvProblemDto | null, 
 /**
  * The column the problem is in, counted from 0.
  */
@@ -184,7 +184,7 @@ export type CsvReviewedDto = { layout: CsvLayoutDto,
  */
 saved: boolean, };
 
-export type CsvRoleDto = "ignore" | "date" | "amount" | "money_in" | "money_out" | "direction" | "description" | "memo" | "number" | "bank_ref" | "balance" | "currency";
+export type CsvRoleDto = "ignore" | "date" | "amount" | "money_in" | "money_out" | "direction" | "description" | "payment_text" | "number" | "bank_ref" | "balance" | "currency";
 
 export type CsvSeparatorDto = "comma" | "semicolon" | "tab" | "pipe";
 
@@ -389,7 +389,7 @@ reason_params: { [key in string]: string },
 /**
  * Empty only for a line that couldn't be read.
  */
-date: DateText | null, description: string, memo: string, number: string | null, bank_ref: string | null, 
+date: DateText | null, description: string, payment_text: string, number: string | null, bank_ref: string | null, 
 /**
  * Empty only for a line that couldn't be read.
  */

@@ -247,6 +247,7 @@ fn entry_form(account: &str, other: &str, total: &str, portion: &str) -> serde_j
     json!({
         "transaction": null, "account": account, "sign": "plain", "post_date": "2026-03-01",
         "number": null, "description": "REWE Markt", "memo": "weekly",
+        "notes": "Weekly\nshop",
         "total": {"value": total, "amount": null},
         "lines": [{"split": null, "account": other, "memo": "",
                    "portion": {"value": portion, "amount": null}}],
@@ -292,6 +293,7 @@ fn entry_form_and_quickfill_return_display_signed_strings() {
         json!({"transaction": id, "account": food, "sign": "plain"}),
     );
     assert_eq!(view["reconciled"], json!(false));
+    assert_eq!(view["form"]["notes"], json!("Weekly\nshop"));
     assert_eq!(view["form"]["total"]["value"], json!("42.50"));
     assert_eq!(view["form"]["lines"][0]["portion"]["value"], json!("42.50"));
     let qf = f.ok(
@@ -300,6 +302,7 @@ fn entry_form_and_quickfill_return_display_signed_strings() {
     );
     assert_eq!(qf["transaction"], json!(null));
     assert_eq!(qf["memo"], json!("weekly"));
+    assert_eq!(qf["notes"], json!("Weekly\nshop"));
     assert_eq!(qf["total"]["value"], json!("-42.50"));
     let none = f.ok(
         "quickfill",

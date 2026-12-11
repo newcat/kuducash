@@ -1987,7 +1987,7 @@
         "money_out": "Ausgabe",
         "direction": "Richtung",
         "description": "Beschreibung",
-        "memo": "Notiz",
+        "payment_text": "Verwendungszweck",
         "number": "Nummer",
         "bank_ref": "Bankreferenz",
         "balance": "Saldo",
@@ -2001,7 +2001,7 @@
       "result_description": "Beschreibung",
       "result_in": "Einnahme",
       "result_out": "Ausgabe",
-      "result_memo": "Notiz",
+      "result_payment_text": "Verwendungszweck",
       "problem_cell": "Nicht lesbar: {reason}",
       "date_hint": "Prüfen Sie das Datumsformat: Mehrere passen zu dieser Datei.",
       "problems": "{n} von {total} Zeilen lassen sich mit diesen Einstellungen nicht lesen.",
@@ -2032,8 +2032,7 @@
       "payments": "{n} Zahlungen",
       "in_statement": "{field} im Kontoauszug: {text}",
       "label_description": "Beschreibung",
-      "label_number": "Nummer",
-      "label_memo": "Memo"
+      "label_number": "Nummer"
     },
     "error": {
       "unreadable": "Dieser Kontoauszug konnte nicht gelesen werden. Möglicherweise ist die Datei beschädigt.",
@@ -2080,7 +2079,7 @@
     "filter": {
       "label": "Zeilen filtern",
       "group": "Anzeigen",
-      "search": "Beschreibung und Memo durchsuchen",
+      "search": "Beschreibung und Verwendungszweck durchsuchen",
       "all": "Alle",
       "needs_category": "Braucht Kategorie",
       "matches": "Treffer",
@@ -2111,7 +2110,7 @@
       "date": "Datum",
       "amount": "Betrag",
       "description": "Beschreibung",
-      "memo": "Memo",
+      "payment_text": "Verwendungszweck",
       "number": "Nummer",
       "bank_ref": "Bankreferenz",
       "reason": "Hinweis",

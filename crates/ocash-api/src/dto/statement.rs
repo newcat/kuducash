@@ -20,7 +20,7 @@ use crate::wire::{DateText, DecimalText, IdText};
 
 /// The catalog texts an import writes into the book, in the UI language
 /// (FEAT-IMPORT-BANK 4.7, 4.8). `payments` holds `{n}`, `in_statement` holds `{field}` and
-/// `{text}`, and `labels` are the three field labels: Description, Number, Memo.
+/// `{text}`, and `labels` are the two field labels: Description, Number.
 #[derive(Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct StatementTextsDto {
@@ -33,7 +33,7 @@ impl TryFrom<StatementTextsDto> for StatementTexts {
     type Error = ApiError;
 
     fn try_from(t: StatementTextsDto) -> Result<StatementTexts, ApiError> {
-        let labels: [String; 3] = t
+        let labels: [String; 2] = t
             .labels
             .try_into()
             .map_err(|_| ApiError::bad_field("texts.labels"))?;
@@ -172,14 +172,14 @@ pub enum CsvRoleDto {
     MoneyOut,
     Direction,
     Description,
-    Memo,
+    PaymentText,
     Number,
     BankRef,
     Balance,
     Currency,
 }
 dto_enum!(CsvRoleDto <-> CsvRole {
-    Ignore, Date, Amount, MoneyIn, MoneyOut, Direction, Description, Memo, Number, BankRef,
+    Ignore, Date, Amount, MoneyIn, MoneyOut, Direction, Description, PaymentText, Number, BankRef,
     Balance, Currency
 });
 
@@ -304,7 +304,7 @@ pub struct CsvProblemDto {
 pub struct CsvResultRowDto {
     pub date: Option<DateText>,
     pub description: String,
-    pub memo: String,
+    pub payment_text: String,
     pub amount: Option<DecimalText>,
     pub problem: Option<CsvProblemDto>,
     /// The column the problem is in, counted from 0.
@@ -332,7 +332,7 @@ impl From<&CsvPreview> for CsvPreviewDto {
                 .map(|r| CsvResultRowDto {
                     date: r.date.map(Into::into),
                     description: r.description.clone(),
-                    memo: r.memo.clone(),
+                    payment_text: r.payment_text.clone(),
                     amount: r.amount.map(Into::into),
                     problem: r.problem.as_ref().map(|p| CsvProblemDto {
                         code: p.code().to_owned(),
@@ -671,7 +671,7 @@ pub struct LineRowDto {
     /// Empty only for a line that couldn't be read.
     pub date: Option<DateText>,
     pub description: String,
-    pub memo: String,
+    pub payment_text: String,
     pub number: Option<String>,
     pub bank_ref: Option<String>,
     /// Empty only for a line that couldn't be read.
@@ -692,7 +692,7 @@ impl From<&LineRow> for LineRowDto {
             reason_params: r.reason_params.iter().cloned().collect(),
             date: r.date.map(Into::into),
             description: r.description.clone(),
-            memo: r.memo.clone(),
+            payment_text: r.payment_text.clone(),
             number: r.number.clone(),
             bank_ref: r.bank_ref.clone(),
             amount: r.amount.map(Into::into),

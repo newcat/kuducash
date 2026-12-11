@@ -17,7 +17,7 @@ export const ROLES: readonly CsvRoleDto[] = [
   'money_out',
   'direction',
   'description',
-  'memo',
+  'payment_text',
   'number',
   'bank_ref',
   'balance',
@@ -38,7 +38,7 @@ export const DATE_FORMATS: readonly CsvDateFormatDto[] = [
 ]
 
 /** Roles that may sit on several columns; every other role is on one column at most. */
-const REPEATABLE: readonly CsvRoleDto[] = ['ignore', 'description', 'memo']
+const REPEATABLE: readonly CsvRoleDto[] = ['ignore', 'description', 'payment_text']
 
 /** Roles that exclude each other because they are different ways to give the amount. */
 const REPLACES: Partial<Record<CsvRoleDto, readonly CsvRoleDto[]>> = {

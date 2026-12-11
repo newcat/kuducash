@@ -60,7 +60,7 @@ pub struct LineRow {
     /// `None` only on a line that couldn't be read.
     pub date: Option<Date>,
     pub description: String,
-    pub memo: String,
+    pub payment_text: String,
     pub number: Option<String>,
     /// The bank's reference of the line (`FITID`, `AcctSvcrRef`), for the line details.
     pub bank_ref: Option<String>,
@@ -259,7 +259,7 @@ impl StatementReview {
         order.sort_by_key(|&i| (lines[i].date.is_none(), lines[i].date, lines[i].id));
         let search = lines
             .iter()
-            .map(|l| search_key(&format!("{} {}", l.description, l.memo)))
+            .map(|l| search_key(&format!("{} {}", l.description, l.payment_text)))
             .collect();
         let mut review = StatementReview {
             format,
@@ -298,7 +298,7 @@ impl StatementReview {
             line.date,
             line.amount,
             line.description.clone(),
-            line.memo.clone(),
+            line.payment_text.clone(),
             line.number.clone(),
             line.bank_ref.clone(),
         )
@@ -604,7 +604,7 @@ impl StatementReview {
             reason_params: self.reason_params(i),
             date: line.date,
             description: line.description.clone(),
-            memo: line.memo.clone(),
+            payment_text: line.payment_text.clone(),
             number: line.number.clone(),
             bank_ref: line.bank_ref.clone(),
             amount: line.amount,
@@ -904,7 +904,6 @@ impl StatementReview {
                         description: line.description.clone(),
                         number: line.number.clone(),
                         notes: line.notes.clone(),
-                        memo: line.memo.clone(),
                         amount: line_amount,
                         bank_ref: line.bank_ref.clone(),
                         category,
@@ -928,7 +927,6 @@ impl StatementReview {
                             date: line_date,
                             description: line.description.clone(),
                             number: line.number.clone(),
-                            memo: line.memo.clone(),
                             notes: line.notes.clone(),
                         });
                     matched_splits.push(split);

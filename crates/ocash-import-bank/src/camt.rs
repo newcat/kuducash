@@ -311,7 +311,7 @@ impl Parser {
                 tx.creditor.clone()
             }
         };
-        let (name, mut memo, payments) = match e.txs.as_slice() {
+        let (name, mut payment_text, payments) = match e.txs.as_slice() {
             [only] => (counterparty(only), only.texts.join(" "), Vec::new()),
             [] => (String::new(), String::new(), Vec::new()),
             many => (
@@ -325,14 +325,14 @@ impl Parser {
                     .collect(),
             ),
         };
-        if memo.is_empty() {
-            memo = e.additional;
+        if payment_text.is_empty() {
+            payment_text = e.additional;
         }
         s.lines.push(RawLine {
             date: Some(date),
             amount: Some(amount),
             name,
-            memo,
+            payment_text,
             number: None,
             bank_ref: e.reference,
             payments,

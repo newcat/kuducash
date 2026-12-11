@@ -38,7 +38,7 @@ const layout = (over: Partial<CsvLayoutDto> = {}): CsvLayoutDto => ({
 const row = (over: Partial<CsvResultRowDto> = {}): CsvResultRowDto => ({
   date: '2026-11-03',
   description: 'REWE',
-  memo: '',
+  payment_text: '',
   amount: '-42.50',
   problem: null,
   problem_column: null,

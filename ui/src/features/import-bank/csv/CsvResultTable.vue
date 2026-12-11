@@ -11,7 +11,7 @@ import { NONE, reasonText } from '../present'
 
 /**
  * The first lines as the review will show them (FEAT-IMPORT-CSV 3.1): date, description,
- * money in, money out and memo. A line that can't be read says why in words with an icon.
+ * money in, money out and payment text. A line that can't be read says why in words with an icon.
  */
 defineProps<{ rows: readonly CsvResultRowDto[] }>()
 const { t } = useI18n()
@@ -43,7 +43,7 @@ const reason = (r: CsvResultRowDto): string =>
           <th role="columnheader" scope="col" class="csv-result__num">
             {{ t('import_bank.csv.result_out') }}
           </th>
-          <th role="columnheader" scope="col">{{ t('import_bank.csv.result_memo') }}</th>
+          <th role="columnheader" scope="col">{{ t('import_bank.csv.result_payment_text') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -57,7 +57,7 @@ const reason = (r: CsvResultRowDto): string =>
             <td role="gridcell" class="csv-result__num">
               {{ r.amount !== null && isOut(r.amount) ? money(r.amount) : '' }}
             </td>
-            <td role="gridcell">{{ r.memo }}</td>
+            <td role="gridcell">{{ r.payment_text }}</td>
           </tr>
           <tr v-if="r.problem !== null" role="row" class="csv-result__problem">
             <td role="gridcell" colspan="5" aria-invalid="true">

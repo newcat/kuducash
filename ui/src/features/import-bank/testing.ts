@@ -77,7 +77,7 @@ export function aLine(over: Partial<FakeLine> & { id: number }): FakeLine {
     reason_params: {},
     date: '2026-11-03',
     description: `Line ${String(over.id)}`,
-    memo: '',
+    payment_text: '',
     number: null,
     bank_ref: null,
     amount: '-10.00',
@@ -143,7 +143,9 @@ export function fakeStatement(
     })
   }
   const counts = (text: string) => {
-    const matching = rows.filter((r) => `${r.description} ${r.memo}`.toLowerCase().includes(text))
+    const matching = rows.filter((r) =>
+      `${r.description} ${r.payment_text}`.toLowerCase().includes(text),
+    )
     const n = (f: string) => matching.filter((r) => visible(r, f)).length
     return {
       all: n('all'),
@@ -158,7 +160,8 @@ export function fakeStatement(
     statement_lines: (r) => {
       const text = r.text.toLowerCase()
       const shown = rows.filter(
-        (x) => visible(x, r.filter) && `${x.description} ${x.memo}`.toLowerCase().includes(text),
+        (x) =>
+          visible(x, r.filter) && `${x.description} ${x.payment_text}`.toLowerCase().includes(text),
       )
       return {
         total: shown.length,

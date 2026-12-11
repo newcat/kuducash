@@ -35,7 +35,8 @@ pub struct RawLine {
     /// `None` only on a line whose `problem` is set.
     pub amount: Option<Decimal>,
     pub name: String,
-    pub memo: String,
+    /// The bank's free text about the payment (OFX `MEMO`, CAMT `RmtInf/Ustrd`).
+    pub payment_text: String,
     pub number: Option<String>,
     pub bank_ref: Option<String>,
     /// A CAMT batch's payments (`TxDtls`).

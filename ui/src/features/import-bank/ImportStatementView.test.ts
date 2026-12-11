@@ -435,7 +435,7 @@ describe('the statement import view', () => {
       skip_top: 4,
       skip_bottom: 0,
       header: true,
-      roles: ['date', 'description', 'memo', 'amount', 'balance'],
+      roles: ['date', 'description', 'payment_text', 'amount', 'balance'],
       header_texts: ['Buchungstag', 'Empfänger', 'Verwendungszweck', 'Betrag', 'Saldo'],
       reverse_signs: false,
       direction_in: '',

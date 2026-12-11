@@ -141,7 +141,7 @@ pub fn assert_twelve(file: &RawStatementFile) {
                 line.date,
                 line.amount,
                 line.description.as_str(),
-                line.memo.as_str(),
+                line.payment_text.as_str(),
                 line.bank_ref.as_deref()
             ),
             (Some(date), Some(amount), name, memo, Some(bank_ref))

@@ -241,7 +241,7 @@ fn layout(separator: ocash_domain::account::CsvSeparator) -> ocash_domain::accou
         roles: vec![
             CsvRole::Date,
             CsvRole::Description,
-            CsvRole::Memo,
+            CsvRole::PaymentText,
             CsvRole::Amount,
             CsvRole::Balance,
         ],

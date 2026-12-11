@@ -35,7 +35,7 @@ pub struct CsvRead {
 pub struct CsvResultRow {
     pub date: Option<Date>,
     pub description: String,
-    pub memo: String,
+    pub payment_text: String,
     pub amount: Option<Decimal>,
     pub problem: Option<LineProblem>,
     pub problem_column: Option<usize>,
@@ -58,7 +58,7 @@ pub fn result_rows(read: &CsvRead, limit: usize) -> Vec<CsvResultRow> {
         .map(|(l, column)| CsvResultRow {
             date: l.date,
             description: l.name.clone(),
-            memo: l.memo.clone(),
+            payment_text: l.payment_text.clone(),
             amount: l.amount,
             problem: l.problem.clone(),
             problem_column: *column,
@@ -122,7 +122,7 @@ struct RowReader<'a> {
     date: Option<usize>,
     form: Option<AmountForm<'a>>,
     descriptions: Vec<usize>,
-    memos: Vec<usize>,
+    payment_texts: Vec<usize>,
     number: Option<usize>,
     bank_ref: Option<usize>,
     balance: Option<usize>,
@@ -149,7 +149,7 @@ impl<'a> RowReader<'a> {
             date: first(CsvRole::Date),
             form,
             descriptions: layout.columns_with(CsvRole::Description),
-            memos: layout.columns_with(CsvRole::Memo),
+            payment_texts: layout.columns_with(CsvRole::PaymentText),
             number: first(CsvRole::Number),
             bank_ref: first(CsvRole::BankRef),
             balance: first(CsvRole::Balance),
@@ -176,7 +176,7 @@ impl<'a> RowReader<'a> {
             date: None,
             amount: None,
             name: Self::join(row, &self.descriptions),
-            memo: Self::join(row, &self.memos),
+            payment_text: Self::join(row, &self.payment_texts),
             number: Some(cell(row, self.number).to_owned()).filter(|n| !n.is_empty()),
             bank_ref: Some(cell(row, self.bank_ref).to_owned())
                 .filter(|r| !r.is_empty() && !r.eq_ignore_ascii_case("NOTPROVIDED")),
@@ -393,12 +393,12 @@ mod tests {
                 ],
             ],
         );
-        let l = german(&[Date, Description, Memo, Amount, Balance]);
+        let l = german(&[Date, Description, PaymentText, Amount, Balance]);
         let r = apply_layout(&t, &l, &CTX);
         let first = &r.statement.lines[0];
         assert_eq!(first.date, Some(date(2026, 11, 3)));
         assert_eq!(first.name, "REWE Markt GmbH");
-        assert_eq!(first.memo, "REWE SAGT DANKE 4711");
+        assert_eq!(first.payment_text, "REWE SAGT DANKE 4711");
         assert_eq!(first.amount, Some(dec!(-42.50)));
         assert_eq!(r.problems, 0);
         assert_eq!(
@@ -587,7 +587,7 @@ mod tests {
     fn short_row_is_a_problem() {
         use CsvRole::*;
         let r = read(
-            &[Date, Description, Memo, Amount, Balance],
+            &[Date, Description, PaymentText, Amount, Balance],
             &[
                 &["03.11.2026", "x"],
                 &["03.11.2026", "x", "y", "-1,00", "5,00", "extra"],

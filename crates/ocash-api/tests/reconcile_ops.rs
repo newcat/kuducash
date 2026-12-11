@@ -95,7 +95,7 @@ fn tick_by_save_adjust_finish_and_stop() {
         json!({"cleared": true, "form": {
             "transaction": null, "account": checking, "currency": null, "sign": "plain",
             "post_date": "2026-03-02", "number": null, "description": "Bakery",
-            "total": {"value": "-1.00", "amount": null}, "memo": "",
+            "total": {"value": "-1.00", "amount": null}, "memo": "", "notes": "",
             "lines": [{"split": null, "account": food, "portion": {"value": "-1.00", "amount": null}, "memo": ""}]
         }}),
     );

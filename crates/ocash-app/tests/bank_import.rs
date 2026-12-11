@@ -5,7 +5,7 @@ use common::*;
 use ocash_app::history::HistoryKind;
 use ocash_app::ports::BookStore;
 use ocash_app::session::BookSession;
-use ocash_app::statement::{CommitOutcome, LineFilter, LineId, LineStatus, MatchChoice};
+use ocash_app::statement::{CommitOutcome, LineFilter, LineId, LineStatus, MatchChoice, RawLine};
 use ocash_app::{AppError, Origin};
 use ocash_domain::ids::{AccountId, SplitId, TransactionId};
 use ocash_domain::transaction::{ReconcileState, Transaction};
@@ -156,27 +156,25 @@ fn feat_import_bank_ac18_keep_mine() {
     assert_eq!(all_transactions(&s.f).len(), before_count);
 }
 
-#[test]
-fn feat_import_bank_ac19_use_the_banks() {
-    let mut l = line(d(2026, 11, 3), dec!(-42.50), "REWE Markt GmbH", Some("R1"));
-    l.memo = "REWE SAGT DANKE 4711".into();
-    l.number = Some("1043".into());
+/// Imports `l` with Use the bank's over a split REWE transaction whose Checking memo is
+/// "card"; returns the transaction before and after.
+fn use_the_banks(l: RawLine, notes: Option<&str>) -> (Transaction, Transaction, Fixture) {
     let s = setup(one_statement(vec![l]));
+    let mut dr = draft(
+        s.f.eur,
+        d(2026, 11, 5),
+        "REWE Markt",
+        &[
+            (s.f.checking, dec!(-42.50), dec!(-42.50)),
+            (s.f.groceries, dec!(30.00), dec!(30.00)),
+            (s.f.salary, dec!(12.50), dec!(12.50)),
+        ],
+    );
+    dr.splits[0].memo = "card".into();
+    dr.notes = notes.map(str::to_owned);
     let existing =
         s.f.session
-            .create_transaction(
-                Origin::Desktop,
-                draft(
-                    s.f.eur,
-                    d(2026, 11, 5),
-                    "REWE Markt",
-                    &[
-                        (s.f.checking, dec!(-42.50), dec!(-42.50)),
-                        (s.f.groceries, dec!(30.00), dec!(30.00)),
-                        (s.f.salary, dec!(12.50), dec!(12.50)),
-                    ],
-                ),
-            )
+            .create_transaction(Origin::Desktop, dr)
             .unwrap()
             .value;
     s.review(s.f.checking);
@@ -192,15 +190,48 @@ fn feat_import_bank_ac19_use_the_banks() {
         .unwrap();
     assert_eq!(done(s.commit()), (0, 1, 0));
     let after = find(&s.f, existing.id);
+    (existing, after, s.f)
+}
+
+#[test]
+fn feat_import_bank_ac32_use_the_banks_sets_notes_and_keeps_memos() {
+    let mut l = line(d(2026, 11, 3), dec!(-42.50), "REWE Markt GmbH", Some("R1"));
+    l.payment_text = "REWE SAGT DANKE 4711".into();
+    l.number = Some("1043".into());
+    let (existing, after, f) = use_the_banks(l, Some("old"));
     assert_eq!(after.post_date, d(2026, 11, 3));
     assert_eq!(after.description, "REWE Markt GmbH");
     assert_eq!(after.number.as_deref(), Some("1043"));
-    let mine = checking_split(&after, &s.f);
-    assert_eq!(mine.memo, "REWE SAGT DANKE 4711");
-    for other in after.splits.iter().filter(|x| x.account != s.f.checking) {
+    assert_eq!(after.notes.as_deref(), Some("REWE SAGT DANKE 4711"));
+    let mine = checking_split(&after, &f);
+    assert_eq!(mine.memo, "card");
+    for other in after.splits.iter().filter(|x| x.account != f.checking) {
         let was = existing.splits.iter().find(|x| x.id == other.id).unwrap();
         assert_eq!(other, was);
     }
+}
+
+#[test]
+fn use_the_banks_without_notes_keeps_the_existing_notes() {
+    let l = line(d(2026, 11, 3), dec!(-42.50), "REWE Markt GmbH", Some("R1"));
+    let (_, after, f) = use_the_banks(l, Some("Mum's birthday"));
+    assert_eq!(after.description, "REWE Markt GmbH");
+    assert_eq!(after.notes.as_deref(), Some("Mum's birthday"));
+    assert_eq!(checking_split(&after, &f).memo, "card");
+}
+
+#[test]
+fn feat_import_bank_ac33_new_line_notes_are_the_payment_text() {
+    let mut l = line(d(2026, 11, 3), dec!(-42.50), "REWE Markt GmbH", Some("R1"));
+    l.payment_text = "REWE SAGT DANKE 4711".into();
+    let s = setup(one_statement(vec![l]));
+    s.review(s.f.checking);
+    s.set_category(&[0], Some(s.f.groceries));
+    assert_eq!(done(s.commit()), (1, 0, 0));
+    let all = all_transactions(&s.f);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].notes.as_deref(), Some("REWE SAGT DANKE 4711"));
+    assert!(all[0].splits.iter().all(|x| x.memo.is_empty()));
 }
 
 #[test]

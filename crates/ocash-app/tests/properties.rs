@@ -358,7 +358,7 @@ mod statement_matching {
                     date: Some(day(*d)),
                     amount: Some(amount(*a)),
                     description: TEXTS[*t].into(),
-                    memo: String::new(),
+                    payment_text: String::new(),
                     number: None,
                     bank_ref: None,
                     notes: None,

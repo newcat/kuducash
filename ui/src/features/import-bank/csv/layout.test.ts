@@ -29,10 +29,10 @@ describe('withRole', () => {
     expect(l.roles).toEqual(['date', 'description', 'description'])
   })
 
-  it('Memo and Ignore may sit on several columns', () => {
-    const l = withRole(layout(['memo', 'ignore', 'ignore']), 1, 'memo')
-    expect(l.roles).toEqual(['memo', 'memo', 'ignore'])
-    expect(withRole(l, 0, 'ignore').roles).toEqual(['ignore', 'memo', 'ignore'])
+  it('Payment text and Ignore may sit on several columns', () => {
+    const l = withRole(layout(['payment_text', 'ignore', 'ignore']), 1, 'payment_text')
+    expect(l.roles).toEqual(['payment_text', 'payment_text', 'ignore'])
+    expect(withRole(l, 0, 'ignore').roles).toEqual(['ignore', 'payment_text', 'ignore'])
   })
 
   it('FEAT-IMPORT-CSV-AC5: Money in removes Amount and Direction', () => {

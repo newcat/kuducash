@@ -420,9 +420,9 @@ fn re_matching_keeps_categories_skips_and_choices() {
 }
 
 #[test]
-fn the_text_filter_matches_description_and_memo() {
+fn the_text_filter_matches_description_and_payment_text() {
     let mut l = line(d(2026, 11, 3), dec!(-1.00), "Bäckerei Müller", None);
-    l.memo = "Brötchen".into();
+    l.payment_text = "Brötchen".into();
     let s = setup(file(vec![statement(
         None,
         Some("EUR"),

@@ -26,8 +26,6 @@ pub struct NewLine {
     pub description: String,
     pub number: Option<String>,
     pub notes: Option<String>,
-    /// The memo of the target account's split.
-    pub memo: String,
     /// Debit-positive from the target account.
     pub amount: Decimal,
     pub bank_ref: Option<String>,
@@ -44,7 +42,7 @@ pub struct BankFields {
     pub date: Date,
     pub description: String,
     pub number: Option<String>,
-    pub memo: String,
+    /// The payment text and other lines; the memos of the splits stay (FEAT-IMPORT-BANK 5.7).
     pub notes: Option<String>,
 }
 
@@ -182,9 +180,6 @@ impl<S: crate::ports::BookStore> BookSession<S> {
                     split.reconcile = ReconcileState::Cleared;
                 }
                 if let Some(bank) = &m.use_bank {
-                    if !bank.memo.is_empty() {
-                        split.memo.clone_from(&bank.memo);
-                    }
                     working.post_date = bank.date;
                     if !bank.description.is_empty() {
                         working.description.clone_from(&bank.description);
@@ -218,7 +213,7 @@ impl<S: crate::ports::BookStore> BookSession<S> {
                             account: account.id,
                             value: n.amount,
                             amount: n.amount,
-                            memo: n.memo.clone(),
+                            memo: String::new(),
                             action: None,
                             reconcile: ReconcileState::Cleared,
                         },

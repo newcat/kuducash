@@ -66,7 +66,9 @@ const ROLES: [(CsvRole, &str); 12] = [
     (CsvRole::MoneyOut, "money_out"),
     (CsvRole::Direction, "direction"),
     (CsvRole::Description, "description"),
-    (CsvRole::Memo, "memo"),
+    // Stored as "memo", the role's name before it became Payment text, so saved layouts
+    // keep reading.
+    (CsvRole::PaymentText, "memo"),
     (CsvRole::Number, "number"),
     (CsvRole::BankRef, "bank_ref"),
     (CsvRole::Balance, "balance"),
@@ -155,5 +157,30 @@ impl CsvLayoutJson {
                 column: "csv_layout",
             })?;
         j.into_domain("account", "csv_layout")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_layout_saved_with_the_memo_tag_still_reads_as_payment_text() {
+        let stored = r#"{"version":1,"encoding":"utf8","separator":"semicolon","skip_top":0,
+            "skip_bottom":0,"header":false,"roles":["date","description","memo","amount"],
+            "header_texts":null,"reverse_signs":false,"direction_in":"","direction_out":"",
+            "date_format":"dmy_dot","decimal":"comma"}"#;
+        let layout = CsvLayoutJson::decode(stored).unwrap();
+        assert_eq!(
+            layout.roles,
+            [
+                CsvRole::Date,
+                CsvRole::Description,
+                CsvRole::PaymentText,
+                CsvRole::Amount
+            ]
+        );
+        let again = CsvLayoutJson::encode(&layout).unwrap();
+        assert!(again.contains(r#""roles":["date","description","memo","amount"]"#));
     }
 }

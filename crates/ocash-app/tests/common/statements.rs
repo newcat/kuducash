@@ -24,7 +24,7 @@ pub fn line(date: Date, amount: Decimal, name: &str, bank_ref: Option<&str>) -> 
         date: Some(date),
         amount: Some(amount),
         name: name.into(),
-        memo: String::new(),
+        payment_text: String::new(),
         number: None,
         bank_ref: bank_ref.map(str::to_owned),
         payments: Vec::new(),

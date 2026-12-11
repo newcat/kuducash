@@ -71,7 +71,7 @@ fn sparkasse() -> CsvLayout {
         roles: vec![
             CsvRole::Date,
             CsvRole::Description,
-            CsvRole::Memo,
+            CsvRole::PaymentText,
             CsvRole::Amount,
             CsvRole::Balance,
         ],
@@ -328,7 +328,7 @@ fn feat_import_csv_ac15_the_layout_is_saved_only_with_the_import() {
 
     // Two imports with two layouts: undoing the second brings the first back.
     let mut l2 = dca();
-    l2.roles[1] = CsvRole::Memo;
+    l2.roles[1] = CsvRole::PaymentText;
     s.import("days-1-10.csv", &dca());
     s.import("days-6-15.csv", &l2);
     assert_eq!(s.account_layout(), Some(l2));
@@ -434,11 +434,11 @@ fn back_keeps_categories() {
             Some(s.f.groceries),
         )
         .unwrap();
-    // Back to the columns step and on again, with the Note as the memo: only line 1 is
+    // Back to the columns step and on again, with the Note as the payment text: only line 1 is
     // read differently, so line 0 keeps its category and line 1 starts without one.
-    let mut with_memo = ignoring_the_note.clone();
-    with_memo.roles[3] = CsvRole::Memo;
-    s.review(&with_memo);
+    let mut with_payment_text = ignoring_the_note.clone();
+    with_payment_text.roles[3] = CsvRole::PaymentText;
+    s.review(&with_payment_text);
     let needs = s
         .sources
         .lines(OWNER, &s.id, LineFilter::NeedsCategory, "", 0, 100)
@@ -503,7 +503,7 @@ fn preview_reuses_the_split_table() {
     };
     let mut layout = dca();
     let a = preview(&layout);
-    layout.roles[1] = CsvRole::Memo;
+    layout.roles[1] = CsvRole::PaymentText;
     let b = preview(&layout);
     assert_eq!(
         counting.splits.load(Ordering::SeqCst),
@@ -513,7 +513,7 @@ fn preview_reuses_the_split_table() {
     assert_eq!(a.problems, 0);
     assert_eq!(b.problems, 0);
     assert_eq!(a.results[0].description, "Shop 1");
-    assert_eq!(b.results[0].memo, "Shop 1");
+    assert_eq!(b.results[0].payment_text, "Shop 1");
     assert_eq!(a.results[0].amount, Some(dec!(-11.00)));
     // Other settings split again, and an invalid layout is refused.
     layout.settings.separator = CsvSeparator::Semicolon;

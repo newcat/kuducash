@@ -383,7 +383,7 @@ mod tests {
             date: Some(d),
             amount: Some(amount),
             description: description.into(),
-            memo: String::new(),
+            payment_text: String::new(),
             number: None,
             bank_ref: None,
             notes: None,

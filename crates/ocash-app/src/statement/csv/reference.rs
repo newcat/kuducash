@@ -37,7 +37,7 @@ pub fn derived_refs(lines: &mut [RawLine], scale: u32, balances: &[Option<Decima
             date.to_string(),
             canonical(amount, scale),
             collapse(&line.name),
-            collapse(&line.memo),
+            collapse(&line.payment_text),
             line.number
                 .as_deref()
                 .map(str::trim)

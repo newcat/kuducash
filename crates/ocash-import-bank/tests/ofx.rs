@@ -158,12 +158,12 @@ fn mixed_closed_and_unclosed_leaves_read_the_same() {
     ));
     assert_eq!(unclosed.name, "Tom & Jerry <3");
     assert_eq!(
-        (unclosed.name.as_str(), unclosed.memo.as_str()),
+        (unclosed.name.as_str(), unclosed.payment_text.as_str()),
         ("Tom & Jerry <3", "Cheese")
     );
     for other in [&closed, &mixed] {
         assert_eq!(other.name, unclosed.name);
-        assert_eq!(other.memo, unclosed.memo);
+        assert_eq!(other.payment_text, unclosed.payment_text);
         assert_eq!(other.bank_ref, unclosed.bank_ref);
         assert_eq!(other.amount, unclosed.amount);
         assert_eq!(other.date, unclosed.date);
@@ -285,7 +285,7 @@ fn empty_unclosed_leaves_end_at_the_next_tag() {
     ));
     assert_eq!(line.amount, Some(dec!(-42.50)));
     assert_eq!(line.bank_ref.as_deref(), Some("F-1"));
-    assert_eq!((line.name.as_str(), line.memo.as_str()), ("", ""));
+    assert_eq!((line.name.as_str(), line.payment_text.as_str()), ("", ""));
     // A leaf closed elsewhere in the file is still a leaf where it is left open and empty.
     let file = read_bytes(&sgml(
         "<STMTTRN><DTPOSTED>20261103<TRNAMT>-1.00<MEMO>Fee</MEMO><FITID>F-1</STMTTRN>\
@@ -293,7 +293,7 @@ fn empty_unclosed_leaves_end_at_the_next_tag() {
     ))
     .unwrap();
     let lines = &file.statements[0].lines;
-    assert_eq!(lines[0].memo, "Fee");
+    assert_eq!(lines[0].payment_text, "Fee");
     assert_eq!(lines[1].amount, Some(dec!(-2.00)));
     assert_eq!(lines[1].bank_ref.as_deref(), Some("F-2"));
 }

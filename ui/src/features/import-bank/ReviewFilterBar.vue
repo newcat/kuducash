@@ -12,7 +12,7 @@ import { FILTERS } from './present'
 /**
  * The review's filters (FEAT-IMPORT-BANK 5.5): All, Needs a category, Matches, Already
  * imported, Skipped and Problems, each with its count, and a text filter on description
- * and memo. The counts stay visible without scrolling.
+ * and payment text. The counts stay visible without scrolling.
  */
 const props = defineProps<{ counts: FilterCountsDto | null }>()
 const filter = defineModel<LineFilterDto>('filter', { required: true })

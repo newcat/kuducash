@@ -13,7 +13,6 @@ const FIRST_DATE: Date = date(1900, 1, 1);
 const LAST_DATE: Date = date(9999, 12, 31);
 const MAX_DESCRIPTION: usize = 500;
 const MAX_NUMBER: usize = 32;
-const MAX_MEMO: usize = 500;
 const MAX_BANK_REF: usize = 255;
 
 /// A line's place in the statement: its index in file order.
@@ -111,7 +110,8 @@ pub struct ImportCandidate {
     /// Debit-positive from the target account; `None` only on a line with a `problem`.
     pub amount: Option<Decimal>,
     pub description: String,
-    pub memo: String,
+    /// The bank's payment text, whole; the first line of `notes` (FEAT-IMPORT-BANK 4.4).
+    pub payment_text: String,
     pub number: Option<String>,
     pub bank_ref: Option<String>,
     pub notes: Option<String>,
@@ -143,8 +143,8 @@ pub struct StatementTexts {
     pub payments: String,
     /// "{field} in the statement: {text}"
     pub in_statement: String,
-    /// The labels of the fields that can be shortened: Description, Number, Memo.
-    pub labels: [String; 3],
+    /// The labels of the fields that can be shortened: Description, Number.
+    pub labels: [String; 2],
 }
 
 impl StatementTexts {
@@ -153,7 +153,7 @@ impl StatementTexts {
         StatementTexts {
             payments: "{n} payments".into(),
             in_statement: "{field} in the statement: {text}".into(),
-            labels: ["Description".into(), "Number".into(), "Memo".into()],
+            labels: ["Description".into(), "Number".into()],
         }
     }
 
@@ -193,10 +193,15 @@ fn limit(
 }
 
 fn candidate(id: LineId, raw: &RawLine, scale: u32, texts: &StatementTexts) -> ImportCandidate {
+    // The notes in the order of FEAT-IMPORT-BANK 4.4, 4.7 and 4.8: the payment text, a
+    // batch's payments, then the full texts of shortened fields.
     let mut notes = Vec::new();
     let batch = raw.payments.len() >= 2;
     let name = clean(&raw.name);
-    let memo = clean(&raw.memo);
+    let payment_text = clean(&raw.payment_text);
+    if !payment_text.is_empty() {
+        notes.push(payment_text.clone());
+    }
     let description = if batch {
         notes.extend(
             raw.payments
@@ -207,7 +212,7 @@ fn candidate(id: LineId, raw: &RawLine, scale: u32, texts: &StatementTexts) -> I
             .payments
             .replace("{n}", &raw.payments.len().to_string())
     } else if name.is_empty() {
-        memo.clone()
+        payment_text.clone()
     } else {
         name
     };
@@ -218,7 +223,6 @@ fn candidate(id: LineId, raw: &RawLine, scale: u32, texts: &StatementTexts) -> I
         .map(clean)
         .filter(|n| !n.is_empty())
         .map(|n| limit(n, MAX_NUMBER, 1, texts, &mut notes));
-    let memo = limit(memo, MAX_MEMO, 2, texts, &mut notes);
     let bank_ref = raw
         .bank_ref
         .as_deref()
@@ -246,7 +250,7 @@ fn candidate(id: LineId, raw: &RawLine, scale: u32, texts: &StatementTexts) -> I
         date: raw.date,
         amount: raw.amount,
         description,
-        memo,
+        payment_text,
         number,
         bank_ref,
         notes: (!notes.is_empty()).then(|| notes.join("\n")),
@@ -284,12 +288,12 @@ mod tests {
     use jiff::civil::date;
     use rust_decimal_macros::dec;
 
-    fn line(name: &str, memo: &str, amount: Decimal) -> RawLine {
+    fn line(name: &str, payment_text: &str, amount: Decimal) -> RawLine {
         RawLine {
             date: Some(date(2026, 11, 3)),
             amount: Some(amount),
             name: name.into(),
-            memo: memo.into(),
+            payment_text: payment_text.into(),
             number: None,
             bank_ref: None,
             payments: Vec::new(),
@@ -314,12 +318,19 @@ mod tests {
     }
 
     #[test]
-    fn feat_import_bank_ac6_description_and_memo() {
+    fn feat_import_bank_ac6_description_and_payment_text() {
         let c = run(vec![
-            line("  REWE  Markt\tGmbH ", "", dec!(-42.50)),
+            line(
+                "  REWE  Markt\tGmbH ",
+                "REWE SAGT  DANKE 4711",
+                dec!(-42.50),
+            ),
             line("", "Card fee", dec!(-1.00)),
         ]);
         assert_eq!(c.lines[0].description, "REWE Markt GmbH");
+        assert_eq!(c.lines[0].payment_text, "REWE SAGT DANKE 4711");
+        // The payment text is the first line of the transaction's notes (4.4).
+        assert_eq!(c.lines[0].notes.as_deref(), Some("REWE SAGT DANKE 4711"));
         assert_eq!(c.lines[1].description, "Card fee");
     }
 
@@ -340,6 +351,23 @@ mod tests {
         assert_eq!(
             c.lines[0].notes.as_deref(),
             Some("Shop A: Order A\nShop B: Order B\nShop C: Order C")
+        );
+    }
+
+    #[test]
+    fn feat_import_bank_ac7_batch_notes_follow_the_payment_text() {
+        let mut batch = line("", "Collective debit", dec!(-89.40));
+        batch.payments = ["A", "B", "C"]
+            .into_iter()
+            .map(|n| RawPayment {
+                counterparty: format!("Shop {n}"),
+                text: format!("Order {n}"),
+            })
+            .collect();
+        let c = run(vec![batch]);
+        assert_eq!(
+            c.lines[0].notes.as_deref(),
+            Some("Collective debit\nShop A: Order A\nShop B: Order B\nShop C: Order C")
         );
     }
 
@@ -408,15 +436,34 @@ mod tests {
     }
 
     #[test]
-    fn long_number_and_memo_are_shortened_too() {
-        let mut l = line("A", &"m".repeat(501), dec!(-1.00));
+    fn a_long_number_is_shortened_after_the_payment_text() {
+        let mut l = line("A", "Rent", dec!(-1.00));
         l.number = Some("n".repeat(33));
         let c = run(vec![l]);
         assert_eq!(c.lines[0].number.as_deref().map(str::len), Some(32));
-        assert_eq!(c.lines[0].memo.chars().count(), 500);
-        let notes = c.lines[0].notes.as_deref().unwrap();
-        assert!(notes.contains("Number in the statement: "));
-        assert!(notes.contains("Memo in the statement: "));
+        assert_eq!(
+            c.lines[0].notes,
+            Some(format!("Rent\nNumber in the statement: {}", "n".repeat(33)))
+        );
+    }
+
+    #[test]
+    fn a_long_payment_text_is_kept_whole_in_the_notes() {
+        let long = "m".repeat(600);
+        let c = run(vec![line("A", &long, dec!(-1.00))]);
+        assert_eq!(c.lines[0].payment_text, long);
+        assert_eq!(c.lines[0].notes.as_deref(), Some(long.as_str()));
+    }
+
+    #[test]
+    fn a_description_taken_from_a_long_payment_text_is_shortened_after_it() {
+        let long = "m".repeat(600);
+        let c = run(vec![line("", &long, dec!(-1.00))]);
+        assert_eq!(c.lines[0].description.chars().count(), 500);
+        assert_eq!(
+            c.lines[0].notes,
+            Some(format!("{long}\nDescription in the statement: {long}"))
+        );
     }
 
     #[test]

@@ -36,7 +36,7 @@ fn feat_import_bank_ac2_camt_02_08_and_13_give_the_same_12_lines_as_ofx() {
                     l.date,
                     l.amount,
                     l.description.clone(),
-                    l.memo.clone(),
+                    l.payment_text.clone(),
                     l.bank_ref.clone(),
                 )
             })
@@ -72,7 +72,7 @@ fn feat_import_bank_ac5_booking_date_else_value_date() {
 fn feat_import_bank_ac6_camt_debit_creditor_and_ustrd() {
     let line = &read_fixture("twelve/camt053-08.xml").statements[0].lines[0];
     assert_eq!(line.name, "REWE Markt GmbH");
-    assert_eq!(line.memo, "REWE SAGT DANKE 4711");
+    assert_eq!(line.payment_text, "REWE SAGT DANKE 4711");
     let credit = &read_fixture("twelve/camt053-08.xml").statements[0].lines[1];
     assert_eq!(credit.name, "Acme Corp"); // a credit shows the debtor
 }

@@ -1987,7 +1987,7 @@
         "money_out": "Money out",
         "direction": "Direction",
         "description": "Description",
-        "memo": "Memo",
+        "payment_text": "Payment text",
         "number": "Number",
         "bank_ref": "Bank reference",
         "balance": "Balance",
@@ -2001,7 +2001,7 @@
       "result_description": "Description",
       "result_in": "Money in",
       "result_out": "Money out",
-      "result_memo": "Memo",
+      "result_payment_text": "Payment text",
       "problem_cell": "Can't read: {reason}",
       "date_hint": "Check the date format: several fit this file.",
       "problems": "{n} of {total} lines can't be read with these settings.",
@@ -2032,8 +2032,7 @@
       "payments": "{n} payments",
       "in_statement": "{field} in the statement: {text}",
       "label_description": "Description",
-      "label_number": "Number",
-      "label_memo": "Memo"
+      "label_number": "Number"
     },
     "error": {
       "unreadable": "This statement couldn't be read. It may be damaged.",
@@ -2080,7 +2079,7 @@
     "filter": {
       "label": "Filter lines",
       "group": "Show",
-      "search": "Search description and memo",
+      "search": "Search description and payment text",
       "all": "All",
       "needs_category": "Needs a category",
       "matches": "Matches",
@@ -2111,7 +2110,7 @@
       "date": "Date",
       "amount": "Amount",
       "description": "Description",
-      "memo": "Memo",
+      "payment_text": "Payment text",
       "number": "Number",
       "bank_ref": "Bank reference",
       "reason": "Note",

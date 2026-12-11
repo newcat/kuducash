@@ -124,7 +124,7 @@ fn line(txn: &Node) -> Result<RawLine, ImportError> {
         name: text("NAME")
             .or_else(|| text("PAYEE/NAME"))
             .unwrap_or_default(),
-        memo: text("MEMO").unwrap_or_default(),
+        payment_text: text("MEMO").unwrap_or_default(),
         number: text("CHECKNUM").or_else(|| text("REFNUM")),
         bank_ref: text("FITID"),
         payments: Vec::new(),

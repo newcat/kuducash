@@ -10,11 +10,7 @@ export function statementTexts(t: Translate): StatementTextsDto {
   return {
     payments: t('import_bank.texts.payments', keep),
     in_statement: t('import_bank.texts.in_statement', keep),
-    labels: [
-      t('import_bank.texts.label_description'),
-      t('import_bank.texts.label_number'),
-      t('import_bank.texts.label_memo'),
-    ],
+    labels: [t('import_bank.texts.label_description'), t('import_bank.texts.label_number')],
   }
 }
 

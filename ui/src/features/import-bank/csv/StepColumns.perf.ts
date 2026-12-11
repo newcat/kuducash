@@ -31,7 +31,7 @@ const preview = (missing: CsvPreviewDto['missing']): CsvPreviewDto => ({
   results: Array.from({ length: 50 }, (_, i) => ({
     date: '2026-11-03',
     description: `Shop ${String(i)}`,
-    memo: '',
+    payment_text: '',
     amount: '-1.00',
     problem: null,
     problem_column: null,

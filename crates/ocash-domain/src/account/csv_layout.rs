@@ -97,7 +97,8 @@ pub enum CsvRole {
     MoneyOut,
     Direction,
     Description,
-    Memo,
+    /// The bank's payment text (FEAT-IMPORT-CSV 3.2); stored as "memo" in layouts.
+    PaymentText,
     Number,
     BankRef,
     Balance,
@@ -107,7 +108,10 @@ pub enum CsvRole {
 impl CsvRole {
     /// Roles that may sit on several columns (FEAT-IMPORT-CSV 3.2).
     fn repeatable(self) -> bool {
-        matches!(self, CsvRole::Ignore | CsvRole::Description | CsvRole::Memo)
+        matches!(
+            self,
+            CsvRole::Ignore | CsvRole::Description | CsvRole::PaymentText
+        )
     }
 }
 

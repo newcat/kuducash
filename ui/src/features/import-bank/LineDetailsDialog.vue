@@ -39,7 +39,7 @@ const fields = computed(() => {
       l.amount === null ? NONE : formatMoney(l.amount, props.commodity, format.value),
     ],
     [t('import_bank.details.description'), l.description],
-    [t('import_bank.details.memo'), l.memo],
+    [t('import_bank.details.payment_text'), l.payment_text],
   ]
   if (props.expert) {
     rows.push([t('import_bank.details.number'), l.number ?? ''])
