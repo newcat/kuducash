@@ -133,6 +133,9 @@ const TABLES: &[(&str, &[&str])] = &[
         "account_checkpoint",
         &["account_id", "ordinal", "txn_id", "split_id", "balance"],
     ),
+    ("text_word", &["id", "word"]),
+    ("text_trigram", &["trigram", "word_id"]),
+    ("text_posting", &["word_id", "txn_id"]),
 ];
 
 const EUR: &str = "00000000-0000-0000-0000-000000000001";

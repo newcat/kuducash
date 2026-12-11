@@ -654,3 +654,49 @@ pub(crate) const MATCH_SPLITS: &str = "SELECT s.id, s.txn_id, t.post_date, t.ent
 /// The bank references among a JSON array of candidates that an account's splits carry.
 pub(crate) const BANK_REFS_IN: &str = "SELECT DISTINCT bank_ref FROM split
     WHERE account_id = ?1 AND bank_ref IN (SELECT value FROM json_each(?2))";
+
+// The text index (DOM-DATA-MODEL 3 rule 5). Bound parameters only.
+
+pub(crate) const SELECT_TXN_TEXT: &str = "SELECT description, number, notes FROM txn WHERE id = ?1";
+
+pub(crate) const SELECT_MEMOS_OF_TXN: &str = "SELECT memo FROM split WHERE txn_id = ?1";
+
+pub(crate) const INSERT_TEXT_WORD: &str = "INSERT OR IGNORE INTO text_word (word) VALUES (?1)";
+
+pub(crate) const SELECT_TEXT_WORD_ID: &str = "SELECT id FROM text_word WHERE word = ?1";
+
+pub(crate) const INSERT_TEXT_TRIGRAM: &str =
+    "INSERT OR IGNORE INTO text_trigram (trigram, word_id) VALUES (?1, ?2)";
+
+pub(crate) const INSERT_TEXT_POSTING: &str =
+    "INSERT OR IGNORE INTO text_posting (word_id, txn_id) VALUES (?1, ?2)";
+
+pub(crate) const SELECT_POSTED_WORD_IDS: &str =
+    "SELECT word_id FROM text_posting WHERE txn_id = ?1";
+
+pub(crate) const DELETE_TEXT_POSTINGS_OF_TXN: &str = "DELETE FROM text_posting WHERE txn_id = ?1";
+
+pub(crate) const DELETE_TEXT_WORD_IF_UNUSED: &str = "DELETE FROM text_word WHERE id = ?1
+    AND NOT EXISTS (SELECT 1 FROM text_posting WHERE word_id = ?1)";
+
+pub(crate) const SELECT_ALL_TXN_IDS: &str = "SELECT id FROM txn";
+
+pub(crate) const SELECT_STORED_TEXT_WORDS: &str = "SELECT word FROM text_word";
+
+pub(crate) const SELECT_STORED_TEXT_POSTINGS: &str = "SELECT w.word, p.txn_id
+    FROM text_posting p JOIN text_word w ON w.id = p.word_id";
+
+pub(crate) const SELECT_STORED_TEXT_TRIGRAMS: &str = "SELECT t.trigram, w.word
+    FROM text_trigram t JOIN text_word w ON w.id = t.word_id";
+
+pub(crate) const DELETE_ALL_TEXT_POSTINGS: &str = "DELETE FROM text_posting";
+
+pub(crate) const DELETE_ALL_TEXT_TRIGRAMS: &str = "DELETE FROM text_trigram";
+
+pub(crate) const DELETE_ALL_TEXT_WORDS: &str = "DELETE FROM text_word";
+
+pub(crate) const SELECT_TEXT_WORDS_OF_TXN: &str = "SELECT w.word
+    FROM text_posting p JOIN text_word w ON w.id = p.word_id
+    WHERE p.txn_id = ?1 ORDER BY w.word";
+
+pub(crate) const SELECT_TEXT_VOCABULARY: &str = "SELECT word FROM text_word ORDER BY word";

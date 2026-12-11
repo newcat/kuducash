@@ -29,6 +29,8 @@ pub enum Repair {
     OrderingCopies { splits: u64 },
     /// An account whose balance checkpoints were wrong.
     Checkpoints { account: AccountId },
+    /// The text index of search and suggestions was wrong.
+    TextIndex,
 }
 
 /// What the check found and what it repaired.

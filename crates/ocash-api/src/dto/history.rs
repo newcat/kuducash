@@ -594,6 +594,7 @@ impl From<&IntegrityProblem> for IntegrityProblemDto {
 pub enum RepairDto {
     OrderingCopies { splits: u64 },
     Checkpoints { account: IdText },
+    TextIndex,
 }
 
 #[derive(Serialize, Deserialize, TS)]
@@ -616,6 +617,7 @@ impl From<IntegrityReport> for IntegrityReportDto {
                     Repair::Checkpoints { account } => RepairDto::Checkpoints {
                         account: account.as_uuid().into(),
                     },
+                    Repair::TextIndex => RepairDto::TextIndex,
                 })
                 .collect(),
         }

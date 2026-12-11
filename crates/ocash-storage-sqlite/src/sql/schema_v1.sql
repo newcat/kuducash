@@ -177,3 +177,27 @@ CREATE TABLE account_checkpoint (
     balance TEXT NOT NULL,
     PRIMARY KEY (account_id, ordinal)
 ) STRICT;
+
+-- Derived data (DOM-DATA-MODEL 3 rule 5): the text index of FEAT-SEARCH 8.3 and
+-- FEAT-IMPORT-RULES 6.2. Words are folded and split at non-alphanumeric chars.
+CREATE TABLE text_word (
+    id INTEGER PRIMARY KEY,
+    word TEXT NOT NULL UNIQUE
+) STRICT;
+
+CREATE INDEX text_word_length ON text_word (length(word));
+
+-- The padded trigrams (FEAT-IMPORT-RULES 2.3) of each word and of each letter run in it.
+CREATE TABLE text_trigram (
+    trigram TEXT NOT NULL,
+    word_id INTEGER NOT NULL REFERENCES text_word (id) ON DELETE CASCADE,
+    PRIMARY KEY (trigram, word_id)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE text_posting (
+    word_id INTEGER NOT NULL REFERENCES text_word (id),
+    txn_id TEXT NOT NULL REFERENCES txn (id) ON DELETE CASCADE,
+    PRIMARY KEY (word_id, txn_id)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX text_posting_txn ON text_posting (txn_id);

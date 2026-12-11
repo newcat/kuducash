@@ -9,9 +9,9 @@ use rust_decimal::Decimal;
 use super::{account, commodity_scale, corrupt, expect_one, parse_id, scale_from_column};
 use crate::StorageError;
 use crate::book::{BookReader, BookWriter};
-use crate::checkpoint;
 use crate::codec;
 use crate::sql::queries;
+use crate::{checkpoint, text_index};
 
 impl BookReader<'_> {
     /// A transaction with its splits in position order, or `None`.
@@ -204,16 +204,19 @@ impl BookWriter<'_> {
     pub fn insert_transaction(&self, t: &Transaction) -> Result<(), StorageError> {
         self.write_txn_row(queries::INSERT_TXN, t)?;
         self.insert_splits(t)?;
+        text_index::index_txn(self.conn(), &t.id.to_string())?;
         checkpoint::invalidate_txn(self.conn(), t.id)
     }
 
     /// Replaces the transaction row and all its splits.
     pub fn replace_transaction(&self, t: &Transaction) -> Result<(), StorageError> {
         checkpoint::invalidate_txn(self.conn(), t.id)?;
+        text_index::unindex_txn(self.conn(), &t.id.to_string())?;
         expect_one(self.write_txn_row(queries::UPDATE_TXN, t)?)?;
         self.conn()
             .execute(queries::DELETE_SPLITS_OF_TXN, [t.id.to_string()])?;
         self.insert_splits(t)?;
+        text_index::index_txn(self.conn(), &t.id.to_string())?;
         checkpoint::invalidate_txn(self.conn(), t.id)
     }
 
@@ -221,6 +224,7 @@ impl BookWriter<'_> {
     /// deleted first; otherwise this is a constraint error.
     pub fn delete_transaction(&self, id: TransactionId) -> Result<(), StorageError> {
         checkpoint::invalidate_txn(self.conn(), id)?;
+        text_index::unindex_txn(self.conn(), &id.to_string())?;
         expect_one(self.conn().execute(queries::DELETE_TXN, [id.to_string()])?)
     }
 

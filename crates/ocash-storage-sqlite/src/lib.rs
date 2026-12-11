@@ -33,6 +33,7 @@ mod report_json;
 mod rewrite;
 mod statement;
 mod store;
+mod text_index;
 
 pub use book::{
     Book, BookMeta, BookReader, BookWriter, DumpScope, Encryption, NewBook, OpenOutcome, Pragmas,

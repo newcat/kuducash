@@ -1,5 +1,6 @@
 //! Creating, opening and closing books (DOM-BOOK rules 8–16, 20 and 21).
 
+use ocash_domain::ids::TransactionId;
 use std::fs;
 use std::io::ErrorKind;
 use std::ops::Deref;
@@ -643,6 +644,36 @@ impl Book {
         account: AccountId,
     ) -> Result<Vec<(i64, String)>, StorageError> {
         self.read(|r| crate::checkpoint::checkpoints(r.conn(), account))
+    }
+
+    /// The words the text index posts for a transaction, sorted.
+    #[doc(hidden)]
+    pub fn text_words_for_tests(&self, txn: TransactionId) -> Result<Vec<String>, StorageError> {
+        self.read(|r| {
+            let mut stmt = r.conn().prepare(queries::SELECT_TEXT_WORDS_OF_TXN)?;
+            Ok(stmt
+                .query_map([txn.to_string()], |row| row.get(0))?
+                .collect::<Result<_, _>>()?)
+        })
+    }
+
+    /// Every word of the text index, sorted.
+    #[doc(hidden)]
+    pub fn text_vocabulary_for_tests(&self) -> Result<Vec<String>, StorageError> {
+        self.read(|r| {
+            let mut stmt = r.conn().prepare(queries::SELECT_TEXT_VOCABULARY)?;
+            Ok(stmt
+                .query_map([], |row| row.get(0))?
+                .collect::<Result<_, _>>()?)
+        })
+    }
+
+    /// Whether the stored text index equals a fresh rebuild.
+    #[doc(hidden)]
+    pub fn text_index_is_current_for_tests(&self) -> Result<bool, StorageError> {
+        self.read(|r| {
+            Ok(crate::text_index::stored(r.conn())? == crate::text_index::expected(r.conn())?)
+        })
     }
 
     /// Runs raw SQL, to damage a book on purpose in tests.

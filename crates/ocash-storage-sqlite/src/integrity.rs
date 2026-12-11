@@ -15,6 +15,7 @@ use rusqlite::Connection;
 use crate::book::BookReader;
 use crate::repo::{parse_id, scale_from_column};
 use crate::sql::queries;
+use crate::text_index;
 use crate::{StorageError, checkpoint};
 
 pub use ocash_app::open::DamageReport;
@@ -150,6 +151,11 @@ pub(crate) fn repair_derived(conn: &Connection) -> Result<Vec<Repair>, StorageEr
                 account: parse_id(&account, AccountId::parse, "account", "id")?,
             });
         }
+    }
+    let expected = text_index::expected(conn)?;
+    if text_index::stored(conn)? != expected {
+        text_index::replace(conn, &expected)?;
+        repairs.push(Repair::TextIndex);
     }
     Ok(repairs)
 }

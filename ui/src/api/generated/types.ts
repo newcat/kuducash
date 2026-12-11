@@ -551,7 +551,7 @@ export type RenameAccountRequest = { id: IdText, name: string, };
 
 export type RenameBookRequest = { name: string, };
 
-export type RepairDto = { "kind": "ordering_copies", splits: number, } | { "kind": "checkpoints", account: IdText, };
+export type RepairDto = { "kind": "ordering_copies", splits: number, } | { "kind": "checkpoints", account: IdText, } | { "kind": "text_index" };
 
 export type RequestOpenDto = { "kind": "here" } | { "kind": "focused", label: string, } | { "kind": "new_window", label: string, };
 
