@@ -2,6 +2,8 @@
 //! period and scope, and the past transactions found through the text index
 //! (FEAT-SEARCH 8, FEAT-IMPORT-RULES 6.2).
 
+use std::collections::HashMap;
+
 use ocash_app::ports::{PastTransaction, ScanRow, ScanSplit, SearchScan};
 use ocash_domain::ids::{AccountId, CommodityId, TransactionId};
 use rusqlite::{Connection, params};
@@ -43,6 +45,8 @@ pub(crate) fn past_transactions(
         });
     }
     drop(rows);
+    let position: HashMap<TransactionId, usize> =
+        out.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
     let mut stmt = conn.prepare_cached(queries::PAST_TXN_ACCOUNTS)?;
     let mut rows = stmt.query([&list])?;
     while let Some(r) = rows.next()? {
@@ -50,8 +54,8 @@ pub(crate) fn past_transactions(
         let account: String = r.get(1)?;
         let txn = parse_id(&txn, TransactionId::parse, "split", "txn_id")?;
         let account = parse_id(&account, AccountId::parse, "split", "account_id")?;
-        if let Some(past) = out.iter_mut().find(|p| p.id == txn) {
-            past.accounts.push(account);
+        if let Some(&i) = position.get(&txn) {
+            out[i].accounts.push(account);
         }
     }
     Ok(out)

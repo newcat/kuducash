@@ -398,11 +398,14 @@ fn scan_gives_original_values_of_voided_transactions() {
 fn a_word_kept_across_a_replace_keeps_its_id() {
     let dir = tempfile::tempdir().unwrap();
     let book = book(dir.path());
-    insert(&book, &txn(1, "IKEA Markt", None, None, ""));
+    // "zeta" (a higher id) stays, so a deleted and re-inserted "alpha" would get a new id.
+    insert(&book, &txn(1, "Alpha", None, None, ""));
+    insert(&book, &txn(2, "Zeta", None, None, ""));
     let id = |word: &str| book.text_word_id_for_tests(word).unwrap();
-    let before = id("ikea");
-    replace(&book, &txn(1, "IKEA Haus", None, None, ""));
-    assert_eq!(id("ikea"), before);
+    let before = id("alpha");
+    assert!(id("zeta") > before);
+    replace(&book, &txn(1, "Alpha Gamma", None, None, ""));
+    assert_eq!(id("alpha"), before);
     assert!(book.text_index_is_current_for_tests().unwrap());
 }
 
