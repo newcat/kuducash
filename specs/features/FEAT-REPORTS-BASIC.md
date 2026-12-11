@@ -77,7 +77,7 @@ view, which also serves as a basic balance sheet and income statement.
 2. **Months:** a period always consists of whole calendar months. Last 12 months on
    9 Dec 2026 is Jan 2026 to Dec 2026. The current month is counted **up to today** and
    marked "so far" in labels and in the table. Transactions dated after today are never
-   included.
+   included. Fiscal periods start on the 1st of the fiscal start month.
 3. **Buckets:** the time-based reports (Net worth, Income and spending, Spending over
    time) use one bucket per month for periods of up to 36 months, and one bucket per
    year (calendar or fiscal, matching the period) for longer periods. A partial first
@@ -172,7 +172,7 @@ post date, book policy)`.
    sub-categories), largest first, one hue (`--o-color-chart-1`). Each bar is labelled
    directly with the category name on the left and its amount and share on the right
    ("Groceries €4,120.80 · 13 %"). Shares are rounded to whole percent by the core and
-   may not add up to 100 (resolved question 6).
+   may not add up to 100 (resolved question 6). Shares are of the level's net total.
 4. **Limit:** at most 10 bars. Further categories are folded into a last bar, "Other
    ({count} categories)", in `text-muted` tone.
 5. **Negative or zero totals:** a category whose total in the period is zero or
@@ -428,3 +428,17 @@ None.
    A balance has no single set of transactions to show. The table view gives the
    balance sheet.)
    _Proposal accepted_
+8. **Fiscal period start.** Where does a fiscal year start when `fiscal_year_start` has a day, such as `04-06`? (Proposal: periods are whole months. Fiscal periods and fiscal year buckets start on the 1st of the fiscal start month, and the day is ignored, so `04-06` means April.)
+   _Proposal accepted_
+9. **Yearly buckets are calendar years.** Which year buckets do periods longer than 36 months use? (Proposal: calendar years. All time and Custom are not fiscal periods, so their year buckets are calendar years. Fiscal year buckets never occur, because fiscal periods are 12 months and get monthly buckets.)
+   _Proposal accepted_
+10. **Custom period limits.** What happens with a reversed range or a future month? (Proposal: `from` after `to` is refused with `report.period_reversed`. A `to` after the current month is clamped to the current month. A `from` after the current month is refused with `report.period_future`. The month pickers don't offer future months, so neither error is seen in normal use.)
+    _Proposal accepted_
+11. **Net worth sums.** How are own and owe combined when a commodity is held on both sides? (Proposal: own and owe are each valued per commodity at the bucket's last day (DOM-PRICE rule 13). Net is own plus owe, with known parts added, the status `max`, and unconverted lists joined, so the table always adds up. A commodity held on both sides is converted once per side.)
+    _Proposal accepted_
+12. **Net worth change in the headline.** Which two days does the change compare? (Proposal: net worth at the period's last day minus net worth on the day before the period's first day. "Since Jan 2026" means since the start of January 2026. The change is incomplete if either side is.)
+    _Proposal accepted_
+13. **Shares of the net total.** What do the shares in Where the money goes divide by, and what happens with negative totals? (Proposal: shares are of the level's net total, the sum of every category's total at that level, negatives included. A category with a negative total gets a negative share. If the level's net total is zero or negative, no row has a share (`None`, shown as "—"). "<1 %" applies to non-zero shares whose absolute value rounds to 0. "Other" folds only categories with a positive total; zero and negative ones get no bar (6.5) and are listed in the table, not in Other. "Other" appears whenever at least one positive category is beyond the 10th.)
+    _Proposal accepted_
+14. **Empty states.** What counts as "nothing in this period"? (Proposal: a period has no transaction, voided ones included, dated within its first to last day. For Net worth it means no transaction dated on or before the period's last day, since balances carried into the period are shown. An empty book (9.1) is a book without any transaction.)
+    _Proposal accepted_
