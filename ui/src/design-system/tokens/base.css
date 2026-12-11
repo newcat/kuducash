@@ -45,10 +45,11 @@ body {
 }
 
 /* Options in lists (UX-DESIGN-SYSTEM 8.4): the highlighted option, the one Enter or a click
-   would take, looks like a selected row; the chosen option carries a check mark. */
-.o-select__item[data-highlighted],
-.o-combobox__item[data-highlighted],
-.o-menu__item[data-highlighted] {
+   would take, looks like a selected row; the chosen option carries a check mark. Reka also
+   highlights a disabled item (a heading) under the pointer, which Enter can't take: unpainted. */
+.o-select__item[data-highlighted]:not([data-disabled]),
+.o-combobox__item[data-highlighted]:not([data-disabled]),
+.o-menu__item[data-highlighted]:not([data-disabled]) {
   background: var(--o-color-surface-selected);
   box-shadow: inset var(--o-space-1) 0 0 var(--o-color-accent);
 }
@@ -66,15 +67,15 @@ body {
 }
 
 @media (forced-colors: active) {
-  .o-select__item[data-highlighted],
-  .o-combobox__item[data-highlighted],
-  .o-menu__item[data-highlighted] {
+  .o-select__item[data-highlighted]:not([data-disabled]),
+  .o-combobox__item[data-highlighted]:not([data-disabled]),
+  .o-menu__item[data-highlighted]:not([data-disabled]) {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
   }
-  .o-select__item[data-highlighted] .o-option-check,
-  .o-combobox__item[data-highlighted] .o-option-check {
+  .o-select__item[data-highlighted]:not([data-disabled]) .o-option-check,
+  .o-combobox__item[data-highlighted]:not([data-disabled]) .o-option-check {
     color: HighlightText;
   }
 }

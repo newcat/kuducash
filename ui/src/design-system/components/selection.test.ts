@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { flushPromises } from '@vue/test-utils'
@@ -427,6 +429,65 @@ describe('selection', () => {
       await flushPromises()
       const box = screen.getByRole<HTMLInputElement>('combobox', { name: 'Category' })
       expect(box.value).toBe('Sonstiges (Wohnen)')
+    })
+
+    it('OCombobox: opening a chosen duplicate name offers no create action', async () => {
+      render(OCombobox, {
+        props: {
+          modelValue: 's1',
+          label: 'Category',
+          create: (q: string) => (q === '' ? [] : [{ id: 'inline', label: `Create ${q}` }]),
+          options: [
+            { value: 'w', label: 'Wohnen', path: '', depth: 0, heading: true },
+            { value: 's1', label: 'Sonstiges', path: 'Wohnen', depth: 1 },
+            { value: 'f', label: 'Freizeit', path: '', depth: 0, heading: true },
+            { value: 's2', label: 'Sonstiges', path: 'Freizeit', depth: 1 },
+          ],
+        },
+        global: testGlobal(),
+      })
+      await flushPromises()
+      await userEvent.click(screen.getByRole('combobox', { name: 'Category' }))
+      expect(document.querySelector('.o-combobox__action')).toBeNull()
+    })
+
+    it("OCombobox: a hidden option's accessible name keeps its hint", async () => {
+      render(OCombobox, {
+        props: {
+          modelValue: null,
+          label: 'Category',
+          options: [
+            {
+              value: 'old',
+              label: 'Old',
+              path: 'Assets',
+              depth: 1,
+              untilTyped: true,
+              hint: 'Hidden',
+            },
+          ],
+        },
+        global: testGlobal(),
+      })
+      await userEvent.type(screen.getByRole('combobox', { name: 'Category' }), 'old')
+      expect(screen.getByRole('option').getAttribute('aria-label')).toBe('Assets › Old, Hidden')
+    })
+
+    it('UX-DESIGN-SYSTEM-AC21: a heading under the pointer is never painted as highlighted', () => {
+      // Reka highlights a disabled item under the pointer; jsdom applies no styles, so the
+      // rule itself is checked: a highlight never paints an item that can't be chosen.
+      const baseCss = readFileSync(resolve(import.meta.dirname, '../tokens/base.css'), 'utf8')
+      const highlightRules = baseCss
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .split('}')
+        .map((r) => r.trim())
+        .filter((r) => r.includes('[data-highlighted]'))
+      expect(highlightRules.length).toBeGreaterThan(0)
+      for (const rule of highlightRules) {
+        const selectors = rule.slice(0, rule.indexOf('{')).split(',')
+        for (const sel of selectors.filter((s) => s.includes('[data-highlighted]')))
+          expect(sel).toContain(':not([data-disabled])')
+      }
     })
 
     it('OCombobox: opening with a tree value lists the whole tree', async () => {

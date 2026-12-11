@@ -83,6 +83,9 @@ const filtered = computed(() => {
     ((s: string, o: ComboOption<T>) => optionPath(o).toLocaleLowerCase().includes(s))
   return props.options.filter((o) => !o.heading && match(q, o))
 })
+/** A tree option's accessible name: its full path, and its hint ("Hidden"), which aria-label hides. */
+const accessibleName = (o: ComboOption<T>) =>
+  o.hint ? `${optionPath(o)}, ${o.hint}` : optionPath(o)
 /** Searching a tree lists name and path, flat; browsing it lists names, indented. */
 const searchingTree = computed(() => isTree.value && query.value !== '')
 const indent = (o: ComboOption<T>) =>
@@ -91,7 +94,8 @@ const indent = (o: ComboOption<T>) =>
     : {
         paddingInlineStart: `calc(var(--o-control-padding-x) + var(--o-space-5) * ${String(o.depth ?? 0)})`,
       }
-const actions = computed(() => props.create?.(search.value.trim()) ?? [])
+// Text that only shows the chosen option (even "Sonstiges (Wohnen)") is no query: no actions.
+const actions = computed(() => props.create?.(query.value === '' ? '' : search.value.trim()) ?? [])
 const virtual = computed(() => props.options.length > VIRTUAL_ABOVE && actions.value.length === 0)
 const groups = computed(() => {
   const out: { name: string | undefined; options: ComboOption<T>[] }[] = []
@@ -276,7 +280,7 @@ function onFreeKeydown(e: KeyboardEvent) {
                 { 'o-combobox__heading': option.heading },
               ]"
               :title="optionPath(option)"
-              :aria-label="isTree ? optionPath(option) : undefined"
+              :aria-label="isTree ? accessibleName(option) : undefined"
               :style="indent(option)"
             >
               <span class="o-option-check-slot"
@@ -301,7 +305,7 @@ function onFreeKeydown(e: KeyboardEvent) {
                 :disabled="(o.disabled || o.heading) ?? false"
                 class="o-combobox__item"
                 :class="{ 'o-combobox__heading': o.heading }"
-                :aria-label="isTree ? optionPath(o) : undefined"
+                :aria-label="isTree ? accessibleName(o) : undefined"
                 :style="indent(o)"
               >
                 <span class="o-option-check-slot"
