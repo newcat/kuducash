@@ -7,7 +7,7 @@ use jiff::civil::Date;
 use ocash_app::Origin;
 use ocash_app::queries::report::{
     BalanceRow, BarKind, FlowBucket, IncomeSpendingReport, NetWorthPoint, NetWorthReport,
-    ReportSide, WhereMoneyGoesReport,
+    ReportSide, SpendingOverTimeReport, WhereMoneyGoesReport,
 };
 use ocash_app::queries::search::{SearchCriteria, SearchSort, SearchSortKey};
 use ocash_app::queries::search_total::SearchTotal;
@@ -697,4 +697,136 @@ fn wrong_class_category_is_refused() {
         let e = ask(side, c).unwrap_err();
         assert_eq!(e.code(), "report.category");
     }
+}
+
+fn spending_over_time(f: &Fixture, period: ReportPeriod) -> SpendingOverTimeReport {
+    f.session
+        .report_spending_over_time(period, d(2026, 12, 9))
+        .unwrap()
+        .unwrap()
+}
+
+/// The bucket of `year`-`month`'s index in the report's columns.
+fn column(r: &SpendingOverTimeReport, year: i16, month: i8) -> usize {
+    r.period
+        .buckets
+        .iter()
+        .position(|b| b.first.year() == year && b.first.month() == month)
+        .unwrap()
+}
+
+#[test]
+fn feat_reports_basic_ac10_seven_coloured_two_in_other() {
+    let f = Fixture::new();
+    // Nine categories (Groceries is the ninth); the fixture's empty Food joins Other too.
+    let spend = |c, month: i8, amount: Decimal| {
+        eur_transfer(&f, d(2026, month, 5), f.checking, c, amount);
+    };
+    let mut cats = Vec::new();
+    for (n, amount) in [
+        (1, dec!(1000)),
+        (2, dec!(900)),
+        (3, dec!(800)),
+        (4, dec!(700)),
+    ] {
+        let c = category(&f, &format!("A{n}"), AccountClass::Expense, None);
+        spend(c, 1, amount);
+        cats.push(c);
+    }
+    // Largest in November, fifth overall.
+    let a5 = category(&f, "A5", AccountClass::Expense, None);
+    spend(a5, 11, dec!(600));
+    cats.push(a5);
+    for (n, amount) in [(6, dec!(500)), (7, dec!(400)), (8, dec!(300))] {
+        let c = category(&f, &format!("A{n}"), AccountClass::Expense, None);
+        spend(c, 1, amount);
+        cats.push(c);
+    }
+    spend(f.groceries, 1, dec!(200));
+    cats.push(f.groceries);
+
+    let r = spending_over_time(&f, ReportPeriod::LastTwelveMonths);
+    assert_eq!(r.series.len(), 8);
+    let colours: Vec<u8> = r.series.iter().map(|s| s.colour).collect();
+    assert_eq!(colours, [1, 2, 3, 4, 5, 6, 7, 8]);
+    let accounts: Vec<_> = r.series[..7].iter().map(|s| s.account).collect();
+    let expected: Vec<_> = cats[..7].iter().copied().map(Some).collect();
+    assert_eq!(accounts, expected);
+    let other = &r.series[7];
+    assert_eq!(other.account, None);
+    // A8 and Groceries, plus the empty Food placeholder (zero totals fold too).
+    assert_eq!(r.folded.len(), 3);
+    assert!(r.folded.iter().all(|s| s.colour == 8));
+    assert_eq!(r.folded[0].account, Some(cats[7]));
+    assert_eq!(r.folded[1].account, Some(f.groceries));
+    assert_eq!(r.folded[2].account, Some(f.food));
+    assert_eq!(other.total.known, eur(&f, dec!(500)));
+    assert_eq!(
+        other.cells[column(&r, 2026, 1)].known,
+        eur(&f, dec!(500.00))
+    );
+    // First in November, fifth overall: colour 5, and its November cell is its spending.
+    assert_eq!(r.series[4].account, Some(a5));
+    assert_eq!(
+        r.series[4].cells[column(&r, 2026, 11)].known,
+        eur(&f, dec!(600))
+    );
+    assert_eq!(r.series[4].cells.len(), r.period.buckets.len());
+    assert_eq!(r.total.known, eur(&f, dec!(5400)));
+    assert_eq!(r.column_totals.len(), r.period.buckets.len());
+}
+
+#[test]
+fn feat_reports_basic_ac9_negative_month_keeps_real_value() {
+    let f = Fixture::new();
+    eur_transfer(&f, d(2026, 10, 5), f.checking, f.groceries, dec!(100.00));
+    eur_transfer(&f, d(2026, 11, 6), f.groceries, f.checking, dec!(30.00));
+    let r = spending_over_time(&f, ReportPeriod::LastTwelveMonths);
+    let row = &r.series[0];
+    assert_eq!(row.account, Some(f.groceries));
+    assert_eq!(row.cells[column(&r, 2026, 11)].known, eur(&f, dec!(-30.00)));
+    assert_eq!(row.cells[column(&r, 2026, 10)].known, eur(&f, dec!(100.00)));
+    assert_eq!(
+        r.column_totals[column(&r, 2026, 11)].known,
+        eur(&f, dec!(-30.00))
+    );
+    assert_eq!(r.total.known, eur(&f, dec!(70.00)));
+}
+
+#[test]
+fn zero_month_is_not_marked_negative() {
+    let f = Fixture::new();
+    eur_transfer(&f, d(2026, 11, 5), f.checking, f.groceries, dec!(20.00));
+    eur_transfer(&f, d(2026, 11, 6), f.groceries, f.checking, dec!(20.00));
+    let r = spending_over_time(&f, ReportPeriod::LastTwelveMonths);
+    let cell = &r.folded[0].cells[column(&r, 2026, 11)];
+    assert_eq!(cell.known, eur(&f, dec!(0.00)));
+    assert!(!cell.known.amount().is_sign_negative());
+}
+
+#[test]
+fn feat_reports_basic_ac11_all_time_yearly_cells() {
+    let f = Fixture::new();
+    eur_transfer(&f, d(2006, 3, 5), f.checking, f.groceries, dec!(10.00));
+    eur_transfer(&f, d(2026, 3, 5), f.checking, f.groceries, dec!(20.00));
+    let r = spending_over_time(&f, ReportPeriod::AllTime);
+    assert_eq!(r.period.buckets.len(), 21);
+    assert!(r.series.iter().all(|s| s.cells.len() == 21));
+    assert!(r.folded.iter().all(|s| s.cells.len() == 21));
+    assert!(r.period.buckets[20].so_far);
+}
+
+#[test]
+fn bucket_boundaries_split_flows() {
+    let f = Fixture::new();
+    eur_transfer(&f, d(2026, 10, 31), f.checking, f.groceries, dec!(10.00));
+    eur_transfer(&f, d(2026, 11, 1), f.checking, f.groceries, dec!(25.00));
+    let r = spending_over_time(&f, ReportPeriod::LastTwelveMonths);
+    let (oct, nov) = (column(&r, 2026, 10), column(&r, 2026, 11));
+    let row = &r.series[0];
+    assert_eq!(row.cells[oct].known, eur(&f, dec!(10.00)));
+    assert_eq!(row.cells[nov].known, eur(&f, dec!(25.00)));
+    assert_eq!(r.column_totals[oct].known, eur(&f, dec!(10.00)));
+    assert_eq!(r.column_totals[nov].known, eur(&f, dec!(25.00)));
+    assert_eq!(r.total.known, eur(&f, dec!(35.00)));
 }

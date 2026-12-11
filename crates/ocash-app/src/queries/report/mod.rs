@@ -12,11 +12,14 @@ macro_rules! redacted_debug {
 
 mod income_spending;
 mod net_worth;
+mod spending_over_time;
 mod where_money_goes;
 
 pub use income_spending::{CategoryRow, FlowBucket, IncomeSpendingReport};
 
 pub use where_money_goes::{Bar, BarKind, LevelRow, WhereMoneyGoesReport};
+
+pub use spending_over_time::{SeriesRow, SpendingOverTimeReport};
 
 pub use net_worth::{BalanceRow, NetWorthPoint, NetWorthReport};
 
