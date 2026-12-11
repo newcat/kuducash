@@ -1,7 +1,6 @@
 //! Net worth over time and the balance sheet (FEAT-REPORTS-BASIC 4).
 
 use std::collections::{BTreeMap, HashMap};
-use std::fmt;
 
 use jiff::civil::Date;
 use ocash_domain::account::{AccountClass, plain_display, total_balance};
@@ -54,16 +53,6 @@ pub struct NetWorthReport {
     pub missing: Vec<MissingPrice>,
     /// Nothing was posted on or before the period's last day (decision 7).
     pub empty_period: bool,
-}
-
-macro_rules! redacted_debug {
-    ($($t:ident),*) => {$(
-        impl fmt::Debug for $t {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                f.write_str(concat!(stringify!($t), "([redacted])"))
-            }
-        }
-    )*};
 }
 
 redacted_debug!(NetWorthPoint, BalanceRow, NetWorthReport);

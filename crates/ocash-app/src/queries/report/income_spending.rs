@@ -1,7 +1,6 @@
 //! Income and spending per bucket and the income statement (FEAT-REPORTS-BASIC 3, 5).
 
 use std::collections::HashSet;
-use std::fmt;
 
 use jiff::civil::Date;
 use ocash_domain::account::AccountClass;
@@ -45,16 +44,6 @@ pub struct IncomeSpendingReport {
     pub missing: Vec<MissingPrice>,
     /// No transaction dated within the period (decision 7).
     pub empty_period: bool,
-}
-
-macro_rules! redacted_debug {
-    ($($t:ident),*) => {$(
-        impl fmt::Debug for $t {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                f.write_str(concat!(stringify!($t), "([redacted])"))
-            }
-        }
-    )*};
 }
 
 redacted_debug!(FlowBucket, CategoryRow, IncomeSpendingReport);

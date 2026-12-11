@@ -6,7 +6,8 @@ use common::*;
 use jiff::civil::Date;
 use ocash_app::Origin;
 use ocash_app::queries::report::{
-    BalanceRow, FlowBucket, IncomeSpendingReport, NetWorthPoint, NetWorthReport,
+    BalanceRow, BarKind, FlowBucket, IncomeSpendingReport, NetWorthPoint, NetWorthReport,
+    ReportSide, WhereMoneyGoesReport,
 };
 use ocash_app::queries::search::{SearchCriteria, SearchSort, SearchSortKey};
 use ocash_app::queries::search_total::SearchTotal;
@@ -557,4 +558,143 @@ fn income_statement_parent_includes_children() {
     assert_eq!(total(f.salary).total.known, eur(&f, dec!(1000.00)));
     // The Income tree comes first.
     assert_eq!(r.income_statement[0].account, f.salary);
+}
+
+fn where_money_goes(
+    f: &Fixture,
+    side: ReportSide,
+    category: Option<AccountId>,
+) -> WhereMoneyGoesReport {
+    f.session
+        .report_where_the_money_goes(
+            ReportPeriod::LastTwelveMonths,
+            d(2026, 12, 9),
+            side,
+            category,
+        )
+        .unwrap()
+        .unwrap()
+}
+
+fn category(f: &Fixture, name: &str, class: AccountClass, parent: Option<AccountId>) -> AccountId {
+    new_account(f, name, class, AccountKind::Category, f.eur, parent, false)
+}
+
+#[test]
+fn feat_reports_basic_ac7_ten_bars_and_other() {
+    let f = Fixture::new();
+    for n in 1..=14 {
+        let c = category(&f, &format!("Cat {n:02}"), AccountClass::Expense, None);
+        eur_transfer(&f, d(2026, 11, 5), f.checking, c, Decimal::from(n * 10));
+    }
+    let r = where_money_goes(&f, ReportSide::Spending, None);
+    assert_eq!(r.bars.len(), 11);
+    assert!(r.bars[..10].iter().all(|b| matches!(
+        b.kind,
+        BarKind::Category {
+            has_children: false
+        }
+    )));
+    assert_eq!(r.bars[0].total.known, eur(&f, dec!(140)));
+    assert_eq!(r.bars[9].total.known, eur(&f, dec!(50)));
+    let other = &r.bars[10];
+    assert_eq!(other.kind, BarKind::Other { count: 4 });
+    assert_eq!(other.account, None);
+    assert_eq!(other.total.known, eur(&f, dec!(100)));
+    // The 14 categories plus the fixture's empty Groceries and Food.
+    assert_eq!(r.rows.len(), 16);
+    assert!(r.bars.iter().all(|b| b.share.is_some()));
+    assert_eq!(r.total.known, eur(&f, dec!(1050)));
+}
+
+#[test]
+fn feat_reports_basic_ac8_food_drill_down() {
+    let f = Fixture::new();
+    // The fixture's Food is a placeholder and takes no splits, so use a postable one.
+    let food = category(&f, "Eating", AccountClass::Expense, None);
+    let super_ = category(&f, "Supermarket", AccountClass::Expense, Some(food));
+    let rest = category(&f, "Restaurants", AccountClass::Expense, Some(food));
+    eur_transfer(&f, d(2026, 11, 5), f.checking, super_, dec!(300.00));
+    eur_transfer(&f, d(2026, 11, 6), f.checking, rest, dec!(150.00));
+    eur_transfer(&f, d(2026, 11, 7), f.checking, food, dec!(50.00));
+    let top = where_money_goes(&f, ReportSide::Spending, None);
+    let bar = top.bars.iter().find(|b| b.account == Some(food)).unwrap();
+    assert_eq!(bar.total.known, eur(&f, dec!(500.00)));
+    assert_eq!(bar.kind, BarKind::Category { has_children: true });
+    let r = where_money_goes(&f, ReportSide::Spending, Some(food));
+    assert_eq!(r.path, [food]);
+    let kinds: Vec<_> = r.bars.iter().map(|b| (b.kind, b.account)).collect();
+    assert_eq!(
+        kinds,
+        [
+            (
+                BarKind::Category {
+                    has_children: false
+                },
+                Some(super_)
+            ),
+            (
+                BarKind::Category {
+                    has_children: false
+                },
+                Some(rest)
+            ),
+            (BarKind::Directly, Some(food)),
+        ]
+    );
+    assert_eq!(r.bars[2].total.known, eur(&f, dec!(50.00)));
+    assert_eq!(r.total.known, eur(&f, dec!(500.00)));
+    assert!(r.rows.iter().any(|row| row.directly));
+}
+
+#[test]
+fn feat_reports_basic_ac9_negative_category_in_rows_only() {
+    let f = Fixture::new();
+    let other = category(&f, "Gifts", AccountClass::Expense, None);
+    eur_transfer(&f, d(2026, 11, 5), f.checking, f.groceries, dec!(100.00));
+    eur_transfer(&f, d(2026, 11, 6), other, f.checking, dec!(30.00));
+    let r = where_money_goes(&f, ReportSide::Spending, None);
+    assert_eq!(r.bars.len(), 1);
+    assert_eq!(r.bars[0].account, Some(f.groceries));
+    let row = r.rows.iter().find(|x| x.account == other).unwrap();
+    assert_eq!(row.total.known, eur(&f, dec!(-30.00)));
+    // Shares are of the net total, 70.00: Groceries is 143 %.
+    assert_eq!(r.total.known, eur(&f, dec!(70.00)));
+    assert!(row.share.is_some());
+}
+
+#[test]
+fn income_side_negates() {
+    let f = Fixture::new();
+    eur_transfer(&f, d(2026, 11, 1), f.salary, f.checking, dec!(3000.00));
+    let r = where_money_goes(&f, ReportSide::Income, None);
+    assert_eq!(r.bars.len(), 1);
+    assert_eq!(r.bars[0].account, Some(f.salary));
+    assert_eq!(r.bars[0].total.known, eur(&f, dec!(3000.00)));
+}
+
+#[test]
+fn wrong_class_category_is_refused() {
+    let f = Fixture::new();
+    eur_transfer(&f, d(2026, 11, 1), f.salary, f.checking, dec!(3000.00));
+    let ask = |side, c| {
+        f.session.report_where_the_money_goes(
+            ReportPeriod::LastTwelveMonths,
+            d(2026, 12, 9),
+            side,
+            c,
+        )
+    };
+    for (side, c) in [
+        (ReportSide::Spending, Some(f.salary)),
+        (ReportSide::Income, Some(f.groceries)),
+        (ReportSide::Spending, Some(f.checking)),
+        (
+            ReportSide::Spending,
+            Some(AccountId::from_uuid(uuid::Uuid::from_u128(999))),
+        ),
+    ] {
+        let e = ask(side, c).unwrap_err();
+        assert_eq!(e.code(), "report.category");
+    }
 }

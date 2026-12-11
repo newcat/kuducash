@@ -1,13 +1,26 @@
 //! Shared loading and flow conversion of the basic reports (FEAT-REPORTS-BASIC 3.3-3.5).
+/// `Debug` impls that print no amounts or names (NFR-SECURITY).
+macro_rules! redacted_debug {
+    ($($t:ident),*) => {$(
+        impl ::std::fmt::Debug for $t {
+            fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+                f.write_str(concat!(stringify!($t), "([redacted])"))
+            }
+        }
+    )*};
+}
+
 mod income_spending;
 mod net_worth;
+mod where_money_goes;
 
 pub use income_spending::{CategoryRow, FlowBucket, IncomeSpendingReport};
+
+pub use where_money_goes::{Bar, BarKind, LevelRow, WhereMoneyGoesReport};
 
 pub use net_worth::{BalanceRow, NetWorthPoint, NetWorthReport};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fmt;
 
 use jiff::civil::Date;
 use ocash_domain::account::{AccountClass, AccountTree};
@@ -51,8 +64,8 @@ pub(crate) struct ReportContext {
     pub empty_period: bool,
 }
 
-impl fmt::Debug for ReportContext {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl ::std::fmt::Debug for ReportContext {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         f.write_str("ReportContext([redacted])")
     }
 }
