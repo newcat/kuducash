@@ -1,6 +1,7 @@
 import { computed, defineComponent, h, type Component, type PropType } from 'vue'
 import type { DateText, ReportPeriodDto, ReportSideDto, SignModeDto } from '@/api/generated/types'
 import { useReport, type ReportOp, type RequestOf, type ResponseOf } from './queries'
+import IncomeSpendingReport from './IncomeSpendingReport.vue'
 import NetWorthReport from './NetWorthReport.vue'
 import type { ReportId } from './url'
 
@@ -55,11 +56,7 @@ const range = (r: { kind: string; report?: { period: { first: DateText; last: Da
 
 export const REPORT_BODIES: Record<ReportId, Component> = {
   'net-worth': NetWorthReport,
-  'income-and-spending': placeholder(
-    'report_income_and_spending',
-    (p) => ({ period: p.period, today: p.today }),
-    range,
-  ),
+  'income-and-spending': IncomeSpendingReport,
   'where-the-money-goes': placeholder(
     'report_where_the_money_goes',
     (p) => ({ period: p.period, today: p.today, side: p.side, category: p.category }),

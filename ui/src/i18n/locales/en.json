@@ -2390,6 +2390,29 @@
     },
     "marker": {
       "incomplete": "Not included in this value: {list}"
+    },
+    "income_spending": {
+      "income": "Income",
+      "spending": "Spending",
+      "difference": "Difference",
+      "total": "Total",
+      "category": "Category",
+      "income_group": {
+        "expert": "Income"
+      },
+      "expense_group": {
+        "expert": "Expenses"
+      },
+      "saved": "Saved {amount}",
+      "spent_short": "Spent {amount} more",
+      "spent_long": "Spent {amount} more than you earned",
+      "headline_income": "Income {amount}",
+      "headline_spending": "Spending {amount}",
+      "chart_name": "Income and spending, {from} to {to}",
+      "line": "{name}: {amount}",
+      "line_marked": "{name}: {amount} ({marker})",
+      "item": "{label}: {values}",
+      "statement": "Income statement for {period}"
     }
   }
 }

@@ -2390,6 +2390,29 @@
     },
     "marker": {
       "incomplete": "In diesem Wert nicht enthalten: {list}"
+    },
+    "income_spending": {
+      "income": "Einnahmen",
+      "spending": "Ausgaben",
+      "difference": "Differenz",
+      "total": "Gesamt",
+      "category": "Kategorie",
+      "income_group": {
+        "expert": "Erträge"
+      },
+      "expense_group": {
+        "expert": "Aufwendungen"
+      },
+      "saved": "{amount} gespart",
+      "spent_short": "{amount} mehr ausgegeben",
+      "spent_long": "{amount} mehr ausgegeben als eingenommen",
+      "headline_income": "Einnahmen {amount}",
+      "headline_spending": "Ausgaben {amount}",
+      "chart_name": "Einnahmen und Ausgaben, {from} bis {to}",
+      "line": "{name}: {amount}",
+      "line_marked": "{name}: {amount} ({marker})",
+      "item": "{label}: {values}",
+      "statement": "Erfolgsrechnung für {period}"
     }
   }
 }

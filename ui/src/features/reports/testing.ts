@@ -2,7 +2,10 @@
 import type {
   AggregateValuationDto,
   BalanceRowDto,
+  CategoryRowDto,
   DateText,
+  FlowBucketDto,
+  IncomeSpendingResultDto,
   MissingPriceDto,
   NetWorthPointDto,
   NetWorthResultDto,
@@ -90,6 +93,20 @@ export function netWorthReady(
 const netWorthFor = (first: DateText, last: DateText): NetWorthResultDto =>
   netWorthReady([nwPoint(first.slice(0, 7), agg('0.00'), agg('0.00'), agg('0.00'))], { last })
 
+/** The default Income and spending answer of `reportHandlers`: one month, all zero. */
+function incomeSpendingFor(first: DateText, last: DateText): IncomeSpendingResultDto {
+  const zero = agg('0.00')
+  const result = incomeSpendingReady([flowBucket(first.slice(0, 7), zero, zero, zero)], {
+    income: zero,
+    spending: zero,
+    difference: zero,
+  })
+  if (result.kind === 'ready') {
+    result.report.period = { ...result.report.period, first, last }
+  }
+  return result
+}
+
 /** An open book whose reports all answer with the period they were asked for (as a stub). */
 export function reportHandlers(o: { fiscalYearStart?: string } & MockHandlers = {}): MockHandlers {
   const { fiscalYearStart, ...over } = o
@@ -107,9 +124,56 @@ export function reportHandlers(o: { fiscalYearStart?: string } & MockHandlers = 
       },
     }),
     report_net_worth: (r) => netWorthFor(first(r.period), '2026-12-31'),
-    report_income_and_spending: (r) => readyFor(first(r.period), '2026-12-31'),
+    report_income_and_spending: (r) => incomeSpendingFor(first(r.period), '2026-12-31'),
     report_where_the_money_goes: (r) => readyFor(first(r.period), '2026-12-31'),
     report_spending_over_time: (r) => readyFor(first(r.period), '2026-12-31'),
     ...over,
   })
+}
+
+/** One monthly flow bucket of Income and spending. */
+export function flowBucket(
+  month: string,
+  income: AggregateValuationDto,
+  spending: AggregateValuationDto,
+  difference: AggregateValuationDto,
+  soFar = false,
+): FlowBucketDto {
+  return {
+    bucket: { first: `${month}-01`, last: `${month}-30`, so_far: soFar, whole: !soFar },
+    income,
+    spending,
+    difference,
+  }
+}
+
+/** A ready Income and spending response over `buckets`, with the period's totals. */
+export function incomeSpendingReady(
+  buckets: FlowBucketDto[],
+  o: {
+    income: AggregateValuationDto
+    spending: AggregateValuationDto
+    difference: AggregateValuationDto
+    statement?: CategoryRowDto[]
+    missing?: MissingPriceDto[]
+  },
+): IncomeSpendingResultDto {
+  return {
+    kind: 'ready',
+    report: {
+      period: {
+        first: buckets[0]?.bucket.first ?? '2026-01-01',
+        last: buckets[buckets.length - 1]?.bucket.last ?? '2026-12-31',
+        kind: 'month',
+        buckets: buckets.map((b) => b.bucket),
+      },
+      buckets,
+      income: o.income,
+      spending: o.spending,
+      difference: o.difference,
+      income_statement: o.statement ?? [],
+      missing: o.missing ?? [],
+      empty_period: false,
+    },
+  }
 }

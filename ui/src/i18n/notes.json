@@ -214,5 +214,17 @@
   "search.total.flows": "The summary above the results. {spent}: the amount spent; {received}: the amount received. Keep the dot between them.",
   "search.total.account": "The total for the account or category chosen. {amount}: the amount.",
   "search.total.account_direction": "Total with a direction word. {amount}: the amount; {direction}: a lower-case word such as spent or received.",
-  "search.total.incomplete": "Tooltip of the warning icon. {list}: the amounts that couldn't be converted, e.g. USD 50.00. The last sentence invites adding a price."
+  "search.total.incomplete": "Tooltip of the warning icon. {list}: the amounts that couldn't be converted, e.g. USD 50.00. The last sentence invites adding a price.",
+  "reports.income_spending.saved": "Tooltip and headline of Income and spending. {amount}: what was left over, e.g. €1,670.00.",
+  "reports.income_spending.spent_short": "Tooltip. {amount}: how much more was spent than earned, shown without a sign, e.g. €80.00.",
+  "reports.income_spending.spent_long": "Headline when spending exceeds income. {amount}: the shortfall without a sign, e.g. €1,020.00.",
+  "reports.income_spending.headline_income": "Headline part. {amount}: income of the period.",
+  "reports.income_spending.headline_spending": "Headline part. {amount}: spending of the period.",
+  "reports.income_spending.chart_name": "Accessible name of the chart. {from}, {to}: the first and last month, e.g. Jan 2026 and Dec 2026.",
+  "reports.income_spending.line": "One line of a tooltip. {name}: Income or Spending; {amount}: its value.",
+  "reports.income_spending.line_marked": "A tooltip line with a warning. {marker}: why the value is incomplete or stale.",
+  "reports.income_spending.item": "Announced for a bucket. {label}: e.g. Nov 2026; {values}: income, spending and the difference.",
+  "reports.income_spending.statement": "Heading of the income statement. {period}: the report's period, e.g. Jan 2026–Dec 2026.",
+  "reports.income_spending.income_group.expert": "Group label of the income statement in expert mode (the Income class).",
+  "reports.income_spending.expense_group.expert": "Group label of the income statement in expert mode (the Expense class)."
 }
