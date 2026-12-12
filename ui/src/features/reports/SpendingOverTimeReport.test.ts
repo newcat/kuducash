@@ -15,7 +15,14 @@ const cat = (id: string, name: string): AccountDto => ({
   name,
   parent: null,
 })
-const accounts = [...ACCOUNTS, cat('rent', 'Rent'), cat('fun', 'Fun'), cat('misc', 'Misc')]
+const LONG = Array.from({ length: 7 }, (_, i) => `Category with a rather long name ${String(i)}`)
+const accounts = [
+  ...ACCOUNTS,
+  cat('rent', 'Rent'),
+  cat('fun', 'Fun'),
+  cat('misc', 'Misc'),
+  ...LONG.map((n, i) => cat(`c${String(i)}`, n)),
+]
 
 /** October and November: Rent is the largest in both, Fun has more refunds than spending in Nov. */
 const book = (): SpendingOverTimeResultDto =>
@@ -71,7 +78,9 @@ describe('SpendingOverTimeReport', () => {
       ['1', '2', '3', '8', '1', '2', '3', '8'].map((n) => `var(--o-color-chart-${n})`),
     )
     // The legend names the categories in stacking order, Other included.
-    const legend = [...document.querySelectorAll('.o-column__name')].map((e) => e.textContent)
+    const legend = [...document.querySelectorAll('.o-chart__legend-item')].map((e) =>
+      e.textContent.trim(),
+    )
     expect(legend).toEqual(['Rent', 'Food', 'Fun', 'Other'])
   })
 
@@ -99,6 +108,61 @@ describe('SpendingOverTimeReport', () => {
     expect(at.every((i) => i >= 0)).toBe(true)
     expect(at).toEqual([...at].sort((a, b) => a - b))
     expect(tip()).toContain('Nov 2026')
+  })
+
+  it('FEAT-REPORTS-BASIC-AC9: a negative folded category is named in the tooltip of Other, which stacks the core value', async () => {
+    await open(() =>
+      spendingOverTimeReady(
+        ['2026-10', '2026-11'],
+        [
+          seriesRow('rent', 1, [agg('300.00'), agg('400.00')], agg('700.00')),
+          seriesRow(null, 8, [agg('50.00'), agg('20.00')], agg('70.00'), [
+            agg('50.00'),
+            agg('50.00'),
+          ]),
+        ],
+        {
+          folded: [
+            seriesRow('misc', 8, [agg('50.00'), agg('50.00')], agg('100.00')),
+            seriesRow('fun', 8, [agg('0.00'), agg('-30.00')], agg('-30.00')),
+          ],
+          columnTotals: [agg('350.00'), agg('420.00')],
+          total: agg('770.00'),
+        },
+      ),
+    )
+    chart().focus()
+    const user = userEvent.setup()
+    await user.keyboard('{End}')
+    await settle()
+    expect(tip()).toContain('Other: €50.00')
+    expect(tip()).toContain('Fun: −€30.00 (more refunds than spending)')
+    // The segment is drawn from the stack (50), not the cell (20): taller than 20 would be.
+    const [rent, other] = [segments()[2], segments()[3]]
+    // A pixel height, not an amount.
+    // eslint-disable-next-line no-restricted-syntax
+    const h = (e: Element | undefined) => Number(e?.getAttribute('height'))
+    expect(h(other)).toBeGreaterThan(h(rent) / 8 - 0.5)
+    expect(h(other) / h(rent)).toBeCloseTo(50 / 400, 1)
+  })
+
+  it('FEAT-REPORTS-BASIC-AC10: eight long category names are all in the legend', async () => {
+    const rows = LONG.map((n, i) => seriesRow(`c${String(i)}`, i + 1, [agg('10.00')], agg('10.00')))
+    await open(
+      () =>
+        spendingOverTimeReady(
+          ['2026-11'],
+          [...rows, seriesRow(null, 8, [agg('5.00')], agg('5.00'))],
+          { columnTotals: [agg('75.00')], total: agg('75.00') },
+        ),
+      '/reports/spending-over-time?period=custom&from=2026-11&to=2026-11',
+    )
+    const legend = [...document.querySelectorAll('.o-chart__legend-item')].map((e) =>
+      e.textContent.trim(),
+    )
+    expect(legend).toHaveLength(8)
+    expect(legend.slice(0, 7)).toEqual(LONG)
+    expect(legend[7]).toBe('Other')
   })
 
   it('segment click opens Search with sub-accounts; Other without account', async () => {

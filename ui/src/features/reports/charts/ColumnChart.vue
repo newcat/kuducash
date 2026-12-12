@@ -45,7 +45,7 @@ const props = defineProps<{
   patternId: (index: number) => string
 }>()
 const emit = defineEmits<{ activate: [bucket: number, series: number] }>()
-const MARGIN = { top: 36, bottom: 28, left: 72, right: 16 }
+const MARGIN = { top: 24, bottom: 28, left: 72, right: 16 }
 const ICON = 16
 const GAP = 2
 const MAX_BAR = 40
@@ -140,15 +140,6 @@ const axis = useBucketAxis(
   computed(() => plot.value.w),
 )
 
-const legend = computed(() => {
-  let x = MARGIN.left
-  return props.series.map((s) => {
-    const item = { name: s.name, colour: colour(s), pattern: props.patternId(s.colour - 1), x }
-    x += s.name.length * 7 + 36
-    return item
-  })
-})
-
 const { hovered, shown } = useShownBucket(() => props)
 const tip = computed(() => {
   const b = shown.value
@@ -181,21 +172,6 @@ const tip = computed(() => {
       :axis="axis.map((a) => ({ ...a, x: bandX(a.i) + band / 2 }))"
       :axis-y="height - 8"
     />
-
-    <g class="o-column__legend">
-      <g v-for="l in legend" :key="l.name">
-        <rect :x="l.x" y="8" width="12" height="12" :fill="l.colour" />
-        <rect
-          class="o-chart__pattern"
-          :x="l.x"
-          y="8"
-          width="12"
-          height="12"
-          :fill="`url(#${l.pattern})`"
-        />
-        <text :x="l.x + 18" y="14" class="o-column__name" dy="0.32em">{{ l.name }}</text>
-      </g>
-    </g>
 
     <g
       v-for="(bk, b) in buckets"
@@ -274,10 +250,6 @@ const tip = computed(() => {
 </template>
 
 <style scoped>
-.o-column__name {
-  fill: var(--o-color-text);
-  font-size: var(--o-text-sm);
-}
 .o-column__bar {
   stroke: var(--o-color-surface);
   stroke-width: 1px;

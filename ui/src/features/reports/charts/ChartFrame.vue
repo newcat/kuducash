@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { announce } from '@/shell/announce'
-import { usePrefsStore } from '@/stores/prefs'
+import { useChartHeight } from './height'
 
 /**
  * The frame every report chart sits in (FEAT-REPORTS-BASIC 8.2, 8.3): an SVG that is one tab
@@ -29,19 +29,18 @@ const props = defineProps<{
   items: readonly ChartItem[]
   /** Horizontal bars: up and down move as well as left and right. */
   ranked?: boolean
+  /** The colour key, an HTML list above the chart that wraps (FEAT-REPORTS-BASIC 7.3, 8.3). */
+  legend?: readonly { name: string; colour: number }[]
 }>()
 const emit = defineEmits<{
   activate: [id: string]
   'activate-segment': [id: string, series: number]
 }>()
 
-/** Chart height per density (FEAT-REPORTS-BASIC 8.4). */
-const HEIGHTS = { comfortable: 320, compact: 260 } as const
 /** Distinct hatchings, one per chart colour, for forced-colours mode. */
 const PATTERNS = 8
 
-const prefs = usePrefsStore()
-const height = computed(() => HEIGHTS[prefs.prefs.density])
+const height = useChartHeight()
 const uid = useId()
 const summaryId = `${uid}-summary`
 const patternId = (index: number): string => `${uid}-pattern-${String(index % PATTERNS)}`
@@ -138,6 +137,20 @@ function onKey(e: KeyboardEvent): void {
     @keydown="onKey"
   >
     <span :id="summaryId" class="o-visually-hidden">{{ summary }}</span>
+    <ul v-if="legend !== undefined && legend.length > 0" class="o-chart__legend">
+      <li v-for="l in legend" :key="l.name" class="o-chart__legend-item">
+        <span
+          class="o-chart__swatch"
+          :style="{
+            '--o-swatch': `var(--o-color-chart-${String(l.colour)})`,
+            '--o-hatch': `${String(((l.colour - 1) * 45) % 180)}deg`,
+            '--o-hatch-gap': '3px',
+            '--o-hatch-width': `${String(1 + ((l.colour - 1) % 3))}px`,
+          }"
+        />
+        {{ l.name }}
+      </li>
+    </ul>
     <svg
       class="o-chart__svg"
       :width="width"
@@ -180,6 +193,29 @@ function onKey(e: KeyboardEvent): void {
   width: 100%;
   border-radius: var(--o-radius-md);
 }
+.o-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-space-2) var(--o-space-4);
+  margin: 0 0 var(--o-space-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--o-text-sm);
+  color: var(--o-color-text);
+}
+.o-chart__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-space-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.o-chart__swatch {
+  flex: none;
+  inline-size: var(--o-space-3);
+  block-size: var(--o-space-3);
+  background: var(--o-swatch);
+}
 .o-chart__svg {
   display: block;
   width: 100%;
@@ -206,6 +242,14 @@ function onKey(e: KeyboardEvent): void {
   }
 }
 @media (forced-colors: active) {
+  .o-chart__swatch {
+    background: repeating-linear-gradient(
+      var(--o-hatch),
+      Canvas 0 var(--o-hatch-gap),
+      CanvasText var(--o-hatch-gap) calc(var(--o-hatch-gap) + var(--o-hatch-width))
+    );
+    outline: 1px solid CanvasText;
+  }
   .o-chart__svg :deep(.o-chart__pattern) {
     display: inline;
   }

@@ -129,7 +129,11 @@ export const seriesRow = (
   colour: number,
   cells: AggregateValuationDto[],
   total: AggregateValuationDto,
-): SeriesRowDto => ({ account, colour, cells, total })
+  /** What is stacked per bucket; by default each cell, or zero where it is negative. */
+  stack: AggregateValuationDto[] = cells.map((c) =>
+    c.known.amount.startsWith('-') ? { ...c, known: { ...c.known, amount: '0' } } : c,
+  ),
+): SeriesRowDto => ({ account, colour, cells, stack, total })
 
 /** A ready Spending over time response over monthly `buckets` ("2026-10", ...). */
 export function spendingOverTimeReady(

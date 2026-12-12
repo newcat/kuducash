@@ -19,8 +19,7 @@ import { useReportFormat } from './useReportFormat'
 /**
  * The Spending over time report (FEAT-REPORTS-BASIC 7): stacked columns with one segment per
  * category, and the grid of categories by buckets. Which categories get a colour, Other, the
- * totals and the incomplete markers are the core's; this formats and draws. A segment draws the
- * category's amount only when it is positive, judged from the decimal text's sign.
+ * totals, stacked values and incomplete markers are the core's; this formats and draws.
  */
 const props = defineProps<{ period: ReportPeriodDto; today: DateText }>()
 // The view passes every report the same props; this one reads only two.
@@ -60,27 +59,46 @@ const series = computed<ColumnSeries[]>(() =>
   rows.value.map((r) => ({
     name: nameOf(r.account),
     colour: r.colour,
-    values: r.cells.map((c) => (positive(c.known.amount) ? c.known.amount : '0')),
+    // What the core says is stacked: never negative, so the chart decides nothing (7.4).
+    values: r.stack.map((c) => c.known.amount),
   })),
 )
+/** The real value of a series in a bucket (may be negative), for the table and the tooltip. */
 const cellAt = (b: number, s: number): AggregateValuationDto | undefined => rows.value[s]?.cells[b]
+/** What the series contributes to the stack in a bucket. */
+const stackAt = (b: number, s: number): AggregateValuationDto | undefined => rows.value[s]?.stack[b]
 const markerAt = (b: number, s: number) => {
-  const v = cellAt(b, s)
+  const v = stackAt(b, s)
   return v === undefined ? null : marker(v)
 }
 
-/** "Fun: −€30.00 (more refunds than spending)", with the marker's text when there is one. */
+/** "Fun: −€30.00 (more refunds than spending)". */
+function refundLine(name: string, v: AggregateValuationDto): string {
+  return t('reports.over_time.line_note', {
+    line: valueLine(name, v).text,
+    note: t('reports.over_time.refund_note'),
+  })
+}
+/**
+ * A series' tooltip line: what it stacks, with its marker's text. A negative category says so;
+ * so does each negative category folded into Other, by name, as it adds nothing to Other's stack.
+ */
 function itemText(b: number, s: number): string {
-  const v = cellAt(b, s)
-  if (v === undefined) return ''
-  const line = valueLine(series.value[s]?.name ?? '', v).text
-  return negative(v.known.amount)
-    ? t('reports.over_time.line_note', { line, note: t('reports.over_time.refund_note') })
-    : line
+  const real = cellAt(b, s)
+  const stacked = stackAt(b, s)
+  if (real === undefined || stacked === undefined) return ''
+  const name = series.value[s]?.name ?? ''
+  if (rows.value[s]?.account === null) {
+    const refunds = (report.value?.folded ?? [])
+      .filter((f) => negative(f.cells[b]?.known.amount ?? '0'))
+      .map((f) => refundLine(nameOf(f.account), f.cells[b] as AggregateValuationDto))
+    return [valueLine(name, stacked).text, ...refunds].join(', ')
+  }
+  return negative(real.known.amount) ? refundLine(name, real) : valueLine(name, real).text
 }
 /** The tooltip lists the categories largest first; comparison only, no arithmetic. */
 function tipOrder(b: number): number[] {
-  const amount = (s: number) => new Decimal(cellAt(b, s)?.known.amount ?? '0')
+  const amount = (s: number) => new Decimal(stackAt(b, s)?.known.amount ?? '0')
   return rows.value.map((_, s) => s).sort((x, y) => amount(y).comparedTo(amount(x)) || x - y)
 }
 const footer = (b: number): string => {
@@ -98,12 +116,12 @@ const items = computed<ChartItem[]>(() =>
     activatable: true,
     // Up and Down step through every category with a value here, in stacking order.
     segments: rows.value.flatMap((r, s) =>
-      /[1-9]/.test(r.cells[i]?.known.amount ?? '0')
+      /[1-9]/.test(r.cells[i]?.known.amount ?? '0') || /[1-9]/.test(r.stack[i]?.known.amount ?? '0')
         ? [
             {
               series: s,
               text: itemText(i, s),
-              activatable: positive(r.cells[i]?.known.amount ?? '0'),
+              activatable: positive(r.stack[i]?.known.amount ?? '0'),
             },
           ]
         : [],
@@ -180,6 +198,7 @@ const section = computed<ReportSection>(() => {
           :name="chartName"
           :summary="summary"
           :items="items"
+          :legend="series"
           @activate="openBucket"
           @activate-segment="openSegment"
         >
@@ -190,8 +209,8 @@ const section = computed<ReportSection>(() => {
               :kind="kind"
               :stacked="true"
               :item-text="itemText"
-              :activatable="(b: number, s: number) => positive(cellAt(b, s)?.known.amount ?? '0')"
-              :incomplete="(b: number, s: number) => cellAt(b, s)?.status === 'missing'"
+              :activatable="(b: number, s: number) => positive(stackAt(b, s)?.known.amount ?? '0')"
+              :incomplete="(b: number, s: number) => stackAt(b, s)?.status === 'missing'"
               :marked="(b: number, s: number) => markerAt(b, s) !== null"
               :title="(b: number) => label(b)"
               :footer="footer"

@@ -223,7 +223,13 @@ const statementSection = computed<ReportSection>(() => {
       </p>
       <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
       <template v-if="prefs.prefs.reportView === 'chart'">
-        <ChartFrame :name="chartName" :summary="summary" :items="items" @activate="openById">
+        <ChartFrame
+          :name="chartName"
+          :summary="summary"
+          :items="items"
+          :legend="series"
+          @activate="openById"
+        >
           <template #default="{ active, focused, width, height, patternId }">
             <ColumnChart
               :series="series"
