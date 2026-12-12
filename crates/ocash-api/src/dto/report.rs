@@ -479,6 +479,8 @@ pub struct SeriesRowDto {
     pub account: Option<IdText>,
     pub colour: u8,
     pub cells: Vec<AggregateValuationDto>,
+    /// What the chart stacks: each cell's positive known part (never negative).
+    pub stack: Vec<AggregateValuationDto>,
     pub total: AggregateValuationDto,
 }
 
@@ -488,6 +490,7 @@ impl From<&SeriesRow> for SeriesRowDto {
             account: r.account.map(id),
             colour: r.colour,
             cells: r.cells.iter().map(val).collect(),
+            stack: r.stack.iter().map(val).collect(),
             total: val(&r.total),
         }
     }

@@ -61,9 +61,6 @@ pub(crate) struct ReportContext {
     pub table: PriceTable,
     pub default: CommodityId,
     pub policy: PricePolicy,
-    // Read by the income and spending queries (tasks 7-9).
-    #[allow(dead_code)]
-    pub empty_book: bool,
     pub empty_period: bool,
 }
 
@@ -116,9 +113,15 @@ pub(crate) fn load(
         table,
         default,
         policy,
-        empty_book: false,
         empty_period,
     }))
+}
+
+/// The flows dated within `[from, to]`; `flows` is ordered by date.
+pub(crate) fn within(flows: &[FlowSum], from: Date, to: Date) -> &[FlowSum] {
+    let start = flows.partition_point(|f| f.date < from);
+    let end = flows.partition_point(|f| f.date <= to);
+    &flows[start..end.max(start)]
 }
 
 fn flip(m: Money) -> Money {
@@ -330,7 +333,6 @@ mod tests {
             table: PriceTable::new(prices, commodities, BookSettings::new(eur().id())),
             default: eur().id(),
             policy: PricePolicy::default(),
-            empty_book: false,
             empty_period: false,
         }
     }

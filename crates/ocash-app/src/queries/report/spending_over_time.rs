@@ -5,12 +5,15 @@ use std::collections::HashSet;
 use jiff::civil::Date;
 use ocash_domain::account::AccountClass;
 use ocash_domain::ids::AccountId;
+use ocash_domain::money::Money;
 use ocash_domain::price::AggregateValuation;
 use ocash_domain::report::rank::{COLOURED_CATEGORIES, rank_positive};
 use ocash_domain::report::{ReportPeriod, ResolvedPeriod};
 use rust_decimal::Decimal;
 
-use super::{MissingPrice, ReportContext, ReportSide, add, flow_value, load, missing_ranges};
+use super::{
+    MissingPrice, ReportContext, ReportSide, add, flow_value, load, missing_ranges, within,
+};
 use crate::AppError;
 use crate::ports::{BookStore, FlowSum};
 use crate::session::BookSession;
@@ -19,7 +22,7 @@ use crate::session::BookSession;
 const OTHER_COLOUR: u8 = 8;
 
 /// One category (or Other) across the buckets. Cells hold the real value, which may be
-/// negative; the UI stacks `max(cell, 0)`.
+/// negative, and the table and tooltip show them; the chart draws `stack`.
 #[derive(Clone, PartialEq, Eq)]
 pub struct SeriesRow {
     /// `None` = Other.
@@ -27,6 +30,9 @@ pub struct SeriesRow {
     /// 1..=8; 8 = Other.
     pub colour: u8,
     pub cells: Vec<AggregateValuation>,
+    /// What the column chart stacks per bucket: the positive known part of each cell
+    /// (7.4), keeping the cell's unconverted amounts and status. Never negative.
+    pub stack: Vec<AggregateValuation>,
     pub total: AggregateValuation,
 }
 
@@ -44,13 +50,6 @@ pub struct SpendingOverTimeReport {
 }
 
 redacted_debug!(SeriesRow, SpendingOverTimeReport);
-
-/// The flows dated within `[from, to]`; `flows` is ordered by date.
-fn within(flows: &[FlowSum], from: Date, to: Date) -> &[FlowSum] {
-    let start = flows.partition_point(|f| f.date < from);
-    let end = flows.partition_point(|f| f.date <= to);
-    &flows[start..end.max(start)]
-}
 
 /// `accounts` valued per bucket, from the date slices of `flows`.
 fn per_bucket(
@@ -74,15 +73,35 @@ fn per_bucket(
         .collect()
 }
 
-/// The sum of rows' cells and totals, as one row.
+/// A cell as it is stacked: negative known spending contributes zero (7.4).
+fn stacked(cell: &AggregateValuation) -> AggregateValuation {
+    let mut s = cell.clone();
+    if s.known.amount() < Decimal::ZERO {
+        s.known = Money::new(Decimal::ZERO, s.known.commodity());
+    }
+    s
+}
+
+/// Nothing at all in any bucket: zero known and nothing unconverted.
+fn is_always_zero(row: &SeriesRow) -> bool {
+    row.cells
+        .iter()
+        .all(|c| c.known.amount().is_zero() && c.unconverted.is_empty())
+}
+
+/// The sum of rows' cells, stacks and totals, as one row.
 fn sum_rows(rows: &[SeriesRow]) -> Result<Option<SeriesRow>, AppError> {
     let Some((head, rest)) = rows.split_first() else {
         return Ok(None);
     };
     let mut cells = head.cells.clone();
+    let mut stack = head.stack.clone();
     let mut total = head.total.clone();
     for row in rest {
         for (cell, other) in cells.iter_mut().zip(&row.cells) {
+            *cell = add(cell, other)?;
+        }
+        for (cell, other) in stack.iter_mut().zip(&row.stack) {
             *cell = add(cell, other)?;
         }
         total = add(&total, &row.total)?;
@@ -91,6 +110,7 @@ fn sum_rows(rows: &[SeriesRow]) -> Result<Option<SeriesRow>, AppError> {
         account: None,
         colour: OTHER_COLOUR,
         cells,
+        stack,
         total,
     }))
 }
@@ -126,10 +146,12 @@ impl<S: BookStore> BookSession<S> {
                 accounts.insert(a.id);
                 let total = flow_value(&ctx, &flows, &accounts, first, last, ReportSide::Spending)?;
                 keyed.push((i, total.known.amount(), (a.name.key(), a.id)));
+                let cells = per_bucket(&ctx, &flows, &accounts)?;
                 rows.push(SeriesRow {
                     account: Some(a.id),
                     colour: OTHER_COLOUR,
-                    cells: per_bucket(&ctx, &flows, &accounts)?,
+                    stack: cells.iter().map(stacked).collect(),
+                    cells,
                     total,
                 });
             }
@@ -148,7 +170,12 @@ impl<S: BookStore> BookSession<S> {
                 row.colour = colour;
                 series.push(row);
             }
-            let folded: Vec<SeriesRow> = inside.iter().map(|&i| rows[i].clone()).collect();
+            // A folded category with nothing in any bucket adds nothing (7.7).
+            let folded: Vec<SeriesRow> = inside
+                .iter()
+                .map(|&i| rows[i].clone())
+                .filter(|r| !is_always_zero(r))
+                .collect();
             if let Some(other) = sum_rows(&folded)? {
                 series.push(other);
             }

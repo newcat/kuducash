@@ -672,7 +672,11 @@ export type SeriesRowDto = {
 /**
  * `null` = Other.
  */
-account: IdText | null, colour: number, cells: Array<AggregateValuationDto>, total: AggregateValuationDto, };
+account: IdText | null, colour: number, cells: Array<AggregateValuationDto>, 
+/**
+ * What the chart stacks: each cell's positive known part (never negative).
+ */
+stack: Array<AggregateValuationDto>, total: AggregateValuationDto, };
 
 export type ServerInfoDto = { show_book_list: boolean, 
 /**

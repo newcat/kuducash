@@ -754,12 +754,11 @@ fn feat_reports_basic_ac10_seven_coloured_two_in_other() {
     assert_eq!(accounts, expected);
     let other = &r.series[7];
     assert_eq!(other.account, None);
-    // A8 and Groceries, plus the empty Food placeholder (zero totals fold too).
-    assert_eq!(r.folded.len(), 3);
+    // A8 and Groceries; the empty Food placeholder is zero everywhere and dropped (7.7).
+    assert_eq!(r.folded.len(), 2);
     assert!(r.folded.iter().all(|s| s.colour == 8));
     assert_eq!(r.folded[0].account, Some(cats[7]));
     assert_eq!(r.folded[1].account, Some(f.groceries));
-    assert_eq!(r.folded[2].account, Some(f.food));
     assert_eq!(other.total.known, eur(&f, dec!(500)));
     assert_eq!(
         other.cells[column(&r, 2026, 1)].known,
@@ -796,11 +795,12 @@ fn feat_reports_basic_ac9_negative_month_keeps_real_value() {
 #[test]
 fn zero_month_is_not_marked_negative() {
     let f = Fixture::new();
+    eur_transfer(&f, d(2026, 10, 5), f.checking, f.groceries, dec!(5.00));
     eur_transfer(&f, d(2026, 11, 5), f.checking, f.groceries, dec!(20.00));
     eur_transfer(&f, d(2026, 11, 6), f.groceries, f.checking, dec!(20.00));
     let r = spending_over_time(&f, ReportPeriod::LastTwelveMonths);
     let row = r
-        .folded
+        .series
         .iter()
         .find(|s| s.account == Some(f.groceries))
         .unwrap();
@@ -834,4 +834,57 @@ fn bucket_boundaries_split_flows() {
     assert_eq!(r.column_totals[oct].known, eur(&f, dec!(10.00)));
     assert_eq!(r.column_totals[nov].known, eur(&f, dec!(25.00)));
     assert_eq!(r.total.known, eur(&f, dec!(35.00)));
+}
+
+#[test]
+fn feat_reports_basic_ac9_other_stacks_only_positive_parts() {
+    let f = Fixture::new();
+    // Seven big categories fill the colours; A and B fold into Other.
+    for n in 1..=7 {
+        let c = category(&f, &format!("Big{n}"), AccountClass::Expense, None);
+        eur_transfer(&f, d(2026, 10, 5), f.checking, c, dec!(1000));
+    }
+    let a = category(&f, "A", AccountClass::Expense, None);
+    let b = category(&f, "B", AccountClass::Expense, None);
+    eur_transfer(&f, d(2026, 11, 5), f.checking, a, dec!(50));
+    eur_transfer(&f, d(2026, 11, 6), b, f.checking, dec!(30));
+    eur_transfer(&f, d(2026, 10, 7), f.checking, b, dec!(20));
+    let r = spending_over_time(&f, ReportPeriod::LastTwelveMonths);
+    assert_eq!(r.series.len(), 8);
+    let other = &r.series[7];
+    let nov = column(&r, 2026, 11);
+    assert_eq!(other.cells[nov].known, eur(&f, dec!(20)));
+    assert_eq!(other.stack[nov].known, eur(&f, dec!(50)));
+    let oct = column(&r, 2026, 10);
+    assert_eq!(other.stack[oct].known, eur(&f, dec!(20)));
+    // Coloured series: positive cells stack as they are.
+    assert_eq!(r.series[0].stack[oct].known, eur(&f, dec!(1000)));
+    assert!(
+        r.series
+            .iter()
+            .flat_map(|s| &s.stack)
+            .all(|c| !c.known.amount().is_sign_negative())
+    );
+}
+
+#[test]
+fn feat_reports_basic_ac9_negative_coloured_cell_stacks_zero() {
+    let f = Fixture::new();
+    eur_transfer(&f, d(2026, 10, 5), f.checking, f.groceries, dec!(100.00));
+    eur_transfer(&f, d(2026, 11, 6), f.groceries, f.checking, dec!(30.00));
+    let r = spending_over_time(&f, ReportPeriod::LastTwelveMonths);
+    let row = &r.series[0];
+    let nov = column(&r, 2026, 11);
+    assert_eq!(row.cells[nov].known, eur(&f, dec!(-30.00)));
+    assert_eq!(row.stack[nov].known, eur(&f, dec!(0)));
+}
+
+#[test]
+fn other_is_omitted_when_every_folded_category_is_zero() {
+    let f = Fixture::new();
+    eur_transfer(&f, d(2026, 10, 5), f.checking, f.groceries, dec!(100.00));
+    let r = spending_over_time(&f, ReportPeriod::LastTwelveMonths);
+    // The fixture's empty Food category is zero in every bucket.
+    assert_eq!(r.series.len(), 1);
+    assert!(r.folded.is_empty());
 }

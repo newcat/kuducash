@@ -8,7 +8,9 @@ use ocash_domain::ids::AccountId;
 use ocash_domain::price::AggregateValuation;
 use ocash_domain::report::{Bucket, ReportPeriod, ResolvedPeriod};
 
-use super::{MissingPrice, ReportContext, ReportSide, flow_value, load, missing_ranges, subtract};
+use super::{
+    MissingPrice, ReportContext, ReportSide, flow_value, load, missing_ranges, subtract, within,
+};
 use crate::AppError;
 use crate::ports::{BookStore, FlowSum};
 use crate::session::BookSession;
@@ -47,13 +49,6 @@ pub struct IncomeSpendingReport {
 }
 
 redacted_debug!(FlowBucket, CategoryRow, IncomeSpendingReport);
-
-/// The flows dated within `[from, to]`; `flows` is ordered by date.
-fn within(flows: &[FlowSum], from: Date, to: Date) -> &[FlowSum] {
-    let start = flows.partition_point(|f| f.date < from);
-    let end = flows.partition_point(|f| f.date <= to);
-    &flows[start..end.max(start)]
-}
 
 fn class_accounts(ctx: &ReportContext, class: AccountClass) -> HashSet<AccountId> {
     ctx.classes

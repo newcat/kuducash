@@ -10,7 +10,9 @@ use ocash_domain::report::rank::{BAR_LIMIT, Ranked, Share, rank_positive, share}
 use ocash_domain::report::{ReportPeriod, ResolvedPeriod};
 use rust_decimal::Decimal;
 
-use super::{MissingPrice, ReportContext, ReportSide, add, flow_value, load, missing_ranges};
+use super::{
+    MissingPrice, ReportContext, ReportSide, add, flow_value, load, missing_ranges, within,
+};
 use crate::AppError;
 use crate::ports::{BookStore, FlowSum};
 use crate::session::BookSession;
@@ -253,7 +255,7 @@ impl<S: BookStore> BookSession<S> {
             for b in &ctx.period.buckets {
                 per_bucket.push(flow_value(
                     &ctx,
-                    &flows,
+                    within(&flows, b.first, b.last),
                     &level_accounts,
                     b.first,
                     b.last,
