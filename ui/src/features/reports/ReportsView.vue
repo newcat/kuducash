@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import type { ReportPeriodDto } from '@/api/generated/types'
@@ -29,7 +29,20 @@ const shell = useShellStore()
 const registry = useCommandRegistry()
 const overview = useBookOverview()
 const commodities = useAllCommodities()
-const today = localToday()
+// Read again when the window is used again, so a view left open past midnight uses the new date.
+const today = ref(localToday())
+const refreshToday = (): void => {
+  const now = localToday()
+  if (now !== today.value) today.value = now
+}
+onMounted(() => {
+  window.addEventListener('focus', refreshToday)
+  document.addEventListener('visibilitychange', refreshToday)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', refreshToday)
+  document.removeEventListener('visibilitychange', refreshToday)
+})
 
 const report = computed<ReportId>(() => {
   const r = route.params.report
@@ -95,7 +108,7 @@ onBeforeUnmount(unregister)
 <template>
   <ViewHeader :title="t('reports.title')" />
   <div class="reports">
-    <OTabs :model-value="report" :tabs="tabs" @update:model-value="open">
+    <OTabs :model-value="report" :tabs="tabs" :label="t('reports.tabs')" @update:model-value="open">
       <template v-for="tab in tabs" :key="tab.value" #[tab.value]>
         <div class="reports__controls">
           <PeriodControl

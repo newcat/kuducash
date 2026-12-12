@@ -291,6 +291,14 @@ describe('selection', () => {
     expect(r.emitted('update:modelValue')[0]).toEqual(['b'])
   })
 
+  it('OTabs names its tablist with the label prop', () => {
+    render(OTabs, {
+      props: { modelValue: 'a', label: 'Reports', tabs: [{ value: 'a', label: 'General' }] },
+      global: testGlobal(),
+    })
+    expect(screen.getByRole('tablist', { name: 'Reports' })).toBeTruthy()
+  })
+
   it('OCheckbox supports the indeterminate state', () => {
     render(OCheckbox, {
       props: { modelValue: 'indeterminate', label: 'All' },

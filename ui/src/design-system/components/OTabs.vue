@@ -1,14 +1,14 @@
 <script setup lang="ts" generic="T extends string">
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 
-defineProps<{ tabs: readonly { value: T; label: string }[] }>()
+defineProps<{ tabs: readonly { value: T; label: string }[]; label?: string }>()
 const model = defineModel<T>({ required: true })
 </script>
 
 <template>
   <!-- Manual activation: arrows move focus, Enter or Space activates (§11). -->
   <TabsRoot v-model="model" activation-mode="manual" class="o-tabs">
-    <TabsList class="o-tabs__list">
+    <TabsList class="o-tabs__list" :aria-label="label">
       <TabsTrigger v-for="tab in tabs" :key="tab.value" :value="tab.value" class="o-tabs__tab">
         {{ tab.label }}
       </TabsTrigger>

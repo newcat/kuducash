@@ -17,6 +17,7 @@ import type { ColumnSeries } from './charts/columnTypes'
 import IncompleteMessage from './charts/IncompleteMessage.vue'
 import { monthYear, searchLink } from './present'
 import { useReport } from './queries'
+import ReportState from './ReportState.vue'
 import ReportTable from './ReportTable.vue'
 import { treeRows, type ReportRow, type ReportSection } from './reportTable'
 import { useReportFormat } from './useReportFormat'
@@ -204,64 +205,66 @@ const statementSection = computed<ReportSection>(() => {
 </script>
 
 <template>
-  <div v-if="report !== null" class="income-spending">
-    <p class="income-spending__headline">
-      <template v-for="(h, i) in headline" :key="h.id">
-        <span v-if="i > 0" aria-hidden="true">·</span>
-        <span class="income-spending__part" :class="{ 'income-spending__part--main': i === 2 }">
-          {{ h.text }}
-        </span>
-        <OIcon
-          v-if="h.marker !== null"
-          :icon="TriangleAlert"
-          class="income-spending__marker"
-          :label="h.marker.text"
-        />
-      </template>
-    </p>
-    <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
-    <template v-if="prefs.prefs.reportView === 'chart'">
-      <ChartFrame :name="chartName" :summary="summary" :items="items" @activate="openById">
-        <template #default="{ active, focused, width, height, patternId }">
-          <ColumnChart
-            :series="series"
-            :buckets="buckets"
-            :kind="kind"
-            :stacked="false"
-            :item-text="itemText"
-            :activatable="() => true"
-            :incomplete="(b: number, s: number) => valueAt(b, s)?.status === 'missing'"
-            :marked="(b: number, s: number) => markerAt(b, s) !== null"
-            :title="(b: number) => label(b)"
-            :footer="footer"
-            :format="(amount: string) => money(amount)"
-            :width="width"
-            :height="height"
-            :active="active"
-            :focused="focused"
-            :pattern-id="patternId"
-            @activate="open"
+  <ReportState :query="query">
+    <div v-if="report !== null" class="income-spending">
+      <p class="income-spending__headline">
+        <template v-for="(h, i) in headline" :key="h.id">
+          <span v-if="i > 0" aria-hidden="true">·</span>
+          <span class="income-spending__part" :class="{ 'income-spending__part--main': i === 2 }">
+            {{ h.text }}
+          </span>
+          <OIcon
+            v-if="h.marker !== null"
+            :icon="TriangleAlert"
+            class="income-spending__marker"
+            :label="h.marker.text"
           />
         </template>
-      </ChartFrame>
-    </template>
-    <template v-else>
-      <ReportTable
-        :caption="t('reports.tab.income_and_spending')"
-        :row-header="t('reports.period.label')"
-        :columns="columns"
-        :sections="[bucketSection]"
-        :commodity="commodity"
-      />
-      <ReportTable
-        :caption="statementSection.heading ?? ''"
-        :row-header="t('reports.income_spending.category')"
-        :columns="[t('reports.income_spending.total')]"
-        :sections="[statementSection]"
-        :commodity="commodity"
-      />
-    </template>
-  </div>
+      </p>
+      <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
+      <template v-if="prefs.prefs.reportView === 'chart'">
+        <ChartFrame :name="chartName" :summary="summary" :items="items" @activate="openById">
+          <template #default="{ active, focused, width, height, patternId }">
+            <ColumnChart
+              :series="series"
+              :buckets="buckets"
+              :kind="kind"
+              :stacked="false"
+              :item-text="itemText"
+              :activatable="() => true"
+              :incomplete="(b: number, s: number) => valueAt(b, s)?.status === 'missing'"
+              :marked="(b: number, s: number) => markerAt(b, s) !== null"
+              :title="(b: number) => label(b)"
+              :footer="footer"
+              :format="(amount: string) => money(amount)"
+              :width="width"
+              :height="height"
+              :active="active"
+              :focused="focused"
+              :pattern-id="patternId"
+              @activate="open"
+            />
+          </template>
+        </ChartFrame>
+      </template>
+      <template v-else>
+        <ReportTable
+          :caption="t('reports.tab.income_and_spending')"
+          :row-header="t('reports.period.label')"
+          :columns="columns"
+          :sections="[bucketSection]"
+          :commodity="commodity"
+        />
+        <ReportTable
+          :caption="statementSection.heading ?? ''"
+          :row-header="t('reports.income_spending.category')"
+          :columns="[t('reports.income_spending.total')]"
+          :sections="[statementSection]"
+          :commodity="commodity"
+        />
+      </template>
+    </div>
+  </ReportState>
 </template>
 
 <style scoped>

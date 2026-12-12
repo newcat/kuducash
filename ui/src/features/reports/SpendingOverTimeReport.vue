@@ -11,6 +11,7 @@ import type { ColumnSeries } from './charts/columnTypes'
 import IncompleteMessage from './charts/IncompleteMessage.vue'
 import { searchLink } from './present'
 import { useReport } from './queries'
+import ReportState from './ReportState.vue'
 import ReportTable from './ReportTable.vue'
 import type { ReportRow, ReportSection } from './reportTable'
 import { useReportFormat } from './useReportFormat'
@@ -171,50 +172,52 @@ const section = computed<ReportSection>(() => {
 </script>
 
 <template>
-  <div v-if="report !== null" class="over-time">
-    <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
-    <template v-if="prefs.prefs.reportView === 'chart'">
-      <ChartFrame
-        :name="chartName"
-        :summary="summary"
-        :items="items"
-        @activate="openBucket"
-        @activate-segment="openSegment"
-      >
-        <template #default="{ active, focused, segment, width, height, patternId }">
-          <ColumnChart
-            :series="series"
-            :buckets="buckets"
-            :kind="kind"
-            :stacked="true"
-            :item-text="itemText"
-            :activatable="(b: number, s: number) => positive(cellAt(b, s)?.known.amount ?? '0')"
-            :incomplete="(b: number, s: number) => cellAt(b, s)?.status === 'missing'"
-            :marked="(b: number, s: number) => markerAt(b, s) !== null"
-            :title="(b: number) => label(b)"
-            :footer="footer"
-            :tip-order="tipOrder"
-            :format="(amount: string) => money(amount)"
-            :width="width"
-            :height="height"
-            :active="active"
-            :focused="focused"
-            :segment="segment"
-            :pattern-id="patternId"
-            @activate="open"
-          />
-        </template>
-      </ChartFrame>
-    </template>
-    <ReportTable
-      v-else
-      :caption="t('reports.tab.spending_over_time')"
-      :row-header="t('reports.over_time.category')"
-      :columns="columns"
-      :sections="[section]"
-      :commodity="commodity"
-    />
-  </div>
+  <ReportState :query="query">
+    <div v-if="report !== null" class="over-time">
+      <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
+      <template v-if="prefs.prefs.reportView === 'chart'">
+        <ChartFrame
+          :name="chartName"
+          :summary="summary"
+          :items="items"
+          @activate="openBucket"
+          @activate-segment="openSegment"
+        >
+          <template #default="{ active, focused, segment, width, height, patternId }">
+            <ColumnChart
+              :series="series"
+              :buckets="buckets"
+              :kind="kind"
+              :stacked="true"
+              :item-text="itemText"
+              :activatable="(b: number, s: number) => positive(cellAt(b, s)?.known.amount ?? '0')"
+              :incomplete="(b: number, s: number) => cellAt(b, s)?.status === 'missing'"
+              :marked="(b: number, s: number) => markerAt(b, s) !== null"
+              :title="(b: number) => label(b)"
+              :footer="footer"
+              :tip-order="tipOrder"
+              :format="(amount: string) => money(amount)"
+              :width="width"
+              :height="height"
+              :active="active"
+              :focused="focused"
+              :segment="segment"
+              :pattern-id="patternId"
+              @activate="open"
+            />
+          </template>
+        </ChartFrame>
+      </template>
+      <ReportTable
+        v-else
+        :caption="t('reports.tab.spending_over_time')"
+        :row-header="t('reports.over_time.category')"
+        :columns="columns"
+        :sections="[section]"
+        :commodity="commodity"
+      />
+    </div>
+  </ReportState>
 </template>
 
 <style scoped>

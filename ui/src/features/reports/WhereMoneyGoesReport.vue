@@ -9,6 +9,7 @@ import IncompleteMessage from './charts/IncompleteMessage.vue'
 import RankedBars, { type RankedBar } from './charts/RankedBars.vue'
 import { searchLink } from './present'
 import { useReport } from './queries'
+import ReportState from './ReportState.vue'
 import ReportTable from './ReportTable.vue'
 import type { ReportRow, ReportSection } from './reportTable'
 import { shareText } from './share'
@@ -191,58 +192,60 @@ const section = computed<ReportSection>(() => {
 </script>
 
 <template>
-  <div v-if="report !== null" class="where-money">
-    <ORadioGroup
-      v-model="sideModel"
-      class="where-money__side"
-      :options="sides"
-      :label="t('reports.where.side')"
-    />
-    <nav class="where-money__crumbs" :aria-label="t('reports.where.breadcrumb')">
-      <ol>
-        <li v-for="(c, i) in crumbs" :key="c.id ?? 'root'">
-          <span v-if="i > 0" aria-hidden="true"> › </span>
-          <span v-if="i === crumbs.length - 1" aria-current="location">{{ c.text }}</span>
-          <RouterLink v-else :to="target(side, c.id)">{{ c.text }}</RouterLink>
-        </li>
-      </ol>
-    </nav>
-    <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
-    <template v-if="prefs.prefs.reportView === 'chart'">
-      <p v-if="bars.length === 0" class="where-money__empty">{{ t('reports.where.empty') }}</p>
-      <ChartFrame
+  <ReportState :query="query">
+    <div v-if="report !== null" class="where-money">
+      <ORadioGroup
+        v-model="sideModel"
+        class="where-money__side"
+        :options="sides"
+        :label="t('reports.where.side')"
+      />
+      <nav class="where-money__crumbs" :aria-label="t('reports.where.breadcrumb')">
+        <ol>
+          <li v-for="(c, i) in crumbs" :key="c.id ?? 'root'">
+            <span v-if="i > 0" aria-hidden="true"> › </span>
+            <span v-if="i === crumbs.length - 1" aria-current="location">{{ c.text }}</span>
+            <RouterLink v-else :to="target(side, c.id)">{{ c.text }}</RouterLink>
+          </li>
+        </ol>
+      </nav>
+      <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
+      <template v-if="prefs.prefs.reportView === 'chart'">
+        <p v-if="bars.length === 0" class="where-money__empty">{{ t('reports.where.empty') }}</p>
+        <ChartFrame
+          v-else
+          :name="chartName"
+          :summary="summary"
+          :items="items"
+          ranked
+          @activate="openById"
+        >
+          <template #default="{ active, focused, width, height, patternId }">
+            <RankedBars
+              :bars="bars"
+              :format="(amount: string, id: string) => money(amount, id)"
+              :tip-line="tipLine"
+              :width="width"
+              :height="height"
+              :active="active"
+              :focused="focused"
+              :pattern-id="patternId"
+              @activate="open"
+            />
+          </template>
+        </ChartFrame>
+      </template>
+      <ReportTable
         v-else
-        :name="chartName"
-        :summary="summary"
-        :items="items"
-        ranked
-        @activate="openById"
-      >
-        <template #default="{ active, focused, width, height, patternId }">
-          <RankedBars
-            :bars="bars"
-            :format="(amount: string, id: string) => money(amount, id)"
-            :tip-line="tipLine"
-            :width="width"
-            :height="height"
-            :active="active"
-            :focused="focused"
-            :pattern-id="patternId"
-            @activate="open"
-          />
-        </template>
-      </ChartFrame>
-    </template>
-    <ReportTable
-      v-else
-      :caption="chartName"
-      :row-header="t('reports.income_spending.category')"
-      :columns="columns"
-      :sections="[section]"
-      expandable
-      :commodity="commodity"
-    />
-  </div>
+        :caption="chartName"
+        :row-header="t('reports.income_spending.category')"
+        :columns="columns"
+        :sections="[section]"
+        expandable
+        :commodity="commodity"
+      />
+    </div>
+  </ReportState>
 </template>
 
 <style scoped>

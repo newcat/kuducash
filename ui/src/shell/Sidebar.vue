@@ -45,7 +45,6 @@ const bookItems = computed(() =>
     return c && c.available() ? [toMenuItem(c, platform, t)] : []
   }),
 )
-// Opens the report viewed last in this book (FEAT-REPORTS-BASIC 1.1); `/reports` redirects there.
 const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' }] as const
 </script>
 
@@ -79,6 +78,7 @@ const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' 
         </RouterLink>
       </li>
       <li>
+        <!-- Opens the report viewed last in this book (FEAT-REPORTS-BASIC 1.1); `/reports` redirects there. -->
         <RouterLink
           to="/reports"
           class="sidebar__area"

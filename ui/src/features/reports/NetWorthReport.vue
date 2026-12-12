@@ -12,6 +12,7 @@ import LineChart from './charts/LineChart.vue'
 import type { LineSeries, LineTip } from './charts/lineTypes'
 import { monthYear } from './present'
 import { useReport } from './queries'
+import ReportState from './ReportState.vue'
 import ReportTable from './ReportTable.vue'
 import { treeRows, type ReportRow, type ReportSection } from './reportTable'
 import { useReportFormat } from './useReportFormat'
@@ -153,58 +154,60 @@ const sheetSection = computed<ReportSection>(() => {
 </script>
 
 <template>
-  <div v-if="report !== null" class="net-worth">
-    <p class="net-worth__headline">
-      <strong class="net-worth__amount">{{ todayText }}</strong>
-      <OIcon
-        v-if="todayMarker !== null"
-        :icon="TriangleAlert"
-        class="net-worth__marker"
-        :label="todayMarker.text"
-      />
-      <span class="net-worth__since">{{ since }}</span>
-      <OIcon
-        v-if="changeMarker !== null"
-        :icon="TriangleAlert"
-        class="net-worth__marker"
-        :label="changeMarker.text"
-      />
-    </p>
-    <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
-    <template v-if="prefs.prefs.reportView === 'chart'">
-      <ChartFrame :name="chartName" :summary="summary" :items="items">
-        <template #default="{ active, focused, width, height }">
-          <LineChart
-            :series="series"
-            :buckets="buckets"
-            :kind="kind"
-            :tips="tips"
-            :format="(amount: string) => money(amount)"
-            :width="width"
-            :height="height"
-            :active="active"
-            :focused="focused"
-          />
-        </template>
-      </ChartFrame>
-    </template>
-    <template v-else>
-      <ReportTable
-        :caption="t('reports.tab.net_worth')"
-        :row-header="t('reports.period.label')"
-        :columns="columns"
-        :sections="[bucketSection]"
-        :commodity="commodity"
-      />
-      <ReportTable
-        :caption="sheetSection.heading ?? ''"
-        :row-header="t('reports.net_worth.account')"
-        :columns="[t('reports.net_worth.balance')]"
-        :sections="[sheetSection]"
-        :commodity="commodity"
-      />
-    </template>
-  </div>
+  <ReportState :query="query">
+    <div v-if="report !== null" class="net-worth">
+      <p class="net-worth__headline">
+        <strong class="net-worth__amount">{{ todayText }}</strong>
+        <OIcon
+          v-if="todayMarker !== null"
+          :icon="TriangleAlert"
+          class="net-worth__marker"
+          :label="todayMarker.text"
+        />
+        <span class="net-worth__since">{{ since }}</span>
+        <OIcon
+          v-if="changeMarker !== null"
+          :icon="TriangleAlert"
+          class="net-worth__marker"
+          :label="changeMarker.text"
+        />
+      </p>
+      <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
+      <template v-if="prefs.prefs.reportView === 'chart'">
+        <ChartFrame :name="chartName" :summary="summary" :items="items">
+          <template #default="{ active, focused, width, height }">
+            <LineChart
+              :series="series"
+              :buckets="buckets"
+              :kind="kind"
+              :tips="tips"
+              :format="(amount: string) => money(amount)"
+              :width="width"
+              :height="height"
+              :active="active"
+              :focused="focused"
+            />
+          </template>
+        </ChartFrame>
+      </template>
+      <template v-else>
+        <ReportTable
+          :caption="t('reports.tab.net_worth')"
+          :row-header="t('reports.period.label')"
+          :columns="columns"
+          :sections="[bucketSection]"
+          :commodity="commodity"
+        />
+        <ReportTable
+          :caption="sheetSection.heading ?? ''"
+          :row-header="t('reports.net_worth.account')"
+          :columns="[t('reports.net_worth.balance')]"
+          :sections="[sheetSection]"
+          :commodity="commodity"
+        />
+      </template>
+    </div>
+  </ReportState>
 </template>
 
 <style scoped>

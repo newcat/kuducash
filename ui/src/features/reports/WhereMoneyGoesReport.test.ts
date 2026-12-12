@@ -210,7 +210,7 @@ describe('WhereMoneyGoesReport', () => {
     expect(row.textContent).toContain('−<1 %')
   })
 
-  it('FEAT-REPORTS-BASIC-AC8: sub-category rows are collapsed and expand with the keyboard', async () => {
+  it('FEAT-REPORTS-BASIC 6.7: sub-category rows are collapsed and expand with the keyboard', async () => {
     await open(() =>
       whereMoneyGoesReady([bar('food', '500.00', 100, true)], {
         total: agg('500.00'),

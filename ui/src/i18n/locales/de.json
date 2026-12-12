@@ -2338,6 +2338,10 @@
   "reports": {
     "title": "Berichte",
     "tabs": "Berichte",
+    "empty_book": "Berichte erscheinen, sobald Sie Buchungen haben.",
+    "empty": "In diesem Zeitraum ist nichts gebucht.",
+    "show_all_time": "Gesamten Zeitraum anzeigen",
+    "error": "Der Bericht konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
     "currency": "Alle Beträge in {currency}",
     "tab": {
       "net_worth": "Vermögen",

@@ -1,7 +1,8 @@
 import { cleanup, screen, waitFor } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NetWorthResultDto, ReportRequest } from '@/api/generated/types'
+import { OcashError } from '@/api/errors'
 import { mountShell, settle, stubLayout } from '@/test/shell'
 import { expectNoForbiddenTerm } from '@/test/terms'
 import { agg, netWorthReady, nwPoint, reportHandlers } from './testing'
@@ -19,6 +20,12 @@ describe('ReportsView', () => {
   afterEach(() => {
     cleanup()
     restore()
+    vi.useRealTimers()
+  })
+
+  it('names the tab list "Reports"', async () => {
+    await mountShell({ path: '/reports/net-worth', handlers: reportHandlers() })
+    expect(screen.getByRole('tablist', { name: 'Reports' })).toBeTruthy()
   })
 
   it('shows the header, the four tabs, the period, the toggle and the currency', async () => {
@@ -147,5 +154,137 @@ describe('ReportsView', () => {
     expect(
       queryClient.getQueryCache().findAll({ queryKey: ['report', 'report_net_worth'] }),
     ).toHaveLength(2)
+  })
+  it('FEAT-REPORTS-BASIC-AC15: empty book shows "Reports appear once you have transactions." with Add transaction', async () => {
+    const empty = () => ({ kind: 'empty_book' }) as never
+    for (const [path, name] of [
+      ['net-worth', 'Net worth'],
+      ['income-and-spending', 'Income and spending'],
+      ['where-the-money-goes', 'Where the money goes'],
+      ['spending-over-time', 'Spending over time'],
+    ] as const) {
+      await mountShell({
+        path: `/reports/${path}`,
+        handlers: reportHandlers({
+          report_net_worth: empty,
+          report_income_and_spending: empty,
+          report_where_the_money_goes: empty,
+          report_spending_over_time: empty,
+        }),
+      })
+      expect(screen.getByRole('tab', { name }).getAttribute('data-state')).toBe('active')
+      expect(screen.getByText('Reports appear once you have transactions.')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Add transaction' })).toBeTruthy()
+      expect(document.querySelector('[aria-roledescription="chart"]')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('FEAT-REPORTS-BASIC-AC15: empty period shows "Nothing in this period." and Show all time sets period=all_time', async () => {
+    const { router } = await mountShell({
+      path: '/reports/net-worth?period=this_year',
+      handlers: reportHandlers({
+        report_net_worth: () => {
+          const r = netWorthReady([nwPoint('2026-01', agg('0.00'), agg('0.00'), agg('0.00'))])
+          if (r.kind === 'ready') r.report.empty_period = true
+          return r
+        },
+      }),
+    })
+    expect(screen.getByText('Nothing in this period.')).toBeTruthy()
+    expect(document.querySelector('[aria-roledescription="chart"]')).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Show all time' }))
+    await settle()
+    expect(router.currentRoute.value.query['period']).toBe('all_time')
+  })
+
+  it('loading shows a skeleton, then OPending after 300 ms', async () => {
+    const { router } = await mountShell({
+      path: '/reports/net-worth',
+      handlers: reportHandlers({ report_income_and_spending: () => new Promise(() => undefined) }),
+    })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await router.push('/reports/income-and-spending')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(document.querySelector('.o-skeleton')).not.toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    await vi.advanceTimersByTimeAsync(299)
+    expect(screen.queryByRole('status')).toBeNull()
+    await vi.advanceTimersByTimeAsync(2)
+    expect(screen.getByRole('status')).toBeTruthy()
+    expect(document.querySelector('.o-skeleton')).not.toBeNull()
+  })
+
+  it('error shows Try again and keeps the period', async () => {
+    let broken = true
+    const { router } = await mountShell({
+      path: '/reports/income-and-spending?period=last_year',
+      handlers: reportHandlers({
+        report_income_and_spending: (r) => {
+          if (broken) throw new OcashError('app.failed')
+          return reportHandlers().report_income_and_spending?.(r) as never
+        },
+      }),
+    })
+    expect(
+      screen.getByText("The report couldn't be loaded. Check the connection and try again."),
+    ).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Period' }).textContent).toContain('Last year')
+    broken = false
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
+    await settle()
+    expect(screen.queryByText(/couldn't be loaded/)).toBeNull()
+    expect(router.currentRoute.value.query['period']).toBe('last_year')
+  })
+
+  it('period change keeps the old chart dimmed', async () => {
+    let hold = false
+    const release: (() => void)[] = []
+    const { router } = await mountShell({
+      path: '/reports/net-worth?period=this_year',
+      handlers: reportHandlers({
+        report_net_worth: (r) =>
+          hold
+            ? new Promise<NetWorthResultDto>((resolve) => {
+                release.push(() => {
+                  resolve(
+                    netWorthReady([nwPoint('2025-01', agg('1.00'), agg('0.00'), agg('1.00'))]),
+                  )
+                })
+              })
+            : netWorthReady([
+                nwPoint(
+                  r.period.kind === 'this_year' ? '2026-01' : '2025-01',
+                  agg('1.00'),
+                  agg('0.00'),
+                  agg('1.00'),
+                ),
+              ]),
+      }),
+    })
+    expect(document.querySelector('.report-state__old')).toBeNull()
+    hold = true
+    await router.replace('/reports/net-worth?period=last_year')
+    await settle()
+    expect(shown()).toContain('Jan 2026')
+    expect(document.querySelector('.report-state__old')).not.toBeNull()
+    release[0]?.()
+    await settle()
+    expect(document.querySelector('.report-state__old')).toBeNull()
+    expect(shown()).toContain('Jan 2025')
+  })
+
+  it('a view left open past midnight asks with the new date after the window is used again', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 12, 23, 59) })
+    const { client } = await mountShell({ path: '/reports/net-worth', handlers: reportHandlers() })
+    const todays = () =>
+      client.calls
+        .filter((c) => c.name === 'report_net_worth')
+        .map((c) => (c.request as ReportRequest).today)
+    expect(todays()).toEqual(['2026-12-12'])
+    vi.setSystemTime(new Date(2026, 11, 13, 0, 1))
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    expect(todays().at(-1)).toBe('2026-12-13')
   })
 })
