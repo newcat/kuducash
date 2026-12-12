@@ -1,7 +1,7 @@
 ---
 id: FEAT-REPORTS-BASIC
 title: "Basic reports: net worth, income and spending, where the money goes, spending over time"
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,

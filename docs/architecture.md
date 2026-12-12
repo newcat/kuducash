@@ -113,6 +113,17 @@ a `CsvLayout` into raw lines, derives `csv:` references and runs the Columns ste
 lives in `ocash-app/src/statement/csv/`. The layout is saved on the account in the same
 change as the import, so Undo restores the earlier one.
 
+### Reports
+
+The four basic reports (FEAT-REPORTS-BASIC) are read-only queries in
+`ocash-app/src/queries/report/`: one module per report plus a shared `mod.rs` that resolves the
+period, finds out whether the book or the period is empty and values amounts with the price
+policy. Calculation, ranking, shares and rounding live in `ocash-domain/src/report/`; the UI
+only formats and draws. `ui/src/features/reports/` holds the Reports view (tabs, period
+control, Chart / Table toggle), one body component per report (`REPORT_BODIES`), the shared
+state wrapper `ReportState.vue` (empty book, empty period, loading, error), and the chart
+components, which are plain SVG with no charting dependency.
+
 ### Operation scopes
 
 Each operation in `ocash-api` has a scope that says who runs it:
