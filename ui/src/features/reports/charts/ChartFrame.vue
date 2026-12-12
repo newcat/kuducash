@@ -161,6 +161,13 @@ function onKey(e: KeyboardEvent): void {
 .o-chart__svg :deep(.o-chart__pattern) {
   display: none;
 }
+/* The warning icon above an incomplete mark and in tooltips. */
+.o-chart__svg :deep(.o-chart__warn),
+.o-chart__svg :deep(.o-chart__tip-icon) {
+  color: var(--o-color-warning);
+  inline-size: var(--o-icon-sm);
+  block-size: var(--o-icon-sm);
+}
 @media (prefers-reduced-motion: reduce) {
   .o-chart__svg :deep(.o-chart__mark) {
     transition: none;

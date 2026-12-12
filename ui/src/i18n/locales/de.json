@@ -2381,8 +2381,6 @@
       "since": "{amount} seit {month}",
       "summary": "Das Vermögen beträgt {amount}, {change}.",
       "chart_name": "Vermögen, {from} bis {to}",
-      "line": "{name}: {amount}",
-      "line_marked": "{name}: {amount} ({marker})",
       "item": "{label}: {values}",
       "balance_sheet": "Bilanz zum {date}",
       "account": "Konto",
@@ -2409,10 +2407,12 @@
       "headline_income": "Einnahmen {amount}",
       "headline_spending": "Ausgaben {amount}",
       "chart_name": "Einnahmen und Ausgaben, {from} bis {to}",
-      "line": "{name}: {amount}",
-      "line_marked": "{name}: {amount} ({marker})",
       "item": "{label}: {values}",
       "statement": "Erfolgsrechnung für {period}"
+    },
+    "tip": {
+      "line": "{name}: {amount}",
+      "line_marked": "{name}: {amount} ({marker})"
     }
   }
 }

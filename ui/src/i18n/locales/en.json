@@ -2381,8 +2381,6 @@
       "since": "{amount} since {month}",
       "summary": "Net worth is {amount}, {change}.",
       "chart_name": "Net worth, {from} to {to}",
-      "line": "{name}: {amount}",
-      "line_marked": "{name}: {amount} ({marker})",
       "item": "{label}: {values}",
       "balance_sheet": "Balance sheet on {date}",
       "account": "Account",
@@ -2409,10 +2407,12 @@
       "headline_income": "Income {amount}",
       "headline_spending": "Spending {amount}",
       "chart_name": "Income and spending, {from} to {to}",
-      "line": "{name}: {amount}",
-      "line_marked": "{name}: {amount} ({marker})",
       "item": "{label}: {values}",
       "statement": "Income statement for {period}"
+    },
+    "tip": {
+      "line": "{name}: {amount}",
+      "line_marked": "{name}: {amount} ({marker})"
     }
   }
 }

@@ -22,3 +22,25 @@ export interface ReportSection {
   heading?: string
   rows: readonly ReportRow[]
 }
+
+/**
+ * A tree section: for each group (a class) its total row, then the accounts of that class in the
+ * core's order, indented by their depth. `rows` are the core's rows, `cell` picks a row's value.
+ */
+export function treeRows<R extends { account: string; depth: number }>(
+  groups: readonly { cls: string; name: string; total: ReportCell }[],
+  rows: readonly R[],
+  accountById: ReadonlyMap<string, { name: string; class: string }>,
+  cell: (row: R) => ReportCell,
+): ReportRow[] {
+  const out: ReportRow[] = []
+  for (const g of groups) {
+    out.push({ id: `group-${g.cls}`, label: g.name, level: 1, strong: true, cells: [g.total] })
+    for (const row of rows) {
+      const account = accountById.get(row.account)
+      if (account?.class !== g.cls) continue
+      out.push({ id: row.account, label: account.name, level: row.depth + 2, cells: [cell(row)] })
+    }
+  }
+  return out
+}

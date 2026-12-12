@@ -171,12 +171,12 @@ describe('IncomeSpendingReport', () => {
         { income: agg('110.00'), spending: agg('60.00'), difference: agg('50.00') },
       ),
     )
-    expect(document.querySelectorAll('.o-column__warn')).toHaveLength(1)
+    expect(document.querySelectorAll('.o-chart__warn')).toHaveLength(1)
     chart().focus()
     const user = userEvent.setup()
     await user.keyboard('{End}')
     await settle()
-    expect(document.querySelectorAll('.o-column__tip-icon')).toHaveLength(1)
+    expect(document.querySelectorAll('.o-chart__tip-icon')).toHaveLength(1)
     expect(tip()).toContain('The price is from Nov 20, 2026.')
   })
 

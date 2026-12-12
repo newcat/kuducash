@@ -181,8 +181,6 @@
   "reports.net_worth.since": "Net worth headline. {amount}: the signed change over the period, e.g. +€8,420.10; {month}: the first month of the period, e.g. Jan 2026.",
   "reports.net_worth.summary": "Screen-reader summary of the chart. {amount}: today's net worth; {change}: the \"since\" phrase, e.g. +€8,420.10 since Jan 2026.",
   "reports.net_worth.chart_name": "Accessible name of the chart. {from}, {to}: the first and last month, e.g. Jan 2026 and Dec 2026.",
-  "reports.net_worth.line": "One line of a tooltip. {name}: the series, e.g. What you own; {amount}: its value.",
-  "reports.net_worth.line_marked": "A tooltip line with a warning. {marker}: why the value is incomplete or stale.",
   "reports.net_worth.item": "Announced for a point. {label}: the bucket, e.g. Nov 2026; {values}: the three tooltip lines.",
   "reports.net_worth.balance_sheet": "Heading of the balance sheet. {date}: the last day of the period.",
   "reports.marker.incomplete": "Tooltip of the warning icon. {list}: the amounts that could not be converted, e.g. VWCE 10.0000.",
@@ -221,10 +219,10 @@
   "reports.income_spending.headline_income": "Headline part. {amount}: income of the period.",
   "reports.income_spending.headline_spending": "Headline part. {amount}: spending of the period.",
   "reports.income_spending.chart_name": "Accessible name of the chart. {from}, {to}: the first and last month, e.g. Jan 2026 and Dec 2026.",
-  "reports.income_spending.line": "One line of a tooltip. {name}: Income or Spending; {amount}: its value.",
-  "reports.income_spending.line_marked": "A tooltip line with a warning. {marker}: why the value is incomplete or stale.",
   "reports.income_spending.item": "Announced for a bucket. {label}: e.g. Nov 2026; {values}: income, spending and the difference.",
   "reports.income_spending.statement": "Heading of the income statement. {period}: the report's period, e.g. Jan 2026–Dec 2026.",
   "reports.income_spending.income_group.expert": "Group label of the income statement in expert mode (the Income class).",
-  "reports.income_spending.expense_group.expert": "Group label of the income statement in expert mode (the Expense class)."
+  "reports.income_spending.expense_group.expert": "Group label of the income statement in expert mode (the Expense class).",
+  "reports.tip.line": "One line of a report tooltip. {name}: the series, e.g. Income or What you own; {amount}: its value.",
+  "reports.tip.line_marked": "A tooltip line with a warning. {marker}: why the value is incomplete or stale."
 }

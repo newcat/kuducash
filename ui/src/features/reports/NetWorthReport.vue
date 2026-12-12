@@ -2,28 +2,19 @@
 import { TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type {
-  AggregateValuationDto,
-  DateText,
-  ReportPeriodDto,
-  SignModeDto,
-} from '@/api/generated/types'
-import { useAllAccounts, useAllCommodities } from '@/api/queries'
+import type { DateText, ReportPeriodDto, SignModeDto } from '@/api/generated/types'
 import OIcon from '@/design-system/components/OIcon.vue'
-import { useFormat } from '@/i18n/context'
-import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
-import { formatMoney } from '@/i18n/format/money'
 import { usePrefsStore } from '@/stores/prefs'
 import ChartFrame, { type ChartItem } from './charts/ChartFrame.vue'
 import IncompleteMessage from './charts/IncompleteMessage.vue'
 import LineChart from './charts/LineChart.vue'
 import type { LineSeries, LineTip } from './charts/lineTypes'
-import { valueMarker } from './markers'
-import { bucketLabel, monthYear } from './present'
+import { monthYear } from './present'
 import { useReport } from './queries'
 import ReportTable from './ReportTable.vue'
-import type { ReportRow, ReportSection } from './reportTable'
+import { treeRows, type ReportRow, type ReportSection } from './reportTable'
+import { useReportFormat } from './useReportFormat'
 
 /**
  * The Net worth report (FEAT-REPORTS-BASIC 4): headline, line chart or table, and the balance
@@ -34,10 +25,7 @@ const props = defineProps<{ period: ReportPeriodDto; today: DateText; sign: Sign
 defineOptions({ inheritAttrs: false })
 
 const { t } = useI18n()
-const ctx = useFormat()
 const prefs = usePrefsStore()
-const accounts = useAllAccounts()
-const commodities = useAllCommodities()
 
 const query = useReport(
   'report_net_worth',
@@ -47,13 +35,6 @@ const report = computed(() => {
   const r = query.data.value
   return r?.kind === 'ready' ? r.report : null
 })
-
-const UNKNOWN: CommodityView = { kind: 'currency', code: 'XXX', scale: 2 }
-const views = computed(
-  () => new Map((commodities.data.value ?? []).map((c) => [c.id, commodityView(c)])),
-)
-const commodity = (id: string): CommodityView => views.value.get(id) ?? UNKNOWN
-const accountById = computed(() => new Map((accounts.data.value ?? []).map((a) => [a.id, a])))
 
 const expert = computed(() => prefs.prefs.expert)
 const names = computed(() => ({
@@ -66,14 +47,8 @@ const points = computed(() => report.value?.points ?? [])
 const buckets = computed(() => points.value.map((p) => p.bucket))
 const kind = computed(() => report.value?.period.kind ?? 'month')
 const currency = computed(() => report.value?.today_net.known.commodity ?? '')
-const money = (amount: string, id: string = currency.value, sign?: 'always') =>
-  formatMoney(amount, commodity(id), ctx.value, sign === undefined ? {} : { sign })
-const label = (i: number, soFar = true) => {
-  const b = buckets.value[i]
-  return b === undefined
-    ? ''
-    : bucketLabel(soFar ? b : { ...b, so_far: false }, kind.value, ctx.value, t)
-}
+const { commodity, accountById, money, label, span, incompleteOnly, valueLine, ctx } =
+  useReportFormat({ buckets, kind, currency })
 
 /** "+€8,420.10 since Jan 2026": the core's change over the period, from its first month. */
 const since = computed(() => {
@@ -87,11 +62,6 @@ const since = computed(() => {
 const todayText = computed(() =>
   report.value === null ? '' : money(report.value.today_net.known.amount),
 )
-/** The headline marks only incomplete values; a stale one shows in tooltip and table (3.5). */
-const incompleteOnly = (v: AggregateValuationDto | undefined) => {
-  const m = v === undefined ? null : valueMarker(v, commodity, ctx.value, t)
-  return m?.kind === 'incomplete' ? m : null
-}
 const todayMarker = computed(() => incompleteOnly(report.value?.today_net))
 const changeMarker = computed(() => incompleteOnly(report.value?.change))
 
@@ -121,15 +91,7 @@ const tips = computed<LineTip[]>(() =>
     title: label(i),
     lines: series.value.map((s) => {
       const v = s.values[i]
-      if (v === undefined) return { text: '', marker: false }
-      const amount = money(v.known.amount, v.known.commodity)
-      const marker = valueMarker(v, commodity, ctx.value, t)
-      return marker === null
-        ? { text: t('reports.net_worth.line', { name: s.name, amount }), marker: false }
-        : {
-            text: t('reports.net_worth.line_marked', { name: s.name, amount, marker: marker.text }),
-            marker: true,
-          }
+      return v === undefined ? { text: '', marker: false } : valueLine(s.name, v)
     }),
   })),
 )
@@ -144,12 +106,7 @@ const items = computed<ChartItem[]>(() =>
   })),
 )
 
-const chartName = computed(() =>
-  t('reports.net_worth.chart_name', {
-    from: label(0, false),
-    to: label(buckets.value.length - 1, false),
-  }),
-)
+const chartName = computed(() => t('reports.net_worth.chart_name', span()))
 const summary = computed(() =>
   t('reports.net_worth.summary', { amount: todayText.value, change: since.value }),
 )
@@ -173,23 +130,17 @@ const sheetSection = computed<ReportSection>(() => {
   const last = points.value[points.value.length - 1]
   const rows: ReportRow[] = []
   if (r !== null && last !== undefined) {
-    const groups = [
-      { cls: 'asset', name: names.value.own, total: last.own },
-      { cls: 'liability', name: names.value.owe, total: last.owe },
-    ] as const
-    for (const g of groups) {
-      rows.push({ id: `group-${g.cls}`, label: g.name, level: 1, strong: true, cells: [g.total] })
-      for (const row of r.balance_sheet) {
-        const account = accountById.value.get(row.account)
-        if (account?.class !== g.cls) continue
-        rows.push({
-          id: row.account,
-          label: account.name,
-          level: row.depth + 2,
-          cells: [row.value],
-        })
-      }
-    }
+    rows.push(
+      ...treeRows(
+        [
+          { cls: 'asset', name: names.value.own, total: last.own },
+          { cls: 'liability', name: names.value.owe, total: last.owe },
+        ],
+        r.balance_sheet,
+        accountById.value,
+        (row) => row.value,
+      ),
+    )
   }
   return {
     id: 'sheet',

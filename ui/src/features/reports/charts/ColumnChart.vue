@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { TriangleAlert } from '@lucide/vue'
 import Decimal from 'decimal.js'
-import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { computed } from 'vue'
 import type { BucketDto, BucketKindDto } from '@/api/generated/types'
 import OIcon from '@/design-system/components/OIcon.vue'
-import { useFormat } from '@/i18n/context'
-import { bucketLabel, thinLabels } from '../present'
+import ChartGrid from './ChartGrid.vue'
+import ChartTooltip from './ChartTooltip.vue'
 import type { ColumnSeries } from './columnTypes'
 import { linearScale } from './scale'
+import { useBucketAxis, useShownBucket } from './useChart'
 
 /**
  * Columns per bucket, grouped side by side or stacked (FEAT-REPORTS-BASIC 5.2, 7.2), drawn inside
@@ -41,9 +41,6 @@ const props = defineProps<{
   patternId: (index: number) => string
 }>()
 const emit = defineEmits<{ activate: [bucket: number, series: number] }>()
-const { t } = useI18n()
-const ctx = useFormat()
-
 const MARGIN = { top: 36, bottom: 28, left: 72, right: 16 }
 const ICON = 16
 const GAP = 2
@@ -133,13 +130,10 @@ function stackTop(b: number): number {
   return Math.min(...(spans.value[b] ?? []).map((s) => y(s.to)), zeroY.value)
 }
 
-const step = computed(() => thinLabels(props.buckets.length, plot.value.w))
-const axis = computed(() =>
-  props.buckets.flatMap((b, i) =>
-    i % step.value === 0
-      ? [{ i, text: bucketLabel({ ...b, so_far: false }, props.kind, ctx.value, t) }]
-      : [],
-  ),
+const axis = useBucketAxis(
+  () => props.buckets,
+  () => props.kind,
+  computed(() => plot.value.w),
 )
 
 const legend = computed(() => {
@@ -151,10 +145,7 @@ const legend = computed(() => {
   })
 })
 
-const hovered = ref(-1)
-const shown = computed(() =>
-  hovered.value >= 0 ? hovered.value : props.focused && props.active >= 0 ? props.active : -1,
-)
+const { hovered, shown } = useShownBucket(() => props)
 const tip = computed(() => {
   const b = shown.value
   if (b < 0 || b >= props.buckets.length) return null
@@ -164,51 +155,27 @@ const tip = computed(() => {
   }))
   const footer = props.footer(b)
   if (footer !== '') lines.push({ text: footer, marker: false })
-  const title = props.title(b)
-  const chars = Math.max(title.length, ...lines.map((l) => l.text.length + 3))
-  const w = chars * 7 + 24
-  const h = 20 + (lines.length + 1) * 18
   const centre = bandX(b) + band.value / 2
-  const left =
-    centre + band.value / 2 + w + 8 > props.width - 8
-      ? centre - band.value / 2 - w - 8
-      : centre + band.value / 2 + 8
-  return { title, lines, x: Math.max(left, 4), y: MARGIN.top, w, h }
+  return {
+    tip: { title: props.title(b), lines },
+    x: centre + band.value / 2 + 8,
+    flipX: centre - band.value / 2 - 8,
+  }
 })
 </script>
 
 <template>
   <g class="o-column">
-    <g class="o-column__grid">
-      <g v-for="tick in scale.ticks" :key="tick">
-        <line
-          :x1="MARGIN.left"
-          :x2="MARGIN.left + plot.w"
-          :y1="y(tick)"
-          :y2="y(tick)"
-          :class="{ 'o-column__zero': y(tick) === zeroY }"
-        />
-        <text
-          :x="MARGIN.left - 8"
-          :y="y(tick)"
-          class="o-column__tick"
-          text-anchor="end"
-          dy="0.32em"
-        >
-          {{ format(tick) }}
-        </text>
-      </g>
-    </g>
-    <text
-      v-for="a in axis"
-      :key="a.i"
-      :x="bandX(a.i) + band / 2"
-      :y="height - 8"
-      class="o-column__tick"
-      text-anchor="middle"
-    >
-      {{ a.text }}
-    </text>
+    <ChartGrid
+      :ticks="scale.ticks"
+      :left="MARGIN.left"
+      :right="MARGIN.left + plot.w"
+      :y="y"
+      :zero-y="zeroY"
+      :format="format"
+      :axis="axis.map((a) => ({ ...a, x: bandX(a.i) + band / 2 }))"
+      :axis-y="height - 8"
+    />
 
     <g class="o-column__legend">
       <g v-for="l in legend" :key="l.name">
@@ -271,48 +238,25 @@ const tip = computed(() => {
       v-for="w in warnings"
       :key="w.key"
       :icon="TriangleAlert"
-      class="o-column__warn"
+      class="o-chart__warn"
       :data-key="w.key"
       :x="w.x - ICON / 2"
       :y="w.y - ICON - 4"
     />
 
-    <g v-if="tip !== null" class="o-column__tip" data-testid="column-tip">
-      <rect class="o-column__tip-box" :x="tip.x" :y="tip.y" :width="tip.w" :height="tip.h" rx="4" />
-      <text :x="tip.x + 12" :y="tip.y + 22" class="o-column__tip-title">{{ tip.title }}</text>
-      <g v-for="(l, i) in tip.lines" :key="i">
-        <OIcon
-          v-if="l.marker"
-          :icon="TriangleAlert"
-          class="o-column__tip-icon"
-          :x="tip.x + 12"
-          :y="tip.y + 22 + (i + 1) * 18 - 12"
-        />
-        <text
-          :x="tip.x + (l.marker ? 32 : 12)"
-          :y="tip.y + 22 + (i + 1) * 18"
-          class="o-column__tip-line"
-        >
-          {{ l.text }}
-        </text>
-      </g>
-    </g>
+    <ChartTooltip
+      v-if="tip !== null"
+      :tip="tip.tip"
+      :x="tip.x"
+      :flip-x="tip.flipX"
+      :y="MARGIN.top"
+      :chart-width="width"
+      testid="column-tip"
+    />
   </g>
 </template>
 
 <style scoped>
-.o-column__grid line {
-  stroke: var(--o-color-border-subtle);
-  stroke-width: 1px;
-}
-.o-column__grid .o-column__zero {
-  stroke: var(--o-color-border);
-}
-.o-column__tick {
-  fill: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
-  font-variant-numeric: var(--o-font-numeric);
-}
 .o-column__name {
   fill: var(--o-color-text);
   font-size: var(--o-text-sm);
@@ -329,26 +273,5 @@ const tip = computed(() => {
 }
 .o-column__focus {
   stroke: var(--o-color-focus);
-}
-.o-column__warn,
-.o-column__tip-icon {
-  color: var(--o-color-warning);
-  inline-size: var(--o-icon-sm);
-  block-size: var(--o-icon-sm);
-}
-.o-column__tip-box {
-  fill: var(--o-color-surface);
-  stroke: var(--o-color-border);
-  stroke-width: 1px;
-}
-.o-column__tip-title {
-  fill: var(--o-color-text);
-  font-size: var(--o-text-sm);
-  font-weight: var(--o-weight-semibold);
-}
-.o-column__tip-line {
-  fill: var(--o-color-text);
-  font-size: var(--o-text-sm);
-  font-variant-numeric: var(--o-font-numeric);
 }
 </style>

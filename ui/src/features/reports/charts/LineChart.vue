@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { TriangleAlert } from '@lucide/vue'
-import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { computed } from 'vue'
 import type { BucketDto, BucketKindDto } from '@/api/generated/types'
 import OIcon from '@/design-system/components/OIcon.vue'
-import { useFormat } from '@/i18n/context'
-import { bucketLabel, thinLabels } from '../present'
+import ChartGrid from './ChartGrid.vue'
+import ChartTooltip from './ChartTooltip.vue'
 import { linearScale } from './scale'
+import { useBucketAxis, useShownBucket } from './useChart'
 import type { LineSeries, LineTip } from './lineTypes'
 
 /**
@@ -28,9 +28,6 @@ const props = defineProps<{
   active: number
   focused: boolean
 }>()
-const { t } = useI18n()
-const ctx = useFormat()
-
 const MARGIN = { top: 28, bottom: 28, left: 72 }
 const ICON = 16
 const LABEL_GAP = 34
@@ -71,13 +68,10 @@ const warnings = computed(() =>
   }),
 )
 
-const step = computed(() => thinLabels(props.buckets.length, plot.value.w))
-const axis = computed(() =>
-  props.buckets.flatMap((b, i) =>
-    i % step.value === 0
-      ? [{ i, text: bucketLabel({ ...b, so_far: false }, props.kind, ctx.value, t) }]
-      : [],
-  ),
+const axis = useBucketAxis(
+  () => props.buckets,
+  () => props.kind,
+  computed(() => plot.value.w),
 )
 
 /** End labels at the last point, pushed apart so that none overlap. */
@@ -95,20 +89,8 @@ const ends = computed(() => {
   })
 })
 
-const hovered = ref(-1)
-const shown = computed(() =>
-  hovered.value >= 0 ? hovered.value : props.focused && props.active >= 0 ? props.active : -1,
-)
-const tip = computed(() => {
-  const tipOf = props.tips[shown.value]
-  if (tipOf === undefined) return null
-  const chars = Math.max(tipOf.title.length, ...tipOf.lines.map((l) => l.text.length + 3))
-  const w = chars * 7 + 24
-  const h = 20 + (tipOf.lines.length + 1) * 18
-  const px = x(shown.value)
-  const left = px + w + 12 > props.width - 8 ? px - w - 12 : px + 12
-  return { ...tipOf, x: Math.max(left, 4), y: MARGIN.top, w, h }
-})
+const { hovered, shown } = useShownBucket(() => props)
+const tip = computed(() => props.tips[shown.value] ?? null)
 const column = computed(() =>
   props.buckets.length < 2 ? plot.value.w : plot.value.w / (props.buckets.length - 1),
 )
@@ -116,30 +98,16 @@ const column = computed(() =>
 
 <template>
   <g class="o-line">
-    <g class="o-line__grid">
-      <g v-for="tick in scale.ticks" :key="tick">
-        <line
-          :x1="MARGIN.left"
-          :x2="MARGIN.left + plot.w"
-          :y1="y(tick)"
-          :y2="y(tick)"
-          :class="{ 'o-line__zero': y(tick) === zeroY }"
-        />
-        <text :x="MARGIN.left - 8" :y="y(tick)" class="o-line__tick" text-anchor="end" dy="0.32em">
-          {{ format(tick) }}
-        </text>
-      </g>
-    </g>
-    <text
-      v-for="a in axis"
-      :key="a.i"
-      :x="x(a.i)"
-      :y="height - 8"
-      class="o-line__tick"
-      text-anchor="middle"
-    >
-      {{ a.text }}
-    </text>
+    <ChartGrid
+      :ticks="scale.ticks"
+      :left="MARGIN.left"
+      :right="MARGIN.left + plot.w"
+      :y="y"
+      :zero-y="zeroY"
+      :format="format"
+      :axis="axis.map((a) => ({ ...a, x: x(a.i) }))"
+      :axis-y="height - 8"
+    />
 
     <path
       v-for="p in paths"
@@ -166,7 +134,7 @@ const column = computed(() =>
       v-for="w in warnings"
       :key="w.first"
       :icon="TriangleAlert"
-      class="o-line__warn"
+      class="o-chart__warn"
       :data-first="w.first"
       :x="w.x - ICON / 2"
       :y="w.y - ICON - 6"
@@ -199,7 +167,15 @@ const column = computed(() =>
       @mouseleave="hovered = -1"
     />
 
-    <g v-if="tip !== null" class="o-line__tip" data-testid="line-tip">
+    <ChartTooltip
+      v-if="tip !== null"
+      :tip="tip"
+      :x="x(shown) + 12"
+      :flip-x="x(shown) - 12"
+      :y="MARGIN.top"
+      :chart-width="width"
+      testid="line-tip"
+    >
       <line
         class="o-line__guide"
         :x1="x(shown)"
@@ -216,37 +192,11 @@ const column = computed(() =>
         fill="none"
         stroke-width="2"
       />
-      <rect class="o-line__tip-box" :x="tip.x" :y="tip.y" :width="tip.w" :height="tip.h" rx="4" />
-      <text :x="tip.x + 12" :y="tip.y + 22" class="o-line__tip-title">{{ tip.title }}</text>
-      <g v-for="(l, i) in tip.lines" :key="i">
-        <OIcon
-          v-if="l.marker"
-          :icon="TriangleAlert"
-          class="o-line__tip-icon"
-          :x="tip.x + 12"
-          :y="tip.y + 22 + (i + 1) * 18 - 12"
-        />
-        <text
-          :x="tip.x + (l.marker ? 32 : 12)"
-          :y="tip.y + 22 + (i + 1) * 18"
-          class="o-line__tip-line"
-        >
-          {{ l.text }}
-        </text>
-      </g>
-    </g>
+    </ChartTooltip>
   </g>
 </template>
 
 <style scoped>
-.o-line__grid line {
-  stroke: var(--o-color-border-subtle);
-  stroke-width: 1px;
-}
-.o-line__grid .o-line__zero {
-  stroke: var(--o-color-border);
-}
-.o-line__tick,
 .o-line__amount {
   fill: var(--o-color-text-muted);
   font-size: var(--o-text-sm);
@@ -260,12 +210,6 @@ const column = computed(() =>
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.o-line__warn,
-.o-line__tip-icon {
-  color: var(--o-color-warning);
-  inline-size: var(--o-icon-sm);
-  block-size: var(--o-icon-sm);
-}
 .o-line__hit {
   fill: transparent;
 }
@@ -275,21 +219,6 @@ const column = computed(() =>
 }
 .o-line__ring {
   stroke: var(--o-color-focus);
-}
-.o-line__tip-box {
-  fill: var(--o-color-surface);
-  stroke: var(--o-color-border);
-  stroke-width: 1px;
-}
-.o-line__tip-title {
-  fill: var(--o-color-text);
-  font-size: var(--o-text-sm);
-  font-weight: var(--o-weight-semibold);
-}
-.o-line__tip-line {
-  fill: var(--o-color-text);
-  font-size: var(--o-text-sm);
-  font-variant-numeric: var(--o-font-numeric);
 }
 @media (forced-colors: active) {
   .o-line__path {

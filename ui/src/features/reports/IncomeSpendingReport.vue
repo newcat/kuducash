@@ -9,21 +9,17 @@ import type {
   ReportPeriodDto,
   SignModeDto,
 } from '@/api/generated/types'
-import { useAllAccounts, useAllCommodities } from '@/api/queries'
 import OIcon from '@/design-system/components/OIcon.vue'
-import { useFormat } from '@/i18n/context'
-import { commodityView, type CommodityView } from '@/i18n/format/commodity'
-import { formatMoney } from '@/i18n/format/money'
 import { usePrefsStore } from '@/stores/prefs'
 import ChartFrame, { type ChartItem } from './charts/ChartFrame.vue'
 import ColumnChart from './charts/ColumnChart.vue'
 import type { ColumnSeries } from './charts/columnTypes'
 import IncompleteMessage from './charts/IncompleteMessage.vue'
-import { valueMarker } from './markers'
-import { bucketLabel, monthYear, searchLink } from './present'
+import { monthYear, searchLink } from './present'
 import { useReport } from './queries'
 import ReportTable from './ReportTable.vue'
-import type { ReportRow, ReportSection } from './reportTable'
+import { treeRows, type ReportRow, type ReportSection } from './reportTable'
+import { useReportFormat } from './useReportFormat'
 
 /**
  * The Income and spending report (FEAT-REPORTS-BASIC 5): headline, grouped columns or table, and
@@ -35,11 +31,8 @@ const props = defineProps<{ period: ReportPeriodDto; today: DateText; sign: Sign
 defineOptions({ inheritAttrs: false })
 
 const { t } = useI18n()
-const ctx = useFormat()
 const router = useRouter()
 const prefs = usePrefsStore()
-const accounts = useAllAccounts()
-const commodities = useAllCommodities()
 
 const query = useReport(
   'report_income_and_spending',
@@ -49,13 +42,6 @@ const report = computed(() => {
   const r = query.data.value
   return r?.kind === 'ready' ? r.report : null
 })
-
-const UNKNOWN: CommodityView = { kind: 'currency', code: 'XXX', scale: 2 }
-const views = computed(
-  () => new Map((commodities.data.value ?? []).map((c) => [c.id, commodityView(c)])),
-)
-const commodity = (id: string): CommodityView => views.value.get(id) ?? UNKNOWN
-const accountById = computed(() => new Map((accounts.data.value ?? []).map((a) => [a.id, a])))
 
 const expert = computed(() => prefs.prefs.expert)
 const names = computed(() => ({
@@ -75,14 +61,8 @@ const flows = computed(() => report.value?.buckets ?? [])
 const buckets = computed(() => flows.value.map((f) => f.bucket))
 const kind = computed(() => report.value?.period.kind ?? 'month')
 const currency = computed(() => report.value?.income.known.commodity ?? '')
-const money = (amount: string, id: string = currency.value) =>
-  formatMoney(amount, commodity(id), ctx.value)
-const label = (i: number, soFar = true) => {
-  const b = buckets.value[i]
-  return b === undefined
-    ? ''
-    : bucketLabel(soFar ? b : { ...b, so_far: false }, kind.value, ctx.value, t)
-}
+const { ctx, commodity, accountById, money, label, span, marker, incompleteOnly, valueLine } =
+  useReportFormat({ buckets, kind, currency })
 
 /** "Saved €1,670.00" or "Spent €80.00 more": the core's sign picks the words, text drops it. */
 function outcome(v: AggregateValuationDto, key: 'saved' | 'spent_short' | 'spent_long'): string {
@@ -95,11 +75,6 @@ function outcome(v: AggregateValuationDto, key: 'saved' | 'spent_short' | 'spent
 const saved = (v: AggregateValuationDto) => !v.known.amount.startsWith('-')
 const differenceText = (v: AggregateValuationDto) => outcome(v, saved(v) ? 'saved' : 'spent_short')
 
-/** The headline marks only incomplete values; a stale one shows in tooltip and table (3.5). */
-const incompleteOnly = (v: AggregateValuationDto | undefined) => {
-  const m = v === undefined ? null : valueMarker(v, commodity, ctx.value, t)
-  return m?.kind === 'incomplete' ? m : null
-}
 const headline = computed(() => {
   const r = report.value
   if (r === null) return []
@@ -125,6 +100,9 @@ const headline = computed(() => {
 })
 const summary = computed(() => headline.value.map((h) => h.text).join(', '))
 
+// The two series by name: bar index 0 is income, 1 is spending.
+const INCOME = 0
+const SPENDING = 1
 const series = computed<ColumnSeries[]>(() => [
   { name: names.value.income, colour: 3, values: flows.value.map((f) => f.income.known.amount) },
   {
@@ -134,20 +112,14 @@ const series = computed<ColumnSeries[]>(() => [
   },
 ])
 const valueAt = (b: number, s: number): AggregateValuationDto | undefined =>
-  s === 0 ? flows.value[b]?.income : flows.value[b]?.spending
+  s === INCOME ? flows.value[b]?.income : flows.value[b]?.spending
 const markerAt = (b: number, s: number) => {
   const v = valueAt(b, s)
-  return v === undefined ? null : valueMarker(v, commodity, ctx.value, t)
+  return v === undefined ? null : marker(v)
 }
 const itemText = (b: number, s: number): string => {
   const v = valueAt(b, s)
-  if (v === undefined) return ''
-  const name = series.value[s]?.name ?? ''
-  const amount = money(v.known.amount, v.known.commodity)
-  const marker = markerAt(b, s)
-  return marker === null
-    ? t('reports.income_spending.line', { name, amount })
-    : t('reports.income_spending.line_marked', { name, amount, marker: marker.text })
+  return v === undefined ? '' : valueLine(series.value[s]?.name ?? '', v).text
 }
 const footer = (b: number): string => {
   const f = flows.value[b]
@@ -159,7 +131,7 @@ const items = computed<ChartItem[]>(() =>
     id: f.bucket.first,
     text: t('reports.income_spending.item', {
       label: label(i),
-      values: [itemText(i, 0), itemText(i, 1), footer(i)].join(', '),
+      values: [itemText(i, INCOME), itemText(i, SPENDING), footer(i)].join(', '),
     }),
     activatable: true,
   })),
@@ -174,12 +146,7 @@ const openById = (id: string): void => {
   open(buckets.value.findIndex((b) => b.first === id))
 }
 
-const chartName = computed(() =>
-  t('reports.income_spending.chart_name', {
-    from: label(0, false),
-    to: label(buckets.value.length - 1, false),
-  }),
-)
+const chartName = computed(() => t('reports.income_spending.chart_name', span()))
 
 // Table: newest bucket first, then the totals of the whole period.
 const columns = computed(() => [names.value.income, names.value.spending, names.value.difference])
@@ -216,23 +183,17 @@ const statementSection = computed<ReportSection>(() => {
   const r = report.value
   const rows: ReportRow[] = []
   if (r !== null) {
-    const groups = [
-      { cls: 'income', name: names.value.incomeGroup, total: r.income },
-      { cls: 'expense', name: names.value.expenseGroup, total: r.spending },
-    ] as const
-    for (const g of groups) {
-      rows.push({ id: `group-${g.cls}`, label: g.name, level: 1, strong: true, cells: [g.total] })
-      for (const row of r.income_statement) {
-        const account = accountById.value.get(row.account)
-        if (account?.class !== g.cls) continue
-        rows.push({
-          id: row.account,
-          label: account.name,
-          level: row.depth + 2,
-          cells: [row.total],
-        })
-      }
-    }
+    rows.push(
+      ...treeRows(
+        [
+          { cls: 'income', name: names.value.incomeGroup, total: r.income },
+          { cls: 'expense', name: names.value.expenseGroup, total: r.spending },
+        ],
+        r.income_statement,
+        accountById.value,
+        (row) => row.total,
+      ),
+    )
   }
   return {
     id: 'statement',
