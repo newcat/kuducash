@@ -2413,6 +2413,21 @@
     "tip": {
       "line": "{name}: {amount}",
       "line_marked": "{name}: {amount} ({marker})"
+    },
+    "where": {
+      "all_categories": "Alle Kategorien",
+      "directly": "{category} (direkt)",
+      "other": "Andere ({count} Kategorie) | Andere ({count} Kategorien)",
+      "side": "Anzeigen",
+      "breadcrumb": "Kategorie",
+      "empty": "In diesem Zeitraum gibt es nichts.",
+      "chart_name": "{side} nach Kategorie: {category}",
+      "summary": "{side}: insgesamt {amount}.",
+      "share": "{value} %",
+      "below_one": "<1 %",
+      "below_one_negative": "−<1 %",
+      "no_share": "—",
+      "share_column": "Anteil"
     }
   }
 }

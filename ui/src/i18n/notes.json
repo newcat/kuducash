@@ -224,5 +224,15 @@
   "reports.income_spending.income_group.expert": "Group label of the income statement in expert mode (the Income class).",
   "reports.income_spending.expense_group.expert": "Group label of the income statement in expert mode (the Expense class).",
   "reports.tip.line": "One line of a report tooltip. {name}: the series, e.g. Income or What you own; {amount}: its value.",
-  "reports.tip.line_marked": "A tooltip line with a warning. {marker}: why the value is incomplete or stale."
+  "reports.tip.line_marked": "A tooltip line with a warning. {marker}: why the value is incomplete or stale.",
+  "reports.where.directly": "Bar and row for what is booked on the category itself, not on a sub-category. {category}: the category's name, e.g. Food.",
+  "reports.where.other": "Last bar: the smaller categories folded together. {count}: how many categories it holds. The singular form is for 1.",
+  "reports.where.chart_name": "Accessible name of the chart. {side}: Spending or Income; {category}: the category shown, or All categories.",
+  "reports.where.summary": "Screen-reader summary of the chart. {side}: Spending or Income; {amount}: the level's total.",
+  "reports.where.share": "A share of the total. {value}: a whole percent number, e.g. 13. Keep the space before the sign where the language writes one.",
+  "reports.where.below_one": "A share that is more than 0 but rounds to 0 percent.",
+  "reports.where.below_one_negative": "The same for a negative share; starts with a minus sign (U+2212).",
+  "reports.where.no_share": "Shown in place of a share when the level has none, e.g. its total is zero.",
+  "reports.where.side": "Label of the Spending / Income switch.",
+  "reports.where.breadcrumb": "Label of the category path above the chart, e.g. All categories › Food."
 }

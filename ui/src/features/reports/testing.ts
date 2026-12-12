@@ -2,9 +2,11 @@
 import type {
   AggregateValuationDto,
   BalanceRowDto,
+  BarDto,
   CategoryRowDto,
   DateText,
   FlowBucketDto,
+  LevelRowDto,
   IncomeSpendingResultDto,
   MissingPriceDto,
   NetWorthPointDto,
@@ -12,6 +14,7 @@ import type {
   ReportPeriodDto,
   ResolvedPeriodDto,
   ValuationStatusDto,
+  WhereMoneyGoesResultDto,
 } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { BOOK, EUR, openBookHandlers } from '@/test/shell'
@@ -107,6 +110,17 @@ function incomeSpendingFor(first: DateText, last: DateText): IncomeSpendingResul
   return result
 }
 
+/** The default Where the money goes answer of `reportHandlers`: no categories, over `first..last`. */
+function whereMoneyGoesFor(
+  first: DateText,
+  last: DateText,
+  side: 'spending' | 'income',
+): WhereMoneyGoesResultDto {
+  const result = whereMoneyGoesReady([], { side })
+  if (result.kind === 'ready') result.report.period = { ...result.report.period, first, last }
+  return result
+}
+
 /** An open book whose reports all answer with the period they were asked for (as a stub). */
 export function reportHandlers(o: { fiscalYearStart?: string } & MockHandlers = {}): MockHandlers {
   const { fiscalYearStart, ...over } = o
@@ -125,7 +139,7 @@ export function reportHandlers(o: { fiscalYearStart?: string } & MockHandlers = 
     }),
     report_net_worth: (r) => netWorthFor(first(r.period), '2026-12-31'),
     report_income_and_spending: (r) => incomeSpendingFor(first(r.period), '2026-12-31'),
-    report_where_the_money_goes: (r) => readyFor(first(r.period), '2026-12-31'),
+    report_where_the_money_goes: (r) => whereMoneyGoesFor(first(r.period), '2026-12-31', r.side),
     report_spending_over_time: (r) => readyFor(first(r.period), '2026-12-31'),
     ...over,
   })
@@ -172,6 +186,34 @@ export function incomeSpendingReady(
       spending: o.spending,
       difference: o.difference,
       income_statement: o.statement ?? [],
+      missing: o.missing ?? [],
+      empty_period: false,
+    },
+  }
+}
+
+/** A ready Where the money goes response over 2026-01-01..2026-12-31 with the given level. */
+export function whereMoneyGoesReady(
+  bars: BarDto[],
+  o: {
+    rows?: LevelRowDto[]
+    total?: AggregateValuationDto
+    side?: 'spending' | 'income'
+    category?: string | null
+    path?: string[]
+    missing?: MissingPriceDto[]
+  } = {},
+): WhereMoneyGoesResultDto {
+  return {
+    kind: 'ready',
+    report: {
+      period: { first: '2026-01-01', last: '2026-12-31', kind: 'month', buckets: [] },
+      side: o.side ?? 'spending',
+      category: o.category ?? null,
+      path: o.path ?? [],
+      bars,
+      rows: o.rows ?? [],
+      total: o.total ?? agg('0.00'),
       missing: o.missing ?? [],
       empty_period: false,
     },
