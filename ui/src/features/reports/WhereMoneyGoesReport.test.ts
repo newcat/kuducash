@@ -236,7 +236,7 @@ describe('WhereMoneyGoesReport', () => {
     await user.click(screen.getByRole('radio', { name: 'Table' }))
     await settle()
     expect(screen.queryByRole('row', { name: /Groceries/ })).toBeNull()
-    const toggle = screen.getByRole('button', { name: 'Food' })
+    const toggle = screen.getByRole('button', { name: 'Show sub-categories of Food' })
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     toggle.focus()
     await user.keyboard('{Enter}')

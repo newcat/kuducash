@@ -2428,6 +2428,18 @@
       "below_one_negative": "−<1 %",
       "no_share": "—",
       "share_column": "Anteil"
+    },
+    "table": {
+      "show_sub": "Unterkategorien von {name} anzeigen"
+    },
+    "over_time": {
+      "other": "Sonstige",
+      "chart_name": "Ausgaben im Zeitverlauf, {from} bis {to}",
+      "item": "{label}: {values}",
+      "line_note": "{line} ({note})",
+      "refund_note": "mehr Erstattungen als Ausgaben",
+      "summary": "Die Ausgaben insgesamt betragen {amount}.",
+      "category": "Kategorie"
     }
   }
 }

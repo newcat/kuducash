@@ -32,6 +32,8 @@ const props = defineProps<{
   /** The tooltip's heading and an optional last line (e.g. "Saved €620.10"). */
   title: (bucket: number) => string
   footer: (bucket: number) => string
+  /** The order of the series' lines in a bucket's tooltip; the series order when omitted. */
+  tipOrder?: (bucket: number) => readonly number[]
   format: (amount: string) => string
   /** From the frame's slot. */
   width: number
@@ -149,7 +151,8 @@ const { hovered, shown } = useShownBucket(() => props)
 const tip = computed(() => {
   const b = shown.value
   if (b < 0 || b >= props.buckets.length) return null
-  const lines = props.series.map((_, i) => ({
+  const order = props.tipOrder?.(b) ?? props.series.map((_, i) => i)
+  const lines = order.map((i) => ({
     text: props.itemText(b, i),
     marker: props.marked(b, i),
   }))

@@ -2428,6 +2428,18 @@
       "below_one_negative": "−<1 %",
       "no_share": "—",
       "share_column": "Share"
+    },
+    "table": {
+      "show_sub": "Show sub-categories of {name}"
+    },
+    "over_time": {
+      "other": "Other",
+      "chart_name": "Spending over time, {from} to {to}",
+      "item": "{label}: {values}",
+      "line_note": "{line} ({note})",
+      "refund_note": "more refunds than spending",
+      "summary": "Total spending is {amount}.",
+      "category": "Category"
     }
   }
 }

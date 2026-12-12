@@ -1,8 +1,8 @@
-import { computed, defineComponent, h, type Component, type PropType } from 'vue'
+import type { Component } from 'vue'
 import type { DateText, ReportPeriodDto, ReportSideDto, SignModeDto } from '@/api/generated/types'
-import { useReport, type ReportOp, type RequestOf, type ResponseOf } from './queries'
 import IncomeSpendingReport from './IncomeSpendingReport.vue'
 import NetWorthReport from './NetWorthReport.vue'
+import SpendingOverTimeReport from './SpendingOverTimeReport.vue'
 import WhereMoneyGoesReport from './WhereMoneyGoesReport.vue'
 import type { ReportId } from './url'
 
@@ -16,52 +16,13 @@ export interface ReportBodyProps {
 }
 
 /**
- * THE SEAM for Tasks 13-16. Each report's body component replaces its placeholder here; the
- * view mounts `REPORT_BODIES[report]` below the period control with `ReportBodyProps`, and the
- * body runs its own query (`useReport`) and draws chart and table.
+ * THE SEAM between the view and the reports: the view mounts `REPORT_BODIES[report]` below the
+ * period control with `ReportBodyProps`, and the body runs its own query (`useReport`) and draws
+ * chart and table.
  */
-function placeholder<Op extends ReportOp>(
-  op: Op,
-  request: (p: ReportBodyProps) => RequestOf<Op>,
-  resolved: (r: ResponseOf<Op>) => { first: DateText; last: DateText } | null,
-): Component {
-  return defineComponent({
-    props: {
-      period: { type: Object as PropType<ReportPeriodDto>, required: true },
-      today: { type: String, required: true },
-      side: { type: String as PropType<ReportSideDto>, required: true },
-      category: { type: String as PropType<string | null>, default: null },
-      sign: { type: String as PropType<SignModeDto>, required: true },
-    },
-    setup(props) {
-      const query = useReport(
-        op,
-        computed(() => request(props as ReportBodyProps)),
-      )
-      // Shows nothing yet. The resolved range is a seam for tests: they read which period's
-      // response is on screen. The real bodies draw their own output instead.
-      return () => {
-        const range = query.data.value === undefined ? null : resolved(query.data.value)
-        return h('span', {
-          class: 'o-visually-hidden',
-          'aria-hidden': 'true',
-          'data-report-range': range === null ? '' : `${range.first}..${range.last}`,
-        })
-      }
-    },
-  })
-}
-
-const range = (r: { kind: string; report?: { period: { first: DateText; last: DateText } } }) =>
-  r.kind === 'ready' && r.report ? r.report.period : null
-
 export const REPORT_BODIES: Record<ReportId, Component> = {
   'net-worth': NetWorthReport,
   'income-and-spending': IncomeSpendingReport,
   'where-the-money-goes': WhereMoneyGoesReport,
-  'spending-over-time': placeholder(
-    'report_spending_over_time',
-    (p) => ({ period: p.period, today: p.today }),
-    range,
-  ),
+  'spending-over-time': SpendingOverTimeReport,
 }

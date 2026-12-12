@@ -14,6 +14,8 @@ export interface ReportRow {
   /** A group or total row. */
   strong?: boolean
   cells: readonly ReportCell[]
+  /** A note beside the value of the cell at the same index, e.g. "more refunds than spending". */
+  notes?: readonly (string | null)[]
 }
 
 export interface ReportSection {

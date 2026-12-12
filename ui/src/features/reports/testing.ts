@@ -13,6 +13,8 @@ import type {
   NetWorthResultDto,
   ReportPeriodDto,
   ResolvedPeriodDto,
+  SeriesRowDto,
+  SpendingOverTimeResultDto,
   ValuationStatusDto,
   WhereMoneyGoesResultDto,
 } from '@/api/generated/types'
@@ -121,6 +123,61 @@ function whereMoneyGoesFor(
   return result
 }
 
+/** One category's row of Spending over time; `account` null is Other. */
+export const seriesRow = (
+  account: string | null,
+  colour: number,
+  cells: AggregateValuationDto[],
+  total: AggregateValuationDto,
+): SeriesRowDto => ({ account, colour, cells, total })
+
+/** A ready Spending over time response over monthly `buckets` ("2026-10", ...). */
+export function spendingOverTimeReady(
+  months: string[],
+  series: SeriesRowDto[],
+  o: {
+    folded?: SeriesRowDto[]
+    columnTotals: AggregateValuationDto[]
+    total: AggregateValuationDto
+    missing?: MissingPriceDto[]
+  },
+): SpendingOverTimeResultDto {
+  const buckets = months.map((m) => ({
+    first: `${m}-01`,
+    last: `${m}-30`,
+    so_far: false,
+    whole: true,
+  }))
+  return {
+    kind: 'ready',
+    report: {
+      period: {
+        first: buckets[0]?.first ?? '2026-01-01',
+        last: buckets[buckets.length - 1]?.last ?? '2026-12-31',
+        kind: 'month',
+        buckets,
+      },
+      series,
+      folded: o.folded ?? [],
+      column_totals: o.columnTotals,
+      total: o.total,
+      missing: o.missing ?? [],
+      empty_period: false,
+    },
+  }
+}
+
+/** The default Spending over time answer of `reportHandlers`: one month, no categories. */
+function spendingOverTimeFor(first: DateText, last: DateText): SpendingOverTimeResultDto {
+  const zero = agg('0.00')
+  const result = spendingOverTimeReady([first.slice(0, 7)], [], {
+    columnTotals: [zero],
+    total: zero,
+  })
+  if (result.kind === 'ready') result.report.period = { ...result.report.period, first, last }
+  return result
+}
+
 /** An open book whose reports all answer with the period they were asked for (as a stub). */
 export function reportHandlers(o: { fiscalYearStart?: string } & MockHandlers = {}): MockHandlers {
   const { fiscalYearStart, ...over } = o
@@ -140,7 +197,7 @@ export function reportHandlers(o: { fiscalYearStart?: string } & MockHandlers = 
     report_net_worth: (r) => netWorthFor(first(r.period), '2026-12-31'),
     report_income_and_spending: (r) => incomeSpendingFor(first(r.period), '2026-12-31'),
     report_where_the_money_goes: (r) => whereMoneyGoesFor(first(r.period), '2026-12-31', r.side),
-    report_spending_over_time: (r) => readyFor(first(r.period), '2026-12-31'),
+    report_spending_over_time: (r) => spendingOverTimeFor(first(r.period), '2026-12-31'),
     ...over,
   })
 }

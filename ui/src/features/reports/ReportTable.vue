@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ChevronRight, TriangleAlert } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { ChevronRight, Info, TriangleAlert } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AggregateValuationDto } from '@/api/generated/types'
 import OAmount from '@/design-system/components/OAmount.vue'
@@ -37,6 +37,11 @@ const ctx = useFormat()
 
 const marker = (c: AggregateValuationDto) => valueMarker(c, props.commodity, ctx.value, t)
 const open = ref<ReadonlySet<string>>(new Set())
+// Another report, side or category brings other rows: they start collapsed again.
+const rowIds = computed(() => props.sections.flatMap((s) => s.rows.map((r) => r.id)).join('\u0000'))
+watch(rowIds, () => {
+  open.value = new Set()
+})
 function toggle(id: string): void {
   const next = new Set(open.value)
   if (!next.delete(id)) next.add(id)
@@ -100,10 +105,10 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
               class="report-table__toggle"
               :class="{ 'report-table__toggle--open': open.has(r.id) }"
               :aria-expanded="open.has(r.id)"
-              :aria-label="r.label"
+              :aria-label="t('reports.table.show_sub', { name: r.label })"
               @click="toggle(r.id)"
             >
-              <OIcon :icon="ChevronRight" size="sm" />
+              <OIcon :icon="ChevronRight" size="sm" aria-hidden="true" />
             </button>
             {{ r.label }}
           </th>
@@ -120,6 +125,11 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
                 </span>
               </OTooltip>
               <OAmount :value="c.known.amount" :commodity="commodity(c.known.commodity)" />
+              <OTooltip v-if="r.notes?.[i]" :text="r.notes[i] ?? ''">
+                <span class="report-table__note" tabindex="0">
+                  <OIcon :icon="Info" :label="r.notes[i] ?? ''" />
+                </span>
+              </OTooltip>
             </template>
             <template v-else>{{ c ?? '' }}</template>
           </td>
@@ -135,6 +145,7 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
 }
 .report-table__table {
   inline-size: 100%;
+  min-inline-size: max-content;
   border-collapse: collapse;
 }
 .report-table__table th,
@@ -153,6 +164,9 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
   white-space: nowrap;
 }
 .report-table__first {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--o-color-surface);
   padding-inline-start: calc(
     var(--o-space-4) + var(--report-level, 0) * var(--o-space-5)
   ) !important;
@@ -177,6 +191,12 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
 .report-table__heading {
   padding-block-start: var(--o-space-5) !important;
   font-weight: var(--o-weight-semibold) !important;
+}
+.report-table__note {
+  display: inline-flex;
+  margin-inline-start: var(--o-space-2);
+  vertical-align: middle;
+  color: var(--o-color-text-muted);
 }
 .report-table__marker {
   display: inline-flex;

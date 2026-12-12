@@ -234,5 +234,13 @@
   "reports.where.below_one_negative": "The same for a negative share; starts with a minus sign (U+2212).",
   "reports.where.no_share": "Shown in place of a share when the level has none, e.g. its total is zero.",
   "reports.where.side": "Label of the Spending / Income switch.",
-  "reports.where.breadcrumb": "Label of the category path above the chart, e.g. All categories › Food."
+  "reports.where.breadcrumb": "Label of the category path above the chart, e.g. All categories › Food.",
+  "reports.table.show_sub": "Accessible name of the button that opens the sub-categories of a table row. {name}: the row's category.",
+  "reports.over_time.other": "Legend and table name of the group of smaller categories in Spending over time.",
+  "reports.over_time.chart_name": "Accessible name of the chart. {from}, {to}: first and last bucket.",
+  "reports.over_time.item": "Screen-reader line of one bucket. {label}: the bucket; {values}: the categories' amounts and the total.",
+  "reports.over_time.line_note": "A tooltip line with a note. {line}: the category and amount; {note}: why, e.g. more refunds than spending.",
+  "reports.over_time.refund_note": "Note on a category whose refunds exceeded its spending in a bucket.",
+  "reports.over_time.summary": "Screen-reader summary of the chart. {amount}: total spending of the period.",
+  "reports.over_time.category": "Header of the first column of the table: the categories."
 }
