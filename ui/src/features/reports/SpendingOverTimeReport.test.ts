@@ -2,6 +2,7 @@ import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AccountDto, SpendingOverTimeResultDto } from '@/api/generated/types'
+import { announcement } from '@/shell/announce'
 import { ACCOUNTS, mountShell, settle, stubLayout } from '@/test/shell'
 import { expectNoForbiddenTerm } from '@/test/terms'
 import { agg, reportHandlers, seriesRow, spendingOverTimeReady } from './testing'
@@ -116,6 +117,38 @@ describe('SpendingOverTimeReport', () => {
     await user.click(segments()[7] as Element)
     await settle()
     q = router.currentRoute.value.query
+    expect(router.currentRoute.value.path).toBe('/search')
+    expect(q.account).toBeUndefined()
+    expect(q.from).toBe('2026-11-01')
+  })
+
+  it('keyboard: Up selects a segment and announces it; Enter opens Search with sub-accounts', async () => {
+    const { router } = await open()
+    chart().focus()
+    const user = userEvent.setup()
+    await user.keyboard('{End}{ArrowUp}')
+    await settle()
+    expect(announcement.value).toBe('Rent: €400.00')
+    expect(document.querySelectorAll('.o-column__focus')).toHaveLength(2)
+    await user.keyboard('{ArrowUp}{Enter}')
+    await settle()
+    const q = router.currentRoute.value.query
+    expect(router.currentRoute.value.path).toBe('/search')
+    expect(q.account).toBe('food')
+    expect(q.sub).toBe('1')
+    expect(q.from).toBe('2026-11-01')
+  })
+
+  it('keyboard: the Other segment opens the bucket without account; refunds are announced', async () => {
+    const { router } = await open()
+    chart().focus()
+    const user = userEvent.setup()
+    await user.keyboard('{End}{ArrowUp}{ArrowUp}{ArrowUp}')
+    await settle()
+    expect(announcement.value).toBe('Fun: −€30.00 (more refunds than spending)')
+    await user.keyboard('{ArrowUp}{Enter}')
+    await settle()
+    const q = router.currentRoute.value.query
     expect(router.currentRoute.value.path).toBe('/search')
     expect(q.account).toBeUndefined()
     expect(q.from).toBe('2026-11-01')

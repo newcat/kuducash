@@ -95,6 +95,18 @@ const items = computed<ChartItem[]>(() =>
       values: [...tipOrder(i).map((s) => itemText(i, s)), footer(i)].join(', '),
     }),
     activatable: true,
+    // Up and Down step through every category with a value here, in stacking order.
+    segments: rows.value.flatMap((r, s) =>
+      /[1-9]/.test(r.cells[i]?.known.amount ?? '0')
+        ? [
+            {
+              series: s,
+              text: itemText(i, s),
+              activatable: positive(r.cells[i]?.known.amount ?? '0'),
+            },
+          ]
+        : [],
+    ),
   })),
 )
 const summary = computed(() =>
@@ -115,6 +127,11 @@ function open(bucket: number, s: number): void {
 function openBucket(id: string): void {
   const b = buckets.value.find((x) => x.first === id)
   if (b !== undefined) void router.push(searchLink(b))
+}
+
+function openSegment(id: string, s: number): void {
+  const bucket = buckets.value.findIndex((x) => x.first === id)
+  if (bucket >= 0) open(bucket, s)
 }
 
 const columns = computed(() => [
@@ -157,8 +174,14 @@ const section = computed<ReportSection>(() => {
   <div v-if="report !== null" class="over-time">
     <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
     <template v-if="prefs.prefs.reportView === 'chart'">
-      <ChartFrame :name="chartName" :summary="summary" :items="items" @activate="openBucket">
-        <template #default="{ active, focused, width, height, patternId }">
+      <ChartFrame
+        :name="chartName"
+        :summary="summary"
+        :items="items"
+        @activate="openBucket"
+        @activate-segment="openSegment"
+      >
+        <template #default="{ active, focused, segment, width, height, patternId }">
           <ColumnChart
             :series="series"
             :buckets="buckets"
@@ -176,6 +199,7 @@ const section = computed<ReportSection>(() => {
             :height="height"
             :active="active"
             :focused="focused"
+            :segment="segment"
             :pattern-id="patternId"
             @activate="open"
           />

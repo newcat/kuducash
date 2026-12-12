@@ -40,6 +40,8 @@ const props = defineProps<{
   height: number
   active: number
   focused: boolean
+  /** The series whose segment has keyboard focus in the active bucket, or -1 (stacked only). */
+  segment?: number
   patternId: (index: number) => string
 }>()
 const emit = defineEmits<{ activate: [bucket: number, series: number] }>()
@@ -236,6 +238,18 @@ const tip = computed(() => {
         pointer-events="none"
       />
     </g>
+
+    <rect
+      v-for="bar in bars.filter((x) => focused && x.b === active && x.i === segment)"
+      :key="`focus-${String(bar.b)}-${String(bar.i)}`"
+      class="o-column__focus"
+      :x="bar.x - 2"
+      :y="bar.y - 2"
+      :width="barWidth + 4"
+      :height="bar.h + 4"
+      fill="none"
+      stroke-width="2"
+    />
 
     <OIcon
       v-for="w in warnings"

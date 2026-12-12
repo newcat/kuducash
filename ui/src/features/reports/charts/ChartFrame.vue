@@ -14,6 +14,11 @@ export interface ChartItem {
   text: string
   /** Whether Enter (like a click) opens something. */
   activatable: boolean
+  /**
+   * Stacked columns: the parts of this item that Up and Down step through, in stacking order.
+   * `series` is the part's series index; Enter on a part emits `activate-segment`.
+   */
+  segments?: readonly { series: number; text: string; activatable: boolean }[]
 }
 
 const props = defineProps<{
@@ -25,7 +30,10 @@ const props = defineProps<{
   /** Horizontal bars: up and down move as well as left and right. */
   ranked?: boolean
 }>()
-const emit = defineEmits<{ activate: [id: string] }>()
+const emit = defineEmits<{
+  activate: [id: string]
+  'activate-segment': [id: string, series: number]
+}>()
 
 /** Chart height per density (FEAT-REPORTS-BASIC 8.4). */
 const HEIGHTS = { comfortable: 320, compact: 260 } as const
@@ -39,6 +47,11 @@ const summaryId = `${uid}-summary`
 const patternId = (index: number): string => `${uid}-pattern-${String(index % PATTERNS)}`
 
 const active = ref(-1)
+/** The focused part of the active item (index into its `segments`), or -1 for the item itself. */
+const segment = ref(-1)
+watch(active, () => {
+  segment.value = -1
+})
 /** Whether the chart really has DOM focus: the focus mark shows only then. */
 const hasFocus = ref(false)
 // New data may have fewer points than the old: keep the position inside it.
@@ -79,7 +92,22 @@ function onFocus(): void {
   if (active.value < 0 && props.items.length > 0) active.value = 0
 }
 
+function moveSegment(by: 1 | -1): boolean {
+  const parts = props.items[active.value]?.segments
+  if (!parts || parts.length === 0) return false
+  const next = Math.min(Math.max(segment.value + by, -1), parts.length - 1)
+  segment.value = next
+  const part = parts[next]
+  if (part) announce(part.text)
+  return true
+}
+
 function onKey(e: KeyboardEvent): void {
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !props.ranked) {
+    if (!moveSegment(e.key === 'ArrowUp' ? 1 : -1)) return
+    e.preventDefault()
+    return
+  }
   const forward = e.key === 'ArrowRight' || (props.ranked && e.key === 'ArrowDown')
   const back = e.key === 'ArrowLeft' || (props.ranked && e.key === 'ArrowUp')
   if (forward || back) move(active.value + (forward ? 1 : -1))
@@ -87,7 +115,10 @@ function onKey(e: KeyboardEvent): void {
   else if (e.key === 'End') move(props.items.length - 1)
   else if (e.key === 'Enter') {
     const item = props.items[active.value]
-    if (item?.activatable) emit('activate', item.id)
+    const part = segment.value >= 0 ? item?.segments?.[segment.value] : undefined
+    if (item && part) {
+      if (part.activatable) emit('activate-segment', item.id, part.series)
+    } else if (item?.activatable) emit('activate', item.id)
   } else return
   e.preventDefault()
 }
@@ -135,6 +166,7 @@ function onKey(e: KeyboardEvent): void {
         :active="active"
         :active-id="activeId"
         :focused="hasFocus && active >= 0"
+        :segment="items[active]?.segments?.[segment]?.series ?? -1"
         :width="width"
         :height="height"
         :pattern-id="patternId"
