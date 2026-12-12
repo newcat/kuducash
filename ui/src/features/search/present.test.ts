@@ -12,8 +12,9 @@ import {
   sideSpeech,
   totalDirection,
   totalMarker,
+  notesPreview,
 } from './present'
-import { eur, resultRow } from './testing'
+import { eur, resultRow, seg } from './testing'
 
 const i18n = createOcashI18n('en')
 const t = (key: string, params?: Record<string, unknown>): string =>
@@ -79,5 +80,25 @@ describe('search presentation', () => {
     expect(totalMarker(eur('1.00', 'converted'))).toBeNull()
     expect(totalMarker(eur('1.00', 'missing'))).toBe('incomplete')
     expect(totalMarker(eur('1.00', 'stale'))).toBe('stale')
+  })
+
+  it('FEAT-SEARCH 4.2: the notes preview is the first non-blank line, trimmed, marks kept', () => {
+    expect(notesPreview([seg(' \n  Weekly '), seg('shop', true), seg(' \nmore')])).toEqual({
+      first: [seg('Weekly '), seg('shop', true)],
+      more: true,
+      text: ' \n  Weekly shop \nmore',
+    })
+    expect(notesPreview([seg('one line ')])).toEqual({
+      first: [seg('one line')],
+      more: false,
+      text: 'one line ',
+    })
+    expect(notesPreview([seg('a'), seg('b', true), seg('\n \n')])).toEqual({
+      first: [seg('a'), seg('b', true)],
+      more: false,
+      text: 'ab\n \n',
+    })
+    expect(notesPreview([seg(' \n ')])).toBeNull()
+    expect(notesPreview(null)).toBeNull()
   })
 })

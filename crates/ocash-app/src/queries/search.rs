@@ -86,9 +86,12 @@ pub struct SearchResultRow {
     pub post_date: Date,
     pub number: Option<String>,
     pub description: Vec<TextSegment>,
-    /// The first note line or memo holding a match that the description, number and
-    /// account names don't already explain (4.2).
-    pub note: Option<Vec<TextSegment>>,
+    /// The transaction's notes with the matches marked, shown beneath the description as in
+    /// the register (4.2); `None` when they are absent or blank.
+    pub notes: Option<Vec<TextSegment>>,
+    /// The first memo or later line of the notes holding a match that the description,
+    /// number, first notes line and account names don't already explain (4.2).
+    pub matched_line: Option<Vec<TextSegment>>,
     /// Accounts of splits with a negative value, in split order (original values when
     /// voided).
     pub from: Vec<AccountId>,
@@ -434,11 +437,28 @@ fn has_mark(segments: &[TextSegment]) -> bool {
     segments.iter().any(|s| s.marked)
 }
 
-/// The note shown beneath the description (4.2, decision 14).
-fn matched_note(m: &Matched, singles: &[TextQuery], row: &ScanRow) -> Option<Vec<TextSegment>> {
+/// The index and text of the notes line the UI shows: the first that isn't blank
+/// (FEAT-REGISTER 3.1).
+fn first_notes_line(notes: Option<&str>) -> Option<(usize, &str)> {
+    notes?
+        .split('\n')
+        .enumerate()
+        .find(|(_, l)| !l.trim().is_empty())
+}
+
+/// The transaction's notes beneath the description, matches marked (4.2).
+fn shown_notes(m: &Matched, row: &ScanRow) -> Option<Vec<TextSegment>> {
+    let notes = row.notes.as_deref()?;
+    first_notes_line(Some(notes))?;
+    Some(m.query.highlight(notes))
+}
+
+/// The matching memo or notes line beneath the notes (4.2, decision 14).
+fn matched_line(m: &Matched, singles: &[TextQuery], row: &ScanRow) -> Option<Vec<TextSegment>> {
     if m.query.is_empty() {
         return None;
     }
+    let first = first_notes_line(row.notes.as_deref());
     let keys: Vec<&str> = row
         .splits
         .iter()
@@ -447,7 +467,7 @@ fn matched_note(m: &Matched, singles: &[TextQuery], row: &ScanRow) -> Option<Vec
     let explained = SearchFields {
         description: &row.description,
         number: row.number.as_deref(),
-        notes: None,
+        notes: first.map(|(_, l)| l),
         memos: Vec::new(),
         account_keys: keys,
         amounts: amounts_of(row),
@@ -455,8 +475,13 @@ fn matched_note(m: &Matched, singles: &[TextQuery], row: &ScanRow) -> Option<Vec
     if singles.iter().all(|q| q.matches(&explained)) {
         return None;
     }
-    let lines = row.notes.iter().flat_map(|n| n.split('\n'));
-    lines
+    let later = row
+        .notes
+        .iter()
+        .flat_map(|n| n.split('\n').enumerate())
+        .filter(|(i, _)| first.is_none_or(|(f, _)| *i != f))
+        .map(|(_, l)| l);
+    later
         .chain(row.memos.iter().map(String::as_str))
         .map(|text| m.query.highlight(text))
         .find(|segments| has_mark(segments))
@@ -528,7 +553,8 @@ fn result_row(
         post_date: row.post_date,
         number: row.number.clone(),
         description: m.query.highlight(&row.description),
-        note: matched_note(m, singles, row),
+        notes: shown_notes(m, row),
+        matched_line: matched_line(m, singles, row),
         from: side(false),
         to: side(true),
         amount: Money::new(txn_amount(row)?, row.currency),

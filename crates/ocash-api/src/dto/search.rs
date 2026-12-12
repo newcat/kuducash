@@ -158,7 +158,11 @@ pub struct SearchResultRowDto {
     pub post_date: DateText,
     pub number: Option<String>,
     pub description: Vec<TextSegmentDto>,
-    pub note: Option<Vec<TextSegmentDto>>,
+    /// The transaction's notes, matches marked; the UI shows them as the register does
+    /// (FEAT-SEARCH 4.2).
+    pub notes: Option<Vec<TextSegmentDto>>,
+    /// A memo or later notes line explaining the match, shown beneath the notes.
+    pub matched_line: Option<Vec<TextSegmentDto>>,
     pub from: Vec<IdText>,
     pub to: Vec<IdText>,
     pub amount: MoneyDto,
@@ -176,7 +180,8 @@ impl From<&SearchResultRow> for SearchResultRowDto {
             post_date: r.post_date.into(),
             number: r.number.clone(),
             description: segments(&r.description),
-            note: r.note.as_deref().map(segments),
+            notes: r.notes.as_deref().map(segments),
+            matched_line: r.matched_line.as_deref().map(segments),
             from: r.from.iter().map(|a| a.as_uuid().into()).collect(),
             to: r.to.iter().map(|a| a.as_uuid().into()).collect(),
             amount: (&r.amount).into(),

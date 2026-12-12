@@ -223,13 +223,91 @@ fn feat_search_ac3_note_match_is_returned_and_marked() {
     f.session.create_transaction(Origin::Desktop, dr).unwrap();
     let p = page(&f, &crit(&["birthday"]));
     assert_eq!(p.total, 1);
-    let note = p.rows[0].note.as_ref().unwrap();
-    assert_eq!(note.len(), 2);
-    assert_eq!(note[0].text, "birthday");
-    assert!(note[0].marked);
-    assert!(!note[1].marked);
-    // The description explains "amazon": no note beneath it.
-    assert!(page(&f, &crit(&["amazon"])).rows[0].note.is_none());
+    let notes = p.rows[0].notes.as_ref().unwrap();
+    assert_eq!(notes.len(), 2);
+    assert_eq!(notes[0].text, "birthday");
+    assert!(notes[0].marked);
+    assert!(!notes[1].marked);
+    // The notes line already shows the match: nothing more beneath it.
+    assert!(p.rows[0].matched_line.is_none());
+    // The description explains "amazon": the notes are still shown, unmarked.
+    let p = page(&f, &crit(&["amazon"]));
+    assert_eq!(
+        texts(p.rows[0].notes.as_ref().unwrap()),
+        [("birthday present", false)]
+    );
+    assert!(p.rows[0].matched_line.is_none());
+}
+
+fn texts(segments: &[ocash_domain::search::TextSegment]) -> Vec<(&str, bool)> {
+    segments
+        .iter()
+        .map(|s| (s.text.as_str(), s.marked))
+        .collect()
+}
+
+#[test]
+fn feat_search_ac26_notes_are_shown_and_a_hidden_match_follows_them() {
+    let f = Fixture::new();
+    let mut dr = draft(
+        f.eur,
+        d(2026, 5, 5),
+        "REWE Markt",
+        &[
+            (f.checking, dec!(-42.50), dec!(-42.50)),
+            (f.groceries, dec!(42.50), dec!(42.50)),
+        ],
+    );
+    dr.notes = Some("Weekly shop\nReceipt in drawer".into());
+    dr.splits[1].memo = "milk".into();
+    f.session.create_transaction(Origin::Desktop, dr).unwrap();
+
+    let p = page(&f, &crit(&["rewe"]));
+    assert_eq!(
+        texts(p.rows[0].notes.as_ref().unwrap()),
+        [("Weekly shop\nReceipt in drawer", false)]
+    );
+    assert!(p.rows[0].matched_line.is_none());
+
+    let p = page(&f, &crit(&["shop"]));
+    assert_eq!(
+        texts(p.rows[0].notes.as_ref().unwrap()),
+        [
+            ("Weekly ", false),
+            ("shop", true),
+            ("\nReceipt in drawer", false)
+        ]
+    );
+    assert!(p.rows[0].matched_line.is_none());
+
+    let p = page(&f, &crit(&["milk"]));
+    assert_eq!(
+        texts(p.rows[0].matched_line.as_ref().unwrap()),
+        [("milk", true)]
+    );
+
+    let p = page(&f, &crit(&["drawer"]));
+    assert_eq!(
+        texts(p.rows[0].matched_line.as_ref().unwrap()),
+        [("Receipt in ", false), ("drawer", true)]
+    );
+}
+
+#[test]
+fn feat_search_blank_notes_are_not_shown() {
+    let f = Fixture::new();
+    let mut dr = draft(
+        f.eur,
+        d(2026, 5, 5),
+        "REWE Markt",
+        &[
+            (f.checking, dec!(-1), dec!(-1)),
+            (f.groceries, dec!(1), dec!(1)),
+        ],
+    );
+    dr.notes = Some(" \n ".into());
+    f.session.create_transaction(Origin::Desktop, dr).unwrap();
+    assert!(page(&f, &crit(&["rewe"])).rows[0].notes.is_none());
 }
 
 fn rewe(f: &Fixture) -> AccountId {

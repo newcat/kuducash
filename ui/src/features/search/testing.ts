@@ -22,7 +22,8 @@ export function resultRow(
     post_date: '2026-06-01',
     number: null,
     description: [seg(description)],
-    note: null,
+    notes: null,
+    matched_line: null,
     from: ['checking'],
     to: ['groceries'],
     amount: { amount: '42.50', commodity: EUR },
@@ -63,7 +64,11 @@ export function matching(
 ): SearchResultRowDto[] {
   const words = c.terms.map((t) => fold(t.text))
   const found = rows.filter((r) =>
-    words.every((w) => fold(plain(r.description) + ' ' + plain(r.note ?? [])).includes(w)),
+    words.every((w) =>
+      fold(
+        plain(r.description) + ' ' + plain(r.notes ?? []) + ' ' + plain(r.matched_line ?? []),
+      ).includes(w),
+    ),
   )
   const key = c.sort.key
   const value = (r: SearchResultRowDto) =>

@@ -51,6 +51,7 @@ import { usePrefsStore } from '@/stores/prefs'
 import { useShellStore } from '@/stores/shell'
 import { searchViewCommands } from './commands'
 import {
+  notesPreview,
   openPath,
   otherAccounts,
   otherSide,
@@ -61,6 +62,7 @@ import {
   type SearchColumn,
 } from './present'
 import { useSearchPages, useSearchTotal } from './queries'
+import ResultNotes from './ResultNotes.vue'
 import ResultText from './ResultText.vue'
 import SearchCriteria from './SearchCriteria.vue'
 import SearchTotal from './SearchTotal.vue'
@@ -274,9 +276,14 @@ const cell = (c: SearchColumn, r: SearchResultRowDto): string | VNode => {
           h(ResultText, { segments: r.description }),
           r.voided ? h(OBadge, null, () => t('register.voided')) : null,
         ]),
-        r.note === null
+        notesPreview(r.notes) === null
           ? null
-          : h('span', { class: 'search-view__note' }, [h(ResultText, { segments: r.note })]),
+          : h(ResultNotes, { segments: r.notes, class: 'search-view__note' }),
+        r.matched_line === null
+          ? null
+          : h('span', { class: 'search-view__note' }, [
+              h(ResultText, { segments: r.matched_line }),
+            ]),
       ])
     case 'from':
       return sideNode(r.from)

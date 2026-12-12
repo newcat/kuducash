@@ -1,4 +1,9 @@
-import type { AccountDto, AggregateValuationDto, SearchResultRowDto } from '@/api/generated/types'
+import type {
+  AccountDto,
+  AggregateValuationDto,
+  SearchResultRowDto,
+  TextSegmentDto,
+} from '@/api/generated/types'
 import type { MessageKey } from '@/i18n/msg'
 import { fullName, type Translate } from '@/features/register/present'
 
@@ -89,4 +94,42 @@ export function totalMarker(v: AggregateValuationDto): TotalMarker {
   if (v.status === 'missing') return 'incomplete'
   if (v.status === 'stale') return 'stale'
   return null
+}
+
+/**
+ * What a result shows of the transaction's notes (FEAT-SEARCH 4.2, as the register's FEAT-REGISTER
+ * 3.1): the first non-blank line, trimmed, with the core's marks kept; whether more text follows;
+ * and the full text for the tooltip and screen readers. `null` when there are no notes or only
+ * blanks.
+ */
+export function notesPreview(
+  notes: readonly TextSegmentDto[] | null,
+): { first: TextSegmentDto[]; more: boolean; text: string } | null {
+  if (notes === null) return null
+  // Split the segments into lines, keeping each piece's mark.
+  let current: TextSegmentDto[] = []
+  const lines: TextSegmentDto[][] = [current]
+  for (const s of notes) {
+    s.text.split('\n').forEach((piece, i) => {
+      if (i > 0) lines.push((current = []))
+      if (piece !== '') current.push({ text: piece, marked: s.marked })
+    })
+  }
+  const plain = (line: readonly TextSegmentDto[]) => line.map((s) => s.text).join('')
+  const filled = lines.filter((l) => plain(l).trim() !== '')
+  const line = filled[0]
+  if (line === undefined) return null
+  // Trim the line as a whole, then cut the segments to the kept range.
+  const whole = plain(line)
+  const start = whole.length - whole.trimStart().length
+  const end = whole.trimEnd().length
+  const first: TextSegmentDto[] = []
+  let at = 0
+  for (const s of line) {
+    const from = Math.max(start, at)
+    const to = Math.min(end, at + s.text.length)
+    if (from < to) first.push({ text: s.text.slice(from - at, to - at), marked: s.marked })
+    at += s.text.length
+  }
+  return { first, more: filled.length > 1, text: plain(notes) }
 }

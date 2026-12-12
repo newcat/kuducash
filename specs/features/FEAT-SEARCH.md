@@ -137,8 +137,12 @@ not part of this spec (resolved question 1).
    amount, FEAT-REGISTER 2.5) are included and shown as in the register.
 2. **Columns without an account filter:**
    - **Date** (`ODate`).
-   - **Description**, with the number before it if there is one, and the first matching
-     note or memo beneath it in `text-muted` when the match was in a note or memo.
+   - **Description**, with the number before it if there is one. Beneath it in
+     `text-muted`, the transaction's notes as in the register (FEAT-REGISTER 3.1: the
+     first line, ending in "…" when more follows, with the full text in a tooltip and in
+     the cell's accessible text). When the match was in a memo or in a later line of the
+     notes, and nothing else shown explains it, the first such memo or line follows
+     beneath the notes.
    - **From** and **To:** the accounts or categories the money came from and went to.
      A transaction with more than one on a side shows "Several (3)" with the full list
      in a tooltip and in screen-reader text. Expert mode shows full paths and labels
@@ -239,7 +243,7 @@ not part of this spec (resolved question 1).
 
 1. **Search page:** criteria (text, close matches, period, account with or without
    sub-accounts, amount range, status, sort, UI language for collation), returning one page of
-   result rows (date, number, description, matched note or memo, from and to accounts, amount,
+   result rows (date, number, description, notes, matched memo or note line, from and to accounts, amount,
    status, voided, upcoming) and the total count. At most 500 rows per page.
 2. **Search total:** the same criteria, returning the aggregate of section 5.
 3. **Indexing:** the 1 s budget over 100,000 transactions needs a text index over
@@ -341,6 +345,13 @@ not part of this spec (resolved question 1).
   a letter O) find nothing.
 - **FEAT-SEARCH-AC25**: Given Close matches on in the search view, then the palette's
   Transactions group for "#reew" and the register's filter text "reew" find nothing.
+- **FEAT-SEARCH-AC26**: Given a transaction "REWE Markt" whose notes are "Weekly shop" and
+  "Receipt in drawer" on two lines and whose Groceries memo is "milk", when "rewe" is
+  searched, then "Weekly shop…" is shown beneath the description, with the full notes in
+  a tooltip and in the cell's accessible text. When "shop" is searched, then "shop" is
+  marked in that line and nothing else is shown beneath it. When "milk" or "drawer" is
+  searched, then the memo "milk" or the line "Receipt in drawer" is shown beneath the
+  notes line, its match marked.
 
 ## UX notes
 

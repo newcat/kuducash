@@ -648,7 +648,16 @@ export type SearchPageDto = { total: number, offset: number, rows: Array<SearchR
 
 export type SearchPageRequest = { criteria: SearchCriteriaDto, today: DateText, offset: number, limit: number, };
 
-export type SearchResultRowDto = { transaction: IdText, post_date: DateText, number: string | null, description: Array<TextSegmentDto>, note: Array<TextSegmentDto> | null, from: Array<IdText>, to: Array<IdText>, amount: MoneyDto, account_amounts: Array<MoneyDto>, status: RowStatusDto | null, voided: boolean, upcoming: boolean, open_account: IdText, };
+export type SearchResultRowDto = { transaction: IdText, post_date: DateText, number: string | null, description: Array<TextSegmentDto>, 
+/**
+ * The transaction's notes, matches marked; the UI shows them as the register does
+ * (FEAT-SEARCH 4.2).
+ */
+notes: Array<TextSegmentDto> | null, 
+/**
+ * A memo or later notes line explaining the match, shown beneath the notes.
+ */
+matched_line: Array<TextSegmentDto> | null, from: Array<IdText>, to: Array<IdText>, amount: MoneyDto, account_amounts: Array<MoneyDto>, status: RowStatusDto | null, voided: boolean, upcoming: boolean, open_account: IdText, };
 
 export type SearchSortDto = { key: SearchSortKeyDto, descending: boolean, };
 

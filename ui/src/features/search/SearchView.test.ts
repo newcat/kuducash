@@ -133,7 +133,7 @@ describe('SearchView', () => {
 
   it('FEAT-SEARCH-AC3: the note is shown beneath with the match in <mark>', async () => {
     const amazon = resultRow('t3', 'Amazon', {
-      note: [seg('a '), seg('birthday', true), seg(' present')],
+      notes: [seg('a '), seg('birthday', true), seg(' present')],
     })
     await open('/search', () => [amazon])
     const row = within(grid()).getAllByRole('row')[1] as HTMLElement
@@ -144,6 +144,36 @@ describe('SearchView', () => {
     // The note follows the description, in the same cell.
     const cellOf = mark?.closest('[role="gridcell"]')
     expect(cellOf?.textContent).toContain('Amazon')
+  })
+
+  it('FEAT-SEARCH-AC26: the notes show their first line with "…", a hidden match follows them', async () => {
+    const rewe = resultRow('t26', 'REWE Markt', {
+      notes: [seg('Weekly '), seg('shop', true), seg('\nReceipt in drawer')],
+      matched_line: [seg('milk', true)],
+    })
+    await open('/search', () => [rewe])
+    const row = within(grid()).getAllByRole('row')[1] as HTMLElement
+    const cell = row.querySelectorAll('[role="gridcell"]')[1] as HTMLElement
+    expect(visible(cell.querySelector('.search-view__line') as Element)).toBe('REWE Markt')
+    expect([...cell.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['shop', 'milk'])
+    // The full notes are in the cell's accessible text (and its tooltip).
+    expect(squash(cell.querySelector('.o-visually-hidden')?.textContent ?? null)).toBe(
+      'Weekly shop Receipt in drawer',
+    )
+    // The notes line comes before the matched memo.
+    const lines = [...cell.querySelectorAll('.search-view__note')].map((l) => visible(l))
+    expect(lines).toEqual(['Weekly shop…', 'milk'])
+  })
+
+  it('FEAT-SEARCH-AC26: a one-line note has no "…" and no hidden duplicate', async () => {
+    await open('/search', () => [
+      resultRow('t27', 'REWE Markt', { notes: [seg('  Weekly shop ')] }),
+    ])
+    const row = within(grid()).getAllByRole('row')[1] as HTMLElement
+    const cell = row.querySelectorAll('[role="gridcell"]')[1] as HTMLElement
+    const lines = [...cell.querySelectorAll('.search-view__note')].map((l) => visible(l))
+    expect(lines).toEqual(['Weekly shop'])
+    expect(cell.querySelector('.o-visually-hidden')).toBeNull()
   })
 
   it('FEAT-SEARCH-AC4: Spent · Received without an account; choosing Groceries sends it and shows Total … spent with its signed amounts', async () => {
