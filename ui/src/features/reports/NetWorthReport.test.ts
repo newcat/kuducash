@@ -193,4 +193,20 @@ describe('NetWorthReport', () => {
     await settle()
     expect(screen.getAllByRole('img', { name: /Nov 20, 2026/ })).toHaveLength(1)
   })
+
+  it('FEAT-REPORTS-BASIC-AC2: headline marks an incomplete change, not a stale value', async () => {
+    const stale = agg('1.00', 'stale', {
+      prices_used: [{ id: 'p1', date: '2026-11-20', inverse: false }],
+    })
+    // Both today's net worth (the last point's net) and the change are stale.
+    const pts = [nwPoint('2026-12', agg('1.00'), agg('0.00'), stale)]
+    await open(() => netWorthReady(pts, { change: stale }))
+    expect(document.querySelectorAll('.net-worth__headline .net-worth__marker')).toHaveLength(0)
+    cleanup()
+    const missing = agg('1.00', 'missing', { unconverted: [{ amount: '10', commodity: 'x' }] })
+    await open(() => netWorthReady(pts, { change: missing }))
+    const icons = document.querySelectorAll('.net-worth__headline .net-worth__marker')
+    expect(icons).toHaveLength(1)
+    expect(icons[0]?.previousElementSibling?.className).toContain('net-worth__since')
+  })
 })

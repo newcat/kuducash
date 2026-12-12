@@ -2,7 +2,12 @@
 import { TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { DateText, ReportPeriodDto, SignModeDto } from '@/api/generated/types'
+import type {
+  AggregateValuationDto,
+  DateText,
+  ReportPeriodDto,
+  SignModeDto,
+} from '@/api/generated/types'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
 import OIcon from '@/design-system/components/OIcon.vue'
 import { useFormat } from '@/i18n/context'
@@ -82,9 +87,13 @@ const since = computed(() => {
 const todayText = computed(() =>
   report.value === null ? '' : money(report.value.today_net.known.amount),
 )
-const todayMarker = computed(() =>
-  report.value === null ? null : valueMarker(report.value.today_net, commodity, ctx.value, t),
-)
+/** The headline marks only incomplete values; a stale one shows in tooltip and table (3.5). */
+const incompleteOnly = (v: AggregateValuationDto | undefined) => {
+  const m = v === undefined ? null : valueMarker(v, commodity, ctx.value, t)
+  return m?.kind === 'incomplete' ? m : null
+}
+const todayMarker = computed(() => incompleteOnly(report.value?.today_net))
+const changeMarker = computed(() => incompleteOnly(report.value?.change))
 
 const series = computed<LineSeries[]>(() => [
   {
@@ -203,6 +212,12 @@ const sheetSection = computed<ReportSection>(() => {
         :label="todayMarker.text"
       />
       <span class="net-worth__since">{{ since }}</span>
+      <OIcon
+        v-if="changeMarker !== null"
+        :icon="TriangleAlert"
+        class="net-worth__marker"
+        :label="changeMarker.text"
+      />
     </p>
     <IncompleteMessage :missing="report.missing" :buckets="buckets" :kind="kind" />
     <template v-if="prefs.prefs.reportView === 'chart'">
