@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { TriangleAlert } from '@lucide/vue'
+import { ChevronRight, TriangleAlert } from '@lucide/vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AggregateValuationDto } from '@/api/generated/types'
 import OAmount from '@/design-system/components/OAmount.vue'
@@ -8,7 +9,7 @@ import OTooltip from '@/design-system/components/OTooltip.vue'
 import { useFormat } from '@/i18n/context'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { valueMarker } from './markers'
-import type { ReportCell, ReportSection } from './reportTable'
+import type { ReportCell, ReportRow, ReportSection } from './reportTable'
 
 /**
  * The table view every report shares (FEAT-REPORTS-BASIC 8.3): a real `table` with headers.
@@ -25,11 +26,44 @@ const props = defineProps<{
   columns: readonly string[]
   sections: readonly ReportSection[]
   commodity: (id: string) => CommodityView
+  /**
+   * Opt in to expandable rows: a row followed by deeper rows gets a disclosure button, and those
+   * rows are hidden until it is opened. Every such row starts collapsed. Off: all rows show.
+   */
+  expandable?: boolean
 }>()
 const { t } = useI18n()
 const ctx = useFormat()
 
 const marker = (c: AggregateValuationDto) => valueMarker(c, props.commodity, ctx.value, t)
+const open = ref<ReadonlySet<string>>(new Set())
+function toggle(id: string): void {
+  const next = new Set(open.value)
+  if (!next.delete(id)) next.add(id)
+  open.value = next
+}
+
+interface ShownRow {
+  row: ReportRow
+  /** Whether deeper rows follow, so the row can open and close them. */
+  parent: boolean
+}
+/** The rows of a section that show: those under a collapsed row are left out. */
+function shown(rows: readonly ReportRow[]): ShownRow[] {
+  const out: ShownRow[] = []
+  let hiddenBelow = Infinity
+  rows.forEach((row, i) => {
+    const level = row.level ?? 1
+    if (level > hiddenBelow) return
+    hiddenBelow = Infinity
+    const parent = props.expandable && (rows[i + 1]?.level ?? 1) > level
+    out.push({ row, parent })
+    if (parent && !open.value.has(row.id)) hiddenBelow = level
+  })
+  return out
+}
+const visible = computed(() => new Map(props.sections.map((s) => [s.id, shown(s.rows)])))
+
 const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typeof c !== 'string'
 </script>
 
@@ -53,13 +87,24 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
             {{ s.heading }}
           </th>
         </tr>
-        <tr v-for="r in s.rows" :key="r.id" :aria-level="r.level">
+        <tr v-for="{ row: r, parent } in visible.get(s.id)" :key="r.id" :aria-level="r.level">
           <th
             scope="row"
             class="report-table__first"
             :class="{ 'report-table__strong': r.strong }"
             :style="{ '--report-level': String((r.level ?? 1) - 1) }"
           >
+            <button
+              v-if="parent"
+              type="button"
+              class="report-table__toggle"
+              :class="{ 'report-table__toggle--open': open.has(r.id) }"
+              :aria-expanded="open.has(r.id)"
+              :aria-label="r.label"
+              @click="toggle(r.id)"
+            >
+              <OIcon :icon="ChevronRight" size="sm" />
+            </button>
             {{ r.label }}
           </th>
           <td
@@ -111,6 +156,20 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
   padding-inline-start: calc(
     var(--o-space-4) + var(--report-level, 0) * var(--o-space-5)
   ) !important;
+}
+.report-table__toggle {
+  display: inline-grid;
+  place-items: center;
+  margin-inline-end: var(--o-space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--o-color-text-muted);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.report-table__toggle--open {
+  transform: rotate(90deg);
 }
 .report-table__strong {
   font-weight: var(--o-weight-semibold) !important;

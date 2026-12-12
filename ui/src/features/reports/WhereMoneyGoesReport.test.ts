@@ -210,6 +210,45 @@ describe('WhereMoneyGoesReport', () => {
     expect(row.textContent).toContain('−<1 %')
   })
 
+  it('FEAT-REPORTS-BASIC-AC8: sub-category rows are collapsed and expand with the keyboard', async () => {
+    await open(() =>
+      whereMoneyGoesReady([bar('food', '500.00', 100, true)], {
+        total: agg('500.00'),
+        rows: [
+          {
+            account: 'food',
+            depth: 0,
+            directly: false,
+            total: agg('500.00'),
+            share: { kind: 'percent', value: '100' },
+          },
+          {
+            account: 'groceries',
+            depth: 1,
+            directly: false,
+            total: agg('300.00'),
+            share: { kind: 'percent', value: '60' },
+          },
+        ],
+      }),
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('radio', { name: 'Table' }))
+    await settle()
+    expect(screen.queryByRole('row', { name: /Groceries/ })).toBeNull()
+    const toggle = screen.getByRole('button', { name: 'Food' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    toggle.focus()
+    await user.keyboard('{Enter}')
+    await settle()
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('row', { name: /Groceries/ }).textContent).toContain('€300.00')
+    await user.keyboard(' ')
+    await settle()
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('row', { name: /Groceries/ })).toBeNull()
+  })
+
   it('shows "—" in the table when the level has no share', async () => {
     await open(() =>
       whereMoneyGoesReady([], {

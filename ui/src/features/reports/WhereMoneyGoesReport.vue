@@ -64,12 +64,12 @@ const nameOf = (id: string | null): string =>
 const currentName = computed(() => nameOf(report.value?.category ?? props.category))
 
 // The route: side and category are part of it; the period stays as it is.
-function go(side: ReportSideDto, category: string | null, replace = false): void {
-  const to = {
-    path: route.path,
-    query: reportQuery({ period: props.period, side, category }, 'where-the-money-goes'),
-  }
-  void (replace ? router.replace(to) : router.push(to))
+const target = (side: ReportSideDto, category: string | null) => ({
+  path: route.path,
+  query: reportQuery({ period: props.period, side, category }, 'where-the-money-goes'),
+})
+function go(side: ReportSideDto, category: string | null): void {
+  void router.push(target(side, category))
 }
 const sideModel = computed({
   get: () => props.side,
@@ -203,9 +203,7 @@ const section = computed<ReportSection>(() => {
         <li v-for="(c, i) in crumbs" :key="c.id ?? 'root'">
           <span v-if="i > 0" aria-hidden="true"> › </span>
           <span v-if="i === crumbs.length - 1" aria-current="location">{{ c.text }}</span>
-          <a v-else href="#" @click.prevent="go(side, c.id)">
-            {{ c.text }}
-          </a>
+          <RouterLink v-else :to="target(side, c.id)">{{ c.text }}</RouterLink>
         </li>
       </ol>
     </nav>
@@ -241,6 +239,7 @@ const section = computed<ReportSection>(() => {
       :row-header="t('reports.income_spending.category')"
       :columns="columns"
       :sections="[section]"
+      expandable
       :commodity="commodity"
     />
   </div>

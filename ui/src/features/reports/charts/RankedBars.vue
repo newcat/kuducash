@@ -128,6 +128,7 @@ const fill = (b: RankedBar) => (b.muted ? 'var(--o-color-text-muted)' : 'var(--o
         :fill="fill(r.b)"
         @click="r.b.activatable && emit('activate', r.i)"
       />
+      <!-- Every bar has the one chart colour, so one hatching (index 0) tells it in forced colours. -->
       <rect
         v-if="!r.b.muted"
         class="o-chart__pattern o-ranked__bar"
