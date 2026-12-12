@@ -167,7 +167,7 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
   position: sticky;
   inset-inline-start: 0;
   background: var(--o-color-surface);
-  box-shadow: inset -1px 0 0 var(--o-color-border-subtle);
+  border-inline-end: 1px solid var(--o-color-border-subtle);
   padding-inline-start: calc(
     var(--o-space-4) + var(--report-level, 0) * var(--o-space-5)
   ) !important;
