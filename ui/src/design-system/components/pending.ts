@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 
 export type PendingState = 'idle' | 'running' | 'pending' | 'progress'
 
@@ -60,4 +60,30 @@ export function usePending<T>(
       state.value = 'idle'
     },
   }
+}
+
+/** `flag` once it has been set for 300 ms: the pending indicators of UX-PRINCIPLES P6. */
+export function useDelayedFlag(flag: Ref<boolean>, ms: number = PENDING_AFTER_MS): Ref<boolean> {
+  const shown = ref(false)
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const stop = () => {
+    if (timer !== null) clearTimeout(timer)
+    timer = null
+  }
+  watch(
+    flag,
+    (on) => {
+      stop()
+      if (!on) {
+        shown.value = false
+        return
+      }
+      timer = setTimeout(() => {
+        shown.value = true
+      }, ms)
+    },
+    { immediate: true },
+  )
+  onBeforeUnmount(stop)
+  return shown
 }

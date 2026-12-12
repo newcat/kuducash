@@ -2342,6 +2342,8 @@
     "empty": "Nothing in this period.",
     "show_all_time": "Show all time",
     "error": "The report couldn't be loaded. Check the connection and try again.",
+    "refused": "This period or category isn't available any more.",
+    "show_default": "Show last 12 months",
     "currency": "All amounts in {currency}",
     "tab": {
       "net_worth": "Net worth",

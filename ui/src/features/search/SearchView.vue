@@ -35,6 +35,7 @@ import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OTable from '@/design-system/components/OTable.vue'
 import OTooltip from '@/design-system/components/OTooltip.vue'
 import type { MenuItem } from '@/design-system/components/menu'
+import { useDelayedFlag } from '@/design-system/components/pending'
 import type { OColumn } from '@/design-system/components/table'
 import { fullName, statusIcon } from '@/features/register/present'
 import { parseFiscalStart, periodRange } from '@/features/register/period'
@@ -59,7 +60,7 @@ import {
   sideSpeech,
   type SearchColumn,
 } from './present'
-import { useDelayedFlag, useSearchPages, useSearchTotal } from './queries'
+import { useSearchPages, useSearchTotal } from './queries'
 import ResultText from './ResultText.vue'
 import SearchCriteria from './SearchCriteria.vue'
 import SearchTotal from './SearchTotal.vue'

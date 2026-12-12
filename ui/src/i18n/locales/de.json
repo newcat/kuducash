@@ -2342,6 +2342,8 @@
     "empty": "In diesem Zeitraum ist nichts gebucht.",
     "show_all_time": "Gesamten Zeitraum anzeigen",
     "error": "Der Bericht konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "refused": "Dieser Zeitraum oder diese Kategorie ist nicht mehr verfügbar.",
+    "show_default": "Letzte 12 Monate anzeigen",
     "currency": "Alle Beträge in {currency}",
     "tab": {
       "net_worth": "Vermögen",

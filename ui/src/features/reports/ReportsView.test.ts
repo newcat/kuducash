@@ -198,6 +198,41 @@ describe('ReportsView', () => {
     expect(router.currentRoute.value.query['period']).toBe('all_time')
   })
 
+  it('FEAT-REPORTS-BASIC-AC15: an empty all-time period offers no Show all time', async () => {
+    await mountShell({
+      path: '/reports/net-worth?period=all_time',
+      handlers: reportHandlers({
+        report_net_worth: () => {
+          const r = netWorthReady([nwPoint('2026-01', agg('0.00'), agg('0.00'), agg('0.00'))])
+          if (r.kind === 'ready') r.report.empty_period = true
+          return r
+        },
+      }),
+    })
+    expect(screen.getByText('Nothing in this period.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Show all time' })).toBeNull()
+  })
+
+  it('a refused period shows a plain message and Show last 12 months drops period and category', async () => {
+    const { router } = await mountShell({
+      path: '/reports/where-the-money-goes?period=this_fiscal_year&category=gone',
+      handlers: reportHandlers({
+        report_where_the_money_goes: (r) => {
+          if (r.period.kind === 'this_fiscal_year')
+            throw new OcashError('report.fiscal_not_offered')
+          return reportHandlers().report_where_the_money_goes?.(r) as never
+        },
+      }),
+    })
+    expect(screen.getByText("This period or category isn't available any more.")).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Show last 12 months' }))
+    await settle()
+    expect(router.currentRoute.value.query['period']).toBe('last_12_months')
+    expect(router.currentRoute.value.query['category']).toBeUndefined()
+    expect(screen.queryByText(/isn't available any more/)).toBeNull()
+  })
+
   it('loading shows a skeleton, then OPending after 300 ms', async () => {
     const { router } = await mountShell({
       path: '/reports/net-worth',
@@ -207,6 +242,10 @@ describe('ReportsView', () => {
     await router.push('/reports/income-and-spending')
     await vi.advanceTimersByTimeAsync(0)
     expect(document.querySelector('.o-skeleton')).not.toBeNull()
+    // The skeleton has the chart's height, so nothing jumps when the chart arrives (9.3).
+    expect(
+      (document.querySelector('[data-testid="report-skeleton"]') as HTMLElement).style.blockSize,
+    ).toBe('320px')
     expect(screen.queryByRole('status')).toBeNull()
     await vi.advanceTimersByTimeAsync(299)
     expect(screen.queryByRole('status')).toBeNull()

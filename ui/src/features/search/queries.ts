@@ -4,7 +4,7 @@ import {
   useQuery,
   type UseQueryReturnType,
 } from '@tanstack/vue-query'
-import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { computed, type Ref } from 'vue'
 import { useClient } from '@/api'
 import type { OcashError } from '@/api/errors'
 import type {
@@ -14,7 +14,6 @@ import type {
   SearchResultRowDto,
   SearchTotalDto,
 } from '@/api/generated/types'
-import { PENDING_AFTER_MS } from '@/design-system/components/pending'
 
 /** Rows per request; the core allows at most 500 (FEAT-SEARCH 8.1). */
 export const SEARCH_PAGE = 100
@@ -86,30 +85,4 @@ export function useSearchTotal(
       client.call('search_total', { criteria: criteria.value as SearchCriteriaDto, today }),
     placeholderData: keepPreviousData,
   })
-}
-
-/** `flag` once it has been set for 300 ms: the pending indicators of UX-PRINCIPLES P6. */
-export function useDelayedFlag(flag: Ref<boolean>, ms: number = PENDING_AFTER_MS): Ref<boolean> {
-  const shown = ref(false)
-  let timer: ReturnType<typeof setTimeout> | null = null
-  const stop = () => {
-    if (timer !== null) clearTimeout(timer)
-    timer = null
-  }
-  watch(
-    flag,
-    (on) => {
-      stop()
-      if (!on) {
-        shown.value = false
-        return
-      }
-      timer = setTimeout(() => {
-        shown.value = true
-      }, ms)
-    },
-    { immediate: true },
-  )
-  onBeforeUnmount(stop)
-  return shown
 }
