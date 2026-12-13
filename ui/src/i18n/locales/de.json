@@ -2472,6 +2472,7 @@
     },
     "attention": {
       "title": "Braucht Aufmerksamkeit",
+      "error": "Dieser Bereich konnte nicht geladen werden.",
       "missing": "Kein Kurs für {symbol}, daher ist Ihr Vermögen unvollständig. | Keine Kurse für {list}, daher ist Ihr Vermögen unvollständig.",
       "more": "und {count} weitere",
       "stale": "{count} Kurs ist veraltet: {list}. | {count} Kurse sind veraltet: {list}.",

@@ -2472,6 +2472,7 @@
     },
     "attention": {
       "title": "Needs attention",
+      "error": "This section couldn't be loaded.",
       "missing": "No price for {symbol}, so your net worth is incomplete. | No prices for {list}, so your net worth is incomplete.",
       "more": "and {count} more",
       "stale": "{count} price is out of date: {list}. | {count} prices are out of date: {list}.",
