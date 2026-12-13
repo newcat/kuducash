@@ -3,6 +3,7 @@ mod common;
 
 use common::*;
 use jiff::civil::Date;
+use ocash_app::queries::report::{BarKind, ReportSide};
 use ocash_app::queries::search::{SearchCriteria, SearchSort, SearchSortKey};
 use ocash_app::queries::sidebar::SignMode;
 use ocash_app::session::PriceDraft;
@@ -10,7 +11,9 @@ use ocash_app::{AppError, Origin};
 use ocash_domain::account::{Account, AccountClass, AccountKind, AccountName, Statement};
 use ocash_domain::ids::{AccountId, CommodityId};
 use ocash_domain::money::Commodity;
-use ocash_domain::price::PriceSource;
+use ocash_domain::money::Money;
+use ocash_domain::price::{PriceSource, ValuationStatus};
+use ocash_domain::report::{ReportPeriod, YearMonth};
 use rust_decimal_macros::dec;
 use uuid::Uuid;
 
@@ -376,4 +379,309 @@ fn a_stale_price_dated_after_today_reports_its_distance() {
     assert!(a.missing_prices.is_empty());
     assert_eq!(a.stale_prices.len(), 1);
     assert_eq!(a.stale_prices[0].age_days, 11);
+}
+
+// --- Key figures (FEAT-OVERVIEW 2) ---
+
+fn fig_today() -> Date {
+    d(2026, 12, 9)
+}
+
+fn eur_money(f: &Fixture, amount: rust_decimal::Decimal) -> Money {
+    Money::new(amount, f.eur)
+}
+
+/// A category account of `class` in `commodity`.
+fn category_in(
+    f: &Fixture,
+    n: u128,
+    name: &str,
+    class: AccountClass,
+    commodity: CommodityId,
+) -> AccountId {
+    let c = f
+        .book()
+        .read(|r| r.commodities())
+        .unwrap()
+        .into_iter()
+        .find(|c| c.id() == commodity)
+        .unwrap();
+    let a = Account::new(
+        AccountId::from_uuid(Uuid::from_u128(400 + n)),
+        AccountName::parse(name).unwrap(),
+        class,
+        Some(AccountKind::Category),
+        &c,
+        None,
+    )
+    .unwrap();
+    f.book().write(|w| w.insert_account(&a)).unwrap();
+    a.id
+}
+
+fn expense(f: &Fixture, n: u128, name: &str) -> AccountId {
+    category_in(f, n, name, AccountClass::Expense, f.eur)
+}
+
+/// A transaction in `currency` moving `amount` from `from` to `to`.
+fn xfer(
+    f: &Fixture,
+    currency: CommodityId,
+    day: Date,
+    from: AccountId,
+    to: AccountId,
+    amount: rust_decimal::Decimal,
+) {
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                currency,
+                day,
+                "x",
+                &[(from, -amount, -amount), (to, amount, amount)],
+            ),
+        )
+        .unwrap();
+}
+
+fn spend(f: &Fixture, day: Date, to: AccountId, amount: rust_decimal::Decimal) {
+    xfer(f, f.eur, day, f.checking, to, amount);
+}
+
+fn earn(f: &Fixture, day: Date, amount: rust_decimal::Decimal) {
+    xfer(f, f.eur, day, f.salary, f.checking, amount);
+}
+
+fn net_worth_of(f: &Fixture, today: Date) -> ocash_app::queries::overview::OverviewNetWorth {
+    f.session.overview_net_worth(today).unwrap().unwrap()
+}
+
+fn month_of(today: Date) -> ReportPeriod {
+    let m = YearMonth::new(today.year(), today.month()).unwrap();
+    ReportPeriod::Custom { from: m, to: m }
+}
+
+#[test]
+fn feat_overview_ac1_net_worth_today_and_change() {
+    let f = Fixture::new();
+    earn(&f, d(2026, 11, 30), dec!(2480.00));
+    earn(&f, d(2026, 12, 9), dec!(420.10));
+    let nw = net_worth_of(&f, fig_today());
+    assert_eq!(nw.today.known, eur_money(&f, dec!(2900.10)));
+    assert_eq!(nw.change.known, eur_money(&f, dec!(420.10)));
+    assert_eq!(nw.points.len(), 12);
+    assert_eq!(nw.points[11], nw.today);
+    assert_eq!(nw.points[10].known, eur_money(&f, dec!(2480.00)));
+}
+
+#[test]
+fn feat_overview_ac2_saved_and_overspent() {
+    let f = Fixture::new();
+    earn(&f, d(2026, 12, 1), dec!(3000.00));
+    spend(&f, d(2026, 12, 5), f.groceries, dec!(2379.90));
+    let m = f.session.overview_this_month(fig_today()).unwrap().unwrap();
+    assert_eq!(m.income.known, eur_money(&f, dec!(3000.00)));
+    assert_eq!(m.spending.known, eur_money(&f, dec!(2379.90)));
+    assert_eq!(m.difference.known, eur_money(&f, dec!(620.10)));
+
+    let g = Fixture::new();
+    earn(&g, d(2026, 12, 1), dec!(3000.00));
+    spend(&g, d(2026, 12, 5), g.groceries, dec!(3080.00));
+    let m = g.session.overview_this_month(fig_today()).unwrap().unwrap();
+    assert_eq!(m.difference.known, eur_money(&g, dec!(-80.00)));
+}
+
+fn top_book() -> Fixture {
+    let f = Fixture::new();
+    let housing = expense(&f, 1, "Housing");
+    let transport = expense(&f, 2, "Transport");
+    let clothing = expense(&f, 3, "Clothing");
+    let refunds = expense(&f, 4, "Refunds");
+    earn(&f, d(2026, 12, 1), dec!(5000.00));
+    spend(&f, d(2026, 12, 2), housing, dec!(950.00));
+    spend(&f, d(2026, 12, 3), f.groceries, dec!(412.80));
+    spend(&f, d(2026, 12, 4), transport, dec!(120.00));
+    spend(&f, d(2026, 12, 5), clothing, dec!(80.00));
+    xfer(&f, f.eur, d(2026, 12, 6), refunds, f.checking, dec!(15.00));
+    f
+}
+
+#[test]
+fn feat_overview_ac3_top_three_positive_categories() {
+    let f = top_book();
+    let t = f
+        .session
+        .overview_top_spending(fig_today())
+        .unwrap()
+        .unwrap();
+    let names: Vec<AccountId> = t.categories.iter().map(|c| c.account).collect();
+    assert_eq!(
+        names,
+        [
+            AccountId::from_uuid(Uuid::from_u128(401)),
+            f.groceries,
+            AccountId::from_uuid(Uuid::from_u128(402)),
+        ]
+    );
+    assert_eq!(t.categories[0].total.known, eur_money(&f, dec!(950.00)));
+    // The tile's total is the whole month's spending (plan decision 3).
+    assert_eq!(t.total.known, eur_money(&f, dec!(1547.80)));
+}
+
+#[test]
+fn feat_overview_ac15_usd_spending_converted_at_post_dates() {
+    let f = Fixture::new();
+    let us_food = category_in(&f, 5, "US food", AccountClass::Expense, f.usd);
+    let us_pay = category_in(&f, 6, "US pay", AccountClass::Income, f.usd);
+    xfer(
+        &f,
+        f.usd,
+        d(2026, 11, 20),
+        us_pay,
+        f.savings_us,
+        dec!(500.00),
+    );
+    put(&f, f.usd, d(2026, 12, 2), dec!(0.90));
+    put(&f, f.usd, d(2026, 12, 8), dec!(0.95));
+    xfer(
+        &f,
+        f.usd,
+        d(2026, 12, 2),
+        f.savings_us,
+        us_food,
+        dec!(100.00),
+    );
+    xfer(
+        &f,
+        f.usd,
+        d(2026, 12, 8),
+        f.savings_us,
+        us_food,
+        dec!(100.00),
+    );
+    let m = f.session.overview_this_month(fig_today()).unwrap().unwrap();
+    assert_eq!(m.spending.known, eur_money(&f, dec!(185.00)));
+    let report = f
+        .session
+        .report_income_and_spending(month_of(fig_today()), fig_today())
+        .unwrap()
+        .unwrap();
+    assert_eq!(m.spending, report.spending);
+}
+
+#[test]
+fn figures_agree_with_reports() {
+    let f = top_book();
+    let nw = net_worth_of(&f, fig_today());
+    let report = f
+        .session
+        .report_net_worth(ReportPeriod::LastTwelveMonths, fig_today(), SignMode::Plain)
+        .unwrap()
+        .unwrap();
+    assert_eq!(nw.today, report.today_net);
+    let wmg = f
+        .session
+        .report_where_the_money_goes(
+            month_of(fig_today()),
+            fig_today(),
+            ReportSide::Spending,
+            None,
+        )
+        .unwrap()
+        .unwrap();
+    let top = f
+        .session
+        .overview_top_spending(fig_today())
+        .unwrap()
+        .unwrap();
+    let expected: Vec<_> = wmg
+        .bars
+        .iter()
+        .filter(|b| matches!(b.kind, BarKind::Category { .. }))
+        .take(3)
+        .map(|b| (b.account.unwrap(), b.total.clone()))
+        .collect();
+    let actual: Vec<_> = top
+        .categories
+        .iter()
+        .map(|c| (c.account, c.total.clone()))
+        .collect();
+    assert_eq!(actual, expected);
+    assert_eq!(top.total, wmg.total);
+}
+
+#[test]
+fn feat_overview_ac4_net_worth_incomplete_without_price() {
+    let f = Fixture::new();
+    earn(&f, d(2026, 11, 30), dec!(100.00));
+    let (vwce, acct) = add_security(&f, 1, "VWCE", false);
+    hold(&f, acct, dec!(10));
+    let nw = net_worth_of(&f, fig_today());
+    assert_eq!(nw.today.status, ValuationStatus::Missing);
+    assert_eq!(nw.today.unconverted, [Money::new(dec!(10), vwce)]);
+    assert_eq!(nw.today.known, eur_money(&f, dec!(100.00)));
+}
+
+#[test]
+fn only_starting_balances_give_zero_month() {
+    let f = Fixture::new();
+    earn(&f, d(2026, 10, 15), dec!(100.00));
+    let m = f.session.overview_this_month(fig_today()).unwrap().unwrap();
+    assert!(m.income.known.amount().is_zero());
+    assert!(m.spending.known.amount().is_zero());
+    assert!(m.difference.known.amount().is_zero());
+    let t = f
+        .session
+        .overview_top_spending(fig_today())
+        .unwrap()
+        .unwrap();
+    assert!(t.categories.is_empty());
+}
+
+#[test]
+fn future_transactions_are_excluded() {
+    let f = Fixture::new();
+    earn(&f, d(2026, 12, 1), dec!(100.00));
+    earn(&f, d(2026, 12, 20), dec!(900.00));
+    spend(&f, d(2026, 12, 25), f.groceries, dec!(50.00));
+    let nw = net_worth_of(&f, fig_today());
+    assert_eq!(nw.today.known, eur_money(&f, dec!(100.00)));
+    let m = f.session.overview_this_month(fig_today()).unwrap().unwrap();
+    assert_eq!(m.income.known, eur_money(&f, dec!(100.00)));
+    assert!(m.spending.known.amount().is_zero());
+}
+
+#[test]
+fn change_on_the_first_of_january() {
+    let f = Fixture::new();
+    earn(&f, d(2026, 12, 31), dec!(1000.00));
+    earn(&f, d(2027, 1, 1), dec!(70.00));
+    let nw = net_worth_of(&f, d(2027, 1, 1));
+    assert_eq!(nw.today.known, eur_money(&f, dec!(1070.00)));
+    assert_eq!(nw.change.known, eur_money(&f, dec!(70.00)));
+    let m = f
+        .session
+        .overview_this_month(d(2027, 1, 1))
+        .unwrap()
+        .unwrap();
+    assert_eq!(m.income.known, eur_money(&f, dec!(70.00)));
+}
+
+#[test]
+fn empty_book_is_none() {
+    let f = Fixture::new();
+    assert!(f.session.overview_net_worth(fig_today()).unwrap().is_none());
+    assert!(
+        f.session
+            .overview_this_month(fig_today())
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        f.session
+            .overview_top_spending(fig_today())
+            .unwrap()
+            .is_none()
+    );
 }
