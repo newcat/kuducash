@@ -77,6 +77,7 @@ CREATE TABLE txn (
 ) STRICT;
 
 CREATE INDEX txn_canonical_order ON txn (post_date, entered_at, id);
+CREATE INDEX txn_entered_order ON txn (entered_at, id);
 
 CREATE TABLE split (
     id TEXT NOT NULL PRIMARY KEY,

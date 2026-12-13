@@ -181,6 +181,15 @@ impl BookReader<'_> {
             .collect()
     }
 
+    /// The ids of the `limit` transactions entered last: newest `entered_at` first,
+    /// ties by id descending. Voided transactions are included.
+    pub fn recent_transaction_ids(&self, limit: u32) -> Result<Vec<TransactionId>, StorageError> {
+        let mut stmt = self.conn().prepare_cached(queries::SELECT_RECENT_TXN_IDS)?;
+        let rows = stmt.query_map([limit], |r| r.get::<_, String>(0))?;
+        rows.map(|id| parse_id(&id?, TransactionId::parse, "txn", "id"))
+            .collect()
+    }
+
     /// The number of distinct transactions with a split in `account`.
     pub fn transaction_count(&self, account: AccountId) -> Result<u64, StorageError> {
         let n: i64 =

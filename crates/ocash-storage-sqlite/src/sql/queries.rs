@@ -770,3 +770,6 @@ pub(crate) const REPORT_OLDEST_POST_DATE: &str = "SELECT MIN(post_date) FROM txn
 
 pub(crate) const REPORT_TXN_COUNT: &str =
     "SELECT COUNT(*) FROM txn WHERE (?1 IS NULL OR post_date >= ?1) AND post_date <= ?2";
+
+pub(crate) const SELECT_RECENT_TXN_IDS: &str =
+    "SELECT id FROM txn ORDER BY entered_at DESC, id DESC LIMIT ?1";

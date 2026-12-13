@@ -93,6 +93,9 @@ macro_rules! store_read {
             ) -> Result<Vec<TransactionId>, AppError> {
                 Ok(self.r().transactions_with_splits_in(accounts)?)
             }
+            fn recent_transaction_ids(&self, limit: u32) -> Result<Vec<TransactionId>, AppError> {
+                Ok(self.r().recent_transaction_ids(limit)?)
+            }
             fn transaction_count(&self, account: AccountId) -> Result<u64, AppError> {
                 Ok(self.r().transaction_count(account)?)
             }

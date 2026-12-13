@@ -371,6 +371,9 @@ pub trait StoreRead {
     fn category_flows(&self, from: Date, to: Date) -> Result<Vec<FlowSum>, AppError>;
     /// The post date of the oldest transaction, voided ones included.
     fn oldest_post_date(&self) -> Result<Option<Date>, AppError>;
+    /// The ids of the `limit` transactions entered last (newest `entered_at` first, ties
+    /// by id descending), voided ones included.
+    fn recent_transaction_ids(&self, limit: u32) -> Result<Vec<TransactionId>, AppError>;
     /// The transactions posted from `from` (or the start) to `to` inclusive, voided ones
     /// included.
     fn transaction_count_between(&self, from: Option<Date>, to: Date) -> Result<u64, AppError>;
