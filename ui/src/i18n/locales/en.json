@@ -2456,6 +2456,8 @@
     "title": "Overview",
     "add_account": "Add an account",
     "empty_hint": "Add your first transaction, or import a bank statement.",
+    "figure_error": "This figure couldn't be loaded.",
+    "tile_label": "{title}: {details}",
     "net_worth": {
       "title": "Net worth",
       "change": "{amount} this month"

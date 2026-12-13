@@ -2456,6 +2456,8 @@
     "title": "Übersicht",
     "add_account": "Konto hinzufügen",
     "empty_hint": "Fügen Sie Ihre erste Buchung hinzu oder importieren Sie einen Kontoauszug.",
+    "figure_error": "Diese Zahl konnte nicht geladen werden.",
+    "tile_label": "{title}: {details}",
     "net_worth": {
       "title": "Vermögen",
       "change": "{amount} in diesem Monat"
