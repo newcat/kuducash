@@ -242,5 +242,13 @@
   "reports.over_time.line_note": "A tooltip line with a note. {line}: the category and amount; {note}: why, e.g. more refunds than spending.",
   "reports.over_time.refund_note": "Note on a category whose refunds exceeded its spending in a bucket.",
   "reports.over_time.summary": "Screen-reader summary of the chart. {amount}: total spending of the period.",
-  "reports.over_time.category": "Header of the first column of the table: the categories."
+  "reports.over_time.category": "Header of the first column of the table: the categories.",
+  "overview.net_worth.change": "{amount}: the change in net worth since the end of last month, with a sign, e.g. +€420.10.",
+  "overview.this_month.line": "{income}: income this month, e.g. €3,000.00; {spending}: spending this month.",
+  "overview.attention.missing": "Plural: one | several. One: {symbol} is the commodity symbol, e.g. VWCE. Several: {list} is a list of symbols, e.g. \"VWCE and ACME\" or \"A, B, C and 2 more\".",
+  "overview.attention.more": "Ends a list that was cut short. {count}: how many names are left out.",
+  "overview.attention.stale": "Plural: one | several. {count}: number of out-of-date prices; {list}: e.g. \"VWCE (38 days), USD (5 days)\".",
+  "overview.attention.stale_item": "Plural by days: one | several. {symbol}: commodity symbol; {count}: days since its last price.",
+  "overview.attention.reconciling": "{account}: the account name; {date}: the statement date, formatted.",
+  "overview.attention.coming_up": "Plural: one | other. {count}: transactions dated tomorrow through 7 days from today."
 }

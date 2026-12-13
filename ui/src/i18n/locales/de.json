@@ -2450,5 +2450,39 @@
       "summary": "Die Ausgaben insgesamt betragen {amount}.",
       "category": "Kategorie"
     }
+  },
+  "overview": {
+    "title": "Übersicht",
+    "add_account": "Konto hinzufügen",
+    "empty_hint": "Fügen Sie Ihre erste Buchung hinzu oder importieren Sie einen Kontoauszug.",
+    "net_worth": {
+      "title": "Vermögen",
+      "change": "{amount} in diesem Monat"
+    },
+    "this_month": {
+      "title": "Dieser Monat",
+      "line": "Einnahmen {income} · Ausgaben {spending}"
+    },
+    "top_spending": {
+      "title": "Höchste Ausgaben diesen Monat",
+      "empty": "Diesen Monat noch keine Ausgaben."
+    },
+    "attention": {
+      "title": "Braucht Aufmerksamkeit",
+      "missing": "Kein Kurs für {symbol}, daher ist Ihr Vermögen unvollständig. | Keine Kurse für {list}, daher ist Ihr Vermögen unvollständig.",
+      "more": "und {count} weitere",
+      "stale": "{count} Kurs ist veraltet: {list}. | {count} Kurse sind veraltet: {list}.",
+      "stale_item": "{symbol} ({count} Tag) | {symbol} ({count} Tage)",
+      "add_price": "Kurs hinzufügen",
+      "update_prices": "Kurse aktualisieren",
+      "reconciling": "Der Abgleich von {account} (Kontoauszug vom {date}) ist nicht abgeschlossen.",
+      "continue": "Fortsetzen",
+      "coming_up": "{count} Buchung in den nächsten 7 Tagen | {count} Buchungen in den nächsten 7 Tagen",
+      "show_all": "Alle anzeigen"
+    },
+    "recent": {
+      "title": "Zuletzt hinzugefügt",
+      "show_all": "Alle Buchungen anzeigen"
+    }
   }
 }

@@ -13,7 +13,12 @@ export interface FormatContext {
 }
 
 /** A catalog lookup: `t` of vue-i18n, narrowed. */
-export type Translate = (key: string, params?: Record<string, string>) => string
+export type Translate = (
+  key: string,
+  params?: Record<string, string>,
+  /** The count that picks the plural form of a `a | b` message. */
+  plural?: number,
+) => string
 
 export const formatKey: InjectionKey<Ref<FormatContext>> = Symbol('ocash-format')
 

@@ -15,7 +15,7 @@ import ChartFrame, { type ChartItem } from './charts/ChartFrame.vue'
 import ColumnChart from './charts/ColumnChart.vue'
 import type { ColumnSeries } from './charts/columnTypes'
 import IncompleteMessage from './charts/IncompleteMessage.vue'
-import { monthYear, searchLink } from './present'
+import { monthYear, outcomeText, searchLink } from './present'
 import { useReport } from './queries'
 import ReportState from './ReportState.vue'
 import ReportTable from './ReportTable.vue'
@@ -65,15 +65,9 @@ const currency = computed(() => report.value?.income.known.commodity ?? '')
 const { ctx, commodity, accountById, money, label, span, marker, incompleteOnly, valueLine } =
   useReportFormat({ buckets, kind, currency })
 
-/** "Saved €1,670.00" or "Spent €80.00 more": the core's sign picks the words, text drops it. */
-function outcome(v: AggregateValuationDto, key: 'saved' | 'spent_short' | 'spent_long'): string {
-  const amount = v.known.amount
-  const shown = money(amount.startsWith('-') ? amount.slice(1) : amount, v.known.commodity)
-  if (key === 'saved') return t('reports.income_spending.saved', { amount: shown })
-  if (key === 'spent_short') return t('reports.income_spending.spent_short', { amount: shown })
-  return t('reports.income_spending.spent_long', { amount: shown })
-}
 const saved = (v: AggregateValuationDto) => !v.known.amount.startsWith('-')
+const outcome = (v: AggregateValuationDto, key: 'saved' | 'spent_short' | 'spent_long') =>
+  outcomeText(v, key, money, t)
 const differenceText = (v: AggregateValuationDto) => outcome(v, saved(v) ? 'saved' : 'spent_short')
 
 const headline = computed(() => {

@@ -2450,5 +2450,39 @@
       "summary": "Total spending is {amount}.",
       "category": "Category"
     }
+  },
+  "overview": {
+    "title": "Overview",
+    "add_account": "Add an account",
+    "empty_hint": "Add your first transaction, or import a bank statement.",
+    "net_worth": {
+      "title": "Net worth",
+      "change": "{amount} this month"
+    },
+    "this_month": {
+      "title": "This month",
+      "line": "Income {income} · Spending {spending}"
+    },
+    "top_spending": {
+      "title": "Top spending this month",
+      "empty": "No spending this month yet."
+    },
+    "attention": {
+      "title": "Needs attention",
+      "missing": "No price for {symbol}, so your net worth is incomplete. | No prices for {list}, so your net worth is incomplete.",
+      "more": "and {count} more",
+      "stale": "{count} price is out of date: {list}. | {count} prices are out of date: {list}.",
+      "stale_item": "{symbol} ({count} day) | {symbol} ({count} days)",
+      "add_price": "Add a price",
+      "update_prices": "Update prices",
+      "reconciling": "Reconciling {account} (statement of {date}) isn't finished.",
+      "continue": "Continue",
+      "coming_up": "{count} transaction in the next 7 days | {count} transactions in the next 7 days",
+      "show_all": "Show all"
+    },
+    "recent": {
+      "title": "Recently added",
+      "show_all": "Show all transactions"
+    }
   }
 }

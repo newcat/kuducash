@@ -1,5 +1,11 @@
 import type { RouteLocationRaw } from 'vue-router'
-import type { BucketDto, BucketKindDto, MissingPriceDto } from '@/api/generated/types'
+import type {
+  AggregateValuationDto,
+  BucketDto,
+  BucketKindDto,
+  DecimalText,
+  MissingPriceDto,
+} from '@/api/generated/types'
 import type { FormatContext, Translate } from '@/i18n/context'
 import { dateFormat } from '@/i18n/format/cache'
 import { dateParts } from '@/i18n/parse/date'
@@ -109,4 +115,19 @@ export function searchLink(b: BucketDto, account?: { id: string; sub: boolean })
       sub: account ? account.sub : null,
     }),
   }
+}
+
+/**
+ * "Saved €1,670.00" or "Spent €80.00 more": the core's sign picks the words, the text drops it.
+ * `money` formats an unsigned amount.
+ */
+export function outcomeText(
+  v: AggregateValuationDto,
+  key: 'saved' | 'spent_short' | 'spent_long',
+  money: (amount: DecimalText, commodity: string) => string,
+  t: Translate,
+): string {
+  const amount = v.known.amount
+  const shown = money(amount.startsWith('-') ? amount.slice(1) : amount, v.known.commodity)
+  return t(`reports.income_spending.${key}`, { amount: shown })
 }
