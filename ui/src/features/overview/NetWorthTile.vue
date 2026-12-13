@@ -13,7 +13,11 @@ import Sparkline from './Sparkline.vue'
 const props = defineProps<{ today: DateText }>()
 const { t } = useI18n()
 const query = useOverviewFigure('net_worth', props.today)
-const { money, incompleteOnly } = useReportFormat({
+const {
+  money,
+  marker: valueMarker,
+  incompleteOnly,
+} = useReportFormat({
   buckets: ref([]),
   kind: ref('month'),
   currency: ref(''),
@@ -35,8 +39,10 @@ const change = computed(() => {
 const increased = computed(
   () => data.value !== null && new Decimal(data.value.change.known.amount).gt(0),
 )
-const marker = computed(() => incompleteOnly(data.value?.today)?.text ?? null)
-const changeMarker = computed(() => incompleteOnly(data.value?.change)?.text ?? null)
+const marker = computed(() => (data.value ? (valueMarker(data.value.today)?.text ?? null) : null))
+const changeMarker = computed(() =>
+  data.value ? (valueMarker(data.value.change)?.text ?? null) : null,
+)
 /** An incomplete month is a gap, never a zero. */
 const values = computed(
   () => data.value?.points.map((p) => (incompleteOnly(p) === null ? p.known.amount : null)) ?? [],

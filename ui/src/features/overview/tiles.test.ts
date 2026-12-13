@@ -209,6 +209,41 @@ describe('figure tiles', () => {
     expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
   })
 
+  it('FEAT-OVERVIEW-AC4: a stale Net worth shows the icon with the stale tooltip text', async () => {
+    const { container } = await mountTile(
+      NetWorthTile,
+      overviewHandlers({
+        figures: {
+          net_worth: netWorth({
+            today: agg('2900.10', 'stale', {
+              prices_used: [{ id: 'p1', date: '2026-11-02', inverse: false }],
+            }),
+          }),
+        },
+      }),
+    )
+    expect(container.querySelector('[data-testid="figure-marker"]')).not.toBeNull()
+    expect(screen.getByRole('link').getAttribute('aria-label')).toContain('Nov 2, 2026')
+    const user = userEvent.setup()
+    await user.hover(container.querySelector('[data-testid="figure-marker"]') as Element)
+    expect(await screen.findAllByText(/Nov 2, 2026/)).not.toHaveLength(0)
+  })
+
+  it('FEAT-OVERVIEW-AC4: Top spending marks an incomplete month total with no incomplete category', async () => {
+    const { container } = await mountTile(
+      TopSpendingTile,
+      overviewHandlers({
+        figures: {
+          top_spending: {
+            ...(top([['housing', '1000.00']]) as object),
+            total: agg('2379.90', 'missing', { unconverted: [VWCE] }),
+          } as OverviewFigureResultDto,
+        },
+      }),
+    )
+    expect(container.querySelector('[data-testid="figure-marker"]')).not.toBeNull()
+  })
+
   it('a decrease uses no positive tint', async () => {
     const { container } = await mountTile(
       NetWorthTile,

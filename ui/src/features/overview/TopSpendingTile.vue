@@ -11,7 +11,11 @@ import { useOverviewFigure } from './queries'
 const props = defineProps<{ today: DateText }>()
 const { t } = useI18n()
 const query = useOverviewFigure('top_spending', props.today)
-const { money, incompleteOnly, accountById } = useReportFormat({
+const {
+  money,
+  marker: valueMarker,
+  accountById,
+} = useReportFormat({
   buckets: ref([]),
   kind: ref('month'),
   currency: ref(''),
@@ -32,7 +36,7 @@ const rows = computed(() => {
     width: `${String(widths[i])}%`,
   }))
 })
-const marker = computed(() => incompleteOnly(data.value?.total)?.text ?? null)
+const marker = computed(() => (data.value ? (valueMarker(data.value.total)?.text ?? null) : null))
 const empty = computed(() => data.value !== null && rows.value.length === 0)
 const label = computed(() => {
   if (data.value === null) return null
