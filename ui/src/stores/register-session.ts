@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { OverviewFallback } from '@/features/overview/add-transaction'
 
 /**
  * The register's state for this session (M7b plan decision 12), in memory only: the date
@@ -10,11 +11,14 @@ export const useRegisterSession = defineStore('registerSession', {
     lastDate: Record<string, string>
     lastRegister: string | null
     pendingNew: boolean
+    overviewFallback: OverviewFallback | null
   } => ({
     lastDate: {},
     lastRegister: null,
     /** `N` asked for an entry; the register's entry row takes it and focuses itself. */
     pendingNew: false,
+    /** Where `N` goes when no register was shown; set by Overview while it is mounted. */
+    overviewFallback: null,
   }),
   actions: {
     rememberDate(account: string, date: string): void {
@@ -22,6 +26,9 @@ export const useRegisterSession = defineStore('registerSession', {
     },
     shown(account: string): void {
       this.lastRegister = account
+    },
+    setOverviewFallback(fallback: OverviewFallback | null): void {
+      this.overviewFallback = fallback
     },
     requestNew(): void {
       this.pendingNew = true

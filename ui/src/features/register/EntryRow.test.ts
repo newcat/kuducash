@@ -605,6 +605,41 @@ describe('entry row', () => {
     expect(document.activeElement).toBe(description())
   })
 
+  it('FEAT-OVERVIEW-AC11: with a register shown earlier, Add transaction opens it with a new entry', async () => {
+    const { handlers } = book()
+    const { router } = await open('/overview', handlers)
+    useRegisterSession().shown('checking')
+    useRegisterSession().setOverviewFallback({ kind: 'register', account: 'savings' })
+    void useCommandRegistry().byId('transaction.new')?.run()
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/accounts/checking')
+    expect(useRegisterSession().pendingNew || document.activeElement === description()).toBe(true)
+  })
+
+  it("FEAT-OVERVIEW-AC11: with none shown, the first Asset account's register opens with a new entry", async () => {
+    const { handlers } = book()
+    const { router } = await open('/overview', handlers)
+    useRegisterSession().setOverviewFallback({ kind: 'register', account: 'savings' })
+    const cmd = useCommandRegistry().byId('transaction.new')
+    expect(cmd?.available()).toBe(true)
+    void cmd?.run()
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/accounts/savings')
+    expect(document.activeElement).toBe(description())
+  })
+
+  it('FEAT-OVERVIEW-AC10: with no Asset account the command reads Add an account and opens the Add account dialog', async () => {
+    const { handlers } = book()
+    await open('/overview', handlers)
+    useRegisterSession().setOverviewFallback({ kind: 'add_account' })
+    const cmd = useCommandRegistry().byId('transaction.new')
+    expect(cmd?.available()).toBe(true)
+    expect(cmd?.label).toBe('command.account.add_an_account')
+    void cmd?.run()
+    await settle()
+    expect(screen.getByRole('dialog', { name: /add account/i })).toBeTruthy()
+  })
+
   it('the Number field appears in expert mode or when the register has numbers', async () => {
     const { handlers } = book()
     await open('/accounts/checking', handlers)

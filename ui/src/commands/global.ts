@@ -4,7 +4,7 @@ import { OcashError } from '@/api/errors'
 import { msg } from '@/i18n/msg'
 import type { Platform } from '@/platform/platform'
 import type { useShellStore } from '@/stores/shell'
-import { defineCommand, type Command } from './registry'
+import { defineCommand, useCommandRegistry, type Command } from './registry'
 import type { UndoRedo } from './undo'
 import { confirmDiscardThen } from '@/shell/session'
 import { broadcast } from '@/shell/tabs'
@@ -58,22 +58,36 @@ export function globalCommands(d: GlobalDeps): Command[] {
       // In a register it focuses the entry row; elsewhere it opens the last register shown
       // (FEAT-REGISTER 5.1; M7b plan decision 12).
       id: 'transaction.new',
-      label: 'command.transaction.new',
+      get label() {
+        return session.lastRegister === null && session.overviewFallback?.kind === 'add_account'
+          ? msg('command.account.add_an_account')
+          : msg('command.transaction.new')
+      },
       shortcut: 'N',
       context: 'open',
       group: 'global',
-      available: () => open() && session.lastRegister !== null && !connection.readOnly,
+      available: () =>
+        open() &&
+        (session.lastRegister !== null || session.overviewFallback !== null) &&
+        !connection.readOnly,
       unavailableReason: () => {
         if (!open()) return null
-        if (session.lastRegister === null) return 'register.entry.no_register'
+        if (session.lastRegister === null && session.overviewFallback === null)
+          return 'register.entry.no_register'
         return connection.readOnly ? 'register.entry.paused' : null
       },
       run: () => {
         const last = session.lastRegister
-        if (last === null) return
+        const fallback = session.overviewFallback
+        if (last === null && fallback?.kind === 'add_account') {
+          void useCommandRegistry().byId('account.new')?.run()
+          return
+        }
+        const target = last ?? (fallback?.kind === 'register' ? fallback.account : null)
+        if (target === null) return
         session.requestNew()
-        if (d.router.currentRoute.value.params.accountId !== last)
-          void d.router.push(`/accounts/${last}`)
+        if (d.router.currentRoute.value.params.accountId !== target)
+          void d.router.push(`/accounts/${target}`)
       },
     }),
     defineCommand({
