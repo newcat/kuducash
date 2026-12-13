@@ -442,6 +442,19 @@ impl UpdateCtx {
     }
 }
 
+/// The held commodities in Update prices' order with the price each shows today
+/// (`None`: no price at all); the base of FEAT-OVERVIEW's missing and stale lists.
+pub(crate) fn held_price_states(
+    r: &dyn StoreRead,
+    date: Date,
+) -> Result<Vec<(CommodityId, Option<LastPrice>)>, AppError> {
+    let ctx = UpdateCtx::load(r, date)?;
+    ctx.candidates(false)
+        .into_iter()
+        .map(|c| Ok((c, ctx.row(c, date)?.last)))
+        .collect()
+}
+
 impl<S: BookStore> BookSession<S> {
     /// A page of the Update prices rows (FEAT-PRICES 3).
     pub fn price_update_page(

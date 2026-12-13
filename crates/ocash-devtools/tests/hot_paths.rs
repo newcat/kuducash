@@ -223,6 +223,21 @@ fn p4_opening_the_reference_book() {
     assert_eq!(accounts, 300);
 }
 
+// FEAT-OVERVIEW AC13: Needs attention and Recently added on the reference book.
+#[test]
+#[ignore = "run by just perf"]
+fn feat_overview_ac13_attention_and_recent() {
+    let (_dir, path) = copy();
+    let s = open(&path);
+    let (attention, recent) = timed("overview attention + recent", 1000, || {
+        let attention = s.overview_attention(today()).unwrap();
+        let recent = s.recent_transactions(today(), 10).unwrap();
+        (attention, recent)
+    });
+    assert_eq!(recent.len(), 10);
+    assert!(attention.coming_up.len() <= 3);
+}
+
 // FEAT-SEARCH 6.5 and AC15: search over the whole book, whatever the criteria. The words
 // come from the generator's descriptions ("Shopping 12", "Payment 7", ...).
 mod search {
