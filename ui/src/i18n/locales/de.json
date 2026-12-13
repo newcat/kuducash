@@ -2485,6 +2485,7 @@
       "show_all": "Alle anzeigen"
     },
     "recent": {
+      "error": "Dieser Bereich konnte nicht geladen werden.",
       "title": "Zuletzt hinzugefügt",
       "show_all": "Alle Buchungen anzeigen"
     }

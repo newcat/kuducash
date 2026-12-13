@@ -1,0 +1,22 @@
+/* Cells of a search result table, shared by Search and the Overview's Recently added. */
+.search-view__description {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.search-view__line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-space-2);
+}
+.search-view__note {
+  color: var(--o-color-text-muted);
+  font-size: var(--o-text-sm);
+}
+.search-view__amount s {
+  color: var(--o-color-text-muted);
+}
+.search-view__amounts {
+  display: inline-flex;
+  gap: var(--o-space-3);
+}

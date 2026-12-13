@@ -1,69 +1,36 @@
 <script setup lang="ts">
-import { Check, Lock } from '@lucide/vue'
 import Decimal from 'decimal.js'
-import {
-  computed,
-  h,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  shallowRef,
-  watch,
-  type VNode,
-} from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import type {
-  AccountDto,
-  MoneyDto,
-  SearchCriteriaDto,
-  SearchResultRowDto,
-} from '@/api/generated/types'
+import type { AccountDto, SearchCriteriaDto, SearchResultRowDto } from '@/api/generated/types'
 import { localToday, useAllAccounts, useAllCommodities, useBookOverview } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
-import OBadge from '@/design-system/components/OBadge.vue'
 import OButton from '@/design-system/components/OButton.vue'
 import OContextMenu from '@/design-system/components/OContextMenu.vue'
-import ODate from '@/design-system/components/ODate.vue'
 import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
 import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
 import OMenu from '@/design-system/components/OMenu.vue'
 import OPending from '@/design-system/components/OPending.vue'
 import OSkeleton from '@/design-system/components/OSkeleton.vue'
 import OTable from '@/design-system/components/OTable.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
 import type { MenuItem } from '@/design-system/components/menu'
 import { useDelayedFlag } from '@/design-system/components/pending'
 import type { OColumn } from '@/design-system/components/table'
-import { fullName, statusIcon } from '@/features/register/present'
+import { fullName } from '@/features/register/present'
 import { parseFiscalStart, periodRange } from '@/features/register/period'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
-import { formatMoney } from '@/i18n/format/money'
-import { amountSpeech } from '@/i18n/format/speech'
 import { searchTerms } from '@/lib/search-terms'
 import { announce } from '@/shell/announce'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
 import { useShellStore } from '@/stores/shell'
+import { useResultCells } from './cells'
 import { searchViewCommands } from './commands'
-import {
-  notesPreview,
-  openPath,
-  otherAccounts,
-  otherSide,
-  searchColumns,
-  sideCell,
-  sideNames,
-  sideSpeech,
-  type SearchColumn,
-} from './present'
+import { openPath, otherAccounts, searchColumns, type SearchColumn } from './present'
 import { useSearchPages, useSearchTotal } from './queries'
-import ResultNotes from './ResultNotes.vue'
-import ResultText from './ResultText.vue'
 import SearchCriteria from './SearchCriteria.vue'
 import SearchTotal from './SearchTotal.vue'
 import { useSearchSession } from './session'
@@ -78,7 +45,6 @@ import {
 
 /** The search view (FEAT-SEARCH): criteria, the total, and the results as a table. */
 const { t } = useI18n()
-const tr = (key: string, params?: Record<string, unknown>) => t(key, params ?? {})
 const route = useRoute()
 const router = useRouter()
 const prefs = usePrefsStore()
@@ -194,7 +160,6 @@ const showPending = useDelayedFlag(computed(() => pages.isFetching.value || tota
 
 // --- Results --------------------------------------------------------------------------------
 
-const names = (ids: readonly string[]) => sideNames(ids, byId.value, expert.value)
 const scope = computed<ReadonlySet<string>>(() => {
   const a = chosen.value
   if (a === undefined) return new Set()
@@ -212,101 +177,7 @@ const scope = computed<ReadonlySet<string>>(() => {
   return ids
 })
 
-function sideNode(list: readonly string[]): string | VNode {
-  const cell = sideCell(names(list), tr)
-  if (cell.list === null) return cell.text
-  return h(OTooltip, { text: cell.list.join(', ') }, () =>
-    h('span', [
-      h('span', { 'aria-hidden': 'true' }, cell.text),
-      h('span', { class: 'o-visually-hidden' }, sideSpeech(cell)),
-    ]),
-  )
-}
-
-function amountNode(m: MoneyDto, r: SearchResultRowDto, sign: 'never' | 'always'): VNode {
-  const view = viewOf(m.commodity)
-  if (r.voided) {
-    return h('span', { class: 'search-view__amount' }, [
-      h('s', { 'aria-hidden': 'true' }, formatMoney(m.amount, view, ctx.value, { sign })),
-      h(
-        'span',
-        { class: 'o-visually-hidden' },
-        t('register.voided_speech', { amount: amountSpeech(m.amount, view, ctx.value, tr) }),
-      ),
-    ])
-  }
-  const text = formatMoney(m.amount, view, ctx.value, { sign })
-  return h('span', { class: 'search-view__amount' }, [
-    h('span', { 'aria-hidden': 'true' }, text),
-    h(
-      'span',
-      { class: 'o-visually-hidden' },
-      amountSpeech(m.amount, view, ctx.value, tr, { sign }),
-    ),
-  ])
-}
-
-const header = (c: SearchColumn): string => {
-  switch (c) {
-    case 'date':
-      return t('register.column.date')
-    case 'description':
-      return t('register.column.description')
-    case 'from':
-      return expert.value ? t('search.column.credit.expert') : t('search.column.from')
-    case 'to':
-      return expert.value ? t('search.column.debit.expert') : t('search.column.to')
-    case 'other':
-      return expert.value ? t('register.column.transfer.expert') : t('register.column.category')
-    case 'status':
-      return t(expert.value ? 'register.column.r.expert' : 'register.column.status')
-    case 'amount':
-      return t('search.column.amount')
-  }
-}
-
-const cell = (c: SearchColumn, r: SearchResultRowDto): string | VNode => {
-  switch (c) {
-    case 'date':
-      return h(ODate, { value: r.post_date })
-    case 'description':
-      return h('span', { class: 'search-view__description' }, [
-        h('span', { class: 'search-view__line' }, [
-          r.number === null ? null : `${r.number} `,
-          h(ResultText, { segments: r.description }),
-          r.voided ? h(OBadge, null, () => t('register.voided')) : null,
-        ]),
-        notesPreview(r.notes) === null
-          ? null
-          : h(ResultNotes, { segments: r.notes, class: 'search-view__note' }),
-        r.matched_line === null
-          ? null
-          : h('span', { class: 'search-view__note' }, [
-              h(ResultText, { segments: r.matched_line }),
-            ]),
-      ])
-    case 'from':
-      return sideNode(r.from)
-    case 'to':
-      return sideNode(r.to)
-    case 'other':
-      return sideNode(otherSide(r, scope.value))
-    case 'status': {
-      const s = r.status === null ? null : statusIcon(r.status)
-      return s === null || s.icon === null
-        ? ''
-        : h(OIcon, { icon: s.icon === 'check' ? Check : Lock, label: t(s.label) })
-    }
-    case 'amount':
-      return filtered.value
-        ? h(
-            'span',
-            { class: 'search-view__amounts' },
-            r.account_amounts.map((m) => amountNode(m, r, 'always')),
-          )
-        : amountNode(r.amount, r, 'never')
-  }
-}
+const { header, cell } = useResultCells({ filtered, scope })
 
 const SORTABLE_IDS: readonly SearchColumn[] = ['date', 'description', 'amount']
 const columns = computed<OColumn<SearchResultRowDto>[]>(() =>
@@ -630,26 +501,5 @@ const addTransaction = computed(() => registry.byId('transaction.new'))
   padding: 0;
   border: 0;
   opacity: 0;
-}
-:deep(.search-view__description) {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-:deep(.search-view__line) {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--o-space-2);
-}
-:deep(.search-view__note) {
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
-}
-:deep(.search-view__amount s) {
-  color: var(--o-color-text-muted);
-}
-:deep(.search-view__amounts) {
-  display: inline-flex;
-  gap: var(--o-space-3);
 }
 </style>
