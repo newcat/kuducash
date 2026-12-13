@@ -474,6 +474,9 @@
       "account_not_in_transaction": "This transaction isn't in this account any more. Reload the register and try again.",
       "conversion_request": "ocash couldn't suggest a converted amount. Enter it yourself."
     },
+    "overview": {
+      "limit": "Too many transactions were asked for at once. Ask for fewer."
+    },
     "report": {
       "category": "This category can't be shown here. Go back to the report and choose another.",
       "fiscal_not_offered": "This book's fiscal year is the calendar year. Choose This year or Last year.",

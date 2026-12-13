@@ -101,6 +101,7 @@
     "money.scale_decrease_blocked",
     "money.scale_exceeded",
     "money.unknown_currency",
+    "overview.limit",
     "price.currency_not_a_currency",
     "price.date_out_of_range",
     "price.future_date",

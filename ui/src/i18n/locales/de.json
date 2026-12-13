@@ -474,6 +474,9 @@
       "account_not_in_transaction": "Diese Buchung gehört nicht mehr zu diesem Konto. Lade das Kontoblatt neu und versuche es noch einmal.",
       "conversion_request": "ocash konnte keinen umgerechneten Betrag vorschlagen. Gib ihn selbst ein."
     },
+    "overview": {
+      "limit": "Es wurden zu viele Buchungen auf einmal angefordert. Fordern Sie weniger an."
+    },
     "report": {
       "category": "Diese Kategorie kann hier nicht angezeigt werden. Gehen Sie zurück zum Bericht und wählen Sie eine andere.",
       "fiscal_not_offered": "Das Geschäftsjahr dieses Buchs ist das Kalenderjahr. Wählen Sie Dieses Jahr oder Letztes Jahr.",
