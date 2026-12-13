@@ -48,3 +48,9 @@ flate2 = { version = "1", default-features = false, features = ["rust_backend"] 
 # unoptimised build; optimising dependencies keeps encrypted-book tests fast.
 [profile.dev.package."*"]
 opt-level = 2
+
+# Full debug info makes every test binary 100+ MB, and Cargo keeps a copy per
+# build-setting hash, so target/ grows by hundreds of GB. Line tables keep
+# backtraces with file and line numbers at a fraction of the size.
+[profile.dev]
+debug = "line-tables-only"
