@@ -59,7 +59,8 @@ that isn't the result of the user's own data.
    (1.3). There is no overflow menu.
 3. **Add transaction** (and `N` on Overview) opens the register shown last in this
    session with a new entry. With none, the register of the first Asset account in
-   sidebar order (resolved question 4). With no Asset account, the command reads **Add
+   sidebar order that is neither hidden nor a placeholder (resolved questions 4 and
+   10). With no Asset account, the command reads **Add
    an account** and opens FEAT-ACCOUNTS' Add account dialog.
 4. **Content, top to bottom:** key figures (section 2), Needs attention (section 3, only
    when it has items), recent transactions (section 4).
@@ -94,7 +95,11 @@ that reads its content.
 3. **Top spending this month**
    - Up to 3 top-level Expense categories with the largest spending this month, each
      with a thin bar (one hue, `--o-color-chart-1`, lengths relative to the largest),
-     its name and its amount. Categories with zero or negative spending aren't shown.
+     its name and its amount. Categories with zero or negative spending aren't shown. A
+     category counts by its known part, if that is positive, and the list follows Where
+     the money goes' order. The warning icon follows the month's whole spending total, so
+     a category whose only spending is in an unpriced currency marks the tile without
+     being listed (resolved question 9).
    - With no spending this month: "No spending this month yet."
    - Opens Where the money goes, Spending, with the custom period of the current month.
 4. **Incomplete values:** a tile whose value is incomplete or stale shows the
@@ -107,21 +112,29 @@ that reads its content.
 
 A list under the heading "Needs attention", shown only when at least one item exists.
 Each item is one line: an icon, a sentence, and one action. Items are ordered as below.
+"Held" means a non-zero total quantity across all accounts today, hidden accounts
+included, as Update prices counts it (FEAT-PRICES 3). The book's default currency is
+never listed (resolved question 7).
 
 1. **Missing prices:** for commodities held today that have no price at all: "No price
    for VWCE, so your net worth is incomplete." Action: **Add a price**, which opens
    Update prices with that row focused (FEAT-PRICES 1.2). Several commodities give one
-   item: "No prices for VWCE and ACME…".
+   item: "No prices for VWCE and ACME…", listing up to 3 symbols as a localised list,
+   then "and {count} more". Add a price focuses the first listed (resolved question 8).
 2. **Out-of-date prices:** for held commodities whose price is `Stale` today (DOM-PRICE
    rule 11): "2 prices are out of date: VWCE (38 days), USD (5 days)." Action: **Update
-   prices**. At most 3 names, then "and {count} more".
+   prices**. At most 3 names, each as "SYMBOL (n days)" joined with ", ", then " and
+   {count} more" (resolved question 8).
 3. **Reconciliations in progress:** one item per account with a `pending_statement`
    (FEAT-RECONCILE 2.1): "Reconciling Checking (statement of 30 Nov 2026) isn't
-   finished." Action: **Continue**, which opens the reconcile view.
+   finished." Action: **Continue**, which opens the reconcile view. One item per
+   account, in sidebar order (resolved question 8).
 4. **Coming up:** transactions dated in the next 7 days (tomorrow through today + 7):
    "3 transactions in the next 7 days", followed by up to 3 of them as sub-lines (date,
    description, amount per FEAT-SEARCH 4.3). Action: **Show all**, which opens Search
-   with the custom period tomorrow through today + 7.
+   with the custom period tomorrow through today + 7. Its count and sub-lines are the
+   same set Search lists for those dates, voided transactions included with the Voided
+   badge (resolved question 11).
 5. Other features may add items here (for example FEAT-IMPORT-BANK), each with an icon,
    one sentence and one action, by listing them in their own spec.
 6. Items use `OInlineMessage` styling only for missing prices (`warning`). The others are
@@ -307,3 +320,32 @@ None.
    10 latest by date (4.1)? (Proposal: yes. The register already shows the latest by
    date, and "what did I just do?" needs entry time.)
    _Proposal accepted_
+7. **Held commodities.** Which commodities count as held for the missing-price warnings?
+   (Proposal: a non-zero total quantity across all accounts today, hidden accounts
+   included, as Update prices counts it (FEAT-PRICES 3). The book's default currency is
+   never listed.)
+   _Proposal accepted_
+8. **Order and lists in Needs attention.** Missing and stale commodities follow Update
+   prices' order (securities, then currencies, by symbol). Missing lists up to 3 symbols
+   as a localised list, then "and {count} more"; stale lists up to 3 "SYMBOL (n days)"
+   joined with ", ", then " and {count} more". Add a price with several missing
+   commodities focuses the first listed. Reconciliations in progress follow sidebar
+   order. (Proposal: yes, so the lists are predictable and match Update prices.)
+   _Proposal accepted_
+9. **Top spending and incomplete values.** The tile lists the first 3 top-level
+   categories of Where the money goes (Spending, current month) whose known part is
+   positive, in that report's order. The tile's warning icon follows the month's whole
+   spending total, so a category whose only spending is in an unpriced currency marks
+   the tile without being listed. (Proposal: yes, the same ranking as the report, and no
+   silent omission of the total's incompleteness.)
+   _Proposal accepted_
+10. **Add transaction's fallback account.** The first Asset account in sidebar order that
+    is neither hidden nor a placeholder. With none, the command reads Add an account.
+    (Proposal: yes. A hidden or placeholder account is unlikely to be where the user
+    wants to enter a transaction.)
+    _Proposal accepted_
+11. **Coming up matches Search.** Coming up lists what Search lists for the same dates:
+    voided transactions are counted and shown with the Voided badge, so the count and
+    Show all always agree (AC7). (Proposal: yes. A count that disagrees with its
+    destination is a trust problem.)
+    _Proposal accepted_
