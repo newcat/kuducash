@@ -12,6 +12,7 @@ use crate::dto::entry::*;
 use crate::dto::history::*;
 use crate::dto::import::*;
 use crate::dto::lifecycle::*;
+use crate::dto::overview::*;
 use crate::dto::price::*;
 use crate::dto::protection::*;
 use crate::dto::reconcile::*;
@@ -78,6 +79,9 @@ pub fn types_ts() -> String {
         IncomeSpendingReportDto, IncomeSpendingResultDto, BarKindDto, BarDto, LevelRowDto,
         WhereMoneyGoesReportDto, WhereMoneyGoesResultDto, SeriesRowDto,
         SpendingOverTimeReportDto, SpendingOverTimeResultDto,
+        OverviewFigureDto, OverviewFiguresRequest, TopCategoryDto, OverviewFigureResultDto,
+        OverviewAttentionRequest, StalePriceDto, PendingReconciliationDto, OverviewAttentionDto,
+        RecentTransactionsRequest,
         CategoryPeriodDto, SignModeDto, MoneyDto, ValuationStatusDto, PriceUseDto,
         ValuationDto, AggregateValuationDto, SidebarValueDto, SidebarRowDto,
         SidebarBalancesDto,

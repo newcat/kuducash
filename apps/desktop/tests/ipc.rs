@@ -288,6 +288,28 @@ fn feat_reports_basic_report_operations_are_routed() {
 }
 
 #[test]
+fn feat_overview_ac9_recent_transactions_are_routed() {
+    let h = Harness::new();
+    let path = plain_book(&h.dir);
+    let w = h.window("main");
+    ok(&w, "open_book", open(&path, Value::Null, false));
+    let rows = ok(
+        &w,
+        "recent_transactions",
+        json!({"today": "2026-03-01", "limit": 5}),
+    );
+    assert_eq!(rows, json!([]));
+    assert_eq!(
+        code(
+            &w,
+            "recent_transactions",
+            json!({"today": "2026-03-01", "limit": 0})
+        ),
+        "overview.limit"
+    );
+}
+
+#[test]
 fn web_operations_are_not_exposed() {
     let h = Harness::new();
     let w = h.window("main");

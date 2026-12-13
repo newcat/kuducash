@@ -39,6 +39,10 @@ use crate::dto::lifecycle::{
     PreviewBookFileDto, PreviewBookFileRequest, RequestOpenDto, ServerInfoDto, SessionStatusDto,
     StrengthDto, UnlockRequest, UnlockResultDto, WindowStartDto,
 };
+use crate::dto::overview::{
+    OverviewAttentionDto, OverviewAttentionRequest, OverviewFigureResultDto,
+    OverviewFiguresRequest, RecentTransactionsRequest,
+};
 use crate::dto::price::{
     PriceDto, PriceListPageDto, PriceSetDto, PriceUpdatePageDto, PriceUpdateRowDto, RowPositionDto,
 };
@@ -59,7 +63,9 @@ use crate::dto::report::{
     SpendingOverTimeResultDto, WhereMoneyGoesRequest, WhereMoneyGoesResultDto,
 };
 use crate::dto::requests::*;
-use crate::dto::search::{SearchPageDto, SearchPageRequest, SearchTotalDto, SearchTotalRequest};
+use crate::dto::search::{
+    SearchPageDto, SearchPageRequest, SearchResultRowDto, SearchTotalDto, SearchTotalRequest,
+};
 use crate::dto::setup::{
     SetUpAccountsRequest, SetUpCategoriesRequest, StarterTemplateDto, StarterTemplateRequest,
 };
@@ -337,6 +343,9 @@ operations! {
         report_income_and_spending: ReportRequest => IncomeSpendingResultDto;
         report_where_the_money_goes: WhereMoneyGoesRequest => WhereMoneyGoesResultDto;
         report_spending_over_time: ReportRequest => SpendingOverTimeResultDto;
+        overview_figures: OverviewFiguresRequest => OverviewFigureResultDto;
+        overview_attention: OverviewAttentionRequest => OverviewAttentionDto;
+        recent_transactions: RecentTransactionsRequest => Vec<SearchResultRowDto>;
         set_cleared: SetClearedRequest => CommittedDto<Vec<TransactionDto>>;
         save_entry: SaveEntryRequest => CommittedDto<TransactionEditDto>;
         entry_form: EntryFormRequest => EntryFormViewDto;

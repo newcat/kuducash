@@ -12,6 +12,7 @@ pub mod entry;
 pub mod history;
 pub mod import;
 pub mod lifecycle;
+pub mod overview;
 pub mod price;
 pub mod protection;
 pub mod reconcile;

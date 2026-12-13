@@ -457,6 +457,16 @@ export type OpenImportWindowRequest = { path: string | null, };
 
 export type OpenResultDto = { "kind": "opened", book: BookInfoDto, } | { "kind": "needs_key" } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_an_ocash_book" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, backup_file_name: string, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
 
+export type OverviewAttentionDto = { missing_prices: Array<IdText>, stale_prices: Array<StalePriceDto>, reconciliations: Array<PendingReconciliationDto>, coming_up_total: number, coming_up: Array<SearchResultRowDto>, };
+
+export type OverviewAttentionRequest = { today: DateText, };
+
+export type OverviewFigureDto = "net_worth" | "this_month" | "top_spending";
+
+export type OverviewFigureResultDto = { "kind": "empty_book" } | { "kind": "net_worth", today: AggregateValuationDto, change: AggregateValuationDto, points: Array<AggregateValuationDto>, } | { "kind": "this_month", income: AggregateValuationDto, spending: AggregateValuationDto, difference: AggregateValuationDto, } | { "kind": "top_spending", categories: Array<TopCategoryDto>, total: AggregateValuationDto, };
+
+export type OverviewFiguresRequest = { today: DateText, figure: OverviewFigureDto, };
+
 export type PageRequest = { offset: number, limit: number, };
 
 export type ParentChoiceDto = { "kind": "top_level" } | { "kind": "account", id: IdText, };
@@ -464,6 +474,8 @@ export type ParentChoiceDto = { "kind": "top_level" } | { "kind": "account", id:
 export type PathRequest = { path: string, };
 
 export type PathsRequest = { paths: Array<string>, };
+
+export type PendingReconciliationDto = { account: IdText, statement_date: DateText, };
 
 export type PreviewBookFileDto = { file_name: string, };
 
@@ -510,6 +522,8 @@ delete_backups: boolean, };
 export type ProtectionDto = { "kind": "none" } | { "kind": "passphrase", passphrase: SecretText, };
 
 export type QuickfillRequest = { account: IdText, sign: SignModeDto, description: string, };
+
+export type RecentTransactionsRequest = { today: DateText, limit: number, };
 
 export type ReconcileAdjustmentRequest = { account: IdText, category: IdText, description: string, include_later: boolean, 
 /**
@@ -747,6 +761,8 @@ bank_ref: string | null, };
 
 export type SplitOriginalDto = { split: IdText, value: DecimalText, amount: DecimalText, };
 
+export type StalePriceDto = { commodity: IdText, age_days: number, };
+
 export type StartReconciliationRequest = { account: IdText, input: StatementInputDto, };
 
 export type StarterTemplateDto = { nodes: Array<TemplateNodeDto>, };
@@ -830,6 +846,8 @@ export type TemplateNodeDto = { slug: string, parent: string | null, class: Acco
 export type TextSegmentDto = { text: string, marked: boolean, };
 
 export type TimestampText = string;
+
+export type TopCategoryDto = { account: IdText, total: AggregateValuationDto, };
 
 export type TransactionDraftDto = { currency: IdText, post_date: DateText, number: string | null, description: string, notes: string | null, splits: Array<SplitDraftDto>, };
 
@@ -924,6 +942,9 @@ export interface Operations {
   report_income_and_spending: { request: ReportRequest; response: IncomeSpendingResultDto };
   report_where_the_money_goes: { request: WhereMoneyGoesRequest; response: WhereMoneyGoesResultDto };
   report_spending_over_time: { request: ReportRequest; response: SpendingOverTimeResultDto };
+  overview_figures: { request: OverviewFiguresRequest; response: OverviewFigureResultDto };
+  overview_attention: { request: OverviewAttentionRequest; response: OverviewAttentionDto };
+  recent_transactions: { request: RecentTransactionsRequest; response: Array<SearchResultRowDto> };
   set_cleared: { request: SetClearedRequest; response: CommittedDto<Array<TransactionDto>> };
   save_entry: { request: SaveEntryRequest; response: CommittedDto<TransactionEditDto> };
   entry_form: { request: EntryFormRequest; response: EntryFormViewDto };

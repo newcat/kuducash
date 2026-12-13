@@ -34,6 +34,10 @@ use crate::dto::history::{
     LastReconciliationRequest, PreviewDto, ReconciliationPointDto,
 };
 use crate::dto::lifecycle::{EmptyResponse, StrengthDto};
+use crate::dto::overview::{
+    OverviewAttentionDto, OverviewAttentionRequest, OverviewFigureDto, OverviewFigureResultDto,
+    OverviewFiguresRequest, RecentTransactionsRequest,
+};
 use crate::dto::price::{
     PriceDto, PriceListPageDto, PriceSetDto, PriceUpdatePageDto, PriceUpdateRowDto, RowPositionDto,
 };
@@ -57,7 +61,9 @@ use crate::dto::report::{
     SpendingOverTimeResultDto, WhereMoneyGoesRequest, WhereMoneyGoesResultDto,
 };
 use crate::dto::requests::*;
-use crate::dto::search::{SearchPageDto, SearchPageRequest, SearchTotalDto, SearchTotalRequest};
+use crate::dto::search::{
+    SearchPageDto, SearchPageRequest, SearchResultRowDto, SearchTotalDto, SearchTotalRequest,
+};
 use crate::dto::setup::{
     SetUpAccountsRequest, SetUpCategoriesRequest, StarterTemplateDto, StarterTemplateRequest,
     TemplateNodeDto,
@@ -584,6 +590,39 @@ pub(crate) fn report_net_worth<S: BookStore>(
             report: Box::new(NetWorthReportDto::new(&report, &commodity_codes(s)?)),
         },
     })
+}
+
+pub(crate) fn overview_figures<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: OverviewFiguresRequest,
+) -> Result<OverviewFigureResultDto, ApiError> {
+    let today = r.today.parse("today")?;
+    Ok(match r.figure {
+        OverviewFigureDto::NetWorth => s.overview_net_worth(today)?.as_ref().map(Into::into),
+        OverviewFigureDto::ThisMonth => s.overview_this_month(today)?.as_ref().map(Into::into),
+        OverviewFigureDto::TopSpending => s.overview_top_spending(today)?.as_ref().map(Into::into),
+    }
+    .unwrap_or(OverviewFigureResultDto::EmptyBook))
+}
+
+pub(crate) fn overview_attention<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: OverviewAttentionRequest,
+) -> Result<OverviewAttentionDto, ApiError> {
+    Ok((&s.overview_attention(r.today.parse("today")?)?).into())
+}
+
+pub(crate) fn recent_transactions<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: RecentTransactionsRequest,
+) -> Result<Vec<SearchResultRowDto>, ApiError> {
+    Ok(s.recent_transactions(r.today.parse("today")?, r.limit)?
+        .iter()
+        .map(Into::into)
+        .collect())
 }
 
 pub(crate) fn report_income_and_spending<S: BookStore>(
