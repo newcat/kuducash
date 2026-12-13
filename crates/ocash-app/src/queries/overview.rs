@@ -75,23 +75,6 @@ fn distance_days(a: Date, b: Date) -> u32 {
     u32::try_from(hours.unsigned_abs()).unwrap_or(u32::MAX)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use jiff::civil::date;
-
-    #[test]
-    fn coming_up_window_clamps_at_the_last_date() {
-        assert_eq!(
-            coming_up_window(date(2026, 12, 9)),
-            Some((date(2026, 12, 10), date(2026, 12, 16)))
-        );
-        let near = Date::MAX.yesterday().unwrap();
-        assert_eq!(coming_up_window(near), Some((Date::MAX, Date::MAX)));
-        assert_eq!(coming_up_window(Date::MAX), None);
-    }
-}
-
 impl<S: BookStore> BookSession<S> {
     /// Missing and stale prices of held commodities, reconciliations in progress and the
     /// transactions of the next 7 days (FEAT-OVERVIEW AC4-AC8). `today` is the device's
@@ -182,5 +165,22 @@ impl<S: BookStore> BookSession<S> {
             let ids = r.recent_transaction_ids(limit)?;
             rows_for(r, &ids, today)
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use jiff::civil::date;
+
+    #[test]
+    fn coming_up_window_clamps_at_the_last_date() {
+        assert_eq!(
+            coming_up_window(date(2026, 12, 9)),
+            Some((date(2026, 12, 10), date(2026, 12, 16)))
+        );
+        let near = Date::MAX.yesterday().unwrap();
+        assert_eq!(coming_up_window(near), Some((Date::MAX, Date::MAX)));
+        assert_eq!(coming_up_window(Date::MAX), None);
     }
 }
