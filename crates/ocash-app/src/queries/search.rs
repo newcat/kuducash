@@ -607,6 +607,98 @@ fn sorted(m: &Matched, c: &SearchCriteria, negate: bool) -> Result<Vec<usize>, A
     Ok(order)
 }
 
+/// The body of `search_page`: rows `offset .. offset + limit` of a search in an open read.
+pub(super) fn page_in(
+    r: &dyn StoreRead,
+    c: &SearchCriteria,
+    today: Date,
+    offset: u64,
+    limit: u32,
+) -> Result<SearchPage, AppError> {
+    let m = matching(r, c)?;
+    let negate = m.scope.as_ref().is_some_and(|s| s.negate(c.sign));
+    let order = sorted(&m, c, negate)?;
+    let start = usize::try_from(offset)
+        .unwrap_or(usize::MAX)
+        .min(order.len());
+    let end = start.saturating_add(limit as usize).min(order.len());
+    let singles: Vec<TextQuery> = m
+        .query
+        .terms()
+        .iter()
+        .map(|t| TextQuery::new(vec![t.clone()], c.close_matches))
+        .collect();
+    let rows = order[start..end]
+        .iter()
+        .map(|&i| result_row(&m, c, &singles, negate, today, &m.rows[i]))
+        .collect::<Result<_, _>>()?;
+    Ok(SearchPage {
+        total: m.rows.len() as u64,
+        offset,
+        rows,
+    })
+}
+
+/// Search rows (no criteria, plain signs, English collation) for `ids`, in the order of
+/// `ids`; ids no longer in the book are skipped.
+pub(super) fn rows_for(
+    r: &dyn StoreRead,
+    ids: &[TransactionId],
+    today: Date,
+) -> Result<Vec<SearchResultRow>, AppError> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let c = SearchCriteria {
+        terms: Vec::new(),
+        close_matches: false,
+        from: None,
+        to: None,
+        account: None,
+        amount_from: None,
+        amount_to: None,
+        status: None,
+        sort: SearchSort {
+            key: SearchSortKey::Date,
+            descending: true,
+        },
+        language: "en".into(),
+        sign: SignMode::Plain,
+    };
+    let facts: HashMap<AccountId, Fact> = r
+        .accounts()?
+        .into_iter()
+        .map(|a| {
+            (
+                a.id,
+                Fact {
+                    commodity: a.commodity,
+                    class: a.class,
+                    key: fold(a.name.as_str()),
+                },
+            )
+        })
+        .collect();
+    let scanned = r.search_scan(&SearchScan {
+        from: None,
+        to: None,
+        accounts: None,
+        transactions: Some(ids.to_vec()),
+        with_texts: false,
+    })?;
+    let m = Matched {
+        rows: scanned,
+        scope: None,
+        facts,
+        query: TextQuery::new(Vec::new(), false),
+    };
+    let mut by_id: HashMap<TransactionId, SearchResultRow> = HashMap::new();
+    for row in &m.rows {
+        by_id.insert(row.id, result_row(&m, &c, &[], false, today, row)?);
+    }
+    Ok(ids.iter().filter_map(|id| by_id.remove(id)).collect())
+}
+
 impl<S: BookStore> BookSession<S> {
     /// Rows `offset .. offset + limit` of a search, in the requested order over all
     /// results (FEAT-SEARCH 8.1). `today` is the device's local date.
@@ -618,29 +710,6 @@ impl<S: BookStore> BookSession<S> {
         limit: u32,
     ) -> Result<SearchPage, AppError> {
         check_limit(limit)?;
-        self.store().read(|r| {
-            let m = matching(r, c)?;
-            let negate = m.scope.as_ref().is_some_and(|s| s.negate(c.sign));
-            let order = sorted(&m, c, negate)?;
-            let start = usize::try_from(offset)
-                .unwrap_or(usize::MAX)
-                .min(order.len());
-            let end = start.saturating_add(limit as usize).min(order.len());
-            let singles: Vec<TextQuery> = m
-                .query
-                .terms()
-                .iter()
-                .map(|t| TextQuery::new(vec![t.clone()], c.close_matches))
-                .collect();
-            let rows = order[start..end]
-                .iter()
-                .map(|&i| result_row(&m, c, &singles, negate, today, &m.rows[i]))
-                .collect::<Result<_, _>>()?;
-            Ok(SearchPage {
-                total: m.rows.len() as u64,
-                offset,
-                rows,
-            })
-        })
+        self.store().read(|r| page_in(r, c, today, offset, limit))
     }
 }
