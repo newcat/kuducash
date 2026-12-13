@@ -7,7 +7,7 @@ use ocash_domain::ids::{AccountId, CommodityId};
 
 use super::prices::held_price_states;
 use super::search::{
-    SearchCriteria, SearchResultRow, SearchSort, SearchSortKey, page_in, rows_for,
+    SearchCriteria, SearchPage, SearchResultRow, SearchSort, SearchSortKey, page_in, rows_for,
 };
 use super::sidebar::SignMode;
 use crate::AppError;
@@ -59,19 +59,45 @@ impl std::fmt::Debug for OverviewAttention {
     }
 }
 
+/// Tomorrow through today + 7, clamped to the last representable date; `None` when
+/// tomorrow itself isn't representable.
+fn coming_up_window(today: Date) -> Option<(Date, Date)> {
+    let tomorrow = today.tomorrow().ok()?;
+    let last = today
+        .checked_add(jiff::Span::new().days(COMING_UP_DAYS))
+        .unwrap_or(Date::MAX);
+    Some((tomorrow, last))
+}
+
+/// The absolute distance in days between two dates.
+fn distance_days(a: Date, b: Date) -> u32 {
+    let hours = a.duration_since(b).as_hours() / 24;
+    u32::try_from(hours.unsigned_abs()).unwrap_or(u32::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use jiff::civil::date;
+
+    #[test]
+    fn coming_up_window_clamps_at_the_last_date() {
+        assert_eq!(
+            coming_up_window(date(2026, 12, 9)),
+            Some((date(2026, 12, 10), date(2026, 12, 16)))
+        );
+        let near = Date::MAX.yesterday().unwrap();
+        assert_eq!(coming_up_window(near), Some((Date::MAX, Date::MAX)));
+        assert_eq!(coming_up_window(Date::MAX), None);
+    }
+}
+
 impl<S: BookStore> BookSession<S> {
     /// Missing and stale prices of held commodities, reconciliations in progress and the
     /// transactions of the next 7 days (FEAT-OVERVIEW AC4-AC8). `today` is the device's
     /// local date.
     pub fn overview_attention(&self, today: Date) -> Result<OverviewAttention, AppError> {
-        let tomorrow = today.tomorrow().map_err(|_| AppError::InvalidRequest {
-            code: "overview.date",
-        })?;
-        let last = today
-            .checked_add(jiff::Span::new().days(COMING_UP_DAYS))
-            .map_err(|_| AppError::InvalidRequest {
-                code: "overview.date",
-            })?;
+        let window = coming_up_window(today);
         self.store().read(|r| {
             let mut missing_prices = Vec::new();
             let mut stale_prices = Vec::new();
@@ -80,7 +106,7 @@ impl<S: BookStore> BookSession<S> {
                     None => missing_prices.push(commodity),
                     Some(p) if p.stale => stale_prices.push(StalePrice {
                         commodity,
-                        age_days: p.age_days.unwrap_or(0),
+                        age_days: p.age_days.unwrap_or_else(|| distance_days(today, p.date)),
                     }),
                     Some(_) => {}
                 }
@@ -107,8 +133,8 @@ impl<S: BookStore> BookSession<S> {
             let criteria = SearchCriteria {
                 terms: Vec::new(),
                 close_matches: false,
-                from: Some(tomorrow),
-                to: Some(last),
+                from: window.map(|w| w.0),
+                to: window.map(|w| w.1),
                 account: None,
                 amount_from: None,
                 amount_to: None,
@@ -120,7 +146,16 @@ impl<S: BookStore> BookSession<S> {
                 language: "en".into(),
                 sign: SignMode::Plain,
             };
-            let page = page_in(r, &criteria, today, 0, COMING_UP_ROWS)?;
+            let page = if window.is_some() {
+                page_in(r, &criteria, today, 0, COMING_UP_ROWS)?
+            } else {
+                // Tomorrow isn't representable: nothing can come up.
+                SearchPage {
+                    total: 0,
+                    offset: 0,
+                    rows: Vec::new(),
+                }
+            };
             Ok(OverviewAttention {
                 missing_prices,
                 stale_prices,

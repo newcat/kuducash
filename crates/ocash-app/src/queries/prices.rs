@@ -384,12 +384,9 @@ impl UpdateCtx {
             .map_or(self.default, |p| p.currency)
     }
 
-    fn row(&self, id: CommodityId, date: Date) -> Result<PriceUpdateRow, AppError> {
-        let c = &self.commodities[&id];
-        let currency = self.row_currency(c);
-        let mut quantity = self.quantity(id);
-        quantity.rescale(u32::from(c.scale().get()));
-        let last = match self.table.price_at(id, currency, date, self.policy) {
+    /// The price a row shows for `id` in `currency` on `date`; `None`: no price yet.
+    fn last_price(&self, id: CommodityId, currency: CommodityId, date: Date) -> Option<LastPrice> {
+        match self.table.price_at(id, currency, date, self.policy) {
             PriceLookup::Missing => None,
             PriceLookup::Found(rate) => {
                 let days_before = |d: Date| date.duration_since(d).as_hours() / 24;
@@ -417,7 +414,15 @@ impl UpdateCtx {
                         .collect(),
                 })
             }
-        };
+        }
+    }
+
+    fn row(&self, id: CommodityId, date: Date) -> Result<PriceUpdateRow, AppError> {
+        let c = &self.commodities[&id];
+        let currency = self.row_currency(c);
+        let mut quantity = self.quantity(id);
+        quantity.rescale(u32::from(c.scale().get()));
+        let last = self.last_price(id, currency, date);
         let value = if last.is_some() {
             self.table
                 .value_of(Money::new(quantity, id), currency, date, self.policy)
@@ -451,7 +456,12 @@ pub(crate) fn held_price_states(
     let ctx = UpdateCtx::load(r, date)?;
     ctx.candidates(false)
         .into_iter()
-        .map(|c| Ok((c, ctx.row(c, date)?.last)))
+        .map(|c| {
+            Ok((
+                c,
+                ctx.last_price(c, ctx.row_currency(&ctx.commodities[&c]), date),
+            ))
+        })
         .collect()
 }
 

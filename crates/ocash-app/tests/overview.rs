@@ -365,3 +365,15 @@ fn a_statement_in_the_past_without_pending_is_not_listed() {
     let a = f.session.overview_attention(att_today()).unwrap();
     assert!(a.reconciliations.is_empty());
 }
+
+#[test]
+fn a_stale_price_dated_after_today_reports_its_distance() {
+    let f = Fixture::new();
+    let (vwce, acct) = add_security(&f, 1, "VWCE", false);
+    hold(&f, acct, dec!(10));
+    put(&f, vwce, d(2026, 12, 20), dec!(95.2));
+    let a = f.session.overview_attention(att_today()).unwrap();
+    assert!(a.missing_prices.is_empty());
+    assert_eq!(a.stale_prices.len(), 1);
+    assert_eq!(a.stale_prices[0].age_days, 11);
+}
