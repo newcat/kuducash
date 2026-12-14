@@ -41,15 +41,15 @@ fn feat_overview_ac1_each_figure_returns_its_variant() {
     let fig = |figure: &str| {
         f.ok(
             "overview_figures",
-            json!({"today": TODAY, "figure": figure}),
+            json!({"today": TODAY, "figure": figure, "period": "this_month"}),
         )
     };
     let nw = fig("net_worth");
     assert_eq!(nw["kind"], json!("net_worth"));
     assert_eq!(nw["today"]["known"]["amount"], json!("-12.50"));
     assert!(nw["points"].is_array());
-    let tm = fig("this_month");
-    assert_eq!(tm["kind"], json!("this_month"));
+    let tm = fig("income_spending");
+    assert_eq!(tm["kind"], json!("income_spending"));
     assert_eq!(tm["spending"]["known"]["amount"], json!("12.50"));
     let ts = fig("top_spending");
     assert_eq!(ts["kind"], json!("top_spending"));
@@ -59,6 +59,23 @@ fn feat_overview_ac1_each_figure_returns_its_variant() {
     );
     assert!(ts["categories"][0]["account"].is_string());
     assert_eq!(ts["total"]["known"]["amount"], json!("12.50"));
+}
+
+#[test]
+fn feat_overview_ac16_the_request_carries_the_period() {
+    let f = book();
+    let r = f.ok(
+        "overview_figures",
+        json!({"today": TODAY, "figure": "income_spending", "period": "this_year"}),
+    );
+    assert_eq!(r["kind"], json!("income_spending"));
+    assert_eq!(r["spending"]["known"]["amount"], json!("12.50"));
+    let err = f.call(
+        ocash_app::Origin::Desktop,
+        "overview_figures",
+        json!({"today": TODAY, "figure": "net_worth"}),
+    );
+    assert!(err.is_err());
 }
 
 #[test]
@@ -82,11 +99,11 @@ fn feat_overview_ac9_recent_transactions_answer() {
 #[test]
 fn feat_overview_an_empty_book_has_no_figures_and_no_rows() {
     let f = Fixture::new();
-    for figure in ["net_worth", "this_month", "top_spending"] {
+    for figure in ["net_worth", "income_spending", "top_spending"] {
         assert_eq!(
             f.ok(
                 "overview_figures",
-                json!({"today": TODAY, "figure": figure})
+                json!({"today": TODAY, "figure": figure, "period": "this_year"})
             ),
             json!({"kind": "empty_book"}),
             "{figure}"

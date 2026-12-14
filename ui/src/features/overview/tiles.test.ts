@@ -15,7 +15,7 @@ import { agg } from '@/features/reports/testing'
 import { ACCOUNTS, settle } from '@/test/shell'
 import NetWorthTile from './NetWorthTile.vue'
 import Sparkline from './Sparkline.vue'
-import ThisMonthTile from './ThisMonthTile.vue'
+import IncomeSpendingTile from './IncomeSpendingTile.vue'
 import TopSpendingTile from './TopSpendingTile.vue'
 import { overviewHandlers } from './testing'
 
@@ -28,7 +28,11 @@ const accounts = [
   named('transport', 'Transport'),
 ]
 
-async function mountTile(tile: Component, handlers: MockHandlers = {}) {
+async function mountTile(
+  tile: Component,
+  handlers: MockHandlers = {},
+  period: 'this_month' | 'this_year' = 'this_month',
+) {
   const client = createMockClient(
     {
       ...handlers,
@@ -48,7 +52,7 @@ async function mountTile(tile: Component, handlers: MockHandlers = {}) {
     firstDay: 'region' as const,
     defaultCurrency: 'EUR',
   }))
-  const Host = defineComponent({ render: () => h(tile, { today: TODAY }) })
+  const Host = defineComponent({ render: () => h(tile, { today: TODAY, period }) })
   const result = render(Host, {
     global: {
       plugins: [
@@ -76,9 +80,9 @@ const netWorth = (over: Partial<Extract<OverviewFigureResultDto, { kind: 'net_wo
     points: points(),
     ...over,
   }) as OverviewFigureResultDto
-const thisMonth = (income: string, spending: string, difference: string) =>
+const incomeSpending = (income: string, spending: string, difference: string) =>
   ({
-    kind: 'this_month',
+    kind: 'income_spending',
     income: agg(income),
     spending: agg(spending),
     difference: agg(difference),
@@ -129,8 +133,10 @@ describe('figure tiles', () => {
 
   it('FEAT-OVERVIEW-AC2: This month shows "Saved €620.10" and "Income €3,000.00 · Spending €2,379.90"', async () => {
     await mountTile(
-      ThisMonthTile,
-      overviewHandlers({ figures: { this_month: thisMonth('3000.00', '2379.90', '620.10') } }),
+      IncomeSpendingTile,
+      overviewHandlers({
+        figures: { income_spending: incomeSpending('3000.00', '2379.90', '620.10') },
+      }),
     )
     const link = screen.getByRole('link')
     expect(link.textContent).toContain('Saved €620.10')
@@ -140,8 +146,10 @@ describe('figure tiles', () => {
 
   it('FEAT-OVERVIEW-AC2: a loss reads "Spent €80.00 more than you earned" with no danger class', async () => {
     const { container } = await mountTile(
-      ThisMonthTile,
-      overviewHandlers({ figures: { this_month: thisMonth('100.00', '180.00', '-80.00') } }),
+      IncomeSpendingTile,
+      overviewHandlers({
+        figures: { income_spending: incomeSpending('100.00', '180.00', '-80.00') },
+      }),
     )
     expect(screen.getByRole('link').textContent).toContain('Spent €80.00 more than you earned')
     expect(container.querySelector('[class*="danger"]')).toBeNull()
@@ -259,6 +267,68 @@ describe('figure tiles', () => {
       overviewHandlers({ figures: { net_worth: netWorth() } }),
     )
     expect(container.querySelector('.figure-change--positive')).not.toBeNull()
+  })
+})
+
+describe('figure tiles of the year', () => {
+  afterEach(cleanup)
+
+  it('FEAT-OVERVIEW-AC16: Net worth reads "+€900.10 this year" with the same 12 points, in the accessible name too', async () => {
+    const { container, client } = await mountTile(
+      NetWorthTile,
+      overviewHandlers({ figures: { net_worth: netWorth({ change: agg('900.10') }) } }),
+      'this_year',
+    )
+    const link = screen.getByRole('link')
+    expect(link.textContent).toContain('+€900.10 this year')
+    expect(link.getAttribute('aria-label')).toContain('+€900.10 this year')
+    expect(link.getAttribute('href')).toBe('/reports/net-worth?period=last_12_months')
+    expect(container.querySelector('svg path')?.getAttribute('d')?.match(/[ML]/g)).toHaveLength(12)
+    expect(client.calls.find((c) => c.name === 'overview_figures')?.request).toMatchObject({
+      period: 'this_year',
+    })
+  })
+
+  it('FEAT-OVERVIEW-AC16: the second tile is titled "This year" and keeps its values and link', async () => {
+    await mountTile(
+      IncomeSpendingTile,
+      overviewHandlers({
+        figures: { income_spending: incomeSpending('36000.00', '30500.00', '5500.00') },
+      }),
+      'this_year',
+    )
+    expect(screen.getByRole('heading', { name: 'This year' })).toBeTruthy()
+    const link = screen.getByRole('link')
+    expect(link.textContent).toContain('Saved €5,500.00')
+    expect(link.textContent).toContain('Income €36,000.00 · Spending €30,500.00')
+    expect(link.getAttribute('aria-label')).toContain('This year: Saved €5,500.00')
+    expect(link.getAttribute('href')).toBe('/reports/income-and-spending?period=last_12_months')
+  })
+
+  it('FEAT-OVERVIEW-AC16: Top spending this year links to Where the money goes, Spending, This year', async () => {
+    await mountTile(
+      TopSpendingTile,
+      overviewHandlers({ figures: { top_spending: top([['housing', '1000.00']]) } }),
+      'this_year',
+    )
+    expect(screen.getByRole('heading', { name: 'Top spending this year' })).toBeTruthy()
+    const link = screen.getByRole('link')
+    expect(link.getAttribute('aria-label')).toContain('Top spending this year: Housing')
+    expect(link.getAttribute('href')).toBe(
+      '/reports/where-the-money-goes?period=this_year&side=spending',
+    )
+  })
+
+  it('FEAT-OVERVIEW-AC16: without spending it reads "No spending this year yet."', async () => {
+    await mountTile(
+      TopSpendingTile,
+      overviewHandlers({ figures: { top_spending: top([]) } }),
+      'this_year',
+    )
+    expect(screen.getByRole('link').textContent).toContain('No spending this year yet.')
+    expect(screen.getByRole('link').getAttribute('aria-label')).toContain(
+      'No spending this year yet.',
+    )
   })
 })
 

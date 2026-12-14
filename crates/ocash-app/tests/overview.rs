@@ -3,6 +3,7 @@ mod common;
 
 use common::*;
 use jiff::civil::Date;
+use ocash_app::queries::overview::OverviewPeriod;
 use ocash_app::queries::report::{BarKind, ReportSide};
 use ocash_app::queries::search::{SearchCriteria, SearchSort, SearchSortKey};
 use ocash_app::queries::sidebar::SignMode;
@@ -454,7 +455,10 @@ fn earn(f: &Fixture, day: Date, amount: rust_decimal::Decimal) {
 }
 
 fn net_worth_of(f: &Fixture, today: Date) -> ocash_app::queries::overview::OverviewNetWorth {
-    f.session.overview_net_worth(today).unwrap().unwrap()
+    f.session
+        .overview_net_worth(today, OverviewPeriod::ThisMonth)
+        .unwrap()
+        .unwrap()
 }
 
 fn month_of(today: Date) -> ReportPeriod {
@@ -480,7 +484,11 @@ fn feat_overview_ac2_saved_and_overspent() {
     let f = Fixture::new();
     earn(&f, d(2026, 12, 1), dec!(3000.00));
     spend(&f, d(2026, 12, 5), f.groceries, dec!(2379.90));
-    let m = f.session.overview_this_month(fig_today()).unwrap().unwrap();
+    let m = f
+        .session
+        .overview_income_spending(fig_today(), OverviewPeriod::ThisMonth)
+        .unwrap()
+        .unwrap();
     assert_eq!(m.income.known, eur_money(&f, dec!(3000.00)));
     assert_eq!(m.spending.known, eur_money(&f, dec!(2379.90)));
     assert_eq!(m.difference.known, eur_money(&f, dec!(620.10)));
@@ -488,7 +496,11 @@ fn feat_overview_ac2_saved_and_overspent() {
     let g = Fixture::new();
     earn(&g, d(2026, 12, 1), dec!(3000.00));
     spend(&g, d(2026, 12, 5), g.groceries, dec!(3080.00));
-    let m = g.session.overview_this_month(fig_today()).unwrap().unwrap();
+    let m = g
+        .session
+        .overview_income_spending(fig_today(), OverviewPeriod::ThisMonth)
+        .unwrap()
+        .unwrap();
     assert_eq!(m.difference.known, eur_money(&g, dec!(-80.00)));
 }
 
@@ -512,7 +524,7 @@ fn feat_overview_ac3_top_three_positive_categories() {
     let f = top_book();
     let t = f
         .session
-        .overview_top_spending(fig_today())
+        .overview_top_spending(fig_today(), OverviewPeriod::ThisMonth)
         .unwrap()
         .unwrap();
     let names: Vec<AccountId> = t.categories.iter().map(|c| c.account).collect();
@@ -560,7 +572,11 @@ fn feat_overview_ac15_usd_spending_converted_at_post_dates() {
         us_food,
         dec!(100.00),
     );
-    let m = f.session.overview_this_month(fig_today()).unwrap().unwrap();
+    let m = f
+        .session
+        .overview_income_spending(fig_today(), OverviewPeriod::ThisMonth)
+        .unwrap()
+        .unwrap();
     assert_eq!(m.spending.known, eur_money(&f, dec!(185.00)));
     let report = f
         .session
@@ -592,7 +608,7 @@ fn figures_agree_with_reports() {
         .unwrap();
     let top = f
         .session
-        .overview_top_spending(fig_today())
+        .overview_top_spending(fig_today(), OverviewPeriod::ThisMonth)
         .unwrap()
         .unwrap();
     let expected: Vec<_> = wmg
@@ -627,13 +643,17 @@ fn feat_overview_ac4_net_worth_incomplete_without_price() {
 fn only_starting_balances_give_zero_month() {
     let f = Fixture::new();
     earn(&f, d(2026, 10, 15), dec!(100.00));
-    let m = f.session.overview_this_month(fig_today()).unwrap().unwrap();
+    let m = f
+        .session
+        .overview_income_spending(fig_today(), OverviewPeriod::ThisMonth)
+        .unwrap()
+        .unwrap();
     assert!(m.income.known.amount().is_zero());
     assert!(m.spending.known.amount().is_zero());
     assert!(m.difference.known.amount().is_zero());
     let t = f
         .session
-        .overview_top_spending(fig_today())
+        .overview_top_spending(fig_today(), OverviewPeriod::ThisMonth)
         .unwrap()
         .unwrap();
     assert!(t.categories.is_empty());
@@ -647,7 +667,11 @@ fn future_transactions_are_excluded() {
     spend(&f, d(2026, 12, 25), f.groceries, dec!(50.00));
     let nw = net_worth_of(&f, fig_today());
     assert_eq!(nw.today.known, eur_money(&f, dec!(100.00)));
-    let m = f.session.overview_this_month(fig_today()).unwrap().unwrap();
+    let m = f
+        .session
+        .overview_income_spending(fig_today(), OverviewPeriod::ThisMonth)
+        .unwrap()
+        .unwrap();
     assert_eq!(m.income.known, eur_money(&f, dec!(100.00)));
     assert!(m.spending.known.amount().is_zero());
 }
@@ -662,7 +686,7 @@ fn change_on_the_first_of_january() {
     assert_eq!(nw.change.known, eur_money(&f, dec!(70.00)));
     let m = f
         .session
-        .overview_this_month(d(2027, 1, 1))
+        .overview_income_spending(d(2027, 1, 1), OverviewPeriod::ThisMonth)
         .unwrap()
         .unwrap();
     assert_eq!(m.income.known, eur_money(&f, dec!(70.00)));
@@ -671,16 +695,172 @@ fn change_on_the_first_of_january() {
 #[test]
 fn empty_book_is_none() {
     let f = Fixture::new();
-    assert!(f.session.overview_net_worth(fig_today()).unwrap().is_none());
     assert!(
         f.session
-            .overview_this_month(fig_today())
+            .overview_net_worth(fig_today(), OverviewPeriod::ThisMonth)
             .unwrap()
             .is_none()
     );
     assert!(
         f.session
-            .overview_top_spending(fig_today())
+            .overview_income_spending(fig_today(), OverviewPeriod::ThisMonth)
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        f.session
+            .overview_top_spending(fig_today(), OverviewPeriod::ThisMonth)
+            .unwrap()
+            .is_none()
+    );
+}
+
+// --- Key figures follow the Category totals period (FEAT-OVERVIEW 1.6, AC16) ---
+
+/// An Equity account (an outflow that is neither income nor spending).
+fn equity(f: &Fixture, n: u128) -> AccountId {
+    let c = f
+        .book()
+        .read(|r| r.commodities())
+        .unwrap()
+        .into_iter()
+        .find(|c| c.id() == f.eur)
+        .unwrap();
+    let a = Account::new(
+        AccountId::from_uuid(Uuid::from_u128(400 + n)),
+        AccountName::parse("Equity").unwrap(),
+        AccountClass::Equity,
+        None,
+        &c,
+        None,
+    )
+    .unwrap();
+    f.book().write(|w| w.insert_account(&a)).unwrap();
+    a.id
+}
+
+/// AC16's book: EUR 2,000.00 at the end of 2025, EUR 2,900.10 on 9 Dec 2026, income
+/// 36,000.00 and spending 30,500.00 in 2026 with Housing the largest category.
+fn year_book() -> Fixture {
+    let f = Fixture::new();
+    let housing = expense(&f, 1, "Housing");
+    let owner = equity(&f, 9);
+    earn(&f, d(2025, 12, 31), dec!(2000.00));
+    earn(&f, d(2026, 2, 1), dec!(36000.00));
+    spend(&f, d(2026, 3, 1), housing, dec!(20000.00));
+    spend(&f, d(2026, 4, 1), f.groceries, dec!(10500.00));
+    // 5,500.00 saved, of which 4,599.90 was moved out of the book's assets.
+    xfer(&f, f.eur, d(2026, 5, 1), f.checking, owner, dec!(4599.90));
+    f
+}
+
+#[test]
+fn feat_overview_ac16_year_figures() {
+    let f = year_book();
+    let year = OverviewPeriod::ThisYear;
+    let nw = f
+        .session
+        .overview_net_worth(fig_today(), year)
+        .unwrap()
+        .unwrap();
+    assert_eq!(nw.today.known, eur_money(&f, dec!(2900.10)));
+    assert_eq!(nw.change.known, eur_money(&f, dec!(900.10)));
+    // The sparkline keeps its 12 points, whatever the period.
+    let month = net_worth_of(&f, fig_today());
+    assert_eq!(nw.points, month.points);
+    assert_eq!(nw.points.len(), 12);
+    let m = f
+        .session
+        .overview_income_spending(fig_today(), year)
+        .unwrap()
+        .unwrap();
+    assert_eq!(m.income.known, eur_money(&f, dec!(36000.00)));
+    assert_eq!(m.spending.known, eur_money(&f, dec!(30500.00)));
+    assert_eq!(m.difference.known, eur_money(&f, dec!(5500.00)));
+    let t = f
+        .session
+        .overview_top_spending(fig_today(), year)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        t.categories[0].account,
+        AccountId::from_uuid(Uuid::from_u128(401))
+    );
+    assert_eq!(t.categories[0].total.known, eur_money(&f, dec!(20000.00)));
+    assert_eq!(t.total.known, eur_money(&f, dec!(30500.00)));
+}
+
+#[test]
+fn year_top_spending_counts_earlier_months_of_the_year() {
+    let f = year_book();
+    let month = f
+        .session
+        .overview_top_spending(fig_today(), OverviewPeriod::ThisMonth)
+        .unwrap()
+        .unwrap();
+    assert!(month.categories.is_empty());
+    let year = f
+        .session
+        .overview_top_spending(fig_today(), OverviewPeriod::ThisYear)
+        .unwrap()
+        .unwrap();
+    assert_eq!(year.categories.len(), 2);
+}
+
+#[test]
+fn year_change_equals_month_change_in_january() {
+    let f = Fixture::new();
+    earn(&f, d(2026, 12, 31), dec!(1000.00));
+    earn(&f, d(2027, 1, 3), dec!(70.00));
+    let today = d(2027, 1, 5);
+    let y = f
+        .session
+        .overview_net_worth(today, OverviewPeriod::ThisYear)
+        .unwrap()
+        .unwrap();
+    let m = f
+        .session
+        .overview_net_worth(today, OverviewPeriod::ThisMonth)
+        .unwrap()
+        .unwrap();
+    assert_eq!(y.change, m.change);
+    assert_eq!(y.change.known, eur_money(&f, dec!(70.00)));
+}
+
+#[test]
+fn year_change_in_december_reaches_before_the_twelve_points() {
+    let f = Fixture::new();
+    // The 12 points run January to December: none is 31 December of last year.
+    earn(&f, d(2025, 12, 31), dec!(500.00));
+    earn(&f, d(2026, 6, 1), dec!(300.00));
+    let y = f
+        .session
+        .overview_net_worth(fig_today(), OverviewPeriod::ThisYear)
+        .unwrap()
+        .unwrap();
+    assert_eq!(y.change.known, eur_money(&f, dec!(300.00)));
+    assert_eq!(y.today.known, eur_money(&f, dec!(800.00)));
+}
+
+#[test]
+fn year_figures_of_an_empty_book_are_none() {
+    let f = Fixture::new();
+    let y = OverviewPeriod::ThisYear;
+    assert!(
+        f.session
+            .overview_net_worth(fig_today(), y)
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        f.session
+            .overview_income_spending(fig_today(), y)
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        f.session
+            .overview_top_spending(fig_today(), y)
             .unwrap()
             .is_none()
     );

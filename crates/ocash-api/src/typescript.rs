@@ -79,7 +79,7 @@ pub fn types_ts() -> String {
         IncomeSpendingReportDto, IncomeSpendingResultDto, BarKindDto, BarDto, LevelRowDto,
         WhereMoneyGoesReportDto, WhereMoneyGoesResultDto, SeriesRowDto,
         SpendingOverTimeReportDto, SpendingOverTimeResultDto,
-        OverviewFigureDto, OverviewFiguresRequest, TopCategoryDto, OverviewFigureResultDto,
+        OverviewFigureDto, OverviewPeriodDto, OverviewFiguresRequest, TopCategoryDto, OverviewFigureResultDto,
         OverviewAttentionRequest, StalePriceDto, PendingReconciliationDto, OverviewAttentionDto,
         RecentTransactionsRequest,
         CategoryPeriodDto, SignModeDto, MoneyDto, ValuationStatusDto, PriceUseDto,

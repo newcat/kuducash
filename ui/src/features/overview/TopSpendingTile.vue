@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { DateText } from '@/api/generated/types'
+import type { DateText, OverviewPeriodDto } from '@/api/generated/types'
 import { useReportFormat } from '@/features/reports/useReportFormat'
 import FigureTile from './FigureTile.vue'
 import { barPercents, topSpendingLink } from './present'
 import { useOverviewFigure } from './queries'
 
-/** The biggest spending categories this month, as bars (FEAT-OVERVIEW 2.3). */
-const props = defineProps<{ today: DateText }>()
+/** The biggest spending categories in the period, as bars (FEAT-OVERVIEW 2.3). */
+const props = defineProps<{ today: DateText; period: OverviewPeriodDto }>()
 const { t } = useI18n()
-const query = useOverviewFigure('top_spending', props.today)
+const query = useOverviewFigure('top_spending', props.today, props.period)
 const {
   money,
   marker: valueMarker,
@@ -38,28 +38,30 @@ const rows = computed(() => {
 })
 const marker = computed(() => (data.value ? (valueMarker(data.value.total)?.text ?? null) : null))
 const empty = computed(() => data.value !== null && rows.value.length === 0)
+const year = computed(() => props.period === 'this_year')
+const title = computed(() =>
+  t(year.value ? 'overview.top_spending.title_year' : 'overview.top_spending.title'),
+)
+const emptyText = computed(() =>
+  t(year.value ? 'overview.top_spending.empty_year' : 'overview.top_spending.empty'),
+)
+const link = computed(() => topSpendingLink(props.today, props.period))
 const label = computed(() => {
   if (data.value === null) return null
   const details = empty.value
-    ? t('overview.top_spending.empty')
+    ? emptyText.value
     : rows.value.map((r) => `${r.name} ${r.amount}`).join(', ')
   return t('overview.tile_label', {
-    title: t('overview.top_spending.title'),
+    title: title.value,
     details: [details, marker.value].filter((s) => s).join(', '),
   })
 })
 </script>
 
 <template>
-  <FigureTile
-    :title="t('overview.top_spending.title')"
-    :to="topSpendingLink(today)"
-    :query="query"
-    :label="label"
-    :marker="marker"
-  >
+  <FigureTile :title="title" :to="link" :query="query" :label="label" :marker="marker">
     <template v-if="data" #value>
-      <span v-if="empty" class="top-spending__empty">{{ t('overview.top_spending.empty') }}</span>
+      <span v-if="empty" class="top-spending__empty">{{ emptyText }}</span>
     </template>
     <template v-if="data && !empty" #extra>
       <ul class="top-spending">

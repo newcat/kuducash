@@ -461,11 +461,13 @@ export type OverviewAttentionDto = { missing_prices: Array<IdText>, stale_prices
 
 export type OverviewAttentionRequest = { today: DateText, };
 
-export type OverviewFigureDto = "net_worth" | "this_month" | "top_spending";
+export type OverviewFigureDto = "net_worth" | "income_spending" | "top_spending";
 
-export type OverviewFigureResultDto = { "kind": "empty_book" } | { "kind": "net_worth", today: AggregateValuationDto, change: AggregateValuationDto, points: Array<AggregateValuationDto>, } | { "kind": "this_month", income: AggregateValuationDto, spending: AggregateValuationDto, difference: AggregateValuationDto, } | { "kind": "top_spending", categories: Array<TopCategoryDto>, total: AggregateValuationDto, };
+export type OverviewFigureResultDto = { "kind": "empty_book" } | { "kind": "net_worth", today: AggregateValuationDto, change: AggregateValuationDto, points: Array<AggregateValuationDto>, } | { "kind": "income_spending", income: AggregateValuationDto, spending: AggregateValuationDto, difference: AggregateValuationDto, } | { "kind": "top_spending", categories: Array<TopCategoryDto>, total: AggregateValuationDto, };
 
-export type OverviewFiguresRequest = { today: DateText, figure: OverviewFigureDto, };
+export type OverviewFiguresRequest = { today: DateText, figure: OverviewFigureDto, period: OverviewPeriodDto, };
+
+export type OverviewPeriodDto = "this_month" | "this_year";
 
 export type PageRequest = { offset: number, limit: number, };
 

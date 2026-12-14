@@ -22,7 +22,7 @@ async fn feat_overview_operations_are_routed() {
         .call(
             &s,
             "overview_figures",
-            json!({"today": "2026-04-09", "figure": "net_worth"}),
+            json!({"today": "2026-04-09", "figure": "net_worth", "period": "this_year"}),
         )
         .await;
     assert_eq!(r.status, 200, "{}", r.text());

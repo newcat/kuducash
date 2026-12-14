@@ -3,8 +3,8 @@
 //! Search result rows.
 
 use ocash_app::queries::overview::{
-    OverviewAttention, OverviewNetWorth, OverviewThisMonth, OverviewTopSpending,
-    PendingReconciliation, StalePrice, TopCategory,
+    OverviewAttention, OverviewIncomeSpending, OverviewNetWorth, OverviewPeriod,
+    OverviewTopSpending, PendingReconciliation, StalePrice, TopCategory,
 };
 use ocash_domain::ids::{AccountId, CommodityId};
 use serde::{Deserialize, Serialize};
@@ -19,14 +19,32 @@ use crate::wire::{DateText, IdText};
 #[serde(rename_all = "snake_case")]
 pub enum OverviewFigureDto {
     NetWorth,
-    ThisMonth,
+    IncomeSpending,
     TopSpending,
+}
+
+/// The period of the key figures (FEAT-OVERVIEW 1.6).
+#[derive(Serialize, Deserialize, TS, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum OverviewPeriodDto {
+    ThisMonth,
+    ThisYear,
+}
+
+impl From<OverviewPeriodDto> for OverviewPeriod {
+    fn from(p: OverviewPeriodDto) -> Self {
+        match p {
+            OverviewPeriodDto::ThisMonth => OverviewPeriod::ThisMonth,
+            OverviewPeriodDto::ThisYear => OverviewPeriod::ThisYear,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, TS)]
 pub struct OverviewFiguresRequest {
     pub today: DateText,
     pub figure: OverviewFigureDto,
+    pub period: OverviewPeriodDto,
 }
 
 #[derive(Serialize, Deserialize, TS)]
@@ -45,7 +63,7 @@ pub enum OverviewFigureResultDto {
         change: AggregateValuationDto,
         points: Vec<AggregateValuationDto>,
     },
-    ThisMonth {
+    IncomeSpending {
         income: AggregateValuationDto,
         spending: AggregateValuationDto,
         difference: AggregateValuationDto,
@@ -66,9 +84,9 @@ impl From<&OverviewNetWorth> for OverviewFigureResultDto {
     }
 }
 
-impl From<&OverviewThisMonth> for OverviewFigureResultDto {
-    fn from(m: &OverviewThisMonth) -> Self {
-        OverviewFigureResultDto::ThisMonth {
+impl From<&OverviewIncomeSpending> for OverviewFigureResultDto {
+    fn from(m: &OverviewIncomeSpending) -> Self {
+        OverviewFigureResultDto::IncomeSpending {
             income: (&m.income).into(),
             spending: (&m.spending).into(),
             difference: (&m.difference).into(),

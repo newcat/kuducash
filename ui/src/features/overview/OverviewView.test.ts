@@ -28,8 +28,8 @@ const figures: Record<OverviewFigureDto, OverviewFigureResultDto> = {
     change: exact('120.00'),
     points: [exact('3000.00'), exact('3180.25')],
   },
-  this_month: {
-    kind: 'this_month',
+  income_spending: {
+    kind: 'income_spending',
     income: exact('2000.00'),
     spending: exact('800.00'),
     difference: exact('1200.00'),
@@ -88,11 +88,57 @@ describe('OverviewView', () => {
     expect(screen.queryByRole('button', { name: 'Add transaction' })).toBeNull()
   })
 
+  it('FEAT-OVERVIEW-AC16: with Category totals This year the figures are asked for the year and read "This year"', async () => {
+    localStorage.setItem('ocash.prefs.v1', JSON.stringify({ categoryTotals: 'this_year' }))
+    const { client, router } = await mountShell({
+      path: '/overview',
+      handlers: overviewHandlers({
+        figures: {
+          ...figures,
+          top_spending: {
+            kind: 'top_spending',
+            categories: [{ account: 'checking', total: exact('900.00') }],
+            total: exact('900.00'),
+          },
+        },
+        recent,
+      }),
+    })
+    const asked = client.calls.filter((c) => c.name === 'overview_figures')
+    expect(asked).toHaveLength(3)
+    for (const c of asked) expect((c.request as { period: string }).period).toBe('this_year')
+    expect(screen.getByRole('heading', { name: 'This year' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Top spending this year' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'This month' })).toBeNull()
+    expect(screen.getByText('+€120.00 this year')).toBeTruthy()
+    const tile = screen.getByRole('heading', { name: 'Top spending this year' }).closest('section')!
+    await userEvent.setup().click(within(tile).getByRole('link'))
+    await settle()
+    const q = router.currentRoute.value
+    expect(q.path).toBe('/reports/where-the-money-goes')
+    expect(q.query.period).toBe('this_year')
+    expect(q.query.side).toBe('spending')
+  })
+
+  it('FEAT-OVERVIEW-AC17: with Category totals None the figures are those of This month', async () => {
+    localStorage.setItem('ocash.prefs.v1', JSON.stringify({ categoryTotals: 'none' }))
+    const { client } = await mountShell({
+      path: '/overview',
+      handlers: overviewHandlers({ figures, recent }),
+    })
+    const asked = client.calls.filter((c) => c.name === 'overview_figures')
+    expect(asked).toHaveLength(3)
+    for (const c of asked) expect((c.request as { period: string }).period).toBe('this_month')
+    expect(screen.getByRole('heading', { name: 'This month' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Top spending this month' })).toBeTruthy()
+    expect(screen.getByText('+€120.00 this month')).toBeTruthy()
+  })
+
   it('FEAT-OVERVIEW-AC12: the figures fail, each tile shows Try again; Needs attention and Recently added still render and work', async () => {
     const { router } = await mountShell({
       path: '/overview',
       handlers: overviewHandlers({
-        figures: { net_worth: failure, this_month: failure, top_spending: failure },
+        figures: { net_worth: failure, income_spending: failure, top_spending: failure },
         attention,
         recent,
       }),

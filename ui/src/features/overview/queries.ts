@@ -6,16 +6,20 @@ import type {
   OverviewAttentionDto,
   OverviewFigureDto,
   OverviewFigureResultDto,
+  OverviewPeriodDto,
   SearchResultRowDto,
 } from '@/api/generated/types'
 
 /** How many transactions Recently added shows. */
 export const RECENT_COUNT = 10
 
-/** All keys start with `overview`; `today` is part of each, so a new day is a new entry. */
+/**
+ * All keys start with `overview`; `today` is part of each, so a new day is a new entry, and the
+ * key figures' period too, so changing the preference asks again.
+ */
 export const overviewKeys = {
-  figure: (figure: OverviewFigureDto, today: DateText) =>
-    ['overview', 'figure', figure, today] as const,
+  figure: (figure: OverviewFigureDto, today: DateText, period: OverviewPeriodDto) =>
+    ['overview', 'figure', figure, today, period] as const,
   attention: (today: DateText) => ['overview', 'attention', today] as const,
   recent: (today: DateText) => ['overview', 'recent', today] as const,
 }
@@ -27,11 +31,12 @@ export const overviewKeys = {
 export function useOverviewFigure(
   figure: OverviewFigureDto,
   today: DateText,
+  period: OverviewPeriodDto,
 ): UseQueryReturnType<OverviewFigureResultDto, OcashError> {
   const client = useClient()
   return useQuery<OverviewFigureResultDto, OcashError>({
-    queryKey: overviewKeys.figure(figure, today),
-    queryFn: () => client.call('overview_figures', { today, figure }),
+    queryKey: overviewKeys.figure(figure, today, period),
+    queryFn: () => client.call('overview_figures', { today, figure, period }),
   })
 }
 

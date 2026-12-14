@@ -912,7 +912,8 @@
       "label": "Summen der Kategorien",
       "none": "Keine",
       "this_month": "Dieser Monat",
-      "this_year": "Dieses Jahr"
+      "this_year": "Dieses Jahr",
+      "none_description": "Keine Summen in der Seitenleiste. Die Übersicht zeigt diesen Monat."
     },
     "starting_balances": {
       "account": "Konto",
@@ -2459,15 +2460,14 @@
     "tile_label": "{title}: {details}",
     "net_worth": {
       "title": "Vermögen",
-      "change": "{amount} in diesem Monat"
-    },
-    "this_month": {
-      "title": "Dieser Monat",
-      "line": "Einnahmen {income} · Ausgaben {spending}"
+      "change": "{amount} in diesem Monat",
+      "change_year": "{amount} dieses Jahr"
     },
     "top_spending": {
       "title": "Höchste Ausgaben diesen Monat",
-      "empty": "Diesen Monat noch keine Ausgaben."
+      "empty": "Diesen Monat noch keine Ausgaben.",
+      "title_year": "Höchste Ausgaben dieses Jahr",
+      "empty_year": "Dieses Jahr noch keine Ausgaben."
     },
     "attention": {
       "title": "Braucht Aufmerksamkeit",
@@ -2487,6 +2487,11 @@
       "error": "Dieser Bereich konnte nicht geladen werden.",
       "title": "Zuletzt hinzugefügt",
       "show_all": "Alle Buchungen anzeigen"
+    },
+    "income_spending": {
+      "title": "Dieser Monat",
+      "title_year": "Dieses Jahr",
+      "line": "Einnahmen {income} · Ausgaben {spending}"
     }
   }
 }

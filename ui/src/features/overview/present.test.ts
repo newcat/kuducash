@@ -86,9 +86,16 @@ describe('barPercents', () => {
 describe('links', () => {
   it('FEAT-OVERVIEW-AC3: top spending link is Where the money goes, spending, Dec 2026', () => {
     expect(currentMonth('2026-12-09')).toBe('2026-12')
-    expect(topSpendingLink('2026-12-09')).toEqual({
+    expect(topSpendingLink('2026-12-09', 'this_month')).toEqual({
       path: '/reports/where-the-money-goes',
       query: { period: 'custom', from: '2026-12', to: '2026-12', side: 'spending' },
+    })
+  })
+
+  it('FEAT-OVERVIEW-AC16: top spending link of the year is Where the money goes, spending, This year', () => {
+    expect(topSpendingLink('2026-12-09', 'this_year')).toEqual({
+      path: '/reports/where-the-money-goes',
+      query: { period: 'this_year', side: 'spending' },
     })
   })
 

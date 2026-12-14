@@ -2,17 +2,17 @@
 import Decimal from 'decimal.js'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { DateText } from '@/api/generated/types'
+import type { DateText, OverviewPeriodDto } from '@/api/generated/types'
 import { useReportFormat } from '@/features/reports/useReportFormat'
 import FigureTile from './FigureTile.vue'
 import { netWorthLink } from './present'
 import { useOverviewFigure } from './queries'
 import Sparkline from './Sparkline.vue'
 
-/** Net worth today, its change since the end of last month and 12 months as a sparkline (2.1). */
-const props = defineProps<{ today: DateText }>()
+/** Net worth today, its change over the period and 12 months as a sparkline (2.1). */
+const props = defineProps<{ today: DateText; period: OverviewPeriodDto }>()
 const { t } = useI18n()
-const query = useOverviewFigure('net_worth', props.today)
+const query = useOverviewFigure('net_worth', props.today, props.period)
 const {
   money,
   marker: valueMarker,
@@ -34,7 +34,12 @@ const change = computed(() => {
   const c = data.value?.change
   return c === undefined
     ? ''
-    : t('overview.net_worth.change', { amount: money(c.known.amount, c.known.commodity, 'always') })
+    : t(
+        props.period === 'this_year'
+          ? 'overview.net_worth.change_year'
+          : 'overview.net_worth.change',
+        { amount: money(c.known.amount, c.known.commodity, 'always') },
+      )
 })
 const increased = computed(
   () => data.value !== null && new Decimal(data.value.change.known.amount).gt(0),

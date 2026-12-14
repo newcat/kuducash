@@ -62,6 +62,16 @@ describe('Settings → Preferences', () => {
     expect(stored.categoryTotals).toBe('this_year')
   })
 
+  it('FEAT-OVERVIEW-AC17: the None option says Overview shows this month', async () => {
+    await open()
+    const group = screen.getByRole('radiogroup', { name: 'Category totals' })
+    const none = within(group).getByRole('radio', { name: 'None' })
+    expect(none.getAttribute('aria-describedby')).toBeTruthy()
+    expect(
+      within(group).getByText('No totals in the sidebar. Overview shows this month.'),
+    ).toBeTruthy()
+  })
+
   it('UX-APP-SHELL-AC22: density changes immediately without Save, and the palette has the command', async () => {
     await open()
     const registry = useCommandRegistry()

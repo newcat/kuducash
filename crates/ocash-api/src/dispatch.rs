@@ -598,10 +598,20 @@ pub(crate) fn overview_figures<S: BookStore>(
     r: OverviewFiguresRequest,
 ) -> Result<OverviewFigureResultDto, ApiError> {
     let today = r.today.parse("today")?;
+    let period = r.period.into();
     Ok(match r.figure {
-        OverviewFigureDto::NetWorth => s.overview_net_worth(today)?.as_ref().map(Into::into),
-        OverviewFigureDto::ThisMonth => s.overview_this_month(today)?.as_ref().map(Into::into),
-        OverviewFigureDto::TopSpending => s.overview_top_spending(today)?.as_ref().map(Into::into),
+        OverviewFigureDto::NetWorth => s
+            .overview_net_worth(today, period)?
+            .as_ref()
+            .map(Into::into),
+        OverviewFigureDto::IncomeSpending => s
+            .overview_income_spending(today, period)?
+            .as_ref()
+            .map(Into::into),
+        OverviewFigureDto::TopSpending => s
+            .overview_top_spending(today, period)?
+            .as_ref()
+            .map(Into::into),
     }
     .unwrap_or(OverviewFigureResultDto::EmptyBook))
 }

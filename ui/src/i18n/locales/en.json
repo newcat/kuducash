@@ -912,7 +912,8 @@
       "label": "Category totals",
       "none": "None",
       "this_month": "This month",
-      "this_year": "This year"
+      "this_year": "This year",
+      "none_description": "No totals in the sidebar. Overview shows this month."
     },
     "starting_balances": {
       "account": "Account",
@@ -2459,15 +2460,14 @@
     "tile_label": "{title}: {details}",
     "net_worth": {
       "title": "Net worth",
-      "change": "{amount} this month"
-    },
-    "this_month": {
-      "title": "This month",
-      "line": "Income {income} · Spending {spending}"
+      "change": "{amount} this month",
+      "change_year": "{amount} this year"
     },
     "top_spending": {
       "title": "Top spending this month",
-      "empty": "No spending this month yet."
+      "empty": "No spending this month yet.",
+      "title_year": "Top spending this year",
+      "empty_year": "No spending this year yet."
     },
     "attention": {
       "title": "Needs attention",
@@ -2487,6 +2487,11 @@
       "error": "This section couldn't be loaded.",
       "title": "Recently added",
       "show_all": "Show all transactions"
+    },
+    "income_spending": {
+      "title": "This month",
+      "title_year": "This year",
+      "line": "Income {income} · Spending {spending}"
     }
   }
 }

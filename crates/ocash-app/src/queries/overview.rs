@@ -60,38 +60,46 @@ impl std::fmt::Debug for OverviewAttention {
     }
 }
 
-/// Net worth today, its change this month and the last 12 month-end values
+/// The period of the key figures (FEAT-OVERVIEW 1.6): the current month or the current
+/// year, both through today.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OverviewPeriod {
+    ThisMonth,
+    ThisYear,
+}
+
+/// Net worth today, its change over the period and the last 12 month-end values
 /// (FEAT-OVERVIEW 2.1).
 #[derive(Clone, PartialEq, Eq)]
 pub struct OverviewNetWorth {
     pub today: AggregateValuation,
-    /// Today against the end of last month.
+    /// Today against the day before the period began.
     pub change: AggregateValuation,
     /// 12 points; the last equals `today`.
     pub points: Vec<AggregateValuation>,
 }
 
-/// This month's income and spending (FEAT-OVERVIEW 2.2).
+/// The period's income and spending (FEAT-OVERVIEW 2.2).
 #[derive(Clone, PartialEq, Eq)]
-pub struct OverviewThisMonth {
+pub struct OverviewIncomeSpending {
     pub income: AggregateValuation,
     pub spending: AggregateValuation,
     pub difference: AggregateValuation,
 }
 
-/// A top-level spending category of this month.
+/// A top-level spending category of the period.
 #[derive(Clone, PartialEq, Eq)]
 pub struct TopCategory {
     pub account: AccountId,
     pub total: AggregateValuation,
 }
 
-/// The month's biggest spending categories (FEAT-OVERVIEW 2.3).
+/// The period's biggest spending categories (FEAT-OVERVIEW 2.3).
 #[derive(Clone, PartialEq, Eq)]
 pub struct OverviewTopSpending {
     /// At most 3, largest first, each with a positive known part.
     pub categories: Vec<TopCategory>,
-    /// The month's whole spending, not only the listed categories.
+    /// The period's whole spending, not only the listed categories.
     pub total: AggregateValuation,
 }
 
@@ -106,7 +114,7 @@ macro_rules! redacted_debug {
 }
 redacted_debug!(
     OverviewNetWorth,
-    OverviewThisMonth,
+    OverviewIncomeSpending,
     TopCategory,
     OverviewTopSpending
 );
@@ -119,6 +127,15 @@ fn month_period(today: Date) -> Result<ReportPeriod, AppError> {
     let m = YearMonth::new(today.year(), today.month())
         .map_err(|e| AppError::InvalidRequest { code: e.code() })?;
     Ok(ReportPeriod::Custom { from: m, to: m })
+}
+
+/// The report period of the key figures. The year uses the reports' This year, so the
+/// tiles equal those reports opened with it.
+fn figures_period(today: Date, period: OverviewPeriod) -> Result<ReportPeriod, AppError> {
+    match period {
+        OverviewPeriod::ThisMonth => month_period(today),
+        OverviewPeriod::ThisYear => Ok(ReportPeriod::ThisYear),
+    }
 }
 
 /// Tomorrow through today + 7, clamped to the last representable date; `None` when
@@ -196,24 +213,44 @@ impl<S: BookStore> BookSession<S> {
         })
     }
 
-    /// Net worth today, its change since the end of last month and the last 12 points
-    /// (FEAT-OVERVIEW AC1, AC4), from the Net worth report. `None` for an empty book.
-    pub fn overview_net_worth(&self, today: Date) -> Result<Option<OverviewNetWorth>, AppError> {
+    /// Net worth today, its change since the day before the period began and the last 12
+    /// points (FEAT-OVERVIEW AC1, AC4, AC16), from the Net worth report. `None` for an
+    /// empty book.
+    pub fn overview_net_worth(
+        &self,
+        today: Date,
+        period: OverviewPeriod,
+    ) -> Result<Option<OverviewNetWorth>, AppError> {
         let Some(report) =
             self.report_net_worth(ReportPeriod::LastTwelveMonths, today, SignMode::Plain)?
         else {
             return Ok(None);
         };
-        let points: Vec<AggregateValuation> = report.points.into_iter().map(|p| p.net).collect();
-        let (Some(last), Some(before)) = (
-            points.last(),
-            points.len().checked_sub(2).and_then(|i| points.get(i)),
-        ) else {
-            return Err(AppError::InvalidRequest {
-                code: "report.period_empty",
-            });
+        let change = match period {
+            OverviewPeriod::ThisMonth => {
+                let points: Vec<&AggregateValuation> =
+                    report.points.iter().map(|p| &p.net).collect();
+                let (Some(last), Some(before)) = (
+                    points.last(),
+                    points.len().checked_sub(2).and_then(|i| points.get(i)),
+                ) else {
+                    return Err(AppError::InvalidRequest {
+                        code: "report.period_empty",
+                    });
+                };
+                subtract(last, before)?
+            }
+            // The 12 points need not reach back to 31 December (in December they start
+            // in January), so the This year report supplies the change.
+            OverviewPeriod::ThisYear => {
+                self.report_net_worth(ReportPeriod::ThisYear, today, SignMode::Plain)?
+                    .ok_or(AppError::InvalidRequest {
+                        code: "report.period_empty",
+                    })?
+                    .change
+            }
         };
-        let change = subtract(last, before)?;
+        let points: Vec<AggregateValuation> = report.points.into_iter().map(|p| p.net).collect();
         Ok(Some(OverviewNetWorth {
             today: report.today_net,
             change,
@@ -221,27 +258,33 @@ impl<S: BookStore> BookSession<S> {
         }))
     }
 
-    /// This month's income, spending and difference (FEAT-OVERVIEW AC2, AC15), from the
-    /// Income and spending report. `None` for an empty book.
-    pub fn overview_this_month(&self, today: Date) -> Result<Option<OverviewThisMonth>, AppError> {
-        let Some(r) = self.report_income_and_spending(month_period(today)?, today)? else {
+    /// The period's income, spending and difference (FEAT-OVERVIEW AC2, AC15, AC16), from
+    /// the Income and spending report. `None` for an empty book.
+    pub fn overview_income_spending(
+        &self,
+        today: Date,
+        period: OverviewPeriod,
+    ) -> Result<Option<OverviewIncomeSpending>, AppError> {
+        let Some(r) = self.report_income_and_spending(figures_period(today, period)?, today)?
+        else {
             return Ok(None);
         };
-        Ok(Some(OverviewThisMonth {
+        Ok(Some(OverviewIncomeSpending {
             income: r.income,
             spending: r.spending,
             difference: r.difference,
         }))
     }
 
-    /// The month's top 3 spending categories with a positive known part, in Where the
-    /// money goes' order (FEAT-OVERVIEW AC3). `None` for an empty book.
+    /// The period's top 3 spending categories with a positive known part, in Where the
+    /// money goes' order (FEAT-OVERVIEW AC3, AC16). `None` for an empty book.
     pub fn overview_top_spending(
         &self,
         today: Date,
+        period: OverviewPeriod,
     ) -> Result<Option<OverviewTopSpending>, AppError> {
         let Some(r) = self.report_where_the_money_goes(
-            month_period(today)?,
+            figures_period(today, period)?,
             today,
             ReportSide::Spending,
             None,

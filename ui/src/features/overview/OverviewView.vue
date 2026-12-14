@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { OverviewPeriodDto } from '@/api/generated/types'
 import { localToday, useAllAccounts } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
 import OButton from '@/design-system/components/OButton.vue'
@@ -16,7 +17,7 @@ import NeedsAttention from './NeedsAttention.vue'
 import NetWorthTile from './NetWorthTile.vue'
 import { useRecentTransactions } from './queries'
 import RecentlyAdded from './RecentlyAdded.vue'
-import ThisMonthTile from './ThisMonthTile.vue'
+import IncomeSpendingTile from './IncomeSpendingTile.vue'
 import TopSpendingTile from './TopSpendingTile.vue'
 
 /**
@@ -31,6 +32,10 @@ const accounts = useAllAccounts()
 // One day for the whole mount, so every query of the view asks about the same today.
 const today = localToday()
 const recent = useRecentTransactions(today)
+// The key figures cover the Category totals period; None keeps the month (FEAT-OVERVIEW 1.6).
+const period = computed<OverviewPeriodDto>(() =>
+  prefs.prefs.categoryTotals === 'this_year' ? 'this_year' : 'this_month',
+)
 
 const addTransaction = computed(() => registry.byId('transaction.new'))
 const importStatement = computed(() => registry.byId('account.importStatement'))
@@ -76,9 +81,9 @@ const showPending = useDelayedFlag(computed(() => fetching.value > 0))
     </OEmptyState>
     <template v-else>
       <div class="overview__tiles">
-        <NetWorthTile :today="today" />
-        <ThisMonthTile :today="today" />
-        <TopSpendingTile :today="today" />
+        <NetWorthTile :today="today" :period="period" />
+        <IncomeSpendingTile :today="today" :period="period" />
+        <TopSpendingTile :today="today" :period="period" />
       </div>
     </template>
     <!-- Also in an empty book: a pending statement or price may still need attention (5.1). -->

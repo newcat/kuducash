@@ -177,7 +177,11 @@ const example = computed(() => {
         :options="[
           { value: 'this_month', label: t('settings.category_totals.this_month') },
           { value: 'this_year', label: t('settings.category_totals.this_year') },
-          { value: 'none', label: t('settings.category_totals.none') },
+          {
+            value: 'none',
+            label: t('settings.category_totals.none'),
+            description: t('settings.category_totals.none_description'),
+          },
         ]"
       />
       <OSwitch

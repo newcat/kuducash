@@ -127,7 +127,7 @@ components, which are plain SVG with no charting dependency.
 ### Overview
 
 The Overview (FEAT-OVERVIEW) is three read-only queries in `ocash-app/src/queries/overview.rs`:
-the key figures (net worth, this month, top spending, one request each so a slow one doesn't
+the key figures (net worth, income and spending, top spending, for the month or the year, one request each so a slow one doesn't
 hold back the others), what needs attention, and the recent transactions, which reuse Search's
 result rows. Valuation, ranking and rounding stay in the core. `ui/src/features/overview/`
 holds the view, the figure tiles built on `FigureTile.vue`, `NeedsAttention.vue`,
