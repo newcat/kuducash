@@ -544,20 +544,10 @@ fn feat_overview_ac3_top_three_positive_categories() {
 /// An Expense category of `n` under `parent`.
 fn expense_under(f: &Fixture, n: u128, name: &str, parent: AccountId) -> AccountId {
     let id = expense(f, n, name);
-    reparent(f, id, parent);
-    id
-}
-
-fn reparent(f: &Fixture, id: AccountId, parent: AccountId) {
-    let mut a = f
-        .book()
-        .read(|r| r.accounts())
-        .unwrap()
-        .into_iter()
-        .find(|a| a.id == id)
+    f.session
+        .move_account(Origin::Desktop, id, Some(parent))
         .unwrap();
-    a.parent = Some(parent);
-    f.book().write(|w| w.update_account(&a)).unwrap();
+    id
 }
 
 /// A book whose only top-level Expense category is "Aufwendungen" (the fixture's own
@@ -565,8 +555,12 @@ fn reparent(f: &Fixture, id: AccountId, parent: AccountId) {
 fn single_root_book() -> (Fixture, AccountId) {
     let f = Fixture::new();
     let root = expense(&f, 10, "Aufwendungen");
-    reparent(&f, f.groceries, root);
-    reparent(&f, f.food, root);
+    f.session
+        .move_account(Origin::Desktop, f.groceries, Some(root))
+        .unwrap();
+    f.session
+        .move_account(Origin::Desktop, f.food, Some(root))
+        .unwrap();
     (f, root)
 }
 
@@ -613,15 +607,9 @@ fn feat_overview_ac18_a_second_top_level_category_lists_the_top_level() {
 fn feat_overview_ac18_a_hidden_second_top_level_category_prevents_descent() {
     let (f, _root) = single_root_book();
     let other = expense(&f, 11, "Other");
-    let mut a = f
-        .book()
-        .read(|r| r.accounts())
-        .unwrap()
-        .into_iter()
-        .find(|a| a.id == other)
+    f.session
+        .set_account_hidden(Origin::Desktop, other, true)
         .unwrap();
-    a.hidden = true;
-    f.book().write(|w| w.update_account(&a)).unwrap();
     spend(&f, d(2026, 12, 3), f.groceries, dec!(5.00));
     assert_eq!(top_of(&f).category, None);
 }
@@ -631,8 +619,12 @@ fn feat_overview_ac18_descends_through_nested_single_categories() {
     let f = Fixture::new();
     let root = expense(&f, 10, "Aufwendungen");
     let all = expense_under(&f, 11, "Alles", root);
-    reparent(&f, f.groceries, all);
-    reparent(&f, f.food, all);
+    f.session
+        .move_account(Origin::Desktop, f.groceries, Some(all))
+        .unwrap();
+    f.session
+        .move_account(Origin::Desktop, f.food, Some(all))
+        .unwrap();
     let b = expense_under(&f, 12, "B", all);
     spend(&f, d(2026, 12, 3), f.groceries, dec!(30.00));
     spend(&f, d(2026, 12, 4), b, dec!(20.00));
@@ -643,22 +635,14 @@ fn feat_overview_ac18_descends_through_nested_single_categories() {
 
 #[test]
 fn feat_overview_ac18_a_single_category_without_sub_categories_is_listed_itself() {
-    // The fixture's own Expense categories become Asset accounts, leaving one childless
-    // Expense category.
+    // The fixture's own Expense categories are unused, so they are deleted, leaving one
+    // childless Expense category.
     let g = Fixture::new();
     let single = expense(&g, 10, "Everything");
-    for id in [g.groceries, g.food] {
-        let mut a = g
-            .book()
-            .read(|r| r.accounts())
-            .unwrap()
-            .into_iter()
-            .find(|a| a.id == id)
-            .unwrap();
-        a.class = AccountClass::Asset;
-        a.kind = AccountKind::Bank;
-        g.book().write(|w| w.update_account(&a)).unwrap();
-    }
+    g.session
+        .delete_account(Origin::Desktop, g.groceries)
+        .unwrap();
+    g.session.delete_account(Origin::Desktop, g.food).unwrap();
     earn(&g, d(2026, 12, 1), dec!(100.00));
     spend(&g, d(2026, 12, 3), single, dec!(5.00));
     let t = top_of(&g);
