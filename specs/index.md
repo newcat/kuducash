@@ -50,7 +50,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | [FEAT-IMPORT-CSV](features/FEAT-IMPORT-CSV.md)           | Import CSV statements: column layout per account                                        | implemented |
 | [FEAT-IMPORT-RULES](features/FEAT-IMPORT-RULES.md)       | Suggest categories for imported transactions, learned from past transactions            | implemented |
 | FEAT-EXPORT                                              | Export to CSV and open formats                                                          | planned     |
-| [FEAT-OVERVIEW](features/FEAT-OVERVIEW.md)               | Overview: key figures, what needs attention, recent transactions                        | accepted    |
+| [FEAT-OVERVIEW](features/FEAT-OVERVIEW.md)               | Overview: key figures, what needs attention, recent transactions                        | implemented |
 | [FEAT-PRICES](features/FEAT-PRICES.md)                   | Prices: update prices, view, add and correct prices                                     | implemented |
 | [FEAT-HISTORY](features/FEAT-HISTORY.md)                 | History views: book-wide list and per-entity changes                                    | implemented |
 

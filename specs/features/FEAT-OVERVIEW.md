@@ -1,7 +1,7 @@
 ---
 id: FEAT-OVERVIEW
 title: "Overview: key figures, what needs attention, recent transactions"
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,

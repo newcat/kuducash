@@ -590,9 +590,10 @@ describe('entry row', () => {
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('N from Overview opens the last register and focuses its entry row; with none it is unavailable', async () => {
+  it('N from another view opens the last register and focuses its entry row; with none it is unavailable', async () => {
     const { handlers } = book()
-    const { router } = await open('/overview', handlers)
+    // Overview offers a fallback of its own (FEAT-OVERVIEW-AC11), so use a view that doesn't.
+    const { router } = await open('/settings', handlers)
     const cmd = useCommandRegistry().byId('transaction.new')
     expect(cmd?.available()).toBe(false)
     expect(cmd?.unavailableReason?.()).toBe('register.entry.no_register')

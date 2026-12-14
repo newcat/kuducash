@@ -77,8 +77,10 @@ describe('RecentlyAdded', () => {
     data[0] = { ...data[0]!, post_date: '2026-01-02' } // back-dated, but added last
     const { router } = await mountRecent(overviewHandlers({ recent: data }))
     expect(screen.getByRole('heading', { name: 'Recently added' })).toBeTruthy()
+    // The table is virtualised: how many rows are drawn depends on the measured viewport, so the
+    // ten rows are counted by the grid's own row count (header + 10).
+    expect(screen.getByRole('grid').getAttribute('aria-rowcount')).toBe('11')
     const body = screen.getAllByRole('row').slice(1)
-    expect(body).toHaveLength(10)
     expect(within(body[0]!).getByText('Purchase 0')).toBeTruthy()
 
     const user = userEvent.setup()

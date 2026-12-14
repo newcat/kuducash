@@ -124,6 +124,16 @@ control, Chart / Table toggle), one body component per report (`REPORT_BODIES`),
 state wrapper `ReportState.vue` (empty book, empty period, loading, error), and the chart
 components, which are plain SVG with no charting dependency.
 
+### Overview
+
+The Overview (FEAT-OVERVIEW) is three read-only queries in `ocash-app/src/queries/overview.rs`:
+the key figures (net worth, this month, top spending, one request each so a slow one doesn't
+hold back the others), what needs attention, and the recent transactions, which reuse Search's
+result rows. Valuation, ranking and rounding stay in the core. `ui/src/features/overview/`
+holds the view, the figure tiles built on `FigureTile.vue`, `NeedsAttention.vue`,
+`RecentlyAdded.vue` (sharing Search's result cells) and `add-transaction.ts`, which picks the
+account `N` opens while no register has been shown.
+
 ### Operation scopes
 
 Each operation in `ocash-api` has a scope that says who runs it:
