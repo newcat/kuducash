@@ -59,6 +59,7 @@ fn feat_overview_ac1_each_figure_returns_its_variant() {
     );
     assert!(ts["categories"][0]["account"].is_string());
     assert_eq!(ts["total"]["known"]["amount"], json!("12.50"));
+    assert!(ts["category"].is_null());
 }
 
 #[test]

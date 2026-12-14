@@ -45,7 +45,9 @@ const title = computed(() =>
 const emptyText = computed(() =>
   t(year.value ? 'overview.top_spending.empty_year' : 'overview.top_spending.empty'),
 )
-const link = computed(() => topSpendingLink(props.today, props.period))
+const link = computed(() =>
+  topSpendingLink(props.today, props.period, data.value?.category ?? null),
+)
 const label = computed(() => {
   if (data.value === null) return null
   const details = empty.value

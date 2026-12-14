@@ -99,6 +99,22 @@ describe('links', () => {
     })
   })
 
+  it('FEAT-OVERVIEW-AC18: top spending link carries the category when drilled into', () => {
+    expect(topSpendingLink('2026-12-09', 'this_month', 'abc')).toEqual({
+      path: '/reports/where-the-money-goes',
+      query: {
+        period: 'custom',
+        from: '2026-12',
+        to: '2026-12',
+        side: 'spending',
+        category: 'abc',
+      },
+    })
+    expect(topSpendingLink('2026-12-09', 'this_month', null)).toEqual(
+      topSpendingLink('2026-12-09', 'this_month'),
+    )
+  })
+
   it('FEAT-OVERVIEW-AC1: net worth and income links open with Last 12 months', () => {
     expect(netWorthLink).toEqual({
       path: '/reports/net-worth',

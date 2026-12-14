@@ -1,6 +1,12 @@
 import Decimal from 'decimal.js'
 import type { RouteLocationRaw } from 'vue-router'
-import type { DateText, DecimalText, MonthText, OverviewPeriodDto } from '@/api/generated/types'
+import type {
+  DateText,
+  DecimalText,
+  MonthText,
+  OverviewPeriodDto,
+  ReportPeriodDto,
+} from '@/api/generated/types'
 import type { Translate } from '@/i18n/context'
 import { reportQuery, DEFAULT_REPORT_URL } from '@/features/reports/url'
 import { DEFAULT_SEARCH_URL, type SearchUrl } from '@/features/search/url'
@@ -39,21 +45,18 @@ export const incomeSpendingLink: RouteLocationRaw = {
 }
 
 /** Where the money goes, Spending, for the current month alone, or This year. */
-export function topSpendingLink(today: DateText, period: OverviewPeriodDto): RouteLocationRaw {
-  if (period === 'this_year') {
-    return {
-      path: '/reports/where-the-money-goes',
-      query: reportQuery(
-        { period: { kind: 'this_year' }, side: 'spending', category: null },
-        'where-the-money-goes',
-      ),
-    }
-  }
+export function topSpendingLink(
+  today: DateText,
+  period: OverviewPeriodDto,
+  category: string | null = null,
+): RouteLocationRaw {
   const month = currentMonth(today)
+  const reportPeriod: ReportPeriodDto =
+    period === 'this_year' ? { kind: 'this_year' } : { kind: 'custom', from: month, to: month }
   return {
     path: '/reports/where-the-money-goes',
     query: reportQuery(
-      { period: { kind: 'custom', from: month, to: month }, side: 'spending', category: null },
+      { period: reportPeriod, side: 'spending', category },
       'where-the-money-goes',
     ),
   }

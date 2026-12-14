@@ -463,7 +463,11 @@ export type OverviewAttentionRequest = { today: DateText, };
 
 export type OverviewFigureDto = "net_worth" | "income_spending" | "top_spending";
 
-export type OverviewFigureResultDto = { "kind": "empty_book" } | { "kind": "net_worth", today: AggregateValuationDto, change: AggregateValuationDto, points: Array<AggregateValuationDto>, } | { "kind": "income_spending", income: AggregateValuationDto, spending: AggregateValuationDto, difference: AggregateValuationDto, } | { "kind": "top_spending", categories: Array<TopCategoryDto>, total: AggregateValuationDto, };
+export type OverviewFigureResultDto = { "kind": "empty_book" } | { "kind": "net_worth", today: AggregateValuationDto, change: AggregateValuationDto, points: Array<AggregateValuationDto>, } | { "kind": "income_spending", income: AggregateValuationDto, spending: AggregateValuationDto, difference: AggregateValuationDto, } | { "kind": "top_spending", categories: Array<TopCategoryDto>, total: AggregateValuationDto, 
+/**
+ * The category the tile is drilled into; `null` at the top level.
+ */
+category: IdText | null, };
 
 export type OverviewFiguresRequest = { today: DateText, figure: OverviewFigureDto, period: OverviewPeriodDto, };
 

@@ -71,6 +71,8 @@ pub enum OverviewFigureResultDto {
     TopSpending {
         categories: Vec<TopCategoryDto>,
         total: AggregateValuationDto,
+        /// The category the tile is drilled into; `null` at the top level.
+        category: Option<IdText>,
     },
 }
 
@@ -99,6 +101,7 @@ impl From<&OverviewTopSpending> for OverviewFigureResultDto {
         OverviewFigureResultDto::TopSpending {
             categories: t.categories.iter().map(Into::into).collect(),
             total: (&t.total).into(),
+            category: t.category.map(account_id),
         }
     }
 }

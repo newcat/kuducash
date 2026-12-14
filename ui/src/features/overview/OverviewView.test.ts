@@ -34,7 +34,7 @@ const figures: Record<OverviewFigureDto, OverviewFigureResultDto> = {
     spending: exact('800.00'),
     difference: exact('1200.00'),
   },
-  top_spending: { kind: 'top_spending', categories: [], total: exact('0.00') },
+  top_spending: { kind: 'top_spending', categories: [], total: exact('0.00'), category: null },
 }
 const recent = [resultRow('t1', 'Rent'), resultRow('t2', 'Groceries')]
 const attention: OverviewAttentionDto = {
@@ -99,6 +99,7 @@ describe('OverviewView', () => {
             kind: 'top_spending',
             categories: [{ account: 'checking', total: exact('900.00') }],
             total: exact('900.00'),
+            category: null,
           },
         },
         recent,
@@ -118,6 +119,38 @@ describe('OverviewView', () => {
     expect(q.path).toBe('/reports/where-the-money-goes')
     expect(q.query.period).toBe('this_year')
     expect(q.query.side).toBe('spending')
+  })
+
+  it('FEAT-OVERVIEW-AC18: Top spending drilled into a category opens Where the money goes with that category', async () => {
+    const { router } = await mountShell({
+      path: '/overview',
+      handlers: overviewHandlers({
+        figures: {
+          ...figures,
+          top_spending: {
+            kind: 'top_spending',
+            categories: [{ account: 'checking', total: exact('950.00') }],
+            total: exact('1562.80'),
+            category: 'groceries',
+          },
+        },
+        recent,
+      }),
+    })
+    const tile = screen
+      .getByRole('heading', { name: 'Top spending this month' })
+      .closest('section')!
+    await userEvent.setup().click(within(tile).getByRole('link'))
+    await settle()
+    const q = router.currentRoute.value
+    expect(q.path).toBe('/reports/where-the-money-goes')
+    expect(q.query).toEqual({
+      period: 'custom',
+      from: '2026-12',
+      to: '2026-12',
+      side: 'spending',
+      category: 'groceries',
+    })
   })
 
   it('FEAT-OVERVIEW-AC17: with Category totals None the figures are those of This month', async () => {

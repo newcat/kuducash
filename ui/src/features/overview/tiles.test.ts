@@ -87,11 +87,12 @@ const incomeSpending = (income: string, spending: string, difference: string) =>
     spending: agg(spending),
     difference: agg(difference),
   }) as OverviewFigureResultDto
-const top = (totals: [string, string][]) =>
+const top = (totals: [string, string][], category: string | null = null) =>
   ({
     kind: 'top_spending',
     categories: totals.map(([account, amount]) => ({ account, total: agg(amount) })),
     total: agg('2379.90'),
+    category,
   }) as OverviewFigureResultDto
 
 describe('figure tiles', () => {
@@ -316,6 +317,17 @@ describe('figure tiles of the year', () => {
     expect(link.getAttribute('aria-label')).toContain('Top spending this year: Housing')
     expect(link.getAttribute('href')).toBe(
       '/reports/where-the-money-goes?period=this_year&side=spending',
+    )
+  })
+
+  it('FEAT-OVERVIEW-AC18: a drilled-into category is part of the link', async () => {
+    await mountTile(
+      TopSpendingTile,
+      overviewHandlers({ figures: { top_spending: top([['housing', '1000.00']], 'groceries') } }),
+      'this_year',
+    )
+    expect(screen.getByRole('link').getAttribute('href')).toBe(
+      '/reports/where-the-money-goes?period=this_year&side=spending&category=groceries',
     )
   })
 

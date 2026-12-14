@@ -101,6 +101,8 @@ pub struct OverviewTopSpending {
     pub categories: Vec<TopCategory>,
     /// The period's whole spending, not only the listed categories.
     pub total: AggregateValuation,
+    /// The category the tile is drilled into (AC18); `None` at the top level.
+    pub category: Option<AccountId>,
 }
 
 macro_rules! redacted_debug {
@@ -283,11 +285,12 @@ impl<S: BookStore> BookSession<S> {
         today: Date,
         period: OverviewPeriod,
     ) -> Result<Option<OverviewTopSpending>, AppError> {
+        let category = self.single_expense_chain()?;
         let Some(r) = self.report_where_the_money_goes(
             figures_period(today, period)?,
             today,
             ReportSide::Spending,
-            None,
+            category,
         )?
         else {
             return Ok(None);
@@ -310,7 +313,33 @@ impl<S: BookStore> BookSession<S> {
         Ok(Some(OverviewTopSpending {
             categories,
             total: r.total,
+            category,
         }))
+    }
+
+    /// The category Top spending drills into: from the top level of the Expense class, a
+    /// level with exactly one category (hidden and placeholder ones included) that has
+    /// sub-categories is descended into, repeatedly (FEAT-OVERVIEW 2.3, AC18). Depends on
+    /// the account tree only.
+    fn single_expense_chain(&self) -> Result<Option<AccountId>, AppError> {
+        let tree = self
+            .store()
+            .read(|r| Ok(AccountTree::new(r.accounts()?, [])))?;
+        let mut drilled = None;
+        loop {
+            let level: Vec<_> = tree
+                .children(drilled)
+                .into_iter()
+                .filter(|a| a.class == AccountClass::Expense)
+                .collect();
+            let [only] = level.as_slice() else {
+                return Ok(drilled);
+            };
+            if tree.children(Some(only.id)).is_empty() {
+                return Ok(drilled);
+            }
+            drilled = Some(only.id);
+        }
     }
 
     /// The `limit` transactions entered last (newest first, voided ones included) as

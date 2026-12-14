@@ -541,6 +541,142 @@ fn feat_overview_ac3_top_three_positive_categories() {
     assert_eq!(t.total.known, eur_money(&f, dec!(1547.80)));
 }
 
+/// An Expense category of `n` under `parent`.
+fn expense_under(f: &Fixture, n: u128, name: &str, parent: AccountId) -> AccountId {
+    let id = expense(f, n, name);
+    reparent(f, id, parent);
+    id
+}
+
+fn reparent(f: &Fixture, id: AccountId, parent: AccountId) {
+    let mut a = f
+        .book()
+        .read(|r| r.accounts())
+        .unwrap()
+        .into_iter()
+        .find(|a| a.id == id)
+        .unwrap();
+    a.parent = Some(parent);
+    f.book().write(|w| w.update_account(&a)).unwrap();
+}
+
+/// A book whose only top-level Expense category is "Aufwendungen" (the fixture's own
+/// Expense categories move below it).
+fn single_root_book() -> (Fixture, AccountId) {
+    let f = Fixture::new();
+    let root = expense(&f, 10, "Aufwendungen");
+    reparent(&f, f.groceries, root);
+    reparent(&f, f.food, root);
+    (f, root)
+}
+
+fn top_of(f: &Fixture) -> ocash_app::queries::overview::OverviewTopSpending {
+    f.session
+        .overview_top_spending(fig_today(), OverviewPeriod::ThisMonth)
+        .unwrap()
+        .unwrap()
+}
+
+fn accounts_of(t: &ocash_app::queries::overview::OverviewTopSpending) -> Vec<AccountId> {
+    t.categories.iter().map(|c| c.account).collect()
+}
+
+#[test]
+fn feat_overview_ac18_single_top_level_category_descends() {
+    let (f, root) = single_root_book();
+    let housing = expense_under(&f, 1, "Wohnung", root);
+    let car = expense_under(&f, 2, "Auto", root);
+    let clothing = expense_under(&f, 3, "Kleidung", root);
+    earn(&f, d(2026, 12, 1), dec!(5000.00));
+    spend(&f, d(2026, 12, 2), housing, dec!(950.00));
+    spend(&f, d(2026, 12, 3), f.groceries, dec!(412.80));
+    spend(&f, d(2026, 12, 4), car, dec!(120.00));
+    spend(&f, d(2026, 12, 5), clothing, dec!(80.00));
+    let t = top_of(&f);
+    assert_eq!(accounts_of(&t), [housing, f.groceries, car]);
+    assert_eq!(t.category, Some(root));
+    assert_eq!(t.total.known, eur_money(&f, dec!(1562.80)));
+}
+
+#[test]
+fn feat_overview_ac18_a_second_top_level_category_lists_the_top_level() {
+    let (f, root) = single_root_book();
+    let other = expense(&f, 11, "Other");
+    spend(&f, d(2026, 12, 2), other, dec!(10.00));
+    spend(&f, d(2026, 12, 3), f.groceries, dec!(5.00));
+    let t = top_of(&f);
+    assert_eq!(t.category, None);
+    assert_eq!(accounts_of(&t), [other, root]);
+}
+
+#[test]
+fn feat_overview_ac18_a_hidden_second_top_level_category_prevents_descent() {
+    let (f, _root) = single_root_book();
+    let other = expense(&f, 11, "Other");
+    let mut a = f
+        .book()
+        .read(|r| r.accounts())
+        .unwrap()
+        .into_iter()
+        .find(|a| a.id == other)
+        .unwrap();
+    a.hidden = true;
+    f.book().write(|w| w.update_account(&a)).unwrap();
+    spend(&f, d(2026, 12, 3), f.groceries, dec!(5.00));
+    assert_eq!(top_of(&f).category, None);
+}
+
+#[test]
+fn feat_overview_ac18_descends_through_nested_single_categories() {
+    let f = Fixture::new();
+    let root = expense(&f, 10, "Aufwendungen");
+    let all = expense_under(&f, 11, "Alles", root);
+    reparent(&f, f.groceries, all);
+    reparent(&f, f.food, all);
+    let b = expense_under(&f, 12, "B", all);
+    spend(&f, d(2026, 12, 3), f.groceries, dec!(30.00));
+    spend(&f, d(2026, 12, 4), b, dec!(20.00));
+    let t = top_of(&f);
+    assert_eq!(t.category, Some(all));
+    assert_eq!(accounts_of(&t), [f.groceries, b]);
+}
+
+#[test]
+fn feat_overview_ac18_a_single_category_without_sub_categories_is_listed_itself() {
+    // The fixture's own Expense categories become Asset accounts, leaving one childless
+    // Expense category.
+    let g = Fixture::new();
+    let single = expense(&g, 10, "Everything");
+    for id in [g.groceries, g.food] {
+        let mut a = g
+            .book()
+            .read(|r| r.accounts())
+            .unwrap()
+            .into_iter()
+            .find(|a| a.id == id)
+            .unwrap();
+        a.class = AccountClass::Asset;
+        a.kind = AccountKind::Bank;
+        g.book().write(|w| w.update_account(&a)).unwrap();
+    }
+    earn(&g, d(2026, 12, 1), dec!(100.00));
+    spend(&g, d(2026, 12, 3), single, dec!(5.00));
+    let t = top_of(&g);
+    assert_eq!(t.category, None);
+    assert_eq!(accounts_of(&t), [single]);
+}
+
+#[test]
+fn feat_overview_ac18_splits_on_the_category_count_in_the_total_but_are_not_listed() {
+    let (f, root) = single_root_book();
+    spend(&f, d(2026, 12, 3), f.groceries, dec!(30.00));
+    spend(&f, d(2026, 12, 4), root, dec!(20.00));
+    let t = top_of(&f);
+    assert_eq!(t.category, Some(root));
+    assert_eq!(accounts_of(&t), [f.groceries]);
+    assert_eq!(t.total.known, eur_money(&f, dec!(50.00)));
+}
+
 #[test]
 fn feat_overview_ac15_usd_spending_converted_at_post_dates() {
     let f = Fixture::new();
