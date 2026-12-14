@@ -25,8 +25,8 @@ depends_on:
 ## Summary
 
 Overview is the view a book opens on. It answers "where do I stand?" in one glance,
-with three **key figures**: net worth, this month's income and spending, and this
-month's top spending categories. Below them, a **Needs attention** list appears only
+with three **key figures**: net worth, the income and spending of the current month or
+year, and its top spending categories. Below them, a **Needs attention** list appears only
 when something needs the user, such as out-of-date prices, a reconciliation in progress,
 or transactions coming up. Last come the **recent transactions**. Every element leads
 to the place where the user can act: a report, Update prices, a register.
@@ -43,7 +43,8 @@ that isn't the result of the user's own data.
 
 - As a user, I want to see my net worth and whether it went up, as soon as I open my
   book.
-- As a user, I want to see what I earned, spent and saved this month so far.
+- As a user, I want to see what I earned, spent and saved this month (or this year) so
+  far.
 - As a user, I want to know when my prices are out of date or a reconciliation is
   unfinished, without having to look for it.
 - As a user, I want to see what's coming up in the next days.
@@ -67,9 +68,15 @@ that isn't the result of the user's own data.
 5. **Data** comes from the core, with the rules of FEAT-REPORTS-BASIC section 3:
    amounts in the book's default currency, hidden accounts included, voided
    transactions as zero, flows converted at each transaction's post date, incomplete
-   values marked and never shown as complete. "This month" means the 1st of the
-   current month through today, in the device's local date. Future-dated transactions
-   are excluded from the figures.
+   values marked and never shown as complete. Future-dated transactions are excluded
+   from the figures.
+6. **Period of the key figures:** the app preference "Category totals" (FEAT-ACCOUNTS
+   3.4) sets it, so the figures and the sidebar's category totals cover the same time.
+   _This month_ means the 1st of the current month through today, _This year_ means
+   1 January of the current year through today, both in the device's local date. With
+   _None_, the key figures use _This month_ (resolved question 12). Below, "the period"
+   means this period. Changing the preference updates the figures the next time
+   Overview is shown.
 
 ### 2. Key figures
 
@@ -80,28 +87,31 @@ that reads its content.
 
 1. **Net worth**
    - Value: net worth today (Asset and Liability balances, FEAT-REPORTS-BASIC 4.2).
-   - Context: the change since the end of last month, "+€420.10 this month" (or "−…"),
-     with no colour other than the subtle positive tint for an increase
+   - Context: the change since the day before the period began, "+€420.10 this month"
+     (since the end of last month) or "+€900.10 this year" (since 31 December of last
+     year), or "−…", with no colour other than the subtle positive tint for an increase
      (UX-PRINCIPLES P3).
    - A **sparkline** of the last 12 monthly points (FEAT-REPORTS-BASIC 4.2 with period
      Last 12 months), one line in `--o-color-chart-1`, without axes or labels,
      `aria-hidden` because the value and context carry the meaning.
    - Opens Net worth with period Last 12 months.
-2. **This month**
+2. **This month** (or **This year**, after the period)
    - Value: "Saved €620.10" (income minus spending), or "Spent €80.00 more than you
      earned", with no red (FEAT-REPORTS-BASIC 5.3).
    - Context: "Income €3,000.00 · Spending €2,379.90".
    - Opens Income and spending with period Last 12 months.
-3. **Top spending this month**
-   - Up to 3 top-level Expense categories with the largest spending this month, each
+3. **Top spending this month** (or **Top spending this year**)
+   - Up to 3 top-level Expense categories with the largest spending in the period, each
      with a thin bar (one hue, `--o-color-chart-1`, lengths relative to the largest),
      its name and its amount. Categories with zero or negative spending aren't shown. A
      category counts by its known part, if that is positive, and the list follows Where
-     the money goes' order. The warning icon follows the month's whole spending total, so
+     the money goes' order. The warning icon follows the period's whole spending total, so
      a category whose only spending is in an unpriced currency marks the tile without
      being listed (resolved question 9).
-   - With no spending this month: "No spending this month yet."
-   - Opens Where the money goes, Spending, with the custom period of the current month.
+   - With no spending in the period: "No spending this month yet." (or "No spending
+     this year yet.").
+   - Opens Where the money goes, Spending, with the custom period of the current month,
+     or with period This year.
 4. **Incomplete values:** a tile whose value is incomplete or stale shows the
    `triangle-alert` icon next to the value, with a tooltip like the reports'
    (FEAT-REPORTS-BASIC 3.5). The missing prices also appear in Needs attention (3.1).
@@ -161,9 +171,9 @@ never listed (resolved question 7).
    transaction** (1.3). The "or import a bank statement" part and an **Import…** action
    appear only once FEAT-IMPORT-BANK is implemented (as in FEAT-REGISTER resolved
    question 7). Needs attention still shows if it has items.
-2. **Only starting balances:** the Net worth tile shows them. This month shows "Saved
-   €0.00" with "Income €0.00 · Spending €0.00". Top spending shows "No spending this
-   month yet." Recently added lists the starting-balance transactions.
+2. **Only starting balances:** the Net worth tile shows them. This month (or This year)
+   shows "Saved €0.00" with "Income €0.00 · Spending €0.00". Top spending shows "No
+   spending this month yet." (or "… this year yet."). Recently added lists the starting-balance transactions.
 3. **Errors:** a tile or section whose query fails shows a compact `OInlineMessage` with
    **Try again** in its place. The other parts stay usable.
 4. **Large data:** Needs attention and Recently added appear within 1 s with the
@@ -173,9 +183,10 @@ never listed (resolved question 7).
 
 ### 6. Core and API additions
 
-1. `overview_figures`: net worth today, its change since the end of last month, the 12
-   monthly sparkline points, this month's income, spending and difference, and the top
-   3 spending categories with amounts, each with incomplete and stale information.
+1. `overview_figures`, for a period (this month or this year, 1.6): net worth today, its
+   change since the day before the period began, the 12 monthly sparkline points, the
+   period's income, spending and difference, and its top 3 spending categories with
+   amounts, each with incomplete and stale information.
    It may reuse the report queries.
 2. `overview_attention`: missing and stale prices for held commodities, accounts with a
    pending statement, and the count and first 3 transactions of the next 7 days.
@@ -234,6 +245,16 @@ never listed (resolved question 7).
 - **FEAT-OVERVIEW-AC15**: Given a USD expense of USD 100.00 on 2 Dec (USD→EUR 0.90) and
   USD 100.00 on 8 Dec (0.95), then This month's spending includes €185.00, the same as
   Income and spending for Dec (FEAT-REPORTS-BASIC 3.4).
+- **FEAT-OVERVIEW-AC16**: Given the "Category totals" preference This year, net worth
+  €2,000.00 at the end of 2025 and €2,900.10 on 9 Dec 2026, and in 2026 so far income
+  €36,000.00 and spending €30,500.00 with Housing the largest category, when Overview
+  opens on 9 Dec 2026, then the Net worth tile shows "+€900.10 this year" with the same
+  12-point sparkline as in AC1, the second tile is titled "This year" and shows "Saved
+  €5,500.00" with "Income €36,000.00 · Spending €30,500.00", and the third tile is titled
+  "Top spending this year", lists Housing first, and opens Where the money goes with
+  Spending and This year.
+- **FEAT-OVERVIEW-AC17**: Given the "Category totals" preference None, then the key
+  figures are those of This month, as in AC1 to AC3.
 
 ## UX notes
 
@@ -249,9 +270,10 @@ view (resolved question 4).
 
 ### Copy (plain mode, English source)
 
-"Overview", "Net worth", "{amount} this month", "This month", "Saved {amount}", "Spent
-{amount} more than you earned", "Income {amount} · Spending {amount}", "Top spending
-this month", "No spending this month yet.", "Needs attention", "No price for {symbol},
+"Overview", "Net worth", "{amount} this month", "{amount} this year", "This month", "This
+year", "Saved {amount}", "Spent {amount} more than you earned", "Income {amount} ·
+Spending {amount}", "Top spending this month", "Top spending this year", "No spending
+this month yet.", "No spending this year yet.", "Needs attention", "No price for {symbol},
 so your net worth is incomplete.", "No prices for {list}, so your net worth is
 incomplete.", "{count} prices are out of date: {list}.", "and {count} more", "Add a
 price", "Update prices", "Reconciling {account} (statement of {date}) isn't finished.",
@@ -349,3 +371,9 @@ None.
     Show all always agree (AC7). (Proposal: yes. A count that disagrees with its
     destination is a trust problem.)
     _Proposal accepted_
+12. **Period of the key figures.** The figures follow the "Category totals" preference
+    (FEAT-ACCOUNTS 3.4), so Overview and the sidebar's category totals cover the same
+    time. With _None_, which only hides the sidebar's totals, Overview uses This month
+    (1.6). The sparkline and the Net worth and Income and spending links keep Last 12
+    months in every period.
+    _Decided by the product owner on 2026-12-14_

@@ -144,6 +144,9 @@ merge undoable single actions.
    DOM-ACCOUNT rule 17 (spent and received are positive). Totals of parents include
    their sub-categories. The group header reads "Categories · This month". The period is
    an app preference, "Category totals": _This month_ (default), _This year_, _None_.
+   The same preference sets the period of Overview's key figures, where _None_ means
+   _This month_ (FEAT-OVERVIEW 1.6). The _None_ option carries the description "No
+   totals in the sidebar. Overview shows this month."
 5. **Other group** (plain mode) and Equity (expert mode): the all-time balance, like
    accounts.
 6. **Group headers** show the sum of their top-level rows in the book's default currency
