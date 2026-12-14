@@ -108,10 +108,19 @@ that reads its content.
      the money goes' order. The warning icon follows the period's whole spending total, so
      a category whose only spending is in an unpriced currency marks the tile without
      being listed (resolved question 9).
+   - **A single top-level category:** when the book has exactly one top-level Expense
+     category (hidden and placeholder ones included) and it has sub-categories, as
+     after importing a GnuCash book whose expenses all sit under "Aufwendungen"
+     (FEAT-IMPORT-GNUCASH), the tile lists that category's sub-categories instead,
+     exactly as Where the money goes drilled into it (FEAT-REPORTS-BASIC 6.6). This
+     repeats while the level shown has exactly one category with sub-categories. Splits
+     booked directly on that category count toward the total but aren't listed
+     (resolved question 13).
    - With no spending in the period: "No spending this month yet." (or "No spending
      this year yet.").
    - Opens Where the money goes, Spending, with the custom period of the current month,
-     or with period This year.
+     or with period This year, drilled into the category whose sub-categories the tile
+     lists, if any.
 4. **Incomplete values:** a tile whose value is incomplete or stale shows the
    `triangle-alert` icon next to the value, with a tooltip like the reports'
    (FEAT-REPORTS-BASIC 3.5). The missing prices also appear in Needs attention (3.1).
@@ -255,6 +264,12 @@ never listed (resolved question 7).
   Spending and This year.
 - **FEAT-OVERVIEW-AC17**: Given the "Category totals" preference None, then the key
   figures are those of This month, as in AC1 to AC3.
+- **FEAT-OVERVIEW-AC18**: Given a book whose only top-level Expense category is
+  "Aufwendungen", with sub-categories Wohnung €950.00, Lebensmittel €412.80, Auto
+  €120.00 and Kleidung €80.00 in Dec 2026, then Top spending shows Wohnung, Lebensmittel
+  and Auto in that order, and activating it opens Where the money goes with Spending,
+  Dec 2026 and drilled into Aufwendungen. Given a second top-level Expense category,
+  then Top spending lists top-level categories as in AC3.
 
 ## UX notes
 
@@ -376,4 +391,11 @@ None.
     time. With _None_, which only hides the sidebar's totals, Overview uses This month
     (1.6). The sparkline and the Net worth and Income and spending links keep Last 12
     months in every period.
+    _Decided by the product owner on 2026-12-14_
+13. **One top-level Expense category.** Books imported from GnuCash often keep all
+    expenses under one category ("Aufwendungen", "Expenses"), so a top-level list would
+    show only that category. The tile then lists its sub-categories, repeating while a
+    single category with sub-categories remains (2.3). The rule depends on the account
+    tree only, not on the period's spending, so the level doesn't change from month to
+    month.
     _Decided by the product owner on 2026-12-14_
