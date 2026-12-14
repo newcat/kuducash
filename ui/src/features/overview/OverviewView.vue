@@ -80,9 +80,10 @@ const showPending = useDelayedFlag(computed(() => fetching.value > 0))
         <ThisMonthTile :today="today" />
         <TopSpendingTile :today="today" />
       </div>
-      <NeedsAttention :today="today" />
-      <RecentlyAdded :today="today" />
     </template>
+    <!-- Also in an empty book: a pending statement or price may still need attention (5.1). -->
+    <NeedsAttention :today="today" />
+    <RecentlyAdded v-if="!emptyBook" :today="today" />
   </div>
 </template>
 

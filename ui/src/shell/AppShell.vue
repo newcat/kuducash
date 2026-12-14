@@ -326,7 +326,8 @@ onBeforeUnmount(() => {
     @retry="shell.boot()"
   />
   <main v-else id="main" class="app-shell__plain" tabindex="-1">
-    <RouterView />
+    <!-- Not while the route is still an open one: its view would query a book that is gone. -->
+    <RouterView v-if="route.meta.state !== 'open'" />
   </main>
   <CommandPalette v-if="shell.state.kind === 'open'" :view="currentView()" />
   <ShortcutHelp :view="currentView()" />

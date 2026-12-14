@@ -65,6 +65,13 @@ describe('OverviewView', () => {
     expect(screen.queryByRole('heading', { name: 'Recently added' })).toBeNull()
   })
 
+  it('FEAT-OVERVIEW-AC10: in an empty book Needs attention still shows its items', async () => {
+    await mountShell({ path: '/overview', handlers: overviewHandlers({ attention }) })
+    expect(screen.getByText('Add your first transaction, or import a bank statement.')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Net worth' })).toBeNull()
+  })
+
   it('FEAT-OVERVIEW-AC10: with accounts but no Asset the action reads Add an account', async () => {
     const liabilityOnly = ACCOUNTS.filter((a) => a.class !== 'asset')
     await mountShell({

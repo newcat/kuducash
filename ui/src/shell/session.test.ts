@@ -129,11 +129,6 @@ describe('sessions and drafts', () => {
     await settle()
     state.fail = true
     state.calls = 0
-    // The calls made until the shell noticed the lost session: a retry would add one.
-    let callsAtUnlock = -1
-    shell.$subscribe(() => {
-      if (callsAtUnlock < 0 && shell.state.kind === 'unlock') callsAtUnlock = state.calls
-    })
     await queryClient.refetchQueries({ queryKey: ['accounts'] })
     await settle()
     expect(shell.state).toEqual({
@@ -143,7 +138,7 @@ describe('sessions and drafts', () => {
       reason: 'session.idle',
       remembered: false,
     })
-    expect(callsAtUnlock).toBe(1)
+    expect(state.calls).toBe(1)
     expect(useToast().toasts.value).toHaveLength(0)
   })
 

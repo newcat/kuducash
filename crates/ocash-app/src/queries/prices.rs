@@ -293,12 +293,17 @@ impl UpdateCtx {
         let settings = r.settings()?;
         let commodities: HashMap<CommodityId, Commodity> =
             r.commodities()?.into_iter().map(|c| (c.id(), c)).collect();
-        let balances = r.own_balances_as_of(date)?;
+        let default = settings.default_currency;
         let mut quantities: HashMap<CommodityId, Decimal> = HashMap::new();
         let mut in_accounts = BTreeSet::new();
         for a in r.accounts()? {
             in_accounts.insert(a.commodity);
-            let own = balances.get(&a.id).copied().unwrap_or_default();
+            // The default currency never gets a price, so its quantity is never read: skip the
+            // balance query for those accounts (most of a book).
+            if a.commodity == default {
+                continue;
+            }
+            let own = r.own_balance_as_of(a.id, date)?;
             let total = quantities.entry(a.commodity).or_default();
             *total = total
                 .checked_add(own)
@@ -306,7 +311,6 @@ impl UpdateCtx {
         }
         let prices = r.prices()?;
         let policy = settings.price_policy;
-        let default = settings.default_currency;
         let table = PriceTable::new(prices.clone(), commodities.clone(), settings);
         let by_id = prices.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
         Ok(UpdateCtx {
