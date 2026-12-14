@@ -116,6 +116,7 @@ describe('OverviewView', () => {
       handlers: overviewHandlers({ attention, recent, overview_figures: never }),
     })
     expect(container.querySelectorAll('.figure-tile[aria-busy="true"]')).toHaveLength(3)
+    expect(container.querySelector('.overview[aria-busy]')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Recently added' })).toBeTruthy()
   })
@@ -142,6 +143,7 @@ describe('OverviewView', () => {
       at(/^This month/),
       at(/^Top spending/),
       at(/^Continue/),
+      at(/^Recently added$/),
       at(/^Show all transactions/),
     ]
     expect(sequence.every((i) => i >= 0)).toBe(true)
@@ -153,7 +155,8 @@ describe('OverviewView', () => {
     link.focus()
     await user.keyboard('{Enter}')
     await settle()
-    expect(router.currentRoute.value.path).not.toBe('/overview')
+    expect(router.currentRoute.value.path).toBe('/reports/net-worth')
+    expect(router.currentRoute.value.query.period).toBe('last_12_months')
   })
 
   it('FEAT-OVERVIEW-AC11: N on Overview with no register shown opens the first Asset account register', async () => {

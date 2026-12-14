@@ -62,6 +62,29 @@ pub struct SearchCriteria {
     pub sign: SignMode,
 }
 
+impl SearchCriteria {
+    /// No terms or filters beyond the date window, sorted by date. `language` and `sign` are
+    /// inert for such a search (nothing is collated or sign-flipped), so they take defaults.
+    pub(super) fn plain(from: Option<Date>, to: Option<Date>, descending: bool) -> Self {
+        Self {
+            terms: Vec::new(),
+            close_matches: false,
+            from,
+            to,
+            account: None,
+            amount_from: None,
+            amount_to: None,
+            status: None,
+            sort: SearchSort {
+                key: SearchSortKey::Date,
+                descending,
+            },
+            language: "en".into(),
+            sign: SignMode::Plain,
+        }
+    }
+}
+
 impl fmt::Debug for SearchCriteria {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         // Terms and amounts are financial data (NFR-SECURITY 9).
@@ -649,22 +672,7 @@ pub(super) fn rows_for(
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let c = SearchCriteria {
-        terms: Vec::new(),
-        close_matches: false,
-        from: None,
-        to: None,
-        account: None,
-        amount_from: None,
-        amount_to: None,
-        status: None,
-        sort: SearchSort {
-            key: SearchSortKey::Date,
-            descending: true,
-        },
-        language: "en".into(),
-        sign: SignMode::Plain,
-    };
+    let c = SearchCriteria::plain(None, None, true);
     let facts: HashMap<AccountId, Fact> = r
         .accounts()?
         .into_iter()

@@ -60,7 +60,7 @@ const showPending = useDelayedFlag(computed(() => fetching.value > 0))
       }}</OButton>
     </template>
   </ViewHeader>
-  <div class="overview" :aria-busy="fetching > 0">
+  <div class="overview">
     <OPending v-if="showPending" />
     <OEmptyState v-if="emptyBook" :title="t('overview.empty_hint')" text="">
       <template #actions>

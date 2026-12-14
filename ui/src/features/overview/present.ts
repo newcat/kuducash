@@ -7,14 +7,14 @@ import { DEFAULT_SEARCH_URL, type SearchUrl } from '@/features/search/url'
 
 /** How many names a list shows before "and {count} more" (FEAT-OVERVIEW 3.1). */
 const LIST_NAMES = 3
-/** Coming up looks this many days past today (FEAT-OVERVIEW 4). */
+/** Coming up looks this many days past today (FEAT-OVERVIEW 3.4). */
 const COMING_UP_DAYS = 7
 
 /** A calendar date `n` days later (or earlier): UTC arithmetic, so no time zone shifts it. */
 export function addDays(d: DateText, n: number): DateText {
   const [y, m, day] = d.split('-').map(Number) as [number, number, number]
-  const at = new Date(Date.UTC(y, m - 1, day + n))
-  at.setUTCFullYear(at.getUTCFullYear()) // keeps years below 100 as they are
+  const at = new Date(0)
+  at.setUTCFullYear(y, m - 1, day + n) // Date.UTC would read years below 100 as 19xx
   const p = (v: number) => String(v).padStart(2, '0')
   return `${String(at.getUTCFullYear()).padStart(4, '0')}-${p(at.getUTCMonth() + 1)}-${p(at.getUTCDate())}`
 }
@@ -26,7 +26,7 @@ export function currentMonth(today: DateText): MonthText {
 
 const lastTwelveMonths = { ...DEFAULT_REPORT_URL, period: { kind: 'last_12_months' } as const }
 
-/** Net worth with Last 12 months (FEAT-OVERVIEW 3). */
+/** Net worth with Last 12 months (FEAT-OVERVIEW 2.1). */
 export const netWorthLink: RouteLocationRaw = {
   path: '/reports/net-worth',
   query: reportQuery(lastTwelveMonths, 'net-worth'),

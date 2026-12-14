@@ -43,7 +43,13 @@ const failed = computed(() => props.query.isError.value && props.query.data.valu
       </template>
     </OInlineMessage>
     <OSkeleton v-else-if="loading" :rows="showSkeleton ? 3 : 0" />
-    <RouterLink v-else :to="to" class="figure-tile__link" :aria-label="label ?? undefined">
+    <!-- An empty book has no figure to open a report for; the view shows its empty state instead. -->
+    <RouterLink
+      v-else-if="query.data.value?.kind !== 'empty_book'"
+      :to="to"
+      class="figure-tile__link"
+      :aria-label="label ?? undefined"
+    >
       <p class="figure-tile__value">
         <slot name="value" />
         <OTooltip v-if="marker" :text="marker">

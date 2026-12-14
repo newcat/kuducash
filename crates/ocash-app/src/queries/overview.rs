@@ -9,9 +9,7 @@ use ocash_domain::report::{ReportPeriod, YearMonth};
 
 use super::prices::held_price_states;
 use super::report::{BarKind, ReportSide, subtract};
-use super::search::{
-    SearchCriteria, SearchPage, SearchResultRow, SearchSort, SearchSortKey, page_in, rows_for,
-};
+use super::search::{SearchCriteria, SearchPage, SearchResultRow, page_in, rows_for};
 use super::sidebar::SignMode;
 use crate::AppError;
 use crate::ports::BookStore;
@@ -177,22 +175,7 @@ impl<S: BookStore> BookSession<S> {
                     pending.extend(tree.children(Some(a.id)).into_iter().rev());
                 }
             }
-            let criteria = SearchCriteria {
-                terms: Vec::new(),
-                close_matches: false,
-                from: window.map(|w| w.0),
-                to: window.map(|w| w.1),
-                account: None,
-                amount_from: None,
-                amount_to: None,
-                status: None,
-                sort: SearchSort {
-                    key: SearchSortKey::Date,
-                    descending: false,
-                },
-                language: "en".into(),
-                sign: SignMode::Plain,
-            };
+            let criteria = SearchCriteria::plain(window.map(|w| w.0), window.map(|w| w.1), false);
             let page = if window.is_some() {
                 page_in(r, &criteria, today, 0, COMING_UP_ROWS)?
             } else {

@@ -614,7 +614,8 @@ describe('entry row', () => {
     void useCommandRegistry().byId('transaction.new')?.run()
     await settle()
     expect(router.currentRoute.value.path).toBe('/accounts/checking')
-    expect(useRegisterSession().pendingNew || document.activeElement === description()).toBe(true)
+    expect(useRegisterSession().pendingNew).toBe(false)
+    expect(document.activeElement).toBe(description())
   })
 
   it("FEAT-OVERVIEW-AC11: with none shown, the first Asset account's register opens with a new entry", async () => {

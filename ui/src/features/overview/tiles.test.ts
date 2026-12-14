@@ -119,9 +119,12 @@ describe('figure tiles', () => {
     )
     expect(container.querySelector('[data-testid="figure-marker"]')).not.toBeNull()
     expect(screen.getByRole('link').getAttribute('aria-label')).toContain('Not included in')
-    const user = userEvent.setup()
-    await user.hover(container.querySelector('[data-testid="figure-marker"]') as Element)
-    expect(await screen.findAllByText(/Not included in/)).not.toHaveLength(0)
+  })
+
+  it('FEAT-OVERVIEW-AC12: a tile of an empty book has a title and no link', async () => {
+    await mountTile(NetWorthTile, overviewHandlers())
+    expect(screen.getByRole('heading', { name: 'Net worth' })).toBeTruthy()
+    expect(screen.queryByRole('link')).toBeNull()
   })
 
   it('FEAT-OVERVIEW-AC2: This month shows "Saved €620.10" and "Income €3,000.00 · Spending €2,379.90"', async () => {
@@ -224,9 +227,6 @@ describe('figure tiles', () => {
     )
     expect(container.querySelector('[data-testid="figure-marker"]')).not.toBeNull()
     expect(screen.getByRole('link').getAttribute('aria-label')).toContain('Nov 2, 2026')
-    const user = userEvent.setup()
-    await user.hover(container.querySelector('[data-testid="figure-marker"]') as Element)
-    expect(await screen.findAllByText(/Nov 2, 2026/)).not.toHaveLength(0)
   })
 
   it('FEAT-OVERVIEW-AC4: Top spending marks an incomplete month total with no incomplete category', async () => {

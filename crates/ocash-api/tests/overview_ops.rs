@@ -1,4 +1,4 @@
-//! The overview operations (FEAT-OVERVIEW 8) through `call_book`.
+//! The overview operations (FEAT-OVERVIEW 6) through `call_book`.
 
 mod common;
 

@@ -217,6 +217,7 @@ async function save(): Promise<void> {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: pricesKeys.all }),
       queryClient.invalidateQueries({ queryKey: ['sidebar'] }),
+      queryClient.invalidateQueries({ queryKey: ['overview'] }),
       queryClient.invalidateQueries({ queryKey: queryKeys.peekUndo }),
     ])
     open.value = false

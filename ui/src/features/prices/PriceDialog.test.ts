@@ -88,6 +88,18 @@ describe('Add a price dialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('FEAT-OVERVIEW-AC4: saving a price invalidates the Overview queries', async () => {
+    const m = await open()
+    const invalidate = vi.spyOn(m.queryClient, 'invalidateQueries')
+    usePriceDialog().openAdd({ commodity: VWCE })
+    await settle()
+    await userEvent.type(priceField(), '98.50')
+    await settle()
+    await save()
+    expect(calls(m, 'set_price')).toHaveLength(1)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['overview'] })
+  })
+
   it('FEAT-PRICES-AC12: a price in its own currency is refused before the core is asked', async () => {
     const m = await open()
     usePriceDialog().openAdd({ commodity: USD })

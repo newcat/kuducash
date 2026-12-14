@@ -120,6 +120,41 @@ describe('NeedsAttention', () => {
     expect(href('Continue')).toBe('/accounts/checking/reconcile')
   })
 
+  it('FEAT-OVERVIEW-AC6: reconciliations come in sidebar order, an account with a code first', async () => {
+    const acct = (id: string, name: string, code: string | null) => ({
+      id,
+      name,
+      class: 'asset' as const,
+      kind: 'bank' as const,
+      commodity: EUR,
+      parent: null,
+      placeholder: false,
+      hidden: false,
+      code,
+      description: null,
+      notes: null,
+      last_statement: null,
+      pending_statement: null,
+      statement_ref: null,
+      csv_layout_saved: false,
+      forget_csv_layout: false,
+    })
+    const rows = [acct('a', 'Alpha', null), acct('z', 'Zeta', '100')]
+    await mountAttention(
+      full({
+        reconciliations: [
+          { account: 'a', statement_date: '2026-11-30' },
+          { account: 'z', statement_date: '2026-11-30' },
+        ],
+      }),
+      { list_accounts: (r) => ({ total: 2, offset: r.offset, rows }) },
+    )
+    const links = screen
+      .getAllByRole('link', { name: 'Continue' })
+      .map((l) => l.getAttribute('href'))
+    expect(links).toEqual(['/accounts/z/reconcile', '/accounts/a/reconcile'])
+  })
+
   it('FEAT-OVERVIEW-AC7: "4 transactions in the next 7 days", 3 sub-lines, Show all opens Search custom 2026-12-10..2026-12-16', async () => {
     const { router } = await mountAttention(full())
     expect(screen.getByText('4 transactions in the next 7 days')).toBeTruthy()

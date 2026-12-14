@@ -24,3 +24,20 @@ export function overviewFallback(
   const account = first(roots)
   return account === null ? { kind: 'add_account' } : { kind: 'register', account }
 }
+
+/** Each account's position in the sidebar (plain grouping, hidden ones included), top to bottom. */
+export function sidebarOrder(
+  accounts: readonly AccountDto[],
+  language: UiLanguage,
+): Map<string, number> {
+  const tree = buildTree(accounts, { expert: false, showHidden: true, language })
+  const order = new Map<string, number>()
+  const walk = (nodes: readonly TreeNode[]): void => {
+    for (const n of nodes) {
+      order.set(n.id, order.size)
+      walk(n.childIds.map((id) => tree.byId.get(id)).filter((c) => c !== undefined))
+    }
+  }
+  for (const g of tree.groups) walk(g.roots)
+  return order
+}

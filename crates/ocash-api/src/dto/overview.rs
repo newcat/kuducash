@@ -1,5 +1,5 @@
 //! The Overview view (FEAT-OVERVIEW): its three key figures, the attention list and the
-//! recent transactions. Values are `AggregateValuationDto` (decision 10) and rows are
+//! recent transactions. Values are `AggregateValuationDto` (FEAT-OVERVIEW 6) and rows are
 //! Search result rows.
 
 use ocash_app::queries::overview::{

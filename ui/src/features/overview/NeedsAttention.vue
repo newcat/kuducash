@@ -17,6 +17,8 @@ import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
 import { formatMoney } from '@/i18n/format/money'
+import { usePrefsStore } from '@/stores/prefs'
+import { sidebarOrder } from './add-transaction'
 import { comingUpUrl, missingPricesText, stalePricesText } from './present'
 import { useOverviewAttention } from './queries'
 
@@ -28,6 +30,7 @@ const props = defineProps<{ today: DateText }>()
 const { t, locale } = useI18n()
 const ctx = useFormat()
 const session = useSearchSession()
+const prefs = usePrefsStore()
 const attention = useOverviewAttention(props.today)
 const accounts = useAllAccounts()
 const commodities = useAllCommodities()
@@ -70,8 +73,14 @@ const stale = computed(() =>
     t,
   ),
 )
-const reconciliations = computed(() =>
-  (data.value?.reconciliations ?? []).map((r) => {
+const reconciliations = computed(() => {
+  // The core orders by name; the sidebar puts accounts with a number first (resolved question 8).
+  const order = sidebarOrder(accounts.data.value ?? [], prefs.language)
+  const position = (id: string) => order.get(id) ?? Number.MAX_SAFE_INTEGER
+  const items = [...(data.value?.reconciliations ?? [])].sort(
+    (x, y) => position(x.account) - position(y.account),
+  )
+  return items.map((r) => {
     const account = accountsById.value.get(r.account)
     return {
       id: r.account,
@@ -80,8 +89,8 @@ const reconciliations = computed(() =>
         date: formatDate(r.statement_date, ctx.value, 'medium'),
       }),
     }
-  }),
-)
+  })
+})
 
 function amount(r: SearchResultRowDto): string {
   const c = commoditiesById.value.get(r.amount.commodity)

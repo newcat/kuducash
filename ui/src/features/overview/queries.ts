@@ -20,7 +20,8 @@ export const overviewKeys = {
   recent: (today: DateText) => ['overview', 'recent', today] as const,
 }
 
-// The default staleTime of 0 refetches on mount; any mutation invalidates all queries.
+// The default staleTime of 0 refetches on mount. Mutations outside the book commands (the price
+// dialog) invalidate the `overview` prefix themselves.
 
 /** One key figure; they may arrive later than the rest (FEAT-OVERVIEW 2.5). */
 export function useOverviewFigure(
