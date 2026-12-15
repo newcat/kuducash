@@ -70,6 +70,16 @@ adapter differs.
 
 Changing these rules requires an ADR.
 
+## Rust integration tests
+
+Each crate keeps its integration tests in one test binary, `tests/it/main.rs`, with one
+module per file (`tests/it/account.rs`) and shared helpers in `tests/it/common/` (or
+`support/`). Every test binary links all of the crate's dependencies (SQLCipher, OpenSSL,
+Tauri), so one binary per file multiplied link time and disk use. Add a new test file as a
+module in `main.rs`, not as `tests/<name>.rs`. Run one file with
+`cargo test -p <crate> --test it <module>::`. The hot-path tests of `kuducash-devtools`
+stay separate binaries because `just perf` runs them by name.
+
 ## UI structure
 
 The UI has one entry point for every action: the **command registry** (`commands/`).

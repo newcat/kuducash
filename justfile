@@ -67,7 +67,7 @@ gen:
 
 # Fail when the committed TypeScript types are out of date.
 gen-check:
-    cargo test -q -p kuducash-api --test generated
+    cargo test -q -p kuducash-api --test it -- generated::
 
 # Run the desktop app (it embeds the built UI).
 dev: ui-install
@@ -88,5 +88,5 @@ gen-reference-book *ARGS:
 # feature branch (AGENTS.md 4.3).
 perf:
     cargo test --release -p kuducash-devtools --test hot_paths --test refbook --test statement_perf -- --ignored --nocapture --test-threads=1
-    cargo test --release -p kuducash-import-gnucash --test perf -- --ignored --nocapture
+    cargo test --release -p kuducash-import-gnucash --test it -- --ignored --nocapture perf::
     pnpm -C ui test:perf
