@@ -39,6 +39,9 @@ if (typeof window !== 'undefined') {
     if (left !== undefined) this.scrollLeft = left
     this.dispatchEvent(new Event('scroll'))
   }
+  // The router's scrollBehavior scrolls the window. jsdom's window.scrollTo does nothing but
+  // log "Not implemented", once per navigation; jsdom has no layout, so a no-op is as good.
+  window.scrollTo = () => undefined
   if (!('ResizeObserver' in globalThis)) {
     Object.assign(globalThis, {
       ResizeObserver: class {
