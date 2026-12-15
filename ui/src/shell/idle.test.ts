@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { createMockClient } from '@/api/mock'
 import { resetToasts, useToast } from '@/design-system/components/toast'
 import { installDesktopIdleLock, installWebIdleWarning } from './idle'
@@ -27,10 +27,10 @@ describe('inactivity', () => {
     const lost: string[] = []
     const client = createMockClient({
       session_status: () => {
-        throw new OcashError('session.idle')
+        throw new KuduCashError('session.idle')
       },
       session_touch: () => {
-        throw new OcashError('session.expired')
+        throw new KuduCashError('session.expired')
       },
     })
     stop = installWebIdleWarning({
@@ -50,7 +50,7 @@ describe('inactivity', () => {
     const lost: string[] = []
     const client = createMockClient({
       session_status: () => {
-        throw OcashError.network()
+        throw KuduCashError.network()
       },
     })
     stop = installWebIdleWarning({
@@ -69,7 +69,7 @@ describe('inactivity', () => {
       session_status: () => ({
         idle_seconds_left: left,
         max_seconds_left: 3600,
-        file_name: 'household.ocash',
+        file_name: 'household.kuducash',
       }),
       session_touch: () => ({}),
     })

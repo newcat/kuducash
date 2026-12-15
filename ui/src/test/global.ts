@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { createOcashI18n, type UiLanguage } from '@/i18n'
+import { createKuduCashI18n, type UiLanguage } from '@/i18n'
 import { formatKey, type FormatContext } from '@/i18n/context'
 import { createFakePlatform } from '@/platform/fake'
 import { platformKey, type Platform } from '@/platform/platform'
@@ -22,7 +22,7 @@ export function testGlobal(
 ) {
   const format: FormatContext = { ...TEST_FORMAT, ...opts.format }
   return {
-    plugins: [createOcashI18n(opts.language ?? format.language)],
+    plugins: [createKuduCashI18n(opts.language ?? format.language)],
     provide: {
       [platformKey as symbol]: createFakePlatform(opts.platform),
       [formatKey as symbol]: ref(format),

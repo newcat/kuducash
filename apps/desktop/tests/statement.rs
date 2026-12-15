@@ -106,7 +106,7 @@ fn feat_import_bank_ac26_closing_or_locking_the_book_forgets_its_sources() {
     ok(&w, "close_book", json!({}));
     assert!(call(&w, "statement_summary", json!({"source": src["source"]})).is_err());
     // The book comes back; the source does not.
-    let path = h.dir.join("Household.ocash");
+    let path = h.dir.join("Household.kuducash");
     ok(
         &w,
         "open_book",

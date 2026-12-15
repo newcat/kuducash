@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { PREFS_KEY } from '@/stores/prefs'
 import { EUR, failWith, mountShell, settle, stubLayout } from '@/test/shell'
 import { OLDF, USD, VWCE, ACME, ac1Rows, pricesBook, price, money } from './testing'
@@ -257,7 +257,7 @@ describe('Update prices', () => {
     const book = pricesBook({
       over: {
         price_update_page: (r) => {
-          if (fail) throw new OcashError('api.internal')
+          if (fail) throw new KuduCashError('api.internal')
           return { total: 0, held_total: 0, has_priceable: true, offset: r.offset, rows: [] }
         },
       },

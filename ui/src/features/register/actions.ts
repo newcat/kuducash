@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import type { RegisterEntryDto } from '@/api/generated/types'
-import { useOcashMutation } from '@/api/queries'
+import { useKuduCashMutation } from '@/api/queries'
 import { showUndoToast } from '@/commands/undo'
 
 /**
@@ -14,7 +14,7 @@ export function useTransactionActions() {
   const queryClient = useQueryClient()
   const { t } = useI18n()
   const refresh = () => queryClient.invalidateQueries()
-  const mutation = <V, R>(fn: (v: V) => Promise<R>) => useOcashMutation<R, V>({ mutationFn: fn })
+  const mutation = <V, R>(fn: (v: V) => Promise<R>) => useKuduCashMutation<R, V>({ mutationFn: fn })
 
   const removeM = mutation((id: string) => client.call('delete_transaction', { id }))
   const voidM = mutation((v: { id: string; reason: string }) => client.call('void_transaction', v))

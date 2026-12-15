@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { AccountDto, CommodityDto, StartingBalanceRowDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday } from '@/api/queries'
-import OAmountInput from '@/design-system/components/OAmountInput.vue'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import ODateInput from '@/design-system/components/ODateInput.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OSelect from '@/design-system/components/OSelect.vue'
+import KAmountInput from '@/design-system/components/KAmountInput.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KDateInput from '@/design-system/components/KDateInput.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
 import {
   applyTypedSign,
   defaultDirection,
@@ -105,7 +105,7 @@ async function submit(): Promise<void> {
     emit('close')
   } catch (e) {
     error.value = presentError(
-      OcashError.from(e),
+      KuduCashError.from(e),
       (k, p) => t(k, p ?? {}),
       (k) => i18n.te(k),
     ).message
@@ -116,63 +116,63 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <ODialog v-model:open="open" :title="title">
+  <KDialog v-model:open="open" :title="title">
     <form class="starting-dialog" novalidate @submit.prevent="submit">
-      <OField v-if="!row" :label="t('settings.starting_balances.account')">
-        <OCombobox
+      <KField v-if="!row" :label="t('settings.starting_balances.account')">
+        <KCombobox
           :model-value="accountId"
           :options="accountOptions"
           :label="t('settings.starting_balances.account')"
           @update:model-value="chooseAccount"
         />
-      </OField>
+      </KField>
       <!-- The amount's format needs the account's currency, so it waits for the account. -->
       <template v-if="account && view">
-        <OField :label="t('accounts.dialog.starting_balance')">
+        <KField :label="t('accounts.dialog.starting_balance')">
           <div class="starting-dialog__balance">
-            <OAmountInput v-model="amount" :commodity="view" @update:valid="valid = $event" />
-            <OSelect
+            <KAmountInput v-model="amount" :commodity="view" @update:valid="valid = $event" />
+            <KSelect
               v-model="direction"
               :options="directionOptions"
               :label="t('accounts.dialog.direction')"
             />
           </div>
-        </OField>
-        <OField :label="t('accounts.dialog.as_of')">
-          <ODateInput
+        </KField>
+        <KField :label="t('accounts.dialog.as_of')">
+          <KDateInput
             :model-value="asOf"
             :label="t('accounts.dialog.as_of')"
             @update:model-value="asOf = $event ?? localToday()"
           />
-        </OField>
+        </KField>
       </template>
       <div aria-live="polite">
-        <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+        <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
       </div>
       <footer class="starting-dialog__footer">
-        <OButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</OButton>
-        <OButton variant="primary" type="submit" :pending="pending" :disabled="!account">
+        <KButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</KButton>
+        <KButton variant="primary" type="submit" :pending="pending" :disabled="!account">
           {{ row ? t('accounts.dialog.save') : t('settings.starting_balances.add') }}
-        </OButton>
+        </KButton>
       </footer>
     </form>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .starting-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--o-gap-stack);
+  gap: var(--k-gap-stack);
 }
 .starting-dialog__balance {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .starting-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

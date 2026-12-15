@@ -44,7 +44,7 @@ describe('preferences core', () => {
     expect(loadPrefs('{"includeSubaccounts":[true]}').includeSubaccounts).toEqual({})
   })
 
-  it('set() persists to ocash.prefs.v1', () => {
+  it('set() persists to kuducash.prefs.v1', () => {
     const store = usePrefsStore()
     store.set('density', 'compact')
     expect(store.prefs.density).toBe('compact')

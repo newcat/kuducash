@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createOcashI18n, setLanguage } from './index'
+import { createKuduCashI18n, setLanguage } from './index'
 import { resolveFormats, resolveLanguage } from './locale'
 
 describe('locale resolution', () => {
@@ -25,7 +25,7 @@ describe('locale resolution', () => {
   })
 
   it('NFR-I18N-AC17: setLanguage changes the lang attribute from en to de', () => {
-    const i18n = createOcashI18n('en')
+    const i18n = createKuduCashI18n('en')
     setLanguage(i18n, 'en')
     expect(document.documentElement.lang).toBe('en')
     setLanguage(i18n, 'de')

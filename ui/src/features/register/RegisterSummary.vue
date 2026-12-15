@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { MoneyDto, RegisterSummaryDto } from '@/api/generated/types'
-import OAmount from '@/design-system/components/OAmount.vue'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OButton from '@/design-system/components/OButton.vue'
+import KAmount from '@/design-system/components/KAmount.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KButton from '@/design-system/components/KButton.vue'
 import type { CommodityView } from '@/i18n/format/commodity'
 
 /** The summary strip (FEAT-REGISTER 1.3, 8.3): every value comes from the core. */
@@ -25,7 +25,7 @@ const key = (m: MoneyDto) => m.commodity
       <div class="register-summary__item">
         <dt>{{ t('register.summary.balance') }}</dt>
         <dd>
-          <OAmount
+          <KAmount
             v-for="m in summary.balance"
             :key="key(m)"
             :value="m.amount"
@@ -37,7 +37,7 @@ const key = (m: MoneyDto) => m.commodity
       <div v-if="!category" class="register-summary__item">
         <dt>{{ t('register.summary.cleared') }}</dt>
         <dd>
-          <OAmount
+          <KAmount
             v-for="m in summary.cleared"
             :key="key(m)"
             :value="m.amount"
@@ -48,7 +48,7 @@ const key = (m: MoneyDto) => m.commodity
       <div v-if="summary.including_upcoming" class="register-summary__item">
         <dt>{{ t('register.summary.including_upcoming') }}</dt>
         <dd>
-          <OAmount
+          <KAmount
             v-for="m in summary.including_upcoming"
             :key="key(m)"
             :value="m.amount"
@@ -58,10 +58,10 @@ const key = (m: MoneyDto) => m.commodity
       </div>
     </dl>
     <p v-if="reconciling" class="register-summary__reconciling">
-      <OBadge tone="info">{{ t('register.summary.reconciling') }}</OBadge>
-      <OButton variant="ghost" @click="$emit('continue')">{{
+      <KBadge tone="info">{{ t('register.summary.reconciling') }}</KBadge>
+      <KButton variant="ghost" @click="$emit('continue')">{{
         t('register.summary.continue')
-      }}</OButton>
+      }}</KButton>
     </p>
     <p v-if="summary.mixed" class="register-summary__note">{{ t('register.summary.mixed') }}</p>
   </section>
@@ -71,39 +71,39 @@ const key = (m: MoneyDto) => m.commodity
 .register-summary {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
-  padding-block: var(--o-space-3);
+  gap: var(--k-space-2);
+  padding-block: var(--k-space-3);
 }
 .register-summary__values {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-6);
+  gap: var(--k-space-6);
   margin: 0;
 }
 .register-summary__item {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-1);
+  gap: var(--k-space-1);
 }
 .register-summary__item dt {
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .register-summary__item dd {
   display: flex;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   margin: 0;
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
 }
 .register-summary__note {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .register-summary__reconciling {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   margin: 0;
 }
 </style>

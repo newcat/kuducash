@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type {
   AccountClassDto,
   AccountDto,
@@ -13,16 +13,16 @@ import type {
 } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday, useAllAccounts, useAllCommodities } from '@/api/queries'
-import OAmountInput from '@/design-system/components/OAmountInput.vue'
-import OButton from '@/design-system/components/OButton.vue'
-import OCheckbox from '@/design-system/components/OCheckbox.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import ODateInput from '@/design-system/components/ODateInput.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OSelect from '@/design-system/components/OSelect.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KAmountInput from '@/design-system/components/KAmountInput.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCheckbox from '@/design-system/components/KCheckbox.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KDateInput from '@/design-system/components/KDateInput.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import type { ComboOption } from '@/design-system/components/menu'
 import { currencyOptions } from '@/features/book/create/currencies'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
@@ -364,7 +364,7 @@ async function submit(): Promise<void> {
     }
     emit('close')
   } catch (e) {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     const message = presentError(
       err,
       (k, p) => t(k, p ?? {}),
@@ -396,41 +396,41 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
 </script>
 
 <template>
-  <ODialog v-model:open="open" :title="title">
+  <KDialog v-model:open="open" :title="title">
     <form ref="root" class="account-dialog" novalidate @submit.prevent="submit">
-      <OField
+      <KField
         :label="t('accounts.dialog.name')"
         v-bind="nameFieldError ? { error: nameFieldError } : {}"
       >
-        <OTextInput v-model="form.name" />
-      </OField>
+        <KTextInput v-model="form.name" />
+      </KField>
       <template v-if="expert">
-        <OField :label="t('accounts.dialog.class.expert')" v-bind="optional(typeHint)">
-          <OSelect
+        <KField :label="t('accounts.dialog.class.expert')" v-bind="optional(typeHint)">
+          <KSelect
             :model-value="form.cls"
             :options="classOptions"
             :label="t('accounts.dialog.class.expert')"
             @update:model-value="setClass"
           />
-        </OField>
-        <OField :label="t('accounts.dialog.kind.expert')">
-          <OSelect
+        </KField>
+        <KField :label="t('accounts.dialog.kind.expert')">
+          <KSelect
             :model-value="form.kind"
             :options="kindOptions"
             :label="t('accounts.dialog.kind.expert')"
             @update:model-value="setKind"
           />
-        </OField>
+        </KField>
       </template>
-      <OField v-else :label="t('accounts.dialog.type')" v-bind="optional(typeHint)">
-        <OSelect
+      <KField v-else :label="t('accounts.dialog.type')" v-bind="optional(typeHint)">
+        <KSelect
           :model-value="form.typeKey ?? ''"
           :options="typeOptions"
           :label="t('accounts.dialog.type')"
           @update:model-value="setType"
         />
-      </OField>
-      <OField
+      </KField>
+      <KField
         :label="t('accounts.dialog.inside')"
         v-bind="
           optional(
@@ -438,51 +438,51 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
           )
         "
       >
-        <OCombobox
+        <KCombobox
           v-model="parentModel"
           :options="parentOptions"
           :label="t('accounts.dialog.inside')"
         />
-      </OField>
-      <OField
+      </KField>
+      <KField
         :label="t('accounts.dialog.currency')"
         v-bind="optional(hasTransactions ? t('accounts.dialog.currency_locked') : '')"
       >
-        <OCombobox
+        <KCombobox
           v-model="currencyModel"
           :options="currencyChoices"
           :label="t('accounts.dialog.currency')"
           :disabled="hasTransactions"
         />
         <div v-if="expert && securityAllowed && !hasTransactions">
-          <OButton @click="addingSecurity = true">{{ t('accounts.dialog.add_security') }}</OButton>
+          <KButton @click="addingSecurity = true">{{ t('accounts.dialog.add_security') }}</KButton>
         </div>
-      </OField>
+      </KField>
       <div v-if="showStarting" class="account-dialog__row">
-        <OField :label="t('accounts.dialog.starting_balance')">
+        <KField :label="t('accounts.dialog.starting_balance')">
           <div class="account-dialog__balance">
-            <OAmountInput
+            <KAmountInput
               v-model="form.startingAmount"
               :commodity="currencyView"
               @update:valid="startingValid = $event"
             />
-            <OSelect
+            <KSelect
               v-model="form.direction"
               :options="directionOptions"
               :label="t('accounts.dialog.direction')"
             />
           </div>
-        </OField>
-        <OField :label="t('accounts.dialog.as_of')">
-          <ODateInput
+        </KField>
+        <KField :label="t('accounts.dialog.as_of')">
+          <KDateInput
             :model-value="form.asOf"
             :label="t('accounts.dialog.as_of')"
             @update:model-value="form.asOf = $event ?? localToday()"
           />
-        </OField>
+        </KField>
       </div>
       <div>
-        <OCheckbox
+        <KCheckbox
           v-model="form.placeholder"
           :label="t('accounts.dialog.group')"
           :disabled="hasTransactions"
@@ -494,23 +494,23 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
       <div class="account-dialog__more">
         <!-- Plain mode keeps the optional fields behind "More" (§2.1); expert shows them. -->
         <div v-if="!expert">
-          <OButton variant="ghost" :aria-expanded="moreOpen" @click="moreOpen = !moreOpen">
+          <KButton variant="ghost" :aria-expanded="moreOpen" @click="moreOpen = !moreOpen">
             {{ t('accounts.dialog.more') }}
-          </OButton>
+          </KButton>
         </div>
         <template v-if="expert || moreOpen">
-          <OField :label="t('accounts.dialog.code')">
-            <OTextInput v-model="form.code" />
-          </OField>
-          <OField :label="t('accounts.dialog.description')">
-            <OTextInput v-model="form.description" />
-          </OField>
-          <OField :label="t('accounts.dialog.notes')">
-            <OTextInput v-model="form.notes" />
-          </OField>
-          <OField v-if="expert" :label="t('accounts.dialog.statement_ref')">
-            <OTextInput v-model="form.statementRef" maxlength="64" />
-          </OField>
+          <KField :label="t('accounts.dialog.code')">
+            <KTextInput v-model="form.code" />
+          </KField>
+          <KField :label="t('accounts.dialog.description')">
+            <KTextInput v-model="form.description" />
+          </KField>
+          <KField :label="t('accounts.dialog.notes')">
+            <KTextInput v-model="form.notes" />
+          </KField>
+          <KField v-if="expert" :label="t('accounts.dialog.statement_ref')">
+            <KTextInput v-model="form.statementRef" maxlength="64" />
+          </KField>
           <div
             v-if="showCsvLayout"
             class="account-dialog__csv"
@@ -521,26 +521,26 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
               t('accounts.dialog.csv_layout')
             }}</span>
             <span>{{ t('accounts.dialog.csv_layout_saved') }}</span>
-            <OButton @click="form.forgetCsvLayout = true">{{
+            <KButton @click="form.forgetCsvLayout = true">{{
               t('accounts.dialog.forget_csv_layout')
-            }}</OButton>
+            }}</KButton>
           </div>
         </template>
       </div>
-      <OCheckbox
+      <KCheckbox
         v-if="mode === 'edit'"
         v-model="form.hidden"
         :label="t('accounts.dialog.hidden')"
       />
       <div aria-live="polite">
-        <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+        <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
       </div>
       <footer class="account-dialog__footer">
-        <OButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</OButton>
-        <OButton variant="primary" type="submit" :pending="pending">{{ submitLabel }}</OButton>
+        <KButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</KButton>
+        <KButton variant="primary" type="submit" :pending="pending">{{ submitLabel }}</KButton>
       </footer>
     </form>
-  </ODialog>
+  </KDialog>
   <SecurityDialog
     v-if="addingSecurity"
     @close="addingSecurity = false"
@@ -552,36 +552,36 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
 .account-dialog__csv {
   display: flex;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .account-dialog__csv-label {
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
 }
 .account-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--o-gap-stack);
+  gap: var(--k-gap-stack);
 }
 .account-dialog__row,
 .account-dialog__balance {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   align-items: flex-end;
 }
 .account-dialog__hint {
   margin: 0;
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
 }
 .account-dialog__more {
   display: flex;
   flex-direction: column;
-  gap: var(--o-gap-stack);
+  gap: var(--k-gap-stack);
 }
 .account-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

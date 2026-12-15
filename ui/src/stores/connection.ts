@@ -1,12 +1,12 @@
 import { defineStore } from 'pinia'
-import type { OcashClient } from '@/api/client'
-import { OcashError } from '@/api/errors'
+import type { KuduCashClient } from '@/api/client'
+import { KuduCashError } from '@/api/errors'
 
 /** While down, the server is probed this often (UX-APP-SHELL 11.2). */
 export const PROBE_MS = 2000
 
 // Kept outside the state: pinia would unwrap the client, and a timer isn't state.
-let client: OcashClient | null = null
+let client: KuduCashClient | null = null
 let timer: ReturnType<typeof setInterval> | null = null
 let offlineListener: (() => void) | null = null
 
@@ -15,7 +15,7 @@ function stopProbing() {
   timer = null
 }
 
-/** Whether the ocash server answers (web mode, UX-APP-SHELL 11.2, AC21). */
+/** Whether the KuduCash server answers (web mode, UX-APP-SHELL 11.2, AC21). */
 export const useConnectionStore = defineStore('connection', {
   state: () => ({ online: true, since: null as number | null, rewriting: false }),
   getters: {
@@ -28,7 +28,7 @@ export const useConnectionStore = defineStore('connection', {
     blockedCode: (s): string => (s.rewriting ? 'app.book_busy' : 'client.offline'),
   },
   actions: {
-    attach(c: OcashClient): void {
+    attach(c: KuduCashClient): void {
       client = c
       // The browser knows before any request fails (the probe then waits for the server).
       if (!offlineListener) {
@@ -67,7 +67,7 @@ export const useConnectionStore = defineStore('connection', {
         await client.call('session_status', {}, { background: true })
         this.up()
       } catch (e) {
-        if (OcashError.from(e).code === 'client.network') return
+        if (KuduCashError.from(e).code === 'client.network') return
         this.up()
       }
     },

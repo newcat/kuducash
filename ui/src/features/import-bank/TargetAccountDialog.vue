@@ -2,10 +2,10 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
 import { usePrefsStore } from '@/stores/prefs'
 import { targetAccountOptions } from './eligible'
 
@@ -38,7 +38,7 @@ const chosen = ref<string | null>(null)
 </script>
 
 <template>
-  <ODialog v-model:open="open" :title="t('import_bank.target.title')">
+  <KDialog v-model:open="open" :title="t('import_bank.target.title')">
     <form
       class="target-dialog"
       novalidate
@@ -47,24 +47,24 @@ const chosen = ref<string | null>(null)
       <p v-if="options.length === 0" class="target-dialog__none">
         {{ t('import_bank.target.none') }}
       </p>
-      <OField v-else :label="t('import_bank.target.label')">
-        <OCombobox v-model="chosen" :options="options" :label="t('import_bank.target.label')" />
-      </OField>
+      <KField v-else :label="t('import_bank.target.label')">
+        <KCombobox v-model="chosen" :options="options" :label="t('import_bank.target.label')" />
+      </KField>
       <footer class="target-dialog__footer">
-        <OButton @click="emit('close')">{{ t('import_bank.target.cancel') }}</OButton>
-        <OButton variant="primary" type="submit" :disabled="chosen === null">
+        <KButton @click="emit('close')">{{ t('import_bank.target.cancel') }}</KButton>
+        <KButton variant="primary" type="submit" :disabled="chosen === null">
           {{ t('import_bank.target.submit') }}
-        </OButton>
+        </KButton>
       </footer>
     </form>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .target-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--o-gap-stack);
+  gap: var(--k-gap-stack);
 }
 .target-dialog__none {
   margin: 0;
@@ -72,6 +72,6 @@ const chosen = ref<string | null>(null)
 .target-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

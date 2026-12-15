@@ -2,14 +2,14 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountDto, DateText, RowStatusDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OAmountInput from '@/design-system/components/OAmountInput.vue'
-import OCheckbox from '@/design-system/components/OCheckbox.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import ODateInput from '@/design-system/components/ODateInput.vue'
-import OField from '@/design-system/components/OField.vue'
-import OSelect from '@/design-system/components/OSelect.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KAmountInput from '@/design-system/components/KAmountInput.vue'
+import KCheckbox from '@/design-system/components/KCheckbox.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KDateInput from '@/design-system/components/KDateInput.vue'
+import KField from '@/design-system/components/KField.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { debounce } from '@/lib/debounce'
 import { buildTree, flattenVisible } from '@/shell/tree'
@@ -177,66 +177,66 @@ defineExpose({
   >
     <fieldset class="search-criteria__fields" :disabled="offline">
       <div class="search-criteria__text">
-        <OField :label="t('search.label')" class="search-criteria__text-field">
-          <OTextInput v-model="text" type="search" />
-        </OField>
-        <OCheckbox v-model="close" :label="t('search.close_matches')" />
+        <KField :label="t('search.label')" class="search-criteria__text-field">
+          <KTextInput v-model="text" type="search" />
+        </KField>
+        <KCheckbox v-model="close" :label="t('search.close_matches')" />
       </div>
       <div class="search-criteria__filters">
-        <OField :label="t('register.filter.period')">
-          <OSelect v-model="period" :options="periodOptions" :label="t('register.filter.period')" />
-        </OField>
+        <KField :label="t('register.filter.period')">
+          <KSelect v-model="period" :options="periodOptions" :label="t('register.filter.period')" />
+        </KField>
         <template v-if="period === 'custom'">
-          <OField :label="t('register.filter.from')">
-            <ODateInput
+          <KField :label="t('register.filter.from')">
+            <KDateInput
               :model-value="url.from"
               :label="t('register.filter.from')"
               @update:model-value="setCustom('from', $event)"
             />
-          </OField>
-          <OField :label="t('register.filter.to')">
-            <ODateInput
+          </KField>
+          <KField :label="t('register.filter.to')">
+            <KDateInput
               :model-value="url.to"
               :label="t('register.filter.to')"
               @update:model-value="setCustom('to', $event)"
             />
-          </OField>
+          </KField>
         </template>
-        <OField :label="t('search.account')" class="search-criteria__account">
-          <OCombobox v-model="account" :options="accountOptions" :label="t('search.account')" />
-        </OField>
-        <OCheckbox
+        <KField :label="t('search.account')" class="search-criteria__account">
+          <KCombobox v-model="account" :options="accountOptions" :label="t('search.account')" />
+        </KField>
+        <KCheckbox
           v-if="hasChildren"
           v-model="includeSub"
           :label="t('search.include_subaccounts')"
         />
-        <OField :label="t('search.amount_from')">
-          <OAmountInput
+        <KField :label="t('search.amount_from')">
+          <KAmountInput
             v-model="session.amountFrom"
             :commodity="currency"
             :label="t('search.amount_from')"
             bare
           />
-        </OField>
+        </KField>
         <span class="search-criteria__to" aria-hidden="true">{{ t('search.amount_to') }}</span>
-        <OField
+        <KField
           :label="t('search.amount_to_label')"
           v-bind="amountError === null ? {} : { error: amountError }"
           hide-label
         >
-          <OAmountInput
+          <KAmountInput
             v-model="session.amountTo"
             :commodity="currency"
             :label="t('search.amount_to_label')"
             bare
           />
-        </OField>
-        <OField v-if="showStatus" :label="t('register.filter.status')">
-          <OSelect v-model="status" :options="statusOptions" :label="t('register.filter.status')" />
-        </OField>
-        <OButton v-if="filtersSet" variant="ghost" @click="emit('clear')">{{
+        </KField>
+        <KField v-if="showStatus" :label="t('register.filter.status')">
+          <KSelect v-model="status" :options="statusOptions" :label="t('register.filter.status')" />
+        </KField>
+        <KButton v-if="filtersSet" variant="ghost" @click="emit('clear')">{{
           t('command.search.clear_filters')
-        }}</OButton>
+        }}</KButton>
       </div>
     </fieldset>
   </form>
@@ -246,16 +246,16 @@ defineExpose({
 .search-criteria__fields {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   margin: 0;
-  padding: var(--o-space-3) 0;
+  padding: var(--k-space-3) 0;
   border: 0;
   min-inline-size: 0;
 }
 .search-criteria__text {
   display: flex;
   align-items: end;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .search-criteria__text-field {
   flex: 1;
@@ -264,12 +264,12 @@ defineExpose({
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .search-criteria__to {
   align-self: center;
 }
 .search-criteria__account {
-  min-inline-size: calc(var(--o-space-9) * 3);
+  min-inline-size: calc(var(--k-space-9) * 3);
 }
 </style>

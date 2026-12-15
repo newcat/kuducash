@@ -5,24 +5,24 @@ import { computed, h, onBeforeUnmount, ref, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { PriceListRowDto } from '@/api/generated/types'
 import { localToday, queryKeys, useAllCommodities } from '@/api/queries'
 import { showUndoToast } from '@/commands/undo'
 import { toMenuItem, useCommandRegistry } from '@/commands/registry'
 import type { MenuItem } from '@/design-system/components/menu'
-import type { OColumn } from '@/design-system/components/table'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OButton from '@/design-system/components/OButton.vue'
-import ODate from '@/design-system/components/ODate.vue'
-import OContextMenu from '@/design-system/components/OContextMenu.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OMenu from '@/design-system/components/OMenu.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
-import OTable from '@/design-system/components/OTable.vue'
+import type { KColumn } from '@/design-system/components/table'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KDate from '@/design-system/components/KDate.vue'
+import KContextMenu from '@/design-system/components/KContextMenu.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KMenu from '@/design-system/components/KMenu.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import KTable from '@/design-system/components/KTable.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatDate, formatTimestamp } from '@/i18n/format/date'
@@ -63,7 +63,7 @@ const expert = computed(() => prefs.prefs.expert)
 /** Unknown to the core, or not a commodity of the book at all (a malformed id, 2.3). */
 const notFound = computed(() => {
   const e = pages.error.value
-  if (e instanceof OcashError && e.code === 'app.not_found') return true
+  if (e instanceof KuduCashError && e.code === 'app.not_found') return true
   return commodities.data.value !== undefined && commodity.value === undefined
 })
 
@@ -154,28 +154,28 @@ function priceCell(row: PriceListRowDto): VNode | string {
     ? h('span', { title: t('prices.list.transaction_tip') }, text)
     : text
 }
-const columns = computed<OColumn<PriceListRowDto>[]>(() => [
+const columns = computed<KColumn<PriceListRowDto>[]>(() => [
   {
     id: 'date',
     header: t('prices.list.columns.date'),
-    width: 'calc(var(--o-space-9) * 3)',
-    cell: (r) => h(ODate, { value: r.price.date }),
+    width: 'calc(var(--k-space-9) * 3)',
+    cell: (r) => h(KDate, { value: r.price.date }),
   },
   {
     id: 'price',
     header: t('prices.list.columns.price'),
-    minWidth: 'calc(var(--o-space-9) * 3)',
+    minWidth: 'calc(var(--k-space-9) * 3)',
     cell: priceCell,
   },
   {
     id: 'source',
     header: t('prices.list.columns.source'),
-    minWidth: 'calc(var(--o-space-9) * 2)',
+    minWidth: 'calc(var(--k-space-9) * 2)',
     cell: (r) =>
       h('span', {}, [
         t(sourceLabel(r.price.source)),
         r.used
-          ? h(OBadge, { tone: 'info', class: 'price-list__used' }, () => t('prices.list.used'))
+          ? h(KBadge, { tone: 'info', class: 'price-list__used' }, () => t('prices.list.used'))
           : null,
       ]),
   },
@@ -184,7 +184,7 @@ const columns = computed<OColumn<PriceListRowDto>[]>(() => [
         {
           id: 'entered_at',
           header: t('prices.list.columns.entered_at.expert'),
-          minWidth: 'calc(var(--o-space-9) * 3)',
+          minWidth: 'calc(var(--k-space-9) * 3)',
           cell: (r: PriceListRowDto) => formatTimestamp(r.price.entered_at, ctx.value),
         },
       ]
@@ -192,10 +192,10 @@ const columns = computed<OColumn<PriceListRowDto>[]>(() => [
   {
     id: 'actions',
     header: t('prices.list.columns.actions'),
-    width: 'calc(var(--o-space-9) * 1.5)',
+    width: 'calc(var(--k-space-9) * 1.5)',
     cell: (r) =>
       h(
-        OMenu,
+        KMenu,
         {
           items: itemsFor(r),
           label: t('prices.list.row_actions', {
@@ -204,7 +204,7 @@ const columns = computed<OColumn<PriceListRowDto>[]>(() => [
         },
         {
           trigger: () =>
-            h(OIconButton, {
+            h(KIconButton, {
               icon: Ellipsis,
               label: t('prices.list.row_actions', {
                 date: formatDate(r.price.date, ctx.value, 'medium'),
@@ -257,19 +257,19 @@ const lastText = computed(() => {
   <section v-else class="price-list">
     <ViewHeader :title="title">
       <template #primary>
-        <OButton
+        <KButton
           variant="primary"
           :disabled="connection.readOnly"
           @click="dialog.openAdd({ commodity: commodityId })"
-          >{{ t('prices.list.add') }}</OButton
+          >{{ t('prices.list.add') }}</KButton
         >
       </template>
       <template #menu>
-        <OMenu :items="menuItems" :label="t('prices.menu.more')">
+        <KMenu :items="menuItems" :label="t('prices.menu.more')">
           <template #trigger>
-            <OIconButton :label="t('prices.menu.more')" :icon="Ellipsis" />
+            <KIconButton :label="t('prices.menu.more')" :icon="Ellipsis" />
           </template>
-        </OMenu>
+        </KMenu>
       </template>
     </ViewHeader>
 
@@ -282,7 +282,7 @@ const lastText = computed(() => {
           formatDate(summary.data.value.last.date, ctx, 'medium')
         }}</span>
         <template v-if="summary.data.value.last.stale && summary.data.value.last.age_days !== null">
-          <OIcon :icon="TriangleAlert" :label="t('prices.old_icon')" />
+          <KIcon :icon="TriangleAlert" :label="t('prices.old_icon')" />
           <span>{{
             t(
               'prices.days_old',
@@ -291,24 +291,24 @@ const lastText = computed(() => {
             )
           }}</span>
         </template>
-        <OIcon v-else-if="!summary.data.value.last.stale" :icon="Check" />
-        <OIcon v-else :icon="TriangleAlert" :label="t('prices.old_icon')" />
+        <KIcon v-else-if="!summary.data.value.last.stale" :icon="Check" />
+        <KIcon v-else :icon="TriangleAlert" :label="t('prices.old_icon')" />
       </template>
       <template v-else>
         <span aria-hidden="true" class="price-list__muted">·</span>
-        <OIcon :icon="TriangleAlert" />
+        <KIcon :icon="TriangleAlert" />
         <span>{{ t('prices.no_price_yet') }}</span>
       </template>
     </p>
 
-    <OInlineMessage v-if="pages.isError.value" tone="danger">
+    <KInlineMessage v-if="pages.isError.value" tone="danger">
       {{ t('prices.load_error') }}
       <template #action>
-        <OButton @click="pages.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="pages.refetch()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
-    <OSkeleton v-else-if="pages.isPending.value" :rows="8" />
-    <OEmptyState
+    </KInlineMessage>
+    <KSkeleton v-else-if="pages.isPending.value" :rows="8" />
+    <KEmptyState
       v-else-if="pages.total.value === 0"
       :title="
         userOnly
@@ -318,17 +318,17 @@ const lastText = computed(() => {
       text=""
     >
       <template #actions>
-        <OButton
+        <KButton
           variant="primary"
           :disabled="connection.readOnly"
           @click="dialog.openAdd({ commodity: commodityId })"
-          >{{ t('prices.list.add') }}</OButton
+          >{{ t('prices.list.add') }}</KButton
         >
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <div v-else class="price-list__table">
-      <OContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
-        <OTable
+      <KContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
+        <KTable
           :rows="pages.rows.value"
           :columns="columns"
           :row-key="rowKey"
@@ -338,7 +338,7 @@ const lastText = computed(() => {
           @activate="onActivate"
           @range="pages.setRange"
         />
-      </OContextMenu>
+      </KContextMenu>
     </div>
   </section>
 </template>
@@ -354,9 +354,9 @@ const lastText = computed(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--o-space-2);
-  margin: 0 0 var(--o-space-5);
-  font-variant-numeric: var(--o-font-numeric);
+  gap: var(--k-space-2);
+  margin: 0 0 var(--k-space-5);
+  font-variant-numeric: var(--k-font-numeric);
 }
 .price-list__table {
   display: flex;
@@ -365,9 +365,9 @@ const lastText = computed(() => {
   min-block-size: 0;
 }
 .price-list__muted {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .price-list__used {
-  margin-inline-start: var(--o-space-3);
+  margin-inline-start: var(--k-space-3);
 }
 </style>

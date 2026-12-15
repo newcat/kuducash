@@ -13,7 +13,7 @@ fn nfr_security_csp_matches_the_server() {
     let conf = read("tauri.conf.json");
     assert_eq!(
         conf["app"]["security"]["csp"],
-        ocash_api::security::CONTENT_SECURITY_POLICY
+        kuducash_api::security::CONTENT_SECURITY_POLICY
     );
     assert_eq!(conf["app"]["withGlobalTauri"], false);
     assert_eq!(conf["build"]["frontendDist"], "../../ui/dist");
@@ -27,10 +27,10 @@ fn capability_windows_are_main_and_book_windows() {
 }
 
 #[test]
-fn config_registers_ocash_file_association() {
+fn config_registers_kuducash_file_association() {
     let conf = read("tauri.conf.json");
     assert_eq!(
         conf["bundle"]["fileAssociations"],
-        serde_json::json!([{ "ext": ["ocash"], "name": "ocash book", "role": "Editor" }])
+        serde_json::json!([{ "ext": ["kuducash"], "name": "KuduCash book", "role": "Editor" }])
     );
 }

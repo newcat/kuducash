@@ -9,7 +9,7 @@ export interface RecentBook {
   name: string
 }
 
-export const RECENT_KEY = 'ocash.recent.v1'
+export const RECENT_KEY = 'kuducash.recent.v1'
 const MAX = 10
 
 function load(): RecentBook[] {

@@ -1,4 +1,4 @@
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { useShellStore } from '@/stores/shell'
 
 /**
@@ -15,7 +15,7 @@ export interface TabChannel {
   close(): void
 }
 
-const CHANNEL = 'ocash.session'
+const CHANNEL = 'kuducash.session'
 
 let channel: TabChannel | null = null
 
@@ -42,7 +42,7 @@ export function installTabSync(
     if (!isMessage(data)) return
     if (data.type === 'locked') {
       // Only session codes move the shell; anything else is ignored.
-      if (data.reason.startsWith('session.')) shell.sessionLost(new OcashError(data.reason))
+      if (data.reason.startsWith('session.')) shell.sessionLost(new KuduCashError(data.reason))
     } else {
       void shell.boot()
     }

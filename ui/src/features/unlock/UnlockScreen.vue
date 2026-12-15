@@ -4,14 +4,14 @@ import { computed, nextTick, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { KeyInput, ServerInfoDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
-import OButton from '@/design-system/components/OButton.vue'
-import OCheckbox from '@/design-system/components/OCheckbox.vue'
-import OFieldError from '@/design-system/components/OFieldError.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCheckbox from '@/design-system/components/KCheckbox.vue'
+import KFieldError from '@/design-system/components/KFieldError.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import { isBookProblem, problemMessage } from '@/features/book/problems'
 import RecoveryKeyField from '@/features/protection/RecoveryKeyField.vue'
 import { usePlatform } from '@/platform/platform'
@@ -188,7 +188,7 @@ async function unlock(): Promise<void> {
       }
     }
   } catch (e) {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     if (err.code === 'unlock.too_many_attempts') {
       retryAfter.value = parseCount(err.params.retry_after_seconds, 1)
     } else if (err.code === 'unlock.insecure_http') {
@@ -243,10 +243,10 @@ onMounted(async () => {
 <template>
   <section class="unlock">
     <ViewHeader :title="t('unlock.title', { book: bookLabel })" />
-    <OInlineMessage v-if="status" tone="info">{{ status }}</OInlineMessage>
-    <OInlineMessage v-if="insecure" tone="danger">{{
+    <KInlineMessage v-if="status" tone="info">{{ status }}</KInlineMessage>
+    <KInlineMessage v-if="insecure" tone="danger">{{
       t('error.unlock.insecure_http')
-    }}</OInlineMessage>
+    }}</KInlineMessage>
     <form v-else class="unlock__form" novalidate @submit.prevent="unlock">
       <div v-if="mode === 'passphrase'" class="unlock__field">
         <label class="unlock__label" :for="ids.field">{{ t('unlock.passphrase') }}</label>
@@ -267,7 +267,7 @@ onMounted(async () => {
             @keydown="onKey"
             @keyup="onKey"
           />
-          <OIconButton
+          <KIconButton
             :label="shown ? t('protection.passphrase.hide') : t('protection.passphrase.show')"
             :icon="shown ? EyeOff : Eye"
             :aria-pressed="shown ? 'true' : 'false'"
@@ -284,13 +284,13 @@ onMounted(async () => {
         @submit="unlock"
       />
       <div aria-live="polite">
-        <OFieldError v-if="error" :id="ids.error" silent>{{ error }}</OFieldError>
-        <OFieldError v-if="countdown.running.value" silent>{{
+        <KFieldError v-if="error" :id="ids.error" silent>{{ error }}</KFieldError>
+        <KFieldError v-if="countdown.running.value" silent>{{
           t('unlock.too_many', { time: countdown.text.value })
-        }}</OFieldError>
+        }}</KFieldError>
       </div>
       <template v-if="desktop && mode !== 'keychain'">
-        <OCheckbox
+        <KCheckbox
           v-model="remember"
           :label="t('unlock.remember')"
           :disabled="!keychainAvailable"
@@ -298,25 +298,25 @@ onMounted(async () => {
         <p v-if="!keychainAvailable" class="unlock__hint">{{ t('unlock.no_keychain') }}</p>
       </template>
       <div class="unlock__actions">
-        <OButton
+        <KButton
           type="submit"
           variant="primary"
           :pending="pending"
           :disabled="!canSubmit && !pending"
-          >{{ t('unlock.submit') }}</OButton
+          >{{ t('unlock.submit') }}</KButton
         >
-        <OButton v-if="mode === 'passphrase'" variant="ghost" @click="switchMode('recovery')">{{
+        <KButton v-if="mode === 'passphrase'" variant="ghost" @click="switchMode('recovery')">{{
           t('unlock.use_recovery')
-        }}</OButton>
-        <OButton v-else variant="ghost" @click="switchMode('passphrase')">{{
+        }}</KButton>
+        <KButton v-else variant="ghost" @click="switchMode('passphrase')">{{
           t('unlock.use_passphrase')
-        }}</OButton>
+        }}</KButton>
       </div>
     </form>
     <div class="unlock__other">
-      <OButton variant="ghost" @click="anotherBook">{{
+      <KButton variant="ghost" @click="anotherBook">{{
         desktop ? t('unlock.open_another') : t('unlock.choose_another')
-      }}</OButton>
+      }}</KButton>
     </div>
   </section>
 </template>
@@ -325,47 +325,47 @@ onMounted(async () => {
 .unlock {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
-  max-inline-size: var(--o-measure);
+  gap: var(--k-space-5);
+  max-inline-size: var(--k-measure);
   margin-inline: auto;
 }
 .unlock__form,
 .unlock__field {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .unlock__label {
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
 }
 .unlock__row {
   display: flex;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   align-items: center;
 }
 .unlock__input {
   box-sizing: border-box;
   flex: 1;
-  block-size: var(--o-control-height);
-  padding-inline: var(--o-control-padding-x);
-  border: 1px solid var(--o-color-border-strong);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-surface);
-  color: var(--o-color-text);
+  block-size: var(--k-control-height);
+  padding-inline: var(--k-control-padding-x);
+  border: 1px solid var(--k-color-border-strong);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-surface);
+  color: var(--k-color-text);
   font: inherit;
-  font-size: var(--o-text-body);
+  font-size: var(--k-text-body);
 }
 .unlock__input[aria-invalid='true'] {
-  border-color: var(--o-color-danger);
+  border-color: var(--k-color-danger);
 }
 .unlock__hint {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .unlock__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

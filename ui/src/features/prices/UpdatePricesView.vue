@@ -15,16 +15,16 @@ import type {
 import { localToday, queryKeys, useAllCommodities } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
 import type { MenuItem } from '@/design-system/components/menu'
-import OButton from '@/design-system/components/OButton.vue'
-import ODateInput from '@/design-system/components/ODateInput.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OField from '@/design-system/components/OField.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OLink from '@/design-system/components/OLink.vue'
-import OMenu from '@/design-system/components/OMenu.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KDateInput from '@/design-system/components/KDateInput.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KField from '@/design-system/components/KField.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KLink from '@/design-system/components/KLink.vue'
+import KMenu from '@/design-system/components/KMenu.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
@@ -224,45 +224,45 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
   <section ref="root" class="prices-view">
     <ViewHeader :title="t('prices.title')">
       <template #menu>
-        <OMenu :items="menuItems" :label="t('prices.menu.more')">
+        <KMenu :items="menuItems" :label="t('prices.menu.more')">
           <template #trigger>
-            <OIconButton :label="t('prices.menu.more')" :icon="Ellipsis" />
+            <KIconButton :label="t('prices.menu.more')" :icon="Ellipsis" />
           </template>
-        </OMenu>
+        </KMenu>
       </template>
     </ViewHeader>
 
     <div class="prices-view__date">
-      <OField :label="t('prices.prices_on')" :error="future ? t('prices.future') : ''">
-        <ODateInput
+      <KField :label="t('prices.prices_on')" :error="future ? t('prices.future') : ''">
+        <KDateInput
           :model-value="date"
           :label="t('prices.prices_on')"
           @update:model-value="(d) => d !== null && (date = d)"
         />
-      </OField>
+      </KField>
     </div>
 
-    <OInlineMessage v-if="pages.isError.value" tone="danger">
+    <KInlineMessage v-if="pages.isError.value" tone="danger">
       {{ t('prices.load_error') }}
       <template #action>
-        <OButton @click="pages.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="pages.refetch()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
-    <OSkeleton v-else-if="pages.isPending.value" :rows="6" />
-    <OEmptyState
+    </KInlineMessage>
+    <KSkeleton v-else-if="pages.isPending.value" :rows="6" />
+    <KEmptyState
       v-else-if="rows.length === 0"
       :title="hasPriceable ? t('prices.empty.held') : t('prices.empty.none')"
       text=""
     >
       <template #actions>
-        <OButton v-if="hasPriceable && !showAll" @click="toggleShowAll">{{
+        <KButton v-if="hasPriceable && !showAll" @click="toggleShowAll">{{
           t('command.prices.show_all')
-        }}</OButton>
-        <OButton :disabled="connection.readOnly" @click="dialog.openAdd({ date })">{{
+        }}</KButton>
+        <KButton :disabled="connection.readOnly" @click="dialog.openAdd({ date })">{{
           t('command.prices.add')
-        }}</OButton>
+        }}</KButton>
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <div v-else class="prices-view__scroll">
       <table class="prices-view__table">
         <colgroup>
@@ -291,9 +291,9 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
               :data-commodity="row.commodity"
             >
               <td>
-                <OLink :to="`/prices/${row.commodity}`">{{
+                <KLink :to="`/prices/${row.commodity}`">{{
                   commodityTitle(commodityOf(row.commodity) as CommodityDto, expert)
-                }}</OLink>
+                }}</KLink>
               </td>
               <td class="prices-view__num">
                 {{ quantityText(row, commodityOf(row.commodity) as CommodityDto) }}
@@ -307,15 +307,15 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
                       commodityOf(row.currency) as CommodityDto,
                     )
                   }}</span>
-                  <OIcon
+                  <KIcon
                     v-if="row.last.stale"
                     :icon="TriangleAlert"
                     :label="t('prices.old_icon')"
                   />
-                  <OIcon v-if="feedback[row.commodity]" :icon="Check" :label="t('prices.saved')" />
+                  <KIcon v-if="feedback[row.commodity]" :icon="Check" :label="t('prices.saved')" />
                 </div>
                 <div v-else class="prices-view__last">
-                  <OIcon :icon="TriangleAlert" />
+                  <KIcon :icon="TriangleAlert" />
                   <span>{{ t('prices.no_price_yet') }}</span>
                 </div>
                 <small v-if="row.last" class="prices-view__muted">
@@ -364,7 +364,7 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
       </table>
     </div>
     <div v-if="rows.length > 0 && pages.hasNextPage.value" class="prices-view__more">
-      <OButton variant="ghost" @click="pages.fetchNextPage()">{{ t('prices.load_more') }}</OButton>
+      <KButton variant="ghost" @click="pages.fetchNextPage()">{{ t('prices.load_more') }}</KButton>
     </div>
   </section>
 </template>
@@ -377,61 +377,61 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
   block-size: 100%;
 }
 .prices-view__date {
-  padding-block-end: var(--o-space-5);
-  max-inline-size: calc(var(--o-space-9) * 3);
+  padding-block-end: var(--k-space-5);
+  max-inline-size: calc(var(--k-space-9) * 3);
 }
-/* The table looks like an OTable (UX-DESIGN-SYSTEM 11). It stays a plain table because its
-   rows hold fields, which OTable's grid keyboard navigation would take the arrow keys from. */
+/* The table looks like an KTable (UX-DESIGN-SYSTEM 11). It stays a plain table because its
+   rows hold fields, which KTable's grid keyboard navigation would take the arrow keys from. */
 .prices-view__scroll {
   min-block-size: 0;
   overflow: auto;
-  border: 1px solid var(--o-color-border-subtle);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-surface);
+  border: 1px solid var(--k-color-border-subtle);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-surface);
 }
 .prices-view__table {
   inline-size: 100%;
   /* Fixed columns; when they don't fit, the table scrolls sideways (NFR-I18N-AC16). The name
      column takes the rest, at least 160 px wide. */
-  min-inline-size: calc(var(--o-space-9) * 13.5);
+  min-inline-size: calc(var(--k-space-9) * 13.5);
   table-layout: fixed;
   border-collapse: collapse;
-  font-size: var(--o-text-body);
-  line-height: var(--o-text-body-lh);
+  font-size: var(--k-text-body);
+  line-height: var(--k-text-body-lh);
 }
 .prices-view__col-held {
-  inline-size: calc(var(--o-space-9) * 2.5);
+  inline-size: calc(var(--k-space-9) * 2.5);
 }
 .prices-view__col-last {
-  inline-size: calc(var(--o-space-9) * 3.5);
+  inline-size: calc(var(--k-space-9) * 3.5);
 }
 .prices-view__col-new {
-  inline-size: calc(var(--o-space-9) * 3);
+  inline-size: calc(var(--k-space-9) * 3);
 }
 .prices-view__col-value {
-  inline-size: calc(var(--o-space-9) * 2);
+  inline-size: calc(var(--k-space-9) * 2);
 }
 .prices-view__table th,
 .prices-view__table td {
-  block-size: var(--o-row-height);
-  padding: var(--o-space-3) var(--o-cell-padding-x);
+  block-size: var(--k-row-height);
+  padding: var(--k-space-3) var(--k-cell-padding-x);
   text-align: start;
   vertical-align: top;
-  border-block-end: 1px solid var(--o-color-border-subtle);
+  border-block-end: 1px solid var(--k-color-border-subtle);
 }
 .prices-view__table thead th {
   position: sticky;
   inset-block-start: 0;
-  z-index: var(--o-layer-sticky);
+  z-index: var(--k-layer-sticky);
   padding-block: 0;
   vertical-align: middle;
-  font-weight: var(--o-weight-semibold);
-  color: var(--o-color-text-muted);
+  font-weight: var(--k-weight-semibold);
+  color: var(--k-color-text-muted);
   white-space: nowrap;
-  background: var(--o-color-surface-sunken);
+  background: var(--k-color-surface-sunken);
 }
 .prices-view__table tbody tr:not(.prices-view__group):hover {
-  background: var(--o-color-surface-hover);
+  background: var(--k-color-surface-hover);
 }
 .prices-view__table tbody:last-child tr:last-child > * {
   border-block-end: 0;
@@ -439,47 +439,47 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
 /* Text cells line up with the text inside the New price field, which is a control high. */
 .prices-view__table td {
   padding-block-start: calc(
-    (var(--o-control-height) - var(--o-text-body-lh)) / 2 + var(--o-space-3)
+    (var(--k-control-height) - var(--k-text-body-lh)) / 2 + var(--k-space-3)
   );
 }
 .prices-view__table td.prices-view__input {
-  padding-block: var(--o-space-3);
+  padding-block: var(--k-space-3);
 }
 /* Held is right-aligned and Last price left-aligned: a wider gap keeps their figures apart. */
 .prices-view__table tr > :nth-child(3) {
-  padding-inline-start: var(--o-space-6);
+  padding-inline-start: var(--k-space-6);
 }
 .prices-view__num {
   text-align: end !important;
-  font-variant-numeric: var(--o-font-numeric);
+  font-variant-numeric: var(--k-font-numeric);
   white-space: nowrap;
 }
 .prices-view__group th {
   block-size: auto;
-  padding-block: var(--o-space-2);
+  padding-block: var(--k-space-2);
   vertical-align: middle;
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
-  line-height: var(--o-text-sm-lh);
-  font-weight: var(--o-weight-semibold);
-  background: var(--o-color-surface-sunken);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-text-sm-lh);
+  font-weight: var(--k-weight-semibold);
+  background: var(--k-color-surface-sunken);
 }
 .prices-view__last {
   display: flex;
   white-space: nowrap;
   align-items: center;
-  gap: var(--o-space-2);
-  font-variant-numeric: var(--o-font-numeric);
+  gap: var(--k-space-2);
+  font-variant-numeric: var(--k-font-numeric);
 }
 .prices-view__muted {
   display: block;
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
-  line-height: var(--o-text-sm-lh);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-text-sm-lh);
 }
 .prices-view__more {
   display: flex;
   justify-content: center;
-  padding-block-start: var(--o-space-3);
+  padding-block-start: var(--k-space-3);
 }
 </style>

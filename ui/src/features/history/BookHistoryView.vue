@@ -5,19 +5,19 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import type { HistoryRowDto } from '@/api/generated/types'
 import { localToday, useAllAccounts } from '@/api/queries'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OButton from '@/design-system/components/OButton.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OMenu from '@/design-system/components/OMenu.vue'
-import OPending from '@/design-system/components/OPending.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
-import OTable from '@/design-system/components/OTable.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KMenu from '@/design-system/components/KMenu.vue'
+import KPending from '@/design-system/components/KPending.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import KTable from '@/design-system/components/KTable.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import { useCommandRegistry } from '@/commands/registry'
 import type { MenuItem } from '@/design-system/components/menu'
-import type { OColumn } from '@/design-system/components/table'
+import type { KColumn } from '@/design-system/components/table'
 import { fullName } from '@/features/register/present'
 import { useFormat } from '@/i18n/context'
 import { formatDate, formatTimestamp } from '@/i18n/format/date'
@@ -139,18 +139,18 @@ function onRange(_start: number, end: number): void {
 const rowKey = (r: Row): string =>
   isEnd(r) ? 'end' : isDivider(r) ? `day:${r.date}` : String(r.seq)
 
-const columns = computed<OColumn<Row>[]>(() => [
+const columns = computed<KColumn<Row>[]>(() => [
   {
     id: 'time',
     header: t('history.list.time'),
-    width: 'calc(var(--o-space-9) * 2)',
+    width: 'calc(var(--k-space-9) * 2)',
     cell: (r) => {
       if (!isEntry(r)) return ''
       const full = formatTimestamp(r.recorded_at, ctx.value)
-      return h(OTooltip, { text: full }, () =>
+      return h(KTooltip, { text: full }, () =>
         h('span', [
           h('span', { 'aria-hidden': 'true' }, timeLabel(r.recorded_at, now.value, ctx.value)),
-          h('span', { class: 'o-visually-hidden' }, full),
+          h('span', { class: 'k-visually-hidden' }, full),
         ]),
       )
     },
@@ -158,12 +158,12 @@ const columns = computed<OColumn<Row>[]>(() => [
   {
     id: 'summary',
     header: t('history.list.change'),
-    minWidth: 'calc(var(--o-space-9) * 4)',
+    minWidth: 'calc(var(--k-space-9) * 4)',
     cell: (r) => {
       if (!isEntry(r)) return ''
       return h('span', { class: 'history-list__summary' }, [
         h('span', summaryText(r.summary, tr, ctx.value)),
-        r.kind === 'command' && r.undone ? h(OBadge, null, () => t('history.list.undone')) : null,
+        r.kind === 'command' && r.undone ? h(KBadge, null, () => t('history.list.undone')) : null,
         r.kind === 'audit'
           ? h('span', { class: 'history-list__muted' }, t('history.list.cant_undo'))
           : null,
@@ -173,7 +173,7 @@ const columns = computed<OColumn<Row>[]>(() => [
   {
     id: 'origin',
     header: t('history.list.origin'),
-    minWidth: 'calc(var(--o-space-9) * 2)',
+    minWidth: 'calc(var(--k-space-9) * 2)',
     cell: (r) => (isEntry(r) ? (originLabel(r, expert.value, tr) ?? '') : ''),
   },
 ])
@@ -236,15 +236,15 @@ async function showNewer(): Promise<void> {
   <section class="history-view">
     <ViewHeader :title="t('history.title')">
       <template #menu>
-        <OMenu :items="menuItems" :label="t('history.menu.more')">
+        <KMenu :items="menuItems" :label="t('history.menu.more')">
           <template #trigger>
-            <OIconButton :label="t('history.menu.more')" :icon="Ellipsis" />
+            <KIconButton :label="t('history.menu.more')" :icon="Ellipsis" />
           </template>
-        </OMenu>
+        </KMenu>
       </template>
     </ViewHeader>
-    <OPending v-if="shorten.compacting" />
-    <OInlineMessage v-if="shorten.error" tone="danger">{{ shorten.error }}</OInlineMessage>
+    <KPending v-if="shorten.compacting" />
+    <KInlineMessage v-if="shorten.error" tone="danger">{{ shorten.error }}</KInlineMessage>
     <HistoryFilterBar
       :filter="filter"
       :today="today"
@@ -254,26 +254,26 @@ async function showNewer(): Promise<void> {
     />
     <p v-if="pages.newer.value > 0" class="history-view__newer">
       <span>{{ t('history.list.newer', { count: pages.newer.value }, pages.newer.value) }}</span>
-      <OButton variant="ghost" @click="showNewer">{{ t('history.list.show_newer') }}</OButton>
+      <KButton variant="ghost" @click="showNewer">{{ t('history.list.show_newer') }}</KButton>
     </p>
-    <OInlineMessage v-if="pages.isError.value" tone="danger">
+    <KInlineMessage v-if="pages.isError.value" tone="danger">
       {{ t('history.list.error') }}
       <template #action>
-        <OButton @click="pages.retry()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="pages.retry()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
-    <OSkeleton v-if="pages.isPending.value" :rows="8" />
-    <OEmptyState
+    </KInlineMessage>
+    <KSkeleton v-if="pages.isPending.value" :rows="8" />
+    <KEmptyState
       v-else-if="!pages.isError.value && pages.rows.value.length === 0"
       :title="t('history.list.empty')"
       text=""
     >
       <template #actions>
-        <OButton @click="setFilter({})">{{ t('history.filter.clear') }}</OButton>
+        <KButton @click="setFilter({})">{{ t('history.filter.clear') }}</KButton>
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <div v-else-if="pages.rows.value.length > 0" class="history-view__table">
-      <OTable
+      <KTable
         ref="table"
         :rows="display"
         :columns="columns"
@@ -308,16 +308,16 @@ async function showNewer(): Promise<void> {
 .history-view__newer {
   display: flex;
   align-items: center;
-  gap: var(--o-space-2);
-  margin: 0 0 var(--o-space-2);
+  gap: var(--k-space-2);
+  margin: 0 0 var(--k-space-2);
 }
 :deep(.history-list__summary) {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   min-inline-size: 0;
 }
 :deep(.history-list__muted) {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 </style>

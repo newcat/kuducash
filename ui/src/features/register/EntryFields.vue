@@ -5,11 +5,11 @@ import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import type { AccountDto, CommodityDto } from '@/api/generated/types'
 import { queryKeys } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import ODateInput from '@/design-system/components/ODateInput.vue'
-import OField from '@/design-system/components/OField.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KDateInput from '@/design-system/components/KDateInput.vue'
+import KField from '@/design-system/components/KField.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import type { UiLanguage } from '@/i18n/locale'
 import { debounce } from '@/lib/debounce'
@@ -73,7 +73,7 @@ const err = (key: string) => {
   const e = props.errors[key]
   return e === undefined ? undefined : t(e.key, e.params ?? {})
 }
-/** OField's error prop, present only when there is one (exactOptionalPropertyTypes). */
+/** KField's error prop, present only when there is one (exactOptionalPropertyTypes). */
 const errorOf = (key: string): { error?: string } => {
   const e = err(key)
   return e === undefined ? {} : { error: e }
@@ -196,20 +196,20 @@ defineExpose({
 
 <template>
   <div ref="root" class="entry-fields" :class="`entry-fields--${layout}`">
-    <OField
+    <KField
       :label="t('register.column.date')"
       :hide-label="columns"
       class="entry-fields__cell entry-fields__date"
       data-field="date"
       :style="at(grid.date, 1)"
     >
-      <ODateInput
+      <KDateInput
         :model-value="form.date"
         :label="t('register.column.date')"
         @update:model-value="(d) => d !== null && update({ date: d }, 'date')"
       />
-    </OField>
-    <OField
+    </KField>
+    <KField
       v-if="showNumber"
       :label="t('register.column.number')"
       :hide-label="columns && grid.number !== null"
@@ -217,12 +217,12 @@ defineExpose({
       data-field="number"
       :style="numberPlace"
     >
-      <OTextInput
+      <KTextInput
         :model-value="form.number"
         @update:model-value="(v) => update({ number: v }, 'number')"
       />
-    </OField>
-    <OField
+    </KField>
+    <KField
       v-if="register.placeholder"
       :label="t('register.column.account')"
       :hide-label="columns"
@@ -231,14 +231,14 @@ defineExpose({
       :style="at(grid.account, 1)"
       v-bind="errorOf('account')"
     >
-      <OCombobox
+      <KCombobox
         :model-value="form.account"
         :label="t('register.column.account')"
         :options="accountOptions"
         @update:model-value="(a) => update({ account: a })"
       />
-    </OField>
-    <OField
+    </KField>
+    <KField
       :label="t('register.column.description')"
       :hide-label="columns"
       class="entry-fields__cell entry-fields__description"
@@ -246,7 +246,7 @@ defineExpose({
       :style="at(grid.description, 1)"
       v-bind="pausedHint ? { hint: pausedHint } : {}"
     >
-      <OCombobox
+      <KCombobox
         v-if="quickFill"
         :model-value="form.description"
         :label="t('register.column.description')"
@@ -255,13 +255,13 @@ defineExpose({
         @update:model-value="(v) => update({ description: v ?? '' })"
         @pick="(v) => emit('pick', v)"
       />
-      <OTextInput
+      <KTextInput
         v-else
         :model-value="form.description"
         @update:model-value="(v) => update({ description: v })"
       />
-    </OField>
-    <OField
+    </KField>
+    <KField
       v-if="splitting === null"
       data-field="category"
       class="entry-fields__cell entry-fields__category"
@@ -270,7 +270,7 @@ defineExpose({
       :hide-label="columns"
       v-bind="errorOf('category')"
     >
-      <OCombobox
+      <KCombobox
         :model-value="line?.account ?? null"
         :label="t(expert ? 'register.column.transfer.expert' : 'register.column.category')"
         :options="categories"
@@ -278,7 +278,7 @@ defineExpose({
         @update:model-value="(a) => updateLine({ account: a, convertedTouched: false }, 'category')"
         @create="(id, q) => emit('createCategory', id as CreateCategory, q)"
       />
-    </OField>
+    </KField>
     <EntryAmountField
       v-if="splitting !== 'expert'"
       data-field="amount"
@@ -330,14 +330,14 @@ defineExpose({
       class="entry-fields__cell entry-fields__split"
       :style="at(grid.category, 2)"
     >
-      <OButton
+      <KButton
         variant="secondary"
         :title="expert ? undefined : t('register.split.open_description')"
         @click="emit('split')"
-        >{{ t(expert ? 'register.split.open_expert.expert' : 'register.split.open') }}</OButton
+        >{{ t(expert ? 'register.split.open_expert.expert' : 'register.split.open') }}</KButton
       >
     </div>
-    <OField
+    <KField
       v-if="showNote"
       :label="t('register.entry.field.notes')"
       :hide-label="columns"
@@ -345,15 +345,15 @@ defineExpose({
       data-field="notes"
       :style="at(grid.description, 2)"
     >
-      <OTextInput
+      <KTextInput
         multiline
         :model-value="form.notes"
         v-bind="columns ? { placeholder: t('register.entry.field.notes') } : {}"
         @update:model-value="(v) => update({ notes: v }, 'notes')"
       />
-    </OField>
+    </KField>
     <div v-else class="entry-fields__cell entry-fields__note" :style="at(grid.description, 2)">
-      <OButton variant="ghost" @click="openNote">{{ t('register.entry.add_note') }}</OButton>
+      <KButton variant="ghost" @click="openNote">{{ t('register.entry.add_note') }}</KButton>
     </div>
   </div>
 </template>
@@ -364,11 +364,11 @@ defineExpose({
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--o-space-3) var(--o-space-4);
+  gap: var(--k-space-3) var(--k-space-4);
 }
 .entry-fields--stacked .entry-fields__description,
 .entry-fields--stacked .entry-fields__category {
-  flex: 1 1 calc(var(--o-space-9) * 3);
+  flex: 1 1 calc(var(--k-space-9) * 3);
 }
 /* The note starts the second group on a line of its own. */
 .entry-fields--stacked .entry-fields__notes,
@@ -378,12 +378,12 @@ defineExpose({
 /* In the register's columns: the cells' padding, aligned to the top of each line. */
 .entry-fields--columns {
   display: grid;
-  grid-template-columns: var(--o-table-columns);
+  grid-template-columns: var(--k-table-columns);
   align-items: start;
-  row-gap: var(--o-space-2);
+  row-gap: var(--k-space-2);
 }
 .entry-fields--columns .entry-fields__cell {
   min-inline-size: 0;
-  padding-inline: var(--o-cell-padding-x);
+  padding-inline: var(--k-cell-padding-x);
 }
 </style>

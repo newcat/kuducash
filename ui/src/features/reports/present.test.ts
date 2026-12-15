@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BucketDto, MissingPriceDto } from '@/api/generated/types'
 import type { FormatContext } from '@/i18n/context'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import { bucketLabel, missingMessage, searchLink, thinLabels } from './present'
 
 const en: FormatContext = {
@@ -13,7 +13,7 @@ const en: FormatContext = {
 }
 const de: FormatContext = { ...en, language: 'de', formats: 'de-DE' }
 const tr = (lang: 'en' | 'de') => {
-  const i18n = createOcashI18n(lang)
+  const i18n = createKuduCashI18n(lang)
   return (key: string, params?: Record<string, string>) => i18n.global.t(key, params ?? {})
 }
 

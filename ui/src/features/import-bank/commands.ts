@@ -1,6 +1,6 @@
 import type { Router } from 'vue-router'
-import type { OcashClient } from '@/api/client'
-import { OcashError } from '@/api/errors'
+import type { KuduCashClient } from '@/api/client'
+import { KuduCashError } from '@/api/errors'
 
 /**
  * The entry points of FEAT-IMPORT-BANK 1 that aren't commands of an account: starting the
@@ -28,7 +28,7 @@ export async function startStatementImport(d: StartDeps): Promise<void> {
 }
 
 export interface DropDeps {
-  client: OcashClient
+  client: KuduCashClient
   router: Router
   /** The open register's account when it is eligible, else null (section 1.4). */
   registerAccount: () => string | null
@@ -52,7 +52,7 @@ export async function dropStatement(path: string, d: DropDeps): Promise<boolean>
     })
     return true
   } catch (e) {
-    if (e instanceof OcashError && e.code === 'import.not_a_statement') return false
+    if (e instanceof KuduCashError && e.code === 'import.not_a_statement') return false
     d.report(e)
     return true
   }

@@ -49,7 +49,7 @@ describe('shortcuts', () => {
     expect(isSingleKey(parseShortcut('F6'))).toBe(false)
   })
 
-  it('formats per platform for OKbd', () => {
+  it('formats per platform for KKbd', () => {
     expect(formatShortcut(parseShortcut('Mod+Shift+L'), true)).toEqual(['⌘', '⇧', 'L'])
     expect(formatShortcut(parseShortcut('Mod+Shift+L'), false)).toEqual(['Ctrl', 'Shift', 'L'])
   })

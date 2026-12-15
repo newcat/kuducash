@@ -3,7 +3,7 @@ import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useClient } from '@/api'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import type {
   AccountDto,
   CommodityDto,
@@ -12,7 +12,7 @@ import type {
   TransactionDto,
   TransactionEditDto,
 } from '@/api/generated/types'
-import { localToday, useOcashMutation } from '@/api/queries'
+import { localToday, useKuduCashMutation } from '@/api/queries'
 import { useToast } from '@/design-system/components/toast'
 import { useRegisterFilters } from '@/stores/register-filters'
 import { useRegisterSession } from '@/stores/register-session'
@@ -77,7 +77,7 @@ export function useEntry(opts: {
   const form = ref<EntryFormState>(initial.value) as Ref<EntryFormState>
   /** Errors show once the user tried to save, and then follow the fields (§5.9). */
   const attempted = ref(false)
-  const coreError = ref<OcashError | null>(null)
+  const coreError = ref<KuduCashError | null>(null)
   /** An edited transaction has a Reconciled split in this account (entry_form, §10.5). */
   const reconciled = ref(false)
   /** An edit's transaction as stored: Edit splits keeps its ids, states, actions and notes. */
@@ -125,7 +125,7 @@ export function useEntry(opts: {
   const warning = computed(() => validation.value.warning)
   const dirty = computed(() => expertState.value !== null || isDirty(initial.value, form.value))
 
-  const mutation = useOcashMutation({
+  const mutation = useKuduCashMutation({
     mutationFn: (f: EntryFormState) =>
       client.call('save_entry', {
         cleared: opts.cleared?.value ?? false,
@@ -156,7 +156,7 @@ export function useEntry(opts: {
       form?: EntryFormState
       attempted?: boolean
       reconciled?: boolean
-      error?: OcashError | null
+      error?: KuduCashError | null
       stored?: TransactionDto | null
     } = {},
   ) {
@@ -222,7 +222,7 @@ export function useEntry(opts: {
     return true
   }
 
-  const expertMutation = useOcashMutation({
+  const expertMutation = useKuduCashMutation({
     mutationFn: async (v: { id: string | null; state: ExpertState; header: EntryFormState }) => {
       const built = expertDraft(v.state, v.header, needsConverted)
       const tick = v.id === null && (opts.cleared?.value ?? false)
@@ -246,7 +246,7 @@ export function useEntry(opts: {
     },
   })
 
-  const createM = useOcashMutation({
+  const createM = useKuduCashMutation({
     mutationFn: (v: { name: string; direction: Direction }) =>
       client.call('create_account', {
         draft: {
@@ -279,7 +279,7 @@ export function useEntry(opts: {
       await queryClient.invalidateQueries()
       return done.value.id
     } catch (e) {
-      coreError.value = e as OcashError
+      coreError.value = e as KuduCashError
       return null
     }
   }
@@ -310,7 +310,7 @@ export function useEntry(opts: {
         header: form.value,
       })
     } catch (e) {
-      coreError.value = e as OcashError
+      coreError.value = e as KuduCashError
       return null
     }
   }
@@ -341,7 +341,7 @@ export function useEntry(opts: {
       try {
         committed = await mutation.mutateAsync(saving)
       } catch (e) {
-        coreError.value = e as OcashError
+        coreError.value = e as KuduCashError
         return 'failed'
       }
     }

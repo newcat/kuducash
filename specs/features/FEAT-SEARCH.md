@@ -32,7 +32,7 @@ its first results also appear in the command palette.
 
 GnuCash's Find dialog builds criteria row by row ("Description" "contains" "…", add
 criterion, choose "all" or "any") and opens the results as a separate register. It's
-powerful but slow for the everyday case, "where's that transaction?". ocash makes the
+powerful but slow for the everyday case, "where's that transaction?". KuduCash makes the
 everyday case one field and `Enter`. The criteria that matter (period, account, amount,
 status) are filters next to it, and the answer to "how much?" is a total over the
 results.
@@ -76,7 +76,7 @@ not part of this spec (resolved question 1).
 
 ### 3. Criteria
 
-1. **Text** (`OTextInput` of type search, label "Search transactions"): the words
+1. **Text** (`KTextInput` of type search, label "Search transactions"): the words
    typed, separated by spaces. A transaction matches if **every word** matches at
    least one of:
    - its description, number, notes, or the memo of any split;
@@ -98,11 +98,11 @@ not part of this spec (resolved question 1).
 2. **Period:** All (default), This month, Last month, This year, Last year, the fiscal
    year variants, and Custom range, with the same meaning as the register's
    (FEAT-REGISTER 9.1). It filters by post date.
-3. **Account or category** (`OCombobox` with all accounts and categories, hidden ones
+3. **Account or category** (`KCombobox` with all accounts and categories, hidden ones
    included and marked): keeps transactions with at least one split in it. **Include
    sub-accounts** (on by default for accounts with children) also keeps splits in its
    descendants.
-4. **Amount** (from and to, `OAmountInput` without a commodity affix): keeps
+4. **Amount** (from and to, `KAmountInput` without a commodity affix): keeps
    transactions whose amount (section 4.3) lies within the range, inclusive, compared
    as an absolute value. Either end may be empty. "From" can't exceed "to" (inline
    error, P8).
@@ -113,7 +113,7 @@ not part of this spec (resolved question 1).
 6. Criteria combine with AND. **Clear filters** resets all of them except the text.
 7. **No criteria at all:** the view lists every transaction in the book, newest first.
    This makes it an all-transactions list (resolved question 4).
-8. **Close matches** (`OCheckbox` next to the text field, off by default): when on, a
+8. **Close matches** (`KCheckbox` next to the text field, off by default): when on, a
    word of the text also matches a word in a description, number, notes or memo, or account name
    (3.1) that differs from it by a typo.
    - Both are normalised as in 3.1, and the field is split into words at spaces and
@@ -131,12 +131,12 @@ not part of this spec (resolved question 1).
 
 ### 4. Results
 
-1. **The list** is an `OTable`, one row per transaction, virtualised and loaded in pages
+1. **The list** is an `KTable`, one row per transaction, virtualised and loaded in pages
    (NFR-PERFORMANCE 3.1). A count above it: "214 transactions". Upcoming transactions
    (FEAT-REGISTER 2.4) and voided transactions (with the "Voided" badge and the struck
    amount, FEAT-REGISTER 2.5) are included and shown as in the register.
 2. **Columns without an account filter:**
-   - **Date** (`ODate`).
+   - **Date** (`KDate`).
    - **Description**, with the number before it if there is one. Beneath it in
      `text-muted`, the transaction's notes as in the register (FEAT-REGISTER 3.1: the
      first line, ending in "…" when more follows, with the full text in a tooltip and in
@@ -201,7 +201,7 @@ not part of this spec (resolved question 1).
    Amounts in a commodity without a rate that net to zero across dates still make the
    total incomplete and are listed with their net (e.g. "USD 0.00"), because the rates
    of different dates differ.
-6. The total may arrive after the first results. Until then the strip shows `OSkeleton`
+6. The total may arrive after the first results. Until then the strip shows `KSkeleton`
    placeholders. It is never computed by the UI (CLAUDE.md §5.4).
 
 ### 6. States
@@ -212,10 +212,10 @@ not part of this spec (resolved question 1).
    text), with **Clear filters** when filters are set, and the hint "Try fewer words or
    a longer period." With text and Close matches off, the hint adds "Turn on Close
    matches to allow for typos." The total isn't shown.
-3. **Loading:** `OSkeleton` rows while the first page loads. Typing is debounced by
+3. **Loading:** `KSkeleton` rows while the first page loads. Typing is debounced by
    about 100 ms (NFR-PERFORMANCE 3.4). Results of an older query never replace those of
    a newer one.
-4. **Errors:** a failed query shows an `OInlineMessage` with **Try again**, and keeps
+4. **Errors:** a failed query shows an `KInlineMessage` with **Try again**, and keeps
    the criteria.
 5. **Large data:** the first results appear within 1 s with the reference book,
    whatever the criteria (NFR-PERFORMANCE 2). The total appears within 2 s. Beyond
@@ -461,7 +461,7 @@ None.
    indexes "description, number, notes and memos".)
    _Proposal accepted_
 10. **Sortable table headers.** Section 4.6 is the first sortable table. (Proposal:
-    UX-DESIGN-SYSTEM's `OTable` entry gains "Opt-in sortable columns (FEAT-SEARCH 4.6):
+    UX-DESIGN-SYSTEM's `KTable` entry gains "Opt-in sortable columns (FEAT-SEARCH 4.6):
     the header is a button with `aria-sort`, activated by click or `Enter`; repeating
     reverses.")
     _Proposal accepted_

@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { localToday } from '@/api/queries'
 import { resetToasts } from '@/design-system/components/toast'
 import { settle, stubLayout } from '@/test/shell'
@@ -130,7 +130,7 @@ describe('setup step 3: accounts', () => {
   it('FEAT-BOOK-CREATE 2.3.4: a row error from the server is shown on that row', async () => {
     await toAccounts({
       set_up_accounts: () => {
-        throw new OcashError('app.batch', { index: '1' }, [{ code: 'account.invalid_name' }])
+        throw new KuduCashError('app.batch', { index: '1' }, [{ code: 'account.invalid_name' }])
       },
     })
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))

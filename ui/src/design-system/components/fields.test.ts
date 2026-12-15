@@ -2,14 +2,14 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { testGlobal } from '@/test/global'
-import OField from './OField.vue'
-import OTextInput from './OTextInput.vue'
+import KField from './KField.vue'
+import KTextInput from './KTextInput.vue'
 
 describe('fields', () => {
-  it('OField links label, hint and error to its control', () => {
-    const w = mount(OField, {
+  it('KField links label, hint and error to its control', () => {
+    const w = mount(KField, {
       props: { label: 'Name', hint: 'As on the statement', error: 'Enter a name.' },
-      slots: { default: () => h(OTextInput, { modelValue: '' }) },
+      slots: { default: () => h(KTextInput, { modelValue: '' }) },
       global: testGlobal(),
     })
     const input = w.get('input')
@@ -17,16 +17,16 @@ describe('fields', () => {
     expect(id).not.toBe('')
     expect(w.get('label').attributes('for')).toBe(id)
     const describedBy = (input.attributes('aria-describedby') ?? '').split(' ')
-    const hint = w.get('.o-field__hint').attributes('id')
-    const error = w.get('.o-field__error').attributes('id')
+    const hint = w.get('.k-field__hint').attributes('id')
+    const error = w.get('.k-field__error').attributes('id')
     expect(describedBy).toEqual(expect.arrayContaining([hint, error]))
     expect(input.attributes('aria-invalid')).toBe('true')
   })
 
   it('without an error the control is not invalid', () => {
-    const w = mount(OField, {
+    const w = mount(KField, {
       props: { label: 'Name', id: 'name' },
-      slots: { default: () => h(OTextInput, { modelValue: 'x' }) },
+      slots: { default: () => h(KTextInput, { modelValue: 'x' }) },
       global: testGlobal(),
     })
     expect(w.get('input').attributes('id')).toBe('name')
@@ -34,25 +34,25 @@ describe('fields', () => {
     expect(w.get('input').attributes('aria-describedby')).toBeUndefined()
   })
 
-  it('OField can hide its label visually; it stays the accessible name', () => {
-    const w = mount(OField, {
+  it('KField can hide its label visually; it stays the accessible name', () => {
+    const w = mount(KField, {
       props: { label: 'Amount (EUR)', hideLabel: true },
-      slots: { default: () => h(OTextInput, { modelValue: '' }) },
+      slots: { default: () => h(KTextInput, { modelValue: '' }) },
       global: testGlobal(),
     })
     const label = w.get('label')
-    expect(label.classes()).toContain('o-visually-hidden')
+    expect(label.classes()).toContain('k-visually-hidden')
     expect(label.attributes('for')).toBe(w.get('input').attributes('id'))
   })
 
-  it('OTextInput emits update:modelValue', async () => {
-    const w = mount(OTextInput, { props: { modelValue: '' }, global: testGlobal() })
+  it('KTextInput emits update:modelValue', async () => {
+    const w = mount(KTextInput, { props: { modelValue: '' }, global: testGlobal() })
     await w.get('input').setValue('Bakery')
     expect(w.emitted('update:modelValue')?.[0]).toEqual(['Bakery'])
   })
 })
 
-describe('OTextInput multiline', () => {
+describe('KTextInput multiline', () => {
   /** A form that saves on Enter, like the register's entry row. */
   function mountInForm(initial = '') {
     const saved = ref(0)
@@ -60,7 +60,7 @@ describe('OTextInput multiline', () => {
     const Host = defineComponent({
       setup: () => () =>
         h('div', { onKeydown: (e: KeyboardEvent) => e.key === 'Enter' && (saved.value += 1) }, [
-          h(OTextInput, {
+          h(KTextInput, {
             multiline: true,
             modelValue: value.value,
             'onUpdate:modelValue': (v: string) => (value.value = v),
@@ -136,10 +136,10 @@ describe('OTextInput multiline', () => {
     w.unmount()
   })
 
-  it('is labelled by its OField like the single-line field', () => {
-    const w = mount(OField, {
+  it('is labelled by its KField like the single-line field', () => {
+    const w = mount(KField, {
       props: { label: 'Note' },
-      slots: { default: () => h(OTextInput, { modelValue: '', multiline: true }) },
+      slots: { default: () => h(KTextInput, { modelValue: '', multiline: true }) },
       global: testGlobal(),
     })
     expect(w.get('label').attributes('for')).toBe(w.get('textarea').attributes('id'))

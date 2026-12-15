@@ -4,19 +4,19 @@ import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useClient } from '@/api'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import type { BookFileDto } from '@/api/generated/types'
 import { useCommandRegistry } from '@/commands/registry'
-import OButton from '@/design-system/components/OButton.vue'
-import OContextMenu from '@/design-system/components/OContextMenu.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KContextMenu from '@/design-system/components/KContextMenu.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import type { MenuItem } from '@/design-system/components/menu'
 import { usePlatform } from '@/platform/platform'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useRecentBooks } from '@/stores/recent'
 import { useShellStore } from '@/stores/shell'
-import { isOcashFile, sourceForPath } from '@/features/import-gnucash/commands'
+import { isKuduCashFile, sourceForPath } from '@/features/import-gnucash/commands'
 import { useFailureReport } from '@/shell/session'
 import { openBookAt } from './open'
 import { isBookProblem, problemMessage } from './problems'
@@ -50,7 +50,7 @@ interface Entry {
 const next = computed(() => route.query.next)
 
 // Web: the server's books folder (UX-APP-SHELL 2.3).
-const books = useQuery<BookFileDto[], OcashError>({
+const books = useQuery<BookFileDto[], KuduCashError>({
   queryKey: ['list_books'],
   enabled: !desktop,
   queryFn: async () => (await client.call('list_books', {}, { background: true })).books,
@@ -59,7 +59,7 @@ const books = useQuery<BookFileDto[], OcashError>({
 })
 // Desktop: whether each recent book's file is still there (UX-APP-SHELL 2.2).
 const recentPaths = computed(() => recent.books.map((b) => b.path))
-const exists = useQuery<boolean[], OcashError>({
+const exists = useQuery<boolean[], KuduCashError>({
   queryKey: computed(() => ['book_files_exist', recentPaths.value]),
   enabled: computed(() => desktop && recentPaths.value.length > 0),
   queryFn: async () =>
@@ -71,8 +71,8 @@ const folderOf = (path: string) => path.replace(/[\\/][^\\/]*$/, '')
 const explanation = (b: BookFileDto): string | null =>
   b.status === 'unencrypted'
     ? t('shell.start.unencrypted')
-    : b.status === 'not_an_ocash_book'
-      ? t('shell.start.not_an_ocash_book')
+    : b.status === 'not_a_kuducash_book'
+      ? t('shell.start.not_a_kuducash_book')
       : null
 
 const entries = computed<Entry[]>(() => {
@@ -186,7 +186,7 @@ async function dropped(path: string): Promise<void> {
   clearProblem()
   try {
     const source = await sourceForPath(client, path)
-    if (source === null) dropMessage.value = t('book.problem.not_an_ocash_book')
+    if (source === null) dropMessage.value = t('book.problem.not_a_kuducash_book')
     else await router.push({ path: '/start/import', query: { source: source.source } })
   } catch (e) {
     report(e)
@@ -196,7 +196,7 @@ const stopDrop = desktop
   ? platform.onFileDrop((paths) => {
       const path = paths[0]
       if (path === undefined) return
-      if (isOcashFile(path)) void openPath(path)
+      if (isKuduCashFile(path)) void openPath(path)
       else void dropped(path)
     })
   : () => undefined
@@ -205,14 +205,14 @@ onBeforeUnmount(stopDrop)
 
 <template>
   <section class="start">
-    <p class="start__name" aria-hidden="true">ocash</p>
+    <p class="start__name" aria-hidden="true">KuduCash</p>
     <ViewHeader :title="t('shell.start.title')" />
     <div aria-live="polite">
-      <OInlineMessage v-if="problem" tone="danger" dismissible @dismiss="clearProblem">{{
+      <KInlineMessage v-if="problem" tone="danger" dismissible @dismiss="clearProblem">{{
         problem
-      }}</OInlineMessage>
+      }}</KInlineMessage>
     </div>
-    <OContextMenu v-if="entries.length > 0" :items="menuItems">
+    <KContextMenu v-if="entries.length > 0" :items="menuItems">
       <ul
         class="start__books"
         role="listbox"
@@ -237,26 +237,26 @@ onBeforeUnmount(stopDrop)
           <span v-if="e.detail" class="start__why">{{ e.detail }}</span>
         </li>
       </ul>
-    </OContextMenu>
-    <OEmptyState
+    </KContextMenu>
+    <KEmptyState
       v-if="entries.length === 0 && !loading"
       :title="t('shell.start.empty_title')"
       :text="t('shell.start.empty_text')"
     >
       <template #actions>
-        <OButton variant="primary" @click="go('/start/create')()">{{
+        <KButton variant="primary" @click="go('/start/create')()">{{
           t('shell.start.create')
-        }}</OButton>
-        <OButton v-if="desktop" @click="openDialog">{{ t('shell.start.open') }}</OButton>
-        <OButton @click="go('/start/import')()">{{ t('shell.start.import') }}</OButton>
+        }}</KButton>
+        <KButton v-if="desktop" @click="openDialog">{{ t('shell.start.open') }}</KButton>
+        <KButton @click="go('/start/import')()">{{ t('shell.start.import') }}</KButton>
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <div v-else-if="entries.length > 0" class="start__actions">
-      <OButton variant="primary" @click="go('/start/create')()">{{
+      <KButton variant="primary" @click="go('/start/create')()">{{
         t('shell.start.create')
-      }}</OButton>
-      <OButton v-if="desktop" @click="openDialog">{{ t('shell.start.open') }}</OButton>
-      <OButton @click="go('/start/import')()">{{ t('shell.start.import') }}</OButton>
+      }}</KButton>
+      <KButton v-if="desktop" @click="openDialog">{{ t('shell.start.open') }}</KButton>
+      <KButton @click="go('/start/import')()">{{ t('shell.start.import') }}</KButton>
     </div>
   </section>
 </template>
@@ -265,51 +265,51 @@ onBeforeUnmount(stopDrop)
 .start {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .start__name {
   margin: 0;
-  color: var(--o-color-accent);
-  font-size: var(--o-text-lg);
-  font-weight: var(--o-weight-semibold);
+  color: var(--k-color-accent);
+  font-size: var(--k-text-lg);
+  font-weight: var(--k-weight-semibold);
 }
 .start__books {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-1);
+  gap: var(--k-space-1);
   margin: 0;
-  padding: var(--o-space-1);
-  border: 1px solid var(--o-color-border-subtle);
-  border-radius: var(--o-radius-md);
+  padding: var(--k-space-1);
+  border: 1px solid var(--k-color-border-subtle);
+  border-radius: var(--k-radius-md);
   list-style: none;
 }
 .start__books:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 .start__book {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-1);
-  padding: var(--o-space-3) var(--o-space-4);
-  border-radius: var(--o-radius-sm);
+  gap: var(--k-space-1);
+  padding: var(--k-space-3) var(--k-space-4);
+  border-radius: var(--k-radius-sm);
   cursor: pointer;
 }
 .start__book--active {
-  background: var(--o-color-surface-selected);
+  background: var(--k-color-surface-selected);
 }
 .start__book[aria-disabled='true'] {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
   cursor: default;
 }
 .start__why {
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .start__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 @media (forced-colors: active) {
   .start__book--active {

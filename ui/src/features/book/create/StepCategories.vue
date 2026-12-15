@@ -3,13 +3,13 @@ import { Check } from '@lucide/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { TemplateKeyDto, TemplateNodeDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import ORadioGroup from '@/design-system/components/ORadioGroup.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KRadioGroup from '@/design-system/components/KRadioGroup.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
 
 /**
  * Step 4, "Categories" (FEAT-BOOK-CREATE 2): a starter template with a checkbox per
@@ -62,7 +62,7 @@ async function load(key: Choice): Promise<void> {
     templates.set(key, r.nodes)
     if (choice.value === key) nodes.value = r.nodes
   } catch (e) {
-    error.value = presentError(OcashError.from(e), translate, (k) => i18n.te(k)).message
+    error.value = presentError(KuduCashError.from(e), translate, (k) => i18n.te(k)).message
   } finally {
     loading.value = false
   }
@@ -141,7 +141,7 @@ async function submit(): Promise<void> {
     })
     emit('done')
   } catch (e) {
-    error.value = presentError(OcashError.from(e), translate, (k) => i18n.te(k)).message
+    error.value = presentError(KuduCashError.from(e), translate, (k) => i18n.te(k)).message
   } finally {
     pending.value = false
   }
@@ -151,9 +151,9 @@ async function submit(): Promise<void> {
 <template>
   <form class="categories" novalidate @submit.prevent="submit">
     <div class="categories__body">
-      <ORadioGroup v-model="choice" :options="options" :label="t('setup.categories.title')" />
+      <KRadioGroup v-model="choice" :options="options" :label="t('setup.categories.title')" />
       <div class="categories__preview">
-        <OSkeleton v-if="loading" :rows="6" />
+        <KSkeleton v-if="loading" :rows="6" />
         <template v-else>
           <div v-for="g in groups" :key="g.cls" class="categories__group">
             <h3 :id="`setup-categories-${g.cls}`" class="categories__heading">{{ g.label }}</h3>
@@ -173,7 +173,7 @@ async function submit(): Promise<void> {
                 @keydown="onItemKeydown($event, n)"
               >
                 <span class="categories__box" :data-checked="isChecked(n) ? 'true' : undefined">
-                  <OIcon v-if="isChecked(n)" :icon="Check" />
+                  <KIcon v-if="isChecked(n)" :icon="Check" />
                 </span>
                 {{ nameOf(n.slug) }}
               </li>
@@ -183,7 +183,7 @@ async function submit(): Promise<void> {
       </div>
     </div>
     <div aria-live="polite">
-      <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+      <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
     </div>
     <slot name="actions" :pending="pending" />
   </form>
@@ -193,23 +193,23 @@ async function submit(): Promise<void> {
 .categories {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .categories__body {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .categories__preview {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .categories__heading {
-  margin: 0 0 var(--o-space-2);
-  font-size: var(--o-text-body);
-  font-weight: var(--o-weight-semibold);
+  margin: 0 0 var(--k-space-2);
+  font-size: var(--k-text-body);
+  font-weight: var(--k-weight-semibold);
 }
 .categories__tree {
   margin: 0;
@@ -218,26 +218,26 @@ async function submit(): Promise<void> {
 }
 .categories__item {
   display: flex;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   align-items: center;
-  padding-block: var(--o-space-1);
+  padding-block: var(--k-space-1);
   cursor: pointer;
 }
 .categories__item--child {
-  padding-inline-start: var(--o-space-5);
+  padding-inline-start: var(--k-space-5);
 }
 .categories__box {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: var(--o-icon-md);
-  block-size: var(--o-icon-md);
-  border: 1px solid var(--o-color-border-strong);
-  border-radius: var(--o-radius-sm);
+  inline-size: var(--k-icon-md);
+  block-size: var(--k-icon-md);
+  border: 1px solid var(--k-color-border-strong);
+  border-radius: var(--k-radius-sm);
 }
 .categories__box[data-checked] {
-  background: var(--o-color-accent);
-  border-color: var(--o-color-accent);
-  color: var(--o-color-on-accent);
+  background: var(--k-color-accent);
+  border-color: var(--k-color-accent);
+  color: var(--k-color-on-accent);
 }
 </style>

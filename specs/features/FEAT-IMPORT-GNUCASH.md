@@ -27,12 +27,12 @@ depends_on:
 ## Summary
 
 A GnuCash user picks **Import from GnuCash…**, chooses their GnuCash file (XML,
-compressed or not, or SQLite), and gets a **new ocash book** with their accounts,
+compressed or not, or SQLite), and gets a **new KuduCash book** with their accounts,
 securities, transactions and prices carried over exactly. Before anything is written,
-ocash checks the whole file and shows what it found, what it will adjust and what it
-can't carry over yet. If the file contains something ocash can't store without changing
+KuduCash checks the whole file and shows what it found, what it will adjust and what it
+can't carry over yet. If the file contains something KuduCash can't store without changing
 what the book says, the import stops and lists every problem, so the user can fix it in
-GnuCash and try again. After the import, ocash proves that every account balance
+GnuCash and try again. After the import, KuduCash proves that every account balance
 matches the GnuCash file. The GnuCash file is never changed.
 
 ## Context & motivation
@@ -42,19 +42,19 @@ first-class feature, not an afterthought." The expert user of UX-PRINCIPLES ofte
 comes from GnuCash, and won't switch without their history.
 
 GnuCash stores amounts as rationals, uses about 13 flat account types, timestamps
-instead of dates, and allows data that ocash refuses (unbalanced transactions, groups
-holding transactions, duplicate names). ocash's model was designed to make the import
+instead of dates, and allows data that KuduCash refuses (unbalanced transactions, groups
+holding transactions, duplicate names). KuduCash's model was designed to make the import
 lossless where it matters (DOM-TRANSACTION). Where the models differ, this spec defines
 one explicit rule per case. Every adjustment is reported, nothing is dropped silently,
 and anything that would change the meaning of the book stops the import.
 
-Until the MVP is released, only test books exist. Data that ocash can't hold yet
+Until the MVP is released, only test books exist. Data that KuduCash can't hold yet
 (scheduled transactions, budgets, business records, lots) is skipped and reported; as
 those features arrive, importing the same GnuCash file again carries more of it over.
 
 ## User stories
 
-- As a GnuCash user, I want to bring my whole book into ocash in one go, with every
+- As a GnuCash user, I want to bring my whole book into KuduCash in one go, with every
   balance exactly as it was.
 - As a GnuCash user, I want to know before I commit what will be imported, what will be
   adjusted and what will be left behind.
@@ -62,7 +62,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
   imported, so that I can fix it in GnuCash.
 - As a cautious user, I want proof that nothing was lost, and my GnuCash file left
   untouched.
-- As a web-mode user, I want to upload my GnuCash file to my ocash server and get a
+- As a web-mode user, I want to upload my GnuCash file to my KuduCash server and get a
   protected book.
 
 ## Behaviour
@@ -72,10 +72,10 @@ those features arrive, importing the same GnuCash file again carries more of it 
 1. **Import from GnuCash…** on the start screen (UX-APP-SHELL 2), in the desktop book
    menu, and in the palette (`book.importGnucash`). On desktop, from an open book, the
    flow opens in a new window, and the imported book opens there (UX-APP-SHELL 1.2).
-2. **Drag and drop:** dropping a file onto the start screen or any ocash window that is
+2. **Drag and drop:** dropping a file onto the start screen or any KuduCash window that is
    recognised as a GnuCash book (section 3) starts the flow at step 2 with that file.
    This amends FEAT-BOOK-CREATE 4.4, whose message stays for files that are neither
-   ocash nor GnuCash books.
+   KuduCash nor GnuCash books.
 3. The import always creates a **new book**. Importing into an existing book is out of
    scope.
 
@@ -89,7 +89,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
    - Desktop: **Choose file…** opens the native file dialog via the `Platform`
      interface, filtered to `*.gnucash`, `*.xml`, `*.gz`, `*.sqlite`, `*.sqlite3`, with
      an "All files" option.
-   - Web mode: an upload field (`OFileInput`-style, styled per UX-DESIGN-SYSTEM) that
+   - Web mode: an upload field (`KFileInput`-style, styled per UX-DESIGN-SYSTEM) that
      also accepts a dropped file. The file is sent to the server (section 11.4).
    - Choosing a file reads and checks it right away (section 3 to 8), with progress per
      NFR-PERFORMANCE 2.2 and **Cancel**. Then step 2 follows.
@@ -143,11 +143,11 @@ those features arrive, importing the same GnuCash file again carries more of it 
 ### 4. Commodities
 
 1. **Currencies:** a GnuCash commodity in the `CURRENCY` (`ISO4217`) namespace maps to the
-   ocash currency with the same ISO code (DOM-MONEY rule 2).
-2. **Unsupported currencies:** if a currency that isn't in ocash's built-in table (e.g.
+   KuduCash currency with the same ISO code (DOM-MONEY rule 2).
+2. **Unsupported currencies:** if a currency that isn't in KuduCash's built-in table (e.g.
    DEM, FRF, ATS, or XAU and XAG, which GnuCash files as currencies) is **used** (by an
    account, a transaction or a price), the check is **blocked**, and the problem lists
-   the codes: "This book uses currencies ocash doesn't support yet: DEM, FRF." Unused
+   the codes: "This book uses currencies KuduCash doesn't support yet: DEM, FRF." Unused
    ones are skipped without a report entry.
 3. **Securities:** every other commodity becomes a security, except GnuCash's internal
    `template` namespace, which is skipped:
@@ -217,7 +217,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
      get " (2)", " (3)", … appended, in tree order (adjustment).
    - **Placeholder with splits (DOM-ACCOUNT rule 11):** imported as an ordinary account
      (adjustment).
-7. **Text longer than ocash allows** is shortened to the limit, and the **full original
+7. **Text longer than KuduCash allows** is shortened to the limit, and the **full original
    text** is added to the notes of the same account or transaction, on its own line as
    "{field label} in GnuCash: {full text}" (catalog text). Limits: account name 200 and
    code 32 (DOM-ACCOUNT rule 1); account description 500; transaction number 32 and
@@ -230,7 +230,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
 
 ### 6. Transactions and splits
 
-1. Every GnuCash transaction becomes one ocash transaction with a new id (UUIDv7).
+1. Every GnuCash transaction becomes one KuduCash transaction with a new id (UUIDv7).
    GnuCash GUIDs are not kept.
 2. **Fields:** transaction currency, number, description, notes (slot `notes`), and per
    split: account, value, amount (GnuCash _quantity_), memo, action and reconcile
@@ -243,7 +243,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
    account eligible for statement import (FEAT-IMPORT-BANK 1.3), becomes that split's
    `bank_ref`, shortened to 255 characters (adjustment). _(Added with the acceptance of
    FEAT-IMPORT-BANK.)_
-3. **Post date:** the GnuCash post date is a timestamp. The ocash post date is the
+3. **Post date:** the GnuCash post date is a timestamp. The KuduCash post date is the
    **UTC calendar date of that timestamp plus 12 hours**. This yields the intended date
    both for GnuCash's current "neutral time" (10:59:00 UTC) and for older books that
    stored local midnight, in every time zone from UTC−11 to UTC+12, without depending on
@@ -260,7 +260,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
    100 → `0.125`, the security's scale becomes 3 (section 4.3).
 6. **Reconcile state:**
 
-   | GnuCash      | ocash           | `reconciled_on`                                                                       |
+   | GnuCash      | KuduCash        | `reconciled_on`                                                                       |
    | ------------ | --------------- | ------------------------------------------------------------------------------------- |
    | `n`          | `NotReconciled` | —                                                                                     |
    | `c`          | `Cleared`       | —                                                                                     |
@@ -270,7 +270,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
 
 7. **Void:** a transaction GnuCash marks as voided (slot `void-reason`, with the
    original amounts in the splits' `void-former-value` and `void-former-amount` slots)
-   becomes a voided ocash transaction (DOM-TRANSACTION rule 13) with the GnuCash reason
+   becomes a voided KuduCash transaction (DOM-TRANSACTION rule 13) with the GnuCash reason
    and the original values and amounts. An empty reason becomes "Voided in GnuCash"
    (catalog text, adjustment). If the original amounts are missing, the void record
    holds zero originals (adjustment). The originals must themselves satisfy every rule
@@ -315,7 +315,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
    adjustments (e.g. 214 merged prices) appear as one line with the count, and the
    saved report lists the items.
 3. **Problems** block the import. Each problem kind:
-   - a currency not supported by ocash (section 4.2);
+   - a currency not supported by KuduCash (section 4.2);
    - a transaction that doesn't balance: its values don't sum to zero, including a
      single split with a non-zero value. Example: splits −42.50 and +42.00 EUR,
      "Doesn't balance: off by 0.50 EUR";
@@ -333,7 +333,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
 
 ### 10. Not imported
 
-1. GnuCash data that ocash doesn't model is skipped. Step 2 and the report list each kind
+1. GnuCash data that KuduCash doesn't model is skipped. Step 2 and the report list each kind
    that occurs, with its count:
    - scheduled transactions (and their template accounts and transactions);
    - budgets;
@@ -380,19 +380,19 @@ those features arrive, importing the same GnuCash file again carries more of it 
 
 1. **All or nothing:** the book is built in a temporary file and renamed into place only
    when complete and verified (DOM-BOOK rule 10). Cancelling, a crash or a failed
-   verification leaves no `.ocash` file and no temporary file behind (the temporary file
+   verification leaves no `.kuducash` file and no temporary file behind (the temporary file
    is removed on cancel and on the next start after a crash). The book never overwrites
    an existing file (DOM-BOOK rule 9); the file name follows FEAT-BOOK-CREATE 2 step 1.
 2. Every imported entity passes the same domain validation as any other command
    (accounts, commodities, transactions, prices). The check (section 9) is designed so
    that this never fails; if it does, it is treated like a failed verification (rule 4).
-3. **Balance check:** after writing, and before the rename, ocash compares for every
+3. **Balance check:** after writing, and before the rename, KuduCash compares for every
    imported account its own balance in the new book (DOM-ACCOUNT rule 15, all dates)
    with the sum of that account's split quantities computed independently from the
    GnuCash file (voided splits count as zero, as in GnuCash), and the number of imported
    transactions with the number in the file minus the skipped ones.
-4. **If anything differs**, it's a bug in ocash, not in the user's data: the book is not
-   kept, and the flow shows "ocash made a mistake importing this book, so it didn't keep
+4. **If anything differs**, it's a bug in KuduCash, not in the user's data: the book is not
+   kept, and the flow shows "KuduCash made a mistake importing this book, so it didn't keep
    the result. Your GnuCash file is unchanged. Please report this problem." with **Save
    details…** (counts and the account full names that differ, no amounts).
 5. **History:** the new book's history holds the book creation entry and **one `Audit`
@@ -447,7 +447,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
 - **FEAT-IMPORT-GNUCASH-AC2**: Given the same synthetic book in GnuCash's formats
   (section 14.2) as compressed XML, uncompressed XML and SQLite, when each is checked and imported, then
   the three check results, imported books (ids aside) and reports are identical.
-- **FEAT-IMPORT-GNUCASH-AC3**: Given an `.ocash` book, a plain SQLite database, a text
+- **FEAT-IMPORT-GNUCASH-AC3**: Given an `.kuducash` book, a plain SQLite database, a text
   file renamed to `.gnucash`, and a truncated GnuCash XML file, when chosen, then the
   first three get "This isn't a GnuCash book…" and the last "This GnuCash file couldn't be
   read…", and nothing is created.
@@ -504,7 +504,7 @@ those features arrive, importing the same GnuCash file again carries more of it 
   `FONDS` and `NYSE_ARCA`, the symbols are `abc` and `ABC_2`, and all three are reported.
 - **FEAT-IMPORT-GNUCASH-AC18**: Given a book with an account and transactions in DEM and
   an unused FRF commodity, when checked, then the check is blocked with "This book uses
-  currencies ocash doesn't support yet: DEM." Given the same book without the DEM
+  currencies KuduCash doesn't support yet: DEM." Given the same book without the DEM
   account and transactions, then the check is ready, and FRF isn't mentioned.
 - **FEAT-IMPORT-GNUCASH-AC19**: Given a book with an unbalanced transaction (−42.50 and
   +42.00 EUR on 2004-05-12, "Rent", Checking), a single-split transaction of 10.00 EUR,
@@ -520,11 +520,11 @@ those features arrive, importing the same GnuCash file again carries more of it 
 - **FEAT-IMPORT-GNUCASH-AC21**: Given a successful import, then the result reads "Import
   finished: {n} transactions added. All {m} account balances match GnuCash.", and for
   every account the own balance equals the sum of its split quantities in the file.
-  Given the balance check forced to fail (test hook in the core), then no `.ocash` file
+  Given the balance check forced to fail (test hook in the core), then no `.kuducash` file
   and no temporary file remain, and the mistake message with **Save details…** is shown.
 - **FEAT-IMPORT-GNUCASH-AC22**: Given an import in the "Writing your book" phase, when
-  **Cancel** is pressed, then no `.ocash` file and no temporary file remain. Given the
-  process killed in that phase, then after restart no `.ocash` file and no temporary
+  **Cancel** is pressed, then no `.kuducash` file and no temporary file remain. Given the
+  process killed in that phase, then after restart no `.kuducash` file and no temporary
   file remain.
 - **FEAT-IMPORT-GNUCASH-AC23**: Given a GnuCash XML file and an SQLite file, when each is
   checked and imported, then their bytes and modification times are unchanged, and no
@@ -533,8 +533,8 @@ those features arrive, importing the same GnuCash file again carries more of it 
   Continue.
 - **FEAT-IMPORT-GNUCASH-AC24**: Given `Household.xml.gz` whose transactions use EUR 9,000
   times and USD 400 times, then step 3 defaults to name "Household" and main currency
-  EUR. Given `Household.ocash` already in the chosen folder, then the book is saved as
-  `Household (2).ocash`.
+  EUR. Given `Household.kuducash` already in the chosen folder, then the book is saved as
+  `Household (2).kuducash`.
 - **FEAT-IMPORT-GNUCASH-AC25**: Given web mode, then step 4 offers no "Don't protect"
   option and the imported book is encrypted. Given desktop with protection chosen, then
   the recovery-key step appears before the import runs. Given desktop with "Don't
@@ -609,11 +609,11 @@ those features arrive, importing the same GnuCash file again carries more of it 
 - Importing into an existing book, merging books, or importing the same GnuCash book
   again as an update (re-importing always creates another new book).
 - GnuCash's PostgreSQL and MySQL backends, and files from GnuCash 1.x (`gnc-v1`).
-- The data kinds of section 10, until ocash has features for them.
+- The data kinds of section 10, until KuduCash has features for them.
 - Keeping GnuCash GUIDs or arbitrary GnuCash slots (KVP data).
 - Exporting to GnuCash (FEAT-EXPORT).
-- Currencies outside ocash's built-in table (blocked for now, section 4.2).
-- Repairing problem data inside ocash; problems are fixed in GnuCash.
+- Currencies outside KuduCash's built-in table (blocked for now, section 4.2).
+- Repairing problem data inside KuduCash; problems are fixed in GnuCash.
 
 ## Open questions
 
@@ -637,12 +637,12 @@ None.
   committed; real GnuCash files are tested by hand, the automated tests use the test
   builder.)
   _Decided_
-- What happens to GnuCash data that ocash can't hold yet (scheduled transactions,
+- What happens to GnuCash data that KuduCash can't hold yet (scheduled transactions,
   budgets, business records, lots, linked documents)? (Proposal: skip it and report each
   kind with a count. More of it will be importable once those features exist; until
   the MVP only test books are created, so importing again is the way to get it.)
   _Proposal accepted_
-- How are currencies outside ocash's built-in table (e.g. DEM) handled? (Decision: the
+- How are currencies outside KuduCash's built-in table (e.g. DEM) handled? (Decision: the
   check is blocked when one is used. Custom currencies, planned later, will remove this
   restriction.)
   _Decided_

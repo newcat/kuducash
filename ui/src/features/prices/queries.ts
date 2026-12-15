@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch, type Ref } from 'vue'
 import { useClient } from '@/api'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import type {
   PriceListPageDto,
   PriceListRowDto,
@@ -25,7 +25,7 @@ export function useUpdateRows(date: Ref<string>, showAll: Ref<boolean>) {
   const client = useClient()
   return useInfiniteQuery<
     PriceUpdatePageDto,
-    OcashError,
+    KuduCashError,
     { pages: PriceUpdatePageDto[] },
     readonly unknown[],
     number
@@ -127,7 +127,7 @@ export function usePriceListPages(commodity: Ref<string>, userOnly: Ref<boolean>
 /** The summary line of a price list (FEAT-PRICES 4.2). */
 export function usePriceRow(commodity: Ref<string>, date: Ref<string>) {
   const client = useClient()
-  return useQuery<PriceUpdateRowDto, OcashError>({
+  return useQuery<PriceUpdateRowDto, KuduCashError>({
     queryKey: computed(() => pricesKeys.row(commodity.value, date.value)),
     queryFn: () =>
       client.call('price_update_row', { commodity: commodity.value, date: date.value }),

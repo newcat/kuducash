@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import type { FormatContext } from '../context'
 import type { UiLanguage } from '../locale'
 import type { CommodityView } from './commodity'
@@ -116,8 +116,8 @@ describe('dates', () => {
 })
 
 describe('speech', () => {
-  const en = createOcashI18n('en')
-  const de = createOcashI18n('de')
+  const en = createKuduCashI18n('en')
+  const de = createKuduCashI18n('de')
   const tEn = (k: string, p?: Record<string, string>) => en.global.t(k, p ?? {})
   const tDe = (k: string, p?: Record<string, string>) => de.global.t(k, p ?? {})
 

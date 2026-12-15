@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery, type UseQueryReturnType } from '@tanstack/v
 import { computed, type Ref } from 'vue'
 import { useClient } from '@/api'
 import type { Request, Response } from '@/api/client'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 
 /** The four report operations (FEAT-REPORTS-BASIC 10). */
 export type ReportOp =
@@ -27,9 +27,9 @@ export const reportKeys = {
 export function useReport<Op extends ReportOp>(
   name: Op,
   request: Ref<RequestOf<Op>>,
-): UseQueryReturnType<ResponseOf<Op>, OcashError> {
+): UseQueryReturnType<ResponseOf<Op>, KuduCashError> {
   const client = useClient()
-  return useQuery<ResponseOf<Op>, OcashError>({
+  return useQuery<ResponseOf<Op>, KuduCashError>({
     queryKey: computed(() => reportKeys.one(name, request.value)),
     queryFn: () => client.call(name, request.value),
     placeholderData: keepPreviousData,

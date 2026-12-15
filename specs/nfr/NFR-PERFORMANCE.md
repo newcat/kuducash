@@ -7,15 +7,15 @@ depends_on: [UX-PRINCIPLES, DOM-DATA-MODEL, FEAT-REGISTER, UX-APP-SHELL]
 
 ## Summary
 
-How fast ocash needs to be, measured against a realistic **reference book** for personal
+How fast KuduCash needs to be, measured against a realistic **reference book** for personal
 and small-business use. It sets a few generous budgets, a handful of design rules that
-keep ocash fast without special effort, and **five hot-path tests**. It deliberately
+keep KuduCash fast without special effort, and **five hot-path tests**. It deliberately
 does not optimise for enterprise-scale books. A view that takes up to a second to load
 is acceptable. Correctness and simplicity come first (CLAUDE.md §1).
 
 ## Context & motivation
 
-ocash is for individuals, households and small businesses. Even a meticulous user who
+KuduCash is for individuals, households and small businesses. Even a meticulous user who
 records everything for 20 years ends up with well under 100,000 transactions. Earlier
 specs carried provisional, stricter numbers (300 ms views, books of 500,000
 transactions, 10,000 accounts) "until NFR-PERFORMANCE defines exact budgets". This spec
@@ -92,7 +92,7 @@ tests are needed.
    pages on demand.
 2. **Aggregates come from the core in one call per view region** (e.g. all sidebar
    balances in one query, UX-APP-SHELL 3.1), never one call per row.
-3. **Long lists are virtualised** (`OTable`, UX-DESIGN-SYSTEM). Only visible rows are
+3. **Long lists are virtualised** (`KTable`, UX-DESIGN-SYSTEM). Only visible rows are
    rendered and formatted (NFR-I18N).
 4. **Search and palette input is debounced** by about 100 ms before querying the core,
    while matching over already-loaded data (e.g. account names in the palette) happens
@@ -153,7 +153,7 @@ These provisional numbers were replaced when this spec was accepted:
 | UX-APP-SHELL 6.5 and AC10 | "even with 10,000 accounts"                                    | "with the reference book's accounts" (covered by P5)                              |
 | NFR-I18N 8.2              | "over 500,000 transactions" (example)                          | "over 100,000 transactions"                                                       |
 
-UX-DESIGN-SYSTEM-AC18 (an `OTable` with 100,000 rows renders a bounded number of rows)
+UX-DESIGN-SYSTEM-AC18 (an `KTable` with 100,000 rows renders a bounded number of rows)
 stays as it is. It checks virtualisation, not timing.
 
 ## Acceptance criteria
@@ -163,7 +163,7 @@ stays as it is. It checks virtualisation, not timing.
   profile in section 1.1 (counts within ±1 %).
 - **NFR-PERFORMANCE-AC2**: Given the reference book, when `just perf` runs, then tests P1–P5
   run and print their timings. Each passes when it's at most twice its budget.
-- **NFR-PERFORMANCE-AC3**: Given every list-returning query in `ocash-api`, then each takes a
+- **NFR-PERFORMANCE-AC3**: Given every list-returning query in `kuducash-api`, then each takes a
   page size, and the server and desktop transports cap it at 500 items (contract test).
 - **NFR-PERFORMANCE-AC4**: Given `just check`, then it doesn't run the hot-path tests or
   generate the reference book.

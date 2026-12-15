@@ -4,8 +4,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import type { CommodityDto, DateText, DecimalText } from '@/api/generated/types'
-import OAmountInput from '@/design-system/components/OAmountInput.vue'
-import OField from '@/design-system/components/OField.vue'
+import KAmountInput from '@/design-system/components/KAmountInput.vue'
+import KField from '@/design-system/components/KField.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
@@ -129,12 +129,12 @@ function onTyped(e: Event) {
 
 <template>
   <div @input="onTyped">
-    <OField :label="label" v-bind="error ? { error } : hint ? { hint } : {}">
-      <OAmountInput
+    <KField :label="label" v-bind="error ? { error } : hint ? { hint } : {}">
+      <KAmountInput
         :model-value="modelValue"
         :commodity="commodityView(commodity)"
         @update:model-value="emit('update:modelValue', $event)"
       />
-    </OField>
+    </KField>
   </div>
 </template>

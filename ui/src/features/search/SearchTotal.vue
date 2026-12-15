@@ -4,10 +4,10 @@ import { computed, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import type { AccountDto, AggregateValuationDto, SearchTotalDto } from '@/api/generated/types'
-import OAmount from '@/design-system/components/OAmount.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KAmount from '@/design-system/components/KAmount.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import { useFormat } from '@/i18n/context'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
@@ -54,9 +54,9 @@ function markerText(v: AggregateValuationDto): string | null {
 const Part = (p: { value: AggregateValuationDto; magnitude?: boolean }) => {
   const text = markerText(p.value)
   const focus = p.value.unconverted[0]?.commodity
-  const icon = h(OIcon, { icon: TriangleAlert, size: 'sm', label: text ?? '' })
+  const icon = h(KIcon, { icon: TriangleAlert, size: 'sm', label: text ?? '' })
   return h('span', { class: 'search-total__part' }, [
-    h(OAmount, {
+    h(KAmount, {
       value: p.value.known.amount,
       commodity: props.commodity(p.value.known.commodity),
       // The direction word carries the sign, so the amount shows its magnitude ('expert' is unsigned).
@@ -64,7 +64,7 @@ const Part = (p: { value: AggregateValuationDto; magnitude?: boolean }) => {
     }),
     text === null
       ? null
-      : h(OTooltip, { text }, () =>
+      : h(KTooltip, { text }, () =>
           focus === undefined
             ? h('span', { class: 'search-total__marker', tabindex: -1 }, [icon])
             : h(RouterLink, { class: 'search-total__marker', to: `/prices?focus=${focus}` }, () => [
@@ -77,7 +77,7 @@ const Part = (p: { value: AggregateValuationDto; magnitude?: boolean }) => {
 
 <template>
   <p class="search-total">
-    <OSkeleton v-if="total === undefined" :rows="1" class="search-total__skeleton" />
+    <KSkeleton v-if="total === undefined" :rows="1" class="search-total__skeleton" />
     <i18n-t
       v-else-if="total.kind === 'flows'"
       keypath="search.total.flows"
@@ -107,22 +107,22 @@ const Part = (p: { value: AggregateValuationDto; magnitude?: boolean }) => {
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-2);
-  font-weight: var(--o-weight-semibold);
+  gap: var(--k-space-2);
+  font-weight: var(--k-weight-semibold);
 }
 .search-total__skeleton {
-  min-inline-size: calc(var(--o-space-9) * 3);
+  min-inline-size: calc(var(--k-space-9) * 3);
 }
 .search-total__pending {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 :deep(.search-total__part) {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-1);
+  gap: var(--k-space-1);
 }
 :deep(.search-total__marker) {
   display: inline-flex;
-  color: var(--o-color-warning);
+  color: var(--k-color-warning);
 }
 </style>

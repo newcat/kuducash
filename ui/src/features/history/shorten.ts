@@ -10,7 +10,7 @@ export function defaultShortenDate(today: DateText): DateText {
 }
 
 /**
- * Shorten history's state, shared by the dialog, the history view (its OPending and
+ * Shorten history's state, shared by the dialog, the history view (its KPending and
  * failure message) and the `history.compact` command (FEAT-HISTORY 7).
  */
 export const useShortenHistory = defineStore('shorten-history', () => {

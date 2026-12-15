@@ -17,7 +17,7 @@ silently treated as zero.
 GnuCash keeps a price database fed by manual entry, by transactions and by online
 quotes (Finance::Quote). Reports pick a price by a configurable rule. Its main UX
 problem: when a price is missing, values can silently come out as zero, and users
-can't tell why their net worth looks wrong. ocash keeps the model, records prices from
+can't tell why their net worth looks wrong. KuduCash keeps the model, records prices from
 transactions automatically, and makes every conversion traceable (which price, from
 when) and every gap explicit.
 

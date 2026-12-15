@@ -1,5 +1,5 @@
 /** Shared fixtures of the history views' integration tests. */
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { ChangeViewDto, EntryHeaderDto, HistoryRowDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { EUR, openBookHandlers } from '@/test/shell'
@@ -97,12 +97,12 @@ export function entryHandlers(
 ): MockHandlers {
   return historyHandlers(() => [header.row], {
     history_entry: (r) => {
-      if (r.seq !== header.row.seq) throw new OcashError('app.not_found')
+      if (r.seq !== header.row.seq) throw new KuduCashError('app.not_found')
       return header
     },
     history_entry_changes: (r) => {
-      if (r.seq !== header.row.seq) throw new OcashError('app.not_found')
-      if (r.limit > 100) throw new OcashError('app.page_size')
+      if (r.seq !== header.row.seq) throw new KuduCashError('app.not_found')
+      if (r.limit > 100) throw new KuduCashError('app.page_size')
       return {
         total: changes.length,
         offset: r.offset,

@@ -55,7 +55,7 @@ describe('AppShell', () => {
     expect(screen.getByText('No books yet.')).toBeTruthy()
     expect(screen.getByText('Create one to get started, or import your GnuCash book.')).toBeTruthy()
     const create = screen.getByRole('button', { name: 'Create a book' })
-    expect(create.classList).toContain('o-button--primary')
+    expect(create.classList).toContain('k-button--primary')
     expect(screen.getByRole('button', { name: 'Open a book…' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Import from GnuCash…' })).toBeTruthy()
   })
@@ -66,16 +66,16 @@ describe('AppShell', () => {
         book_overview: failWith('session.missing'),
         list_books: () => ({
           books: [
-            { file_name: 'Plain.ocash', status: 'unencrypted' },
-            { file_name: 'Household.ocash', status: 'unlockable' },
+            { file_name: 'Plain.kuducash', status: 'unencrypted' },
+            { file_name: 'Household.kuducash', status: 'unlockable' },
           ],
         }),
       },
     })
     const options = within(screen.getByRole('listbox')).getAllByRole('option')
     expect(options.map((o) => o.querySelector('.start__file')?.textContent)).toEqual([
-      'Household.ocash',
-      'Plain.ocash',
+      'Household.kuducash',
+      'Plain.kuducash',
     ])
     expect(options[1]?.getAttribute('aria-disabled')).toBe('true')
     expect(options[1]?.textContent).toContain("This book isn't encrypted.")
@@ -83,7 +83,7 @@ describe('AppShell', () => {
     screen.getByRole('listbox').focus()
     await userEvent.keyboard('{Enter}')
     await settle()
-    expect(router.currentRoute.value.fullPath).toBe('/unlock?file=Household.ocash')
+    expect(router.currentRoute.value.fullPath).toBe('/unlock?file=Household.kuducash')
   })
 
   it('UX-APP-SHELL-AC17: after navigation focus is on h1 and the title is announced', async () => {
@@ -92,10 +92,10 @@ describe('AppShell', () => {
     await settle()
     expect(document.activeElement?.tagName).toBe('H1')
     expect(document.activeElement?.textContent).toBe('Settings')
-    expect(document.querySelector('[aria-live="polite"].o-visually-hidden')?.textContent).toBe(
+    expect(document.querySelector('[aria-live="polite"].k-visually-hidden')?.textContent).toBe(
       'Settings',
     )
-    expect(document.title).toBe('Settings · Household — ocash')
+    expect(document.title).toBe('Settings · Household — KuduCash')
   })
 
   it('UX-APP-SHELL-AC8: a deleted account route shows not found with a link to Overview', async () => {
@@ -255,7 +255,7 @@ describe('AppShell', () => {
     await settle()
     expect(
       screen.getByText(
-        "That's not an ocash book. To bring in data from GnuCash or your bank, use Import.",
+        "That's not a KuduCash book. To bring in data from GnuCash or your bank, use Import.",
       ),
     ).toBeTruthy()
   })
@@ -291,6 +291,6 @@ describe('AppShell', () => {
     idle.unmount()
 
     await mountShell({ handlers: openBookHandlers({ book_overview: failWith('app.book_closed') }) })
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe("ocash can't continue")
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe("KuduCash can't continue")
   })
 })

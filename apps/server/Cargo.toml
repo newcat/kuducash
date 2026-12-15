@@ -1,5 +1,5 @@
 [package]
-name = "ocash-server"
+name = "kuducash-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,16 +7,16 @@ rust-version.workspace = true
 publish = false
 
 [[bin]]
-name = "ocash-server"
+name = "kuducash-server"
 path = "src/main.rs"
 
 [dependencies]
-ocash-api = { path = "../../crates/ocash-api" }
-ocash-app = { path = "../../crates/ocash-app" }
-ocash-import-bank = { path = "../../crates/ocash-import-bank" }
-ocash-import-gnucash = { path = "../../crates/ocash-import-gnucash" }
-ocash-domain = { path = "../../crates/ocash-domain" }
-ocash-storage-sqlite = { path = "../../crates/ocash-storage-sqlite" }
+kuducash-api = { path = "../../crates/kuducash-api" }
+kuducash-app = { path = "../../crates/kuducash-app" }
+kuducash-import-bank = { path = "../../crates/kuducash-import-bank" }
+kuducash-import-gnucash = { path = "../../crates/kuducash-import-gnucash" }
+kuducash-domain = { path = "../../crates/kuducash-domain" }
+kuducash-storage-sqlite = { path = "../../crates/kuducash-storage-sqlite" }
 axum.workspace = true
 tokio.workspace = true
 tower.workspace = true

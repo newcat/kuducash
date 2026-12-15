@@ -35,7 +35,7 @@ compaction, which permanently removes old entries.
 ## Context & motivation
 
 GnuCash writes `.log` files that hardly anyone can read, and its undo is lost when the
-book is closed. ocash already records a structured history for every change
+book is closed. KuduCash already records a structured history for every change
 (DOM-HISTORY). These views make it visible, so users can answer questions like these:
 
 - "Why is my balance different from last week?"
@@ -108,20 +108,20 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
      Prices, or Book. Book covers book settings, the book's name, protection, migration,
      checks and shortening. An entry matches a type if any of its changes is about an
      entity of that type. Audit entries count as Book.
-   - **Account**: an `OCombobox` with accounts and categories. It keeps entries that
+   - **Account**: an `KCombobox` with accounts and categories. It keeps entries that
      changed the account itself, or a transaction that had a split in the account before
      or after the change. Sub-accounts aren't included.
    - **Clear filters** appears while any filter is set.
      The filters combine with AND. The URL keeps a preset's dates, not its name, so a
      shared or reloaded link shows the same changes on a later day.
-3. **The list** is an `OTable`, newest first, with day headings ("Today", "Yesterday",
+3. **The list** is an `KTable`, newest first, with day headings ("Today", "Yesterday",
    then the date per NFR-I18N) in the user's time zone. Each row shows:
    - the **time** of `recorded_at`. Within the last hour it is relative ("5 minutes
      ago"), otherwise the time of day. The full date and time are in a tooltip and in
      screen-reader text (NFR-I18N 5.3);
    - the **summary** (DOM-HISTORY rule 2). Undo and redo entries read "Undid: …" and
      "Redid: …" (the existing `history.undo` and `history.redo` copy);
-   - a neutral `OBadge` **"Undone"** on a `Command` entry that is currently undone and
+   - a neutral `KBadge` **"Undone"** on a `Command` entry that is currently undone and
      not redone (DOM-HISTORY rule 6), so the list shows what Redo would bring back;
    - **"Can't be undone"** in `text-muted` on `Audit` entries (DOM-HISTORY rule 13);
    - the **origin** when it is an import ("Imported from {importer}"). In expert mode,
@@ -140,8 +140,8 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
    (`create_book`).
 8. **Empty state** (only possible with filters): "No changes match these filters." with
    **Clear filters** (UX-PRINCIPLES-AC11).
-9. **Loading and errors:** `OSkeleton` rows while the first page loads. A failed query
-   shows an `OInlineMessage` with **Try again** (UX-PRINCIPLES P8).
+9. **Loading and errors:** `KSkeleton` rows while the first page loads. A failed query
+   shows an `KInlineMessage` with **Try again** (UX-PRINCIPLES P8).
 
 ### 4. An entry's changes
 
@@ -207,7 +207,7 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
 4. **References to other items** (a split's account, an account's parent, a price's
    commodity) are shown by their current name. If that item no longer exists, by its
    name in the most recent recorded state, followed by "(deleted)".
-5. **Amounts** use `OAmount` in the commodity of the state they come from. The UI does
+5. **Amounts** use `KAmount` in the commodity of the state they come from. The UI does
    no arithmetic on them (CLAUDE.md §5.4), and differences aren't computed.
 6. **Deleted items** keep a history that can still be opened, from the entry that
    deleted them, until shortening removes those entries. If no entry touches the item
@@ -240,26 +240,26 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
 1. **Shorten history…** in the history view's overflow menu, and the palette command
    `history.compact`. It isn't available while the connection is lost
    (UX-APP-SHELL 11.2).
-2. **Step 1, choose:** an `ODialog` "Shorten history" with one field, "Remove changes
-   recorded before" (`ODateInput`). It defaults to the first day of the month one year
+2. **Step 1, choose:** an `KDialog` "Shorten history" with one field, "Remove changes
+   recorded before" (`KDateInput`). It defaults to the first day of the month one year
    ago (on 9 Dec 2026: 1 Dec 2025), and must not be later than today. Beneath it, the
    count from the core: "1,240 changes will be removed." or "There are no changes
    before this date." (in which case Continue is disabled). **Continue** closes this
    dialog and opens step 2. Dialogs are never stacked (UX-APP-SHELL 3.7).
-3. **Step 2, confirm:** an `OConfirmDialog` (UX-PRINCIPLES P5), titled "Remove history
+3. **Step 2, confirm:** an `KConfirmDialog` (UX-PRINCIPLES P5), titled "Remove history
    before {date}?". Its sentence: "You can't undo changes from before {date} anymore, and
    deleted data from that time will be gone from this book for good. A backup with the
    full history is saved first." The confirm button is **Remove history** (danger).
    Cancel has the initial focus.
 4. **Running:** this is a long operation (NFR-PERFORMANCE 2.2) and can't be cancelled
-   once started, because the database is rewritten (DOM-HISTORY rule 15). An `OPending`
+   once started, because the database is rewritten (DOM-HISTORY rule 15). An `KPending`
    indicator is shown in the history view. Navigation isn't blocked. Other changes wait
    until it has finished.
 5. **Result:** a toast "Removed 1,240 changes from the history. A backup was saved
    first." with no Undo. The list then ends with the line from 3.7, and the new `Audit`
    entry ("Shortened the history before {date}") is at the top.
 6. **Failure:** if the backup can't be written, nothing is removed, and the history view
-   shows an `OInlineMessage`: "The history wasn't shortened, because the backup
+   shows an `KInlineMessage`: "The history wasn't shortened, because the backup
    couldn't be saved. Check that there's enough free space, then try again."
 7. After shortening, undo stops at the shortening point (DOM-HISTORY rule 15). The Undo
    command is then unavailable once that point is reached (UX-APP-SHELL 5.4).
@@ -267,7 +267,7 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
 ### 8. Core and API additions
 
 Like everything else, these views get their data from the core (CLAUDE.md §5.4). Beyond
-DOM-HISTORY rule 14, they need the following queries. Each is added to `ocash-api` and
+DOM-HISTORY rule 14, they need the following queries. Each is added to `kuducash-api` and
 exposed through both transports.
 
 1. **Book-wide page, lightweight:** each entry without its before and after states, but

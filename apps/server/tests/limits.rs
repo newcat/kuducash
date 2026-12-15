@@ -7,7 +7,7 @@ use std::path::Path;
 
 use common::{TestApp, config, encrypted_book, recovery};
 use jiff::{SignedDuration, Timestamp};
-use ocash_server::limiter::Limiter;
+use kuducash_server::limiter::Limiter;
 
 fn ms(n: i64) -> SignedDuration {
     SignedDuration::from_millis(n)
@@ -26,8 +26,8 @@ struct Books {
 
 fn setup(peer: &str) -> Books {
     let dir = tempfile::tempdir().unwrap();
-    let right = encrypted_book(dir.path(), "enc.ocash", "A");
-    let wrong = encrypted_book(dir.path(), "other.ocash", "B");
+    let right = encrypted_book(dir.path(), "enc.kuducash", "A");
+    let wrong = encrypted_book(dir.path(), "other.kuducash", "B");
     let mut c = config(dir.path());
     c.allow_insecure_http = true;
     let app = TestApp::new(c).from(peer);
@@ -41,7 +41,7 @@ fn setup(peer: &str) -> Books {
 
 impl Books {
     async fn attempt(&self, key: &str) -> common::Reply {
-        self.app.api("unlock", recovery("enc.ocash", key)).await
+        self.app.api("unlock", recovery("enc.kuducash", key)).await
     }
 
     async fn wrong_ok(&self) {
@@ -109,7 +109,9 @@ async fn rate_limit_is_per_address() {
         clock: b.app.clock.clone(),
         peer: "10.0.0.2:4000".parse().unwrap(),
     };
-    let r = other.api("unlock", recovery("enc.ocash", &b.wrong)).await;
+    let r = other
+        .api("unlock", recovery("enc.kuducash", &b.wrong))
+        .await;
     assert_eq!(r.json()["kind"], "wrong_key");
 }
 
@@ -131,7 +133,7 @@ async fn rejected_attempts_do_not_extend_the_delay() {
 fn limiter_table_stays_bounded() {
     let limiter = Limiter::new();
     let t0: Timestamp = "2026-03-01T08:00:00Z".parse().unwrap();
-    let book = Path::new("/books/enc.ocash");
+    let book = Path::new("/books/enc.kuducash");
     for n in 0u32..20_000 {
         let addr = IpAddr::from(std::net::Ipv4Addr::from(0x0a00_0000 + n));
         limiter.failure(addr, t0, book);
@@ -169,7 +171,7 @@ fn concurrent_attempts_cannot_exceed_the_allowance() {
     let limiter = Limiter::new();
     let t0: Timestamp = "2026-03-01T08:00:00Z".parse().unwrap();
     let addr: IpAddr = "10.0.0.1".parse().unwrap();
-    let book = Path::new("/books/enc.ocash");
+    let book = Path::new("/books/enc.kuducash");
     // Before any failure, at most 5 attempts may be in flight at once.
     let free: Vec<_> = (0..5).map(|_| limiter.begin(addr, t0).unwrap()).collect();
     assert!(limiter.begin(addr, t0).is_err());

@@ -15,7 +15,7 @@ depends_on:
 
 ## Summary
 
-How ocash adapts to the user's language and region: which languages ship, how the
+How KuduCash adapts to the user's language and region: which languages ship, how the
 language and formats are chosen, how numbers, money, prices, percentages, dates and
 timestamps are displayed, how amounts and dates typed by the user are parsed, how
 screen readers hear amounts, and how translations are written and checked. The goal:
@@ -30,7 +30,7 @@ turns `1.234` into one euro twenty-three, and changing the locale means restarti
 with environment variables. Many finance apps also show ambiguous symbols (`$` for
 USD, CAD and AUD alike).
 
-ocash stores money only in the canonical form (DOM-MONEY rule 11) and leaves
+KuduCash stores money only in the canonical form (DOM-MONEY rule 11) and leaves
 locale-aware parsing and formatting to the UI (DOM-MONEY rule 12, ADR 0006: vue-i18n and
 `Intl`). This spec defines those rules precisely, because a parsing mistake here is a
 wrong balance.
@@ -53,7 +53,7 @@ wrong balance.
 
 ### 1. Language and formats
 
-1. ocash has two independent app preferences (DOM-BOOK rule 4; Settings → Preferences,
+1. KuduCash has two independent app preferences (DOM-BOOK rule 4; Settings → Preferences,
    UX-APP-SHELL 12):
    - **Language**: the language of UI text. Choices: the shipped languages (rule 2),
      plus "System default".
@@ -139,7 +139,7 @@ authoritative for spacing and symbol position.
 
 ### 4. Parsing amounts typed by the user
 
-These rules apply to `OAmountInput` and to every other field that accepts an amount,
+These rules apply to `KAmountInput` and to every other field that accepts an amount,
 quantity, price or rate. The result is a canonical string (DOM-MONEY rule 11), which
 the core validates and which is authoritative (UX-PRINCIPLES P6).
 
@@ -207,7 +207,7 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
    the locale's time format (`Nov 28, 2026, 2:05 PM`; `28. Nov. 2026, 14:05`). The
    change history may show relative times ("5 minutes ago"), always with the absolute
    time in a tooltip and in screen-reader text. Post dates are never relative.
-4. **Parsing dates** (`ODateInput`): segments follow the locale's (or ISO) order and
+4. **Parsing dates** (`KDateInput`): segments follow the locale's (or ISO) order and
    accept typed digits.
    - A two-digit year is expanded into the 100-year window starting 79 years before the
      current year (in 2026: `26` → 2026, `46` → 2046, `47` → 1947).
@@ -345,7 +345,7 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
 - Error and hint copy for amount parsing always shows an example in the user's own
   format.
 - Large data: formatters are created once per locale and reused. Only visible rows are
-  formatted (virtualised lists, UX-DESIGN-SYSTEM `OTable`).
+  formatted (virtualised lists, UX-DESIGN-SYSTEM `KTable`).
 
 ## Out of scope
 
@@ -367,17 +367,17 @@ None.
    specs' examples already use German payees and EUR, so German is the first real
    user language; others follow as community translations.)
    _Proposal accepted_
-2. **Unicode minus.** Should ocash show `−` (U+2212) instead of the hyphen-minus that
+2. **Unicode minus.** Should KuduCash show `−` (U+2212) instead of the hyphen-minus that
    CLDR uses for most locales (rule 2.3)? (Proposal: yes. It matches the width of `+`
    in tabular numerals and reads better. Copying an amount then yields U+2212, which
-   ocash's own parser accepts.)
+   KuduCash's own parser accepts.)
    _Proposal accepted_
 3. **Currency marker.** Symbol only for the book's default currency, ISO codes for all
    others (rule 3.2)? (Proposal: yes. It avoids ambiguous `$` and `kr`, and keeps the
    common case short.)
    _Proposal accepted_
 4. **Rounding in arithmetic.** When an arithmetic result has too many decimals
-   (`100/3`), should ocash round HalfEven with a visible "(rounded)" note (rule 4.8), or
+   (`100/3`), should KuduCash round HalfEven with a visible "(rounded)" note (rule 4.8), or
    reject it? (Proposal: round with the note. Splitting amounts is a common reason to
    type arithmetic, and the preview shows exactly what will be stored.)
    _Proposal accepted_

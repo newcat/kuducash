@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { useCommandRegistry } from '@/commands/registry'
 import { resetToasts, useToast } from '@/design-system/components/toast'
 import { useConnectionStore } from '@/stores/connection'
@@ -133,7 +133,7 @@ describe('sessions and drafts', () => {
     await settle()
     expect(shell.state).toEqual({
       kind: 'unlock',
-      target: { mode: 'web', file: 'household.ocash' },
+      target: { mode: 'web', file: 'household.kuducash' },
       next: '/overview?x=1',
       reason: 'session.idle',
       remembered: false,
@@ -155,7 +155,7 @@ describe('sessions and drafts', () => {
     expect(toastTexts()).toContainEqual(expect.stringMatching(/^The book refused this change/))
     await useCommandRegistry().byId('book.lock')?.run()
     await settle()
-    expect(toastTexts()).toContainEqual(expect.stringMatching(/^ocash can't reach its server/))
+    expect(toastTexts()).toContainEqual(expect.stringMatching(/^KuduCash can't reach its server/))
   })
 
   it('UX-APP-SHELL-AC21: undo is refused while the server is unreachable', async () => {
@@ -184,16 +184,16 @@ describe('sessions and drafts', () => {
 
   it('UX-APP-SHELL-AC7: a second session error on the unlock screen keeps where to go back to', async () => {
     const { shell, router } = await mountShell({ path: '/accounts/checking' })
-    shell.sessionLost(new OcashError('session.idle'))
+    shell.sessionLost(new KuduCashError('session.idle'))
     await settle()
     expect(router.currentRoute.value.path).toBe('/unlock')
-    shell.sessionLost(new OcashError('session.expired'))
+    shell.sessionLost(new KuduCashError('session.expired'))
     await settle()
     expect(shell.state).toMatchObject({ kind: 'unlock', next: '/accounts/checking' })
   })
 
   describe('locks show the unlock screen for the same book', () => {
-    const PATH = '/books/Household.ocash'
+    const PATH = '/books/Household.kuducash'
     const target = { mode: 'desktop', path: PATH, name: 'Household' } as const
     const press = (key: string, shift = false) =>
       document.body.dispatchEvent(
@@ -246,7 +246,7 @@ describe('sessions and drafts', () => {
     })
 
     it('FEAT-UNLOCK-AC10, UX-APP-SHELL-AC24: an idle lock with a draft discards it and the unlock screen says so', async () => {
-      localStorage.setItem('ocash.prefs.v1', JSON.stringify({ lockAfterMinutes: 15 }))
+      localStorage.setItem('kuducash.prefs.v1', JSON.stringify({ lockAfterMinutes: 15 }))
       vi.useFakeTimers({ shouldAdvanceTime: true })
       await desktopBook()
       useDraftsStore().put(DRAFT)
@@ -259,7 +259,7 @@ describe('sessions and drafts', () => {
     })
 
     it('FEAT-UNLOCK-AC10: an idle lock without drafts names the minutes', async () => {
-      localStorage.setItem('ocash.prefs.v1', JSON.stringify({ lockAfterMinutes: 15 }))
+      localStorage.setItem('kuducash.prefs.v1', JSON.stringify({ lockAfterMinutes: 15 }))
       vi.useFakeTimers({ shouldAdvanceTime: true })
       await desktopBook()
       vi.advanceTimersByTime(15 * 60_000)

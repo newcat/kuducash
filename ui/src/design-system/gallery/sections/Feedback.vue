@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import OButton from '../../components/OButton.vue'
-import OEmptyState from '../../components/OEmptyState.vue'
-import OInlineMessage from '../../components/OInlineMessage.vue'
-import OPending from '../../components/OPending.vue'
-import OSkeleton from '../../components/OSkeleton.vue'
+import KButton from '../../components/KButton.vue'
+import KEmptyState from '../../components/KEmptyState.vue'
+import KInlineMessage from '../../components/KInlineMessage.vue'
+import KPending from '../../components/KPending.vue'
+import KSkeleton from '../../components/KSkeleton.vue'
 
 const tones = ['info', 'success', 'warning', 'danger'] as const
 </script>
@@ -11,30 +11,30 @@ const tones = ['info', 'success', 'warning', 'danger'] as const
 <template>
   <section class="gallery-section" data-section="Feedback">
     <h2>Feedback</h2>
-    <section class="gallery-component" data-component="OInlineMessage">
-      <h3>OInlineMessage</h3>
-      <OInlineMessage v-for="t in tones" :key="t" :tone="t" dismissible>
+    <section class="gallery-component" data-component="KInlineMessage">
+      <h3>KInlineMessage</h3>
+      <KInlineMessage v-for="t in tones" :key="t" :tone="t" dismissible>
         A {{ t }} message.
-      </OInlineMessage>
-      <OInlineMessage tone="danger" details="Code: storage.io">
-        ocash couldn't write the book file.
-        <template #action><OButton>Try again</OButton></template>
-      </OInlineMessage>
+      </KInlineMessage>
+      <KInlineMessage tone="danger" details="Code: storage.io">
+        KuduCash couldn't write the book file.
+        <template #action><KButton>Try again</KButton></template>
+      </KInlineMessage>
     </section>
-    <section class="gallery-component" data-component="OEmptyState">
-      <h3>OEmptyState</h3>
-      <OEmptyState title="No accounts yet" text="Add your first account to start tracking money.">
-        <template #actions><OButton variant="primary">Add account</OButton></template>
-      </OEmptyState>
+    <section class="gallery-component" data-component="KEmptyState">
+      <h3>KEmptyState</h3>
+      <KEmptyState title="No accounts yet" text="Add your first account to start tracking money.">
+        <template #actions><KButton variant="primary">Add account</KButton></template>
+      </KEmptyState>
     </section>
-    <section class="gallery-component" data-component="OPending">
-      <h3>OPending</h3>
-      <OPending />
-      <OPending :progress="40" cancellable />
+    <section class="gallery-component" data-component="KPending">
+      <h3>KPending</h3>
+      <KPending />
+      <KPending :progress="40" cancellable />
     </section>
-    <section class="gallery-component" data-component="OSkeleton">
-      <h3>OSkeleton</h3>
-      <OSkeleton :rows="3" />
+    <section class="gallery-component" data-component="KSkeleton">
+      <h3>KSkeleton</h3>
+      <KSkeleton :rows="3" />
     </section>
   </section>
 </template>

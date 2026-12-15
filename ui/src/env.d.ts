@@ -4,8 +4,8 @@ interface ImportMetaEnv {
   readonly VITE_GALLERY?: string
 }
 
-/** The ocash version, from the workspace Cargo.toml at build time. */
-declare const __OCASH_VERSION__: string
+/** The KuduCash version, from the workspace Cargo.toml at build time. */
+declare const __KUDUCASH_VERSION__: string
 
 interface ImportMeta {
   readonly env: ImportMetaEnv

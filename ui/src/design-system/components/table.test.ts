@@ -1,9 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testGlobal } from '@/test/global'
-import OTable from './OTable.vue'
-import type { OColumn } from './table'
-import source from './OTable.vue?raw'
+import KTable from './KTable.vue'
+import type { KColumn } from './table'
+import source from './KTable.vue?raw'
 import { columns, frames, makeRows, ROW, stubTableLayout, VIEWPORT, type Row } from './testing'
 
 const rows = makeRows(10_000)
@@ -16,9 +16,9 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-describe('OTable', () => {
+describe('KTable', () => {
   it('10,000 rows render a bounded number of row elements; keys move the active cell', async () => {
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: { rows, columns, rowKey: (r: Row) => r.id, label: 'Transactions', rowHeight: ROW },
       attachTo: document.body,
       global: testGlobal(),
@@ -53,7 +53,7 @@ describe('OTable', () => {
   })
 
   it('a click on the first row selects it when nothing is selected yet', async () => {
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: { rows: rows.slice(0, 5), columns, rowKey: (r: Row) => r.id, label: 'Rows' },
       global: testGlobal(),
       attachTo: document.body,
@@ -64,22 +64,22 @@ describe('OTable', () => {
   })
 
   it('UX-PRINCIPLES-AC4: numeric columns are right-aligned and tabular', async () => {
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: { rows: rows.slice(0, 3), columns, rowKey: (r: Row) => r.id, label: 'T' },
       attachTo: document.body,
       global: testGlobal(),
     })
     await flushPromises()
-    const numeric = w.findAll('.o-cell--numeric')
+    const numeric = w.findAll('.k-cell--numeric')
     expect(numeric.length).toBeGreaterThan(0)
     expect(numeric.every((c) => c.text().endsWith('.00') || c.text() === 'Amount')).toBe(true)
-    const rule = /\.o-cell--numeric\s*\{([^}]*)\}/.exec(source)?.[1] ?? ''
+    const rule = /\.k-cell--numeric\s*\{([^}]*)\}/.exec(source)?.[1] ?? ''
     expect(rule).toContain('text-align: end')
-    expect(rule).toContain('font-variant-numeric: var(--o-font-numeric)')
+    expect(rule).toContain('font-variant-numeric: var(--k-font-numeric)')
   })
 
   it('an empty table still has its header', async () => {
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: { rows: [], columns, rowKey: (r: Row) => r.id, label: 'T' },
       global: testGlobal(),
     })
@@ -89,22 +89,22 @@ describe('OTable', () => {
 
   it('renders skeleton cells for null rows and marks them busy', async () => {
     const some: (Row | null)[] = [rows[0] as Row, null, rows[2] as Row]
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: { rows: some, columns, rowKey: (r: Row) => r.id, label: 'T' },
       attachTo: document.body,
       global: testGlobal(),
     })
     await flushPromises()
-    const body = w.findAll('.o-table__body [role="row"]')
+    const body = w.findAll('.k-table__body [role="row"]')
     expect(body).toHaveLength(3)
     expect(body[1]?.attributes('aria-busy')).toBe('true')
-    expect(body[1]?.findAll('.o-table__placeholder')).toHaveLength(2)
+    expect(body[1]?.findAll('.k-table__placeholder')).toHaveLength(2)
     expect(body[0]?.attributes('aria-busy')).toBeUndefined()
     expect(body[0]?.text()).toContain('Row 0')
   })
 
   it('emits range for the visible rows after scrolling', async () => {
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: {
         rows: rows.slice(0, 10_000),
         columns,
@@ -118,7 +118,7 @@ describe('OTable', () => {
     await flushPromises()
     const first = w.emitted('range')?.at(-1) as [number, number] | undefined
     expect(first?.[0]).toBe(0)
-    const scroller = w.get('.o-table__scroller').element as HTMLElement
+    const scroller = w.get('.k-table__scroller').element as HTMLElement
     scroller.scrollTop = 5000 * ROW
     scroller.dispatchEvent(new Event('scroll'))
     await frames()
@@ -129,7 +129,7 @@ describe('OTable', () => {
   })
 
   it('scrollToIndex moves the active row without emitting select', async () => {
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: {
         rows: rows.slice(0, 1000),
         columns,
@@ -148,7 +148,7 @@ describe('OTable', () => {
   })
 
   it('renders the editor slot in place of the editing row, full width', async () => {
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: {
         rows: rows.slice(0, 3),
         columns,
@@ -171,7 +171,7 @@ describe('OTable', () => {
   })
 
   it('keyboard inside the editor slot does not move the grid or activate rows', async () => {
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: {
         rows: rows.slice(0, 3),
         columns,
@@ -196,29 +196,29 @@ describe('OTable', () => {
   })
 
   it('columns with a minimum width make the grid scroll sideways instead of cutting', async () => {
-    const sized: OColumn<Row>[] = [
-      { id: 'name', header: 'Name', cell: (r) => r.name, minWidth: 'var(--o-space-9)' },
-      { id: 'amount', header: 'Amount', cell: (r) => r.amount, width: 'var(--o-space-8)' },
+    const sized: KColumn<Row>[] = [
+      { id: 'name', header: 'Name', cell: (r) => r.name, minWidth: 'var(--k-space-9)' },
+      { id: 'amount', header: 'Amount', cell: (r) => r.amount, width: 'var(--k-space-8)' },
     ]
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: { rows: rows.slice(0, 3), columns: sized, rowKey: (r: Row) => r.id, label: 'T' },
       attachTo: document.body,
       global: testGlobal(),
     })
     await flushPromises()
-    const head = w.get('.o-table__row--head').element as HTMLElement
-    expect(head.style.gridTemplateColumns).toBe('minmax(var(--o-space-9), 1fr) var(--o-space-8)')
-    expect((w.get('.o-table__head').element as HTMLElement).style.minInlineSize).toBe(
-      'calc(var(--o-space-9) + var(--o-space-8))',
+    const head = w.get('.k-table__row--head').element as HTMLElement
+    expect(head.style.gridTemplateColumns).toBe('minmax(var(--k-space-9), 1fr) var(--k-space-8)')
+    expect((w.get('.k-table__head').element as HTMLElement).style.minInlineSize).toBe(
+      'calc(var(--k-space-9) + var(--k-space-8))',
     )
-    expect((w.get('.o-table__spacer').element as HTMLElement).style.minInlineSize).toBe(
-      'calc(var(--o-space-9) + var(--o-space-8))',
+    expect((w.get('.k-table__spacer').element as HTMLElement).style.minInlineSize).toBe(
+      'calc(var(--k-space-9) + var(--k-space-8))',
     )
   })
 
   describe('multiple selection', () => {
     const mountMultiple = async (selectedKeys = new Set<string>()) => {
-      const w = mount(OTable<Row>, {
+      const w = mount(KTable<Row>, {
         props: {
           rows: rows.slice(0, 8),
           columns,
@@ -292,7 +292,7 @@ describe('OTable', () => {
     })
 
     it('single selection stays the default: no aria-multiselectable, Space does nothing', async () => {
-      const w = mount(OTable<Row>, {
+      const w = mount(KTable<Row>, {
         props: { rows: rows.slice(0, 4), columns, rowKey: (r: Row) => r.id, label: 'Rows' },
         attachTo: document.body,
         global: testGlobal(),
@@ -306,9 +306,9 @@ describe('OTable', () => {
   })
 
   describe('sortable headers (FEAT-SEARCH 4.6)', () => {
-    const sortable: OColumn<Row>[] = columns.map((c) => ({ ...c, sortable: c.id === 'name' }))
+    const sortable: KColumn<Row>[] = columns.map((c) => ({ ...c, sortable: c.id === 'name' }))
     const mountSortable = (sort?: { column: string; descending: boolean } | null) =>
-      mount(OTable<Row>, {
+      mount(KTable<Row>, {
         props: {
           rows: rows.slice(0, 5),
           columns: sortable,
@@ -345,7 +345,7 @@ describe('OTable', () => {
     })
 
     it('headers without sortable stay plain text', () => {
-      const w = mount(OTable<Row>, {
+      const w = mount(KTable<Row>, {
         props: { rows: rows.slice(0, 5), columns, rowKey: (r: Row) => r.id, label: 'Rows' },
         global: testGlobal(),
       })

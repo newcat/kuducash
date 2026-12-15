@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DateText, MonthText, ReportPeriodDto } from '@/api/generated/types'
-import OSelect from '@/design-system/components/OSelect.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
 import { useFormat } from '@/i18n/context'
 import { dateFormat } from '@/i18n/format/cache'
 import { parseCount } from '@/i18n/parse/count'
@@ -85,16 +85,16 @@ function setEnd(end: 'from' | 'to', value: MonthText): void {
   <div class="period-control">
     <label class="period-control__label">
       {{ t('reports.period.label') }}
-      <OSelect v-model="choice" :options="choices" :label="t('reports.period.label')" />
+      <KSelect v-model="choice" :options="choices" :label="t('reports.period.label')" />
     </label>
     <template v-if="period.kind === 'custom'">
-      <OSelect
+      <KSelect
         :model-value="period.from"
         :options="months"
         :label="t('reports.period.from')"
         @update:model-value="(v: MonthText) => setEnd('from', v)"
       />
-      <OSelect
+      <KSelect
         :model-value="period.to"
         :options="months"
         :label="t('reports.period.to')"
@@ -109,11 +109,11 @@ function setEnd(end: 'from' | 'to', value: MonthText): void {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .period-control__label {
   display: flex;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

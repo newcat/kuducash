@@ -8,10 +8,10 @@ const open: ShellState = {
 }
 
 describe('titles', () => {
-  it('UX-APP-SHELL-AC19: desktop "Household — ocash", web "Checking · Household — ocash", unlock "ocash"', () => {
-    expect(windowTitle(open)).toBe('Household — ocash')
-    expect(documentTitle(open, 'Checking')).toBe('Checking · Household — ocash')
-    expect(documentTitle(open, null)).toBe('Household — ocash')
+  it('UX-APP-SHELL-AC19: desktop "Household — KuduCash", web "Checking · Household — KuduCash", unlock "KuduCash"', () => {
+    expect(windowTitle(open)).toBe('Household — KuduCash')
+    expect(documentTitle(open, 'Checking')).toBe('Checking · Household — KuduCash')
+    expect(documentTitle(open, null)).toBe('Household — KuduCash')
     const unlock: ShellState = {
       kind: 'unlock',
       target: null,
@@ -19,8 +19,8 @@ describe('titles', () => {
       reason: null,
       remembered: false,
     }
-    expect(windowTitle(unlock)).toBe('ocash')
-    expect(documentTitle(unlock, 'Unlock')).toBe('ocash')
-    expect(documentTitle({ kind: 'start' }, null)).toBe('ocash')
+    expect(windowTitle(unlock)).toBe('KuduCash')
+    expect(documentTitle(unlock, 'Unlock')).toBe('KuduCash')
+    expect(documentTitle({ kind: 'start' }, null)).toBe('KuduCash')
   })
 })

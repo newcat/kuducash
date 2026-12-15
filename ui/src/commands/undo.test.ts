@@ -9,9 +9,9 @@ import { useI18n } from 'vue-i18n'
 import { clientKey } from '@/api'
 import type { PreviewDto } from '@/api/generated/types'
 import { createMockClient, type MockHandlers } from '@/api/mock'
-import OToastHost from '@/design-system/components/OToastHost.vue'
+import KToastHost from '@/design-system/components/KToastHost.vue'
 import { resetToasts } from '@/design-system/components/toast'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import { installUndo, showUndoToast, useUndoRedo, type UndoRedo } from './undo'
 
 const REWE: PreviewDto = {
@@ -31,12 +31,12 @@ async function setup(handlers: MockHandlers) {
       holder.api = api
       const { t } = useI18n()
       installUndo({ undo: () => api.undo(), t: (k) => t(k) })
-      return () => h(OToastHost)
+      return () => h(KToastHost)
     },
   })
   render(Host, {
     global: {
-      plugins: [createPinia(), createOcashI18n('en'), [VueQueryPlugin, { queryClient }]],
+      plugins: [createPinia(), createKuduCashI18n('en'), [VueQueryPlugin, { queryClient }]],
       provide: { [clientKey as symbol]: client },
     },
   })

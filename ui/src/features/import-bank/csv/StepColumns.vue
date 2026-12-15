@@ -4,9 +4,9 @@ import { computed, ref, toRef, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CsvColumnsDto, CsvLayoutDto, CsvRoleDto } from '@/api/generated/types'
 import { localToday } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 import { debounce } from '@/lib/debounce'
 import CsvPreviewTable from './CsvPreviewTable.vue'
 import CsvResultTable from './CsvResultTable.vue'
@@ -79,15 +79,15 @@ function pick(column: number, role: CsvRoleDto): void {
 
 <template>
   <section class="step-columns" :aria-label="t('import_bank.csv.title')">
-    <OInlineMessage v-if="initial.looks_different" tone="info">
+    <KInlineMessage v-if="initial.looks_different" tone="info">
       {{ t('import_bank.csv.looks_different', { account: accountName }) }}
-    </OInlineMessage>
+    </KInlineMessage>
     <CsvSettingsBar :layout="layout" @change="change" />
     <p v-if="showDateHint" class="step-columns__hint" role="status">
-      <OIcon :icon="CircleAlert" />{{ t('import_bank.csv.date_hint') }}
+      <KIcon :icon="CircleAlert" />{{ t('import_bank.csv.date_hint') }}
     </p>
     <p v-if="preview.problems > 0" class="step-columns__hint" role="status">
-      <OIcon :icon="CircleAlert" />{{
+      <KIcon :icon="CircleAlert" />{{
         t('import_bank.csv.problems', {
           n: String(preview.problems),
           total: String(preview.total),
@@ -95,7 +95,7 @@ function pick(column: number, role: CsvRoleDto): void {
       }}
     </p>
     <p v-if="query.isError.value" class="step-columns__hint" role="alert">
-      <OIcon :icon="CircleAlert" />{{ t('import_bank.csv.preview_failed') }}
+      <KIcon :icon="CircleAlert" />{{ t('import_bank.csv.preview_failed') }}
     </p>
     <template v-if="!emptyFile">
       <CsvPreviewTable
@@ -111,13 +111,13 @@ function pick(column: number, role: CsvRoleDto): void {
       <p v-if="waiting !== null && !emptyFile" :id="waitingId" class="step-columns__waiting">
         {{ waiting }}
       </p>
-      <OButton variant="secondary" @click="emit('back')">{{ t('import_bank.csv.back') }}</OButton>
-      <OButton
+      <KButton variant="secondary" @click="emit('back')">{{ t('import_bank.csv.back') }}</KButton>
+      <KButton
         variant="primary"
         :disabled="!canContinue"
         :aria-describedby="waiting !== null && !emptyFile ? waitingId : undefined"
         @click="emit('continue', layout)"
-        >{{ t('import_bank.csv.continue') }}</OButton
+        >{{ t('import_bank.csv.continue') }}</KButton
       >
     </footer>
   </section>
@@ -127,13 +127,13 @@ function pick(column: number, role: CsvRoleDto): void {
 .step-columns {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
   min-inline-size: 0;
 }
 .step-columns__hint {
   display: flex;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   margin: 0;
 }
 .step-columns__empty {
@@ -143,11 +143,11 @@ function pick(column: number, role: CsvRoleDto): void {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .step-columns__waiting {
   margin: 0;
   margin-inline-end: auto;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 </style>

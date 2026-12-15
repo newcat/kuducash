@@ -2,8 +2,8 @@
 import { Eye, EyeOff } from '@lucide/vue'
 import { ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import OFieldError from '@/design-system/components/OFieldError.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
+import KFieldError from '@/design-system/components/KFieldError.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
 
 /**
  * The current passphrase (or recovery key) asked for before a protection change. The text
@@ -44,7 +44,7 @@ defineExpose({
         :aria-describedby="error ? `${id}-error` : undefined"
         @input="filled = (input?.value ?? '') !== ''"
       />
-      <OIconButton
+      <KIconButton
         :label="shown ? t('protection.passphrase.hide') : t('protection.passphrase.show')"
         :icon="shown ? EyeOff : Eye"
         :aria-pressed="shown ? 'true' : 'false'"
@@ -52,7 +52,7 @@ defineExpose({
       />
     </div>
     <div aria-live="polite">
-      <OFieldError v-if="error" :id="`${id}-error`" silent>{{ error }}</OFieldError>
+      <KFieldError v-if="error" :id="`${id}-error`" silent>{{ error }}</KFieldError>
     </div>
   </div>
 </template>
@@ -61,29 +61,29 @@ defineExpose({
 .current-key {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .current-key__label {
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
 }
 .current-key__row {
   display: flex;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   align-items: center;
 }
 .current-key__input {
   box-sizing: border-box;
   flex: 1;
-  block-size: var(--o-control-height);
-  padding-inline: var(--o-control-padding-x);
-  border: 1px solid var(--o-color-border-strong);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-surface);
-  color: var(--o-color-text);
+  block-size: var(--k-control-height);
+  padding-inline: var(--k-control-padding-x);
+  border: 1px solid var(--k-color-border-strong);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-surface);
+  color: var(--k-color-text);
   font: inherit;
-  font-size: var(--o-text-body);
+  font-size: var(--k-text-body);
 }
 .current-key__input[aria-invalid='true'] {
-  border-color: var(--o-color-danger);
+  border-color: var(--k-color-danger);
 }
 </style>

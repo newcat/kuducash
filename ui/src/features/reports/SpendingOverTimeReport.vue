@@ -243,6 +243,6 @@ const section = computed<ReportSection>(() => {
 .over-time {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 </style>

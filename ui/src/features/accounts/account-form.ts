@@ -42,7 +42,7 @@ export interface AccountForm {
   hidden: boolean
 }
 
-/** Kinds per class (DOM-ACCOUNT rule 2) without `opening_balance`, which ocash reserves (§1.2). */
+/** Kinds per class (DOM-ACCOUNT rule 2) without `opening_balance`, which KuduCash reserves (§1.2). */
 export const KINDS: Record<AccountClassDto, readonly AccountKindDto[]> = {
   asset: ['bank', 'cash', 'investment', 'receivable', 'other'],
   liability: ['credit_card', 'loan', 'payable', 'other'],

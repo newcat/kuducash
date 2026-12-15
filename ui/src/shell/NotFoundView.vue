@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import OLink from '@/design-system/components/OLink.vue'
+import KLink from '@/design-system/components/KLink.vue'
 import { useShellStore } from '@/stores/shell'
 import ViewHeader from './ViewHeader.vue'
 
@@ -13,15 +13,15 @@ const shell = useShellStore()
   <section class="not-found">
     <ViewHeader :title="t('shell.not_found.title')" />
     <p>{{ t('shell.not_found.text') }}</p>
-    <OLink v-if="shell.state.kind === 'open'" to="/overview">{{
+    <KLink v-if="shell.state.kind === 'open'" to="/overview">{{
       t('shell.not_found.to_overview')
-    }}</OLink>
-    <OLink v-else to="/start">{{ t('shell.not_found.to_start') }}</OLink>
+    }}</KLink>
+    <KLink v-else to="/start">{{ t('shell.not_found.to_start') }}</KLink>
   </section>
 </template>
 
 <style scoped>
 .not-found p {
-  margin-block: 0 var(--o-space-4);
+  margin-block: 0 var(--k-space-4);
 }
 </style>

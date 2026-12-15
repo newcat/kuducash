@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { AccountDto } from './generated/types'
 import { clientKey } from './index'
 import { createMockClient } from './mock'
-import { OcashError } from './errors'
+import { KuduCashError } from './errors'
 import { createQueryClient, retryPolicy, useAllAccounts } from './queries'
 
 function account(n: number): AccountDto {
@@ -66,10 +66,10 @@ describe('queries', () => {
   })
 
   it('does not retry session or API errors, retries network errors', () => {
-    expect(retryPolicy(0, new OcashError('session.idle'))).toBe(false)
-    expect(retryPolicy(0, new OcashError('api.bad_request'))).toBe(false)
-    expect(retryPolicy(0, OcashError.network())).toBe(true)
-    expect(retryPolicy(2, OcashError.network())).toBe(false)
+    expect(retryPolicy(0, new KuduCashError('session.idle'))).toBe(false)
+    expect(retryPolicy(0, new KuduCashError('api.bad_request'))).toBe(false)
+    expect(retryPolicy(0, KuduCashError.network())).toBe(true)
+    expect(retryPolicy(2, KuduCashError.network())).toBe(false)
     expect(createQueryClient()).toBeInstanceOf(QueryClient)
   })
 })

@@ -1,0 +1,25 @@
+[package]
+name = "kuducash-import-gnucash"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+kuducash-app = { path = "../kuducash-app" }
+kuducash-domain = { path = "../kuducash-domain" }
+rusqlite.workspace = true
+quick-xml.workspace = true
+flate2.workspace = true
+jiff.workspace = true
+rust_decimal.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+kuducash-import-bank = { path = "../kuducash-import-bank" }
+kuducash-storage-sqlite = { path = "../kuducash-storage-sqlite" }
+tempfile.workspace = true
+proptest.workspace = true
+rust_decimal_macros.workspace = true

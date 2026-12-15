@@ -3,10 +3,10 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import type { DateText, SearchResultRowDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OTable from '@/design-system/components/OTable.vue'
-import type { OColumn } from '@/design-system/components/table'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KTable from '@/design-system/components/KTable.vue'
+import type { KColumn } from '@/design-system/components/table'
 import { useResultCells } from '@/features/search/cells'
 import { openPath, searchColumns } from '@/features/search/present'
 import { useSearchSession } from '@/features/search/session'
@@ -27,17 +27,17 @@ const { header, cell } = useResultCells({
   filtered: ref(false),
   scope: ref<ReadonlySet<string>>(new Set()),
 })
-const columns = computed<OColumn<SearchResultRowDto>[]>(() =>
+const columns = computed<KColumn<SearchResultRowDto>[]>(() =>
   searchColumns({ filtered: false, category: false }).map((c) => ({
     id: c,
     header: header(c),
     cell: (r) => cell(c, r),
-    ...(c === 'date' ? { width: 'calc(var(--o-space-9) * 2)' } : {}),
-    ...(c === 'status' ? { width: 'var(--o-space-9)' } : {}),
-    ...(c === 'amount' ? { numeric: true, width: 'calc(var(--o-space-9) * 2)' } : {}),
-    ...(c === 'description' ? { minWidth: 'calc(var(--o-space-9) * 4)' } : {}),
+    ...(c === 'date' ? { width: 'calc(var(--k-space-9) * 2)' } : {}),
+    ...(c === 'status' ? { width: 'var(--k-space-9)' } : {}),
+    ...(c === 'amount' ? { numeric: true, width: 'calc(var(--k-space-9) * 2)' } : {}),
+    ...(c === 'description' ? { minWidth: 'calc(var(--k-space-9) * 4)' } : {}),
     ...(c === 'from' || c === 'to' || c === 'other'
-      ? { minWidth: 'calc(var(--o-space-9) * 2)' }
+      ? { minWidth: 'calc(var(--k-space-9) * 2)' }
       : {}),
   })),
 )
@@ -57,14 +57,14 @@ function showAll(): void {
 <template>
   <section aria-labelledby="recent-title" class="recent">
     <h2 id="recent-title" class="recent__title">{{ t('overview.recent.title') }}</h2>
-    <OInlineMessage v-if="failed" tone="info">
+    <KInlineMessage v-if="failed" tone="info">
       {{ t('overview.recent.error') }}
       <template #action>
-        <OButton @click="void recent.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="void recent.refetch()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
+    </KInlineMessage>
     <template v-else-if="rows.length > 0">
-      <OTable
+      <KTable
         :rows="rows"
         :columns="columns"
         :row-key="(r: SearchResultRowDto) => r.transaction"
@@ -75,7 +75,7 @@ function showAll(): void {
         @activate="open"
       />
       <div>
-        <OButton variant="ghost" @click="showAll">{{ t('overview.recent.show_all') }}</OButton>
+        <KButton variant="ghost" @click="showAll">{{ t('overview.recent.show_all') }}</KButton>
       </div>
     </template>
   </section>
@@ -85,12 +85,12 @@ function showAll(): void {
 .recent {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .recent__title {
   margin: 0;
-  font-size: var(--o-text-sm);
-  font-weight: var(--o-weight-medium);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-weight-medium);
+  color: var(--k-color-text-muted);
 }
 </style>

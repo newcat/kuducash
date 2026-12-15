@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { presentError } from '@/api/present'
 import { useAllAccounts } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
 import { buildTree, flattenVisible } from '@/shell/tree'
 import { usePrefsStore } from '@/stores/prefs'
 import type { AccountActions } from './actions'
@@ -64,7 +64,7 @@ async function submit(): Promise<void> {
     await props.actions.move(a.id, parent ? { id: parent.id, name: parent.name } : null)
     emit('close')
   } catch (e) {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     // §5.3: the collision names the target.
     error.value =
       err.code === 'account.duplicate_name'
@@ -83,30 +83,30 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <ODialog v-model:open="open" :title="t('accounts.move.title', { name: account?.name ?? '' })">
+  <KDialog v-model:open="open" :title="t('accounts.move.title', { name: account?.name ?? '' })">
     <form class="move-dialog" novalidate @submit.prevent="submit">
-      <OField :label="t('accounts.dialog.inside')" v-bind="error ? { error } : {}">
-        <OCombobox v-model="target" :options="options" :label="t('accounts.dialog.inside')" />
-      </OField>
+      <KField :label="t('accounts.dialog.inside')" v-bind="error ? { error } : {}">
+        <KCombobox v-model="target" :options="options" :label="t('accounts.dialog.inside')" />
+      </KField>
       <footer class="move-dialog__footer">
-        <OButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</OButton>
-        <OButton variant="primary" type="submit" :pending="pending">
+        <KButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</KButton>
+        <KButton variant="primary" type="submit" :pending="pending">
           {{ t('accounts.move.submit') }}
-        </OButton>
+        </KButton>
       </footer>
     </form>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .move-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--o-gap-stack);
+  gap: var(--k-gap-stack);
 }
 .move-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

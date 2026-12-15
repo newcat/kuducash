@@ -55,7 +55,7 @@ describe('Settings → Preferences', () => {
     await userEvent.click(within(group).getByRole('radio', { name: 'This year' }))
     await settle()
     expect(usePrefsStore().prefs.categoryTotals).toBe('this_year')
-    const stored = JSON.parse(localStorage.getItem('ocash.prefs.v1') ?? '{}') as Record<
+    const stored = JSON.parse(localStorage.getItem('kuducash.prefs.v1') ?? '{}') as Record<
       string,
       unknown
     >
@@ -176,5 +176,5 @@ describe('Settings → Preferences', () => {
 })
 
 function usePrefsStoreBefore(stored: Record<string, unknown>) {
-  localStorage.setItem('ocash.prefs.v1', JSON.stringify(stored))
+  localStorage.setItem('kuducash.prefs.v1', JSON.stringify(stored))
 }

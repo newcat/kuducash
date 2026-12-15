@@ -16,19 +16,19 @@ import type {
 } from '@/api/generated/types'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
-import OAmount from '@/design-system/components/OAmount.vue'
-import OButton from '@/design-system/components/OButton.vue'
-import OContextMenu from '@/design-system/components/OContextMenu.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
+import KAmount from '@/design-system/components/KAmount.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KContextMenu from '@/design-system/components/KContextMenu.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
 import NoteLine from '@/features/register/NoteLine.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
-import OTable from '@/design-system/components/OTable.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import KTable from '@/design-system/components/KTable.vue'
 import type { MenuItem } from '@/design-system/components/menu'
-import type { OColumn } from '@/design-system/components/table'
+import type { KColumn } from '@/design-system/components/table'
 import { useAccountDialogs } from '@/features/accounts/dialogs'
 import {
   categoryActions,
@@ -236,12 +236,12 @@ async function answerSuggestion(e: MouseEvent, run: () => Promise<void>): Promis
 function suggestionControls(r: LineRowDto, level: SuggestionLevelDto, category: string): VNode {
   return h('span', { class: 'review__suggestion' }, [
     h(SuggestionBadge, { level, category: byId.value.get(category)?.name ?? '' }),
-    h(OIconButton, {
+    h(KIconButton, {
       icon: Check,
       label: t('import_bank.suggestion.accept_for', { description: r.description }),
       onClick: (e: MouseEvent) => void answerSuggestion(e, () => acceptSuggestions([r.id])),
     }),
-    h(OIconButton, {
+    h(KIconButton, {
       icon: X,
       label: t('import_bank.suggestion.clear_for', { description: r.description }),
       onClick: (e: MouseEvent) => void answerSuggestion(e, () => setCategory([r.id], null)),
@@ -249,28 +249,28 @@ function suggestionControls(r: LineRowDto, level: SuggestionLevelDto, category: 
   ])
 }
 
-const columns = computed<OColumn<LineRowDto>[]>(() => {
-  const cols: OColumn<LineRowDto>[] = [
+const columns = computed<KColumn<LineRowDto>[]>(() => {
+  const cols: KColumn<LineRowDto>[] = [
     {
       id: 'status',
       header: t('import_bank.column.status'),
-      width: 'calc(var(--o-space-9) * 2.5)',
+      width: 'calc(var(--k-space-9) * 2.5)',
       cell: (r): VNode =>
         h('span', { class: 'review__status' }, [
-          h(OIcon, { icon: STATUS_ICONS[r.status] }),
+          h(KIcon, { icon: STATUS_ICONS[r.status] }),
           t(STATUS_KEY[r.status]),
         ]),
     },
     {
       id: 'date',
       header: t('import_bank.column.date'),
-      width: 'calc(var(--o-space-9) * 2)',
+      width: 'calc(var(--k-space-9) * 2)',
       cell: (r) => (r.date === null ? NONE : dateText(r.date)),
     },
     {
       id: 'description',
       header: t('import_bank.column.description'),
-      minWidth: 'calc(var(--o-space-9) * 4)',
+      minWidth: 'calc(var(--k-space-9) * 4)',
       cell: (r): VNode => {
         const why = reason(r)
         return h('span', { class: 'review__description' }, [
@@ -287,7 +287,7 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
     cols.push({
       id: 'number',
       header: t('register.column.number'),
-      width: 'calc(var(--o-space-9) * 1.5)',
+      width: 'calc(var(--k-space-9) * 1.5)',
       cell: (r) => r.number ?? '',
     })
   }
@@ -295,11 +295,11 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
     {
       id: 'category',
       header: t(expert.value ? 'register.column.transfer.expert' : 'import_bank.column.category'),
-      minWidth: 'calc(var(--o-space-9) * 4)',
+      minWidth: 'calc(var(--k-space-9) * 4)',
       cell: (r): VNode | string => {
         if (r.status === 'new' && r.amount !== null) {
           const amount = r.amount
-          const combobox = h(OCombobox<string>, {
+          const combobox = h(KCombobox<string>, {
             modelValue: r.category,
             label: t('import_bank.review.category_for', { description: r.description }),
             options: options.value,
@@ -322,17 +322,17 @@ const columns = computed<OColumn<LineRowDto>[]>(() => {
     {
       id: 'amount',
       header: t('import_bank.column.amount'),
-      width: 'calc(var(--o-space-9) * 2)',
+      width: 'calc(var(--k-space-9) * 2)',
       numeric: true,
       cell: (r): VNode | string =>
         r.amount === null
           ? NONE
-          : h(OAmount, { value: r.amount, commodity: commodity.value, role: 'flow' }),
+          : h(KAmount, { value: r.amount, commodity: commodity.value, role: 'flow' }),
     },
     {
       id: 'match',
       header: t('import_bank.column.match'),
-      width: 'calc(var(--o-space-9) * 2)',
+      width: 'calc(var(--k-space-9) * 2)',
       cell: (r): VNode | string =>
         r.status !== 'match' || r.score === null
           ? ''
@@ -445,44 +445,44 @@ const filtering = computed(() => filter.value !== 'all' || text.value !== '')
       <span class="review__selected" aria-live="polite">{{
         t('import_bank.review.selected', { n: n(selectedCount) })
       }}</span>
-      <OButton :disabled="!ops.canSetCategory()" @click="ops.setCategory()">{{
+      <KButton :disabled="!ops.canSetCategory()" @click="ops.setCategory()">{{
         t('command.import.set_category')
-      }}</OButton>
-      <OButton :disabled="!ops.canSkip()" @click="ops.skip()">{{
+      }}</KButton>
+      <KButton :disabled="!ops.canSkip()" @click="ops.skip()">{{
         t('command.import.skip')
-      }}</OButton>
-      <OButton :disabled="!ops.canInclude()" @click="ops.include()">{{
+      }}</KButton>
+      <KButton :disabled="!ops.canInclude()" @click="ops.include()">{{
         t('command.import.include')
-      }}</OButton>
+      }}</KButton>
     </div>
-    <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
-    <OInlineMessage v-if="lines.isError.value" tone="danger">
+    <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
+    <KInlineMessage v-if="lines.isError.value" tone="danger">
       {{ t('import_bank.review.error') }}
       <template #action>
-        <OButton @click="lines.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="lines.refetch()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
-    <OSkeleton v-if="lines.isPending.value" :rows="6" />
-    <OEmptyState
+    </KInlineMessage>
+    <KSkeleton v-if="lines.isPending.value" :rows="6" />
+    <KEmptyState
       v-else-if="lines.total.value === 0 && !lines.isError.value"
       :title="t(filtering ? 'import_bank.review.no_results' : 'import_bank.empty.no_lines')"
       text=""
     >
       <template #actions>
-        <OButton
+        <KButton
           @click="
             () => {
               filter = 'all'
               text = ''
             }
           "
-          >{{ t('import_bank.review.show_all') }}</OButton
+          >{{ t('import_bank.review.show_all') }}</KButton
         >
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <div v-else class="review__table">
-      <OContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
-        <OTable
+      <KContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
+        <KTable
           :rows="lines.rows.value"
           :columns="columns"
           :row-key="keyOf"
@@ -494,7 +494,7 @@ const filtering = computed(() => filter.value !== 'all' || text.value !== '')
           @activate="(r: LineRowDto) => (details = r)"
           @range="lines.setRange"
         />
-      </OContextMenu>
+      </KContextMenu>
     </div>
     <SetCategoryDialog
       v-if="categoryDialog"
@@ -520,7 +520,7 @@ const filtering = computed(() => filter.value !== 'all' || text.value !== '')
 .review {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
   min-block-size: 0;
   flex: 1;
 }
@@ -528,30 +528,30 @@ const filtering = computed(() => filter.value !== 'all' || text.value !== '')
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .review__selected {
-  color: var(--o-color-text-muted);
-  margin-inline-end: var(--o-space-3);
+  color: var(--k-color-text-muted);
+  margin-inline-end: var(--k-space-3);
 }
 .review__table {
   flex: 1;
-  min-block-size: calc(var(--o-space-9) * 4);
+  min-block-size: calc(var(--k-space-9) * 4);
 }
 .review :deep(.review__status) {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .review :deep(.review__category) {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .review :deep(.review__suggestion) {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-1);
+  gap: var(--k-space-1);
 }
 .review :deep(.review__description) {
   display: flex;
@@ -559,6 +559,6 @@ const filtering = computed(() => filter.value !== 'all' || text.value !== '')
   min-inline-size: 0;
 }
 .review :deep(.review__reason) {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 </style>

@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { HistoryRowDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { localToday } from '@/api/queries'
@@ -71,7 +71,7 @@ describe('ShortenHistoryDialog', () => {
           historyRow(3),
         ]
         floor = { before, removed_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') }
-        return { value: { backup: 'b.ocash', removed: 1240 }, seq: 9 }
+        return { value: { backup: 'b.kuducash', removed: 1240 }, seq: 9 }
       },
     })
     const dialog = await openDialog()
@@ -113,7 +113,7 @@ describe('ShortenHistoryDialog', () => {
     await open(() => [historyRow(3), creation(1)], {
       history_count_before: () => 5,
       compact_history: () => {
-        throw new OcashError('app.backup_failed')
+        throw new KuduCashError('app.backup_failed')
       },
     })
     const dialog = await openDialog()

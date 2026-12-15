@@ -3,12 +3,12 @@ import { X } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountDto, DateText, HistoryTypeDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import ODateInput from '@/design-system/components/ODateInput.vue'
-import OField from '@/design-system/components/OField.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OSelect from '@/design-system/components/OSelect.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KDateInput from '@/design-system/components/KDateInput.vue'
+import KField from '@/design-system/components/KField.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
 import { buildTree, flattenVisible } from '@/shell/tree'
 import { usePrefsStore } from '@/stores/prefs'
 import { periodOf, presetDates, type HistoryPeriod, type HistoryUrlFilter } from './filters'
@@ -96,38 +96,38 @@ const active = computed(() => Object.keys(props.filter).length > 0)
 
 <template>
   <div class="history-filters" role="search" :aria-label="t('history.filter.label')">
-    <OField :label="t('history.filter.period')">
-      <OSelect v-model="period" :options="periodOptions" :label="t('history.filter.period')" />
-    </OField>
+    <KField :label="t('history.filter.period')">
+      <KSelect v-model="period" :options="periodOptions" :label="t('history.filter.period')" />
+    </KField>
     <template v-if="period === 'custom'">
-      <OField :label="t('history.filter.from')">
-        <ODateInput
+      <KField :label="t('history.filter.from')">
+        <KDateInput
           :model-value="filter.from ?? null"
           :label="t('history.filter.from')"
           @update:model-value="set({ from: $event ?? undefined })"
         />
-      </OField>
-      <OField :label="t('history.filter.to')">
-        <ODateInput
+      </KField>
+      <KField :label="t('history.filter.to')">
+        <KDateInput
           :model-value="filter.to ?? null"
           :label="t('history.filter.to')"
           @update:model-value="set({ to: $event ?? undefined })"
         />
-      </OField>
+      </KField>
     </template>
-    <OField :label="t('history.filter.type')">
-      <OSelect v-model="type" :options="typeOptions" :label="t('history.filter.type')" />
-    </OField>
-    <OField :label="t('history.filter.account')" class="history-filters__account">
-      <OCombobox v-model="account" :options="accountOptions" :label="t('history.filter.account')" />
-    </OField>
-    <OButton v-if="active" variant="ghost" @click="emit('update', {})">{{
+    <KField :label="t('history.filter.type')">
+      <KSelect v-model="type" :options="typeOptions" :label="t('history.filter.type')" />
+    </KField>
+    <KField :label="t('history.filter.account')" class="history-filters__account">
+      <KCombobox v-model="account" :options="accountOptions" :label="t('history.filter.account')" />
+    </KField>
+    <KButton v-if="active" variant="ghost" @click="emit('update', {})">{{
       t('history.filter.clear')
-    }}</OButton>
+    }}</KButton>
   </div>
   <p v-if="chip" class="history-chip">
     <span>{{ chip }}</span>
-    <OIconButton
+    <KIconButton
       :label="t('history.filter.remove_chip')"
       :icon="X"
       @click="set({ reconciledSince: undefined })"
@@ -140,19 +140,19 @@ const active = computed(() => Object.keys(props.filter).length > 0)
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--o-space-4);
-  padding-block: var(--o-space-3);
+  gap: var(--k-space-4);
+  padding-block: var(--k-space-3);
 }
 .history-filters__account {
-  min-inline-size: calc(var(--o-space-9) * 3);
+  min-inline-size: calc(var(--k-space-9) * 3);
 }
 .history-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-2);
-  margin: 0 0 var(--o-space-3);
-  padding-inline-start: var(--o-space-3);
-  border-radius: var(--o-radius-sm);
-  background: var(--o-color-surface-sunken);
+  gap: var(--k-space-2);
+  margin: 0 0 var(--k-space-3);
+  padding-inline-start: var(--k-space-3);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-color-surface-sunken);
 }
 </style>

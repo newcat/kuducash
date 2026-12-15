@@ -30,13 +30,13 @@ const headers = () =>
 /** What a sighted user reads: the text without screen-reader-only parts. */
 function visible(el: Element): string {
   const copy = el.cloneNode(true) as Element
-  copy.querySelectorAll('.o-visually-hidden').forEach((e) => {
+  copy.querySelectorAll('.k-visually-hidden').forEach((e) => {
     e.remove()
   })
   return copy.textContent.replace(/[\u00a0\u202f]/g, ' ').trim()
 }
 const speech = (el: Element) =>
-  [...el.querySelectorAll('.o-visually-hidden')].map((e) => e.textContent.trim()).join(' ')
+  [...el.querySelectorAll('.k-visually-hidden')].map((e) => e.textContent.trim()).join(' ')
 function cell(row: Element, header: string): Element {
   const i = headers().indexOf(header)
   expect(i, header).toBeGreaterThanOrEqual(0)
@@ -168,7 +168,7 @@ describe('RegisterView', () => {
     const [first, second] = bodyRows() as [HTMLElement, HTMLElement]
     const spent = cell(first, 'Amount (EUR)')
     expect(visible(spent)).toBe('+42.50')
-    expect(spent.querySelector('.o-amount--positive')).toBeNull()
+    expect(spent.querySelector('.k-amount--positive')).toBeNull()
     expect(speech(spent)).toBe('Spent, 42 euros 50')
     expect(visible(cell(second, 'Amount (EUR)'))).toBe('−10.00')
     expect(speech(cell(second, 'Amount (EUR)'))).toMatch(/^Refund, 10 euros/)
@@ -180,7 +180,7 @@ describe('RegisterView', () => {
   it('money in is tinted in an asset register', async () => {
     await open('/accounts/checking', handlers(list([entry('in', { amount: '100.00' })])))
     const amount = cell(bodyRows()[0] as Element, 'Amount (EUR)')
-    expect(amount.querySelector('.o-amount--positive')).not.toBeNull()
+    expect(amount.querySelector('.k-amount--positive')).not.toBeNull()
     expect(speech(amount)).toMatch(/^Money in, 100 euros/)
   })
 
@@ -200,10 +200,10 @@ describe('RegisterView', () => {
     )
     const [r0, r1, r2] = bodyRows() as [HTMLElement, HTMLElement, HTMLElement]
     expect(r0.textContent).toContain('Rent')
-    expect(r0.classList.contains('o-table__row--muted')).toBe(true)
+    expect(r0.classList.contains('k-table__row--muted')).toBe(true)
     expect(within(r1).getByRole('columnheader').textContent).toBe('Upcoming')
     expect(r2.textContent).toContain('Bakery')
-    expect(r2.classList.contains('o-table__row--muted')).toBe(false)
+    expect(r2.classList.contains('k-table__row--muted')).toBe(false)
     expect(summaryValue('Balance')).toBe('−€25.00')
     expect(summaryValue('Including upcoming')).toBe('−€37.50')
   })

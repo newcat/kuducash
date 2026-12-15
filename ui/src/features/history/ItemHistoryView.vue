@@ -4,11 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import type { EntityRefDto, HistoryRowDto, SignModeDto } from '@/api/generated/types'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OLink from '@/design-system/components/OLink.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KLink from '@/design-system/components/KLink.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import { useFormat } from '@/i18n/context'
 import { formatDate, formatTimestamp } from '@/i18n/format/date'
 import NotFoundView from '@/shell/NotFoundView.vue'
@@ -136,29 +136,29 @@ const when = (r: HistoryRowDto) => formatTimestamp(r.recorded_at, ctx.value)
   <section v-else class="item-history">
     <ViewHeader :title="title" />
     <div v-if="state" class="item-history__links">
-      <OLink v-if="goTo" :to="goTo.to">{{ goTo.label }}</OLink>
+      <KLink v-if="goTo" :to="goTo.to">{{ goTo.label }}</KLink>
       <p v-if="deletedText" class="item-history__deleted">{{ deletedText }}</p>
-      <OLink v-if="accountChanges" :to="accountChanges">{{
+      <KLink v-if="accountChanges" :to="accountChanges">{{
         t('history.item.account_changes')
-      }}</OLink>
+      }}</KLink>
     </div>
-    <OSkeleton v-if="history.isPending.value" :rows="4" />
-    <OInlineMessage v-else-if="history.isError.value" tone="danger">
+    <KSkeleton v-if="history.isPending.value" :rows="4" />
+    <KInlineMessage v-else-if="history.isError.value" tone="danger">
       {{ t('history.item.error') }}
       <template #action>
-        <OButton @click="history.retry()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="history.retry()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
+    </KInlineMessage>
     <ol v-else class="item-history__entries">
       <li v-for="e in entries" :key="e.row.seq" class="item-entry">
         <p class="item-entry__head">
           <span class="item-entry__time">{{ when(e.row) }}</span>
-          <OLink :to="`/history/entries/${String(e.row.seq)}`">{{
+          <KLink :to="`/history/entries/${String(e.row.seq)}`">{{
             summaryText(e.row.summary, tr, ctx)
-          }}</OLink>
-          <OBadge v-if="e.row.kind === 'command' && e.row.undone">{{
+          }}</KLink>
+          <KBadge v-if="e.row.kind === 'command' && e.row.undone">{{
             t('history.list.undone')
-          }}</OBadge>
+          }}</KBadge>
           <span v-if="e.row.kind === 'audit'" class="item-entry__muted">{{
             t('history.list.cant_undo')
           }}</span>
@@ -172,9 +172,9 @@ const when = (r: HistoryRowDto) => formatTimestamp(r.recorded_at, ctx.value)
         </div>
       </li>
     </ol>
-    <OButton v-if="history.hasMore.value" @click="history.loadMore()">{{
+    <KButton v-if="history.hasMore.value" @click="history.loadMore()">{{
       t('history.item.more')
-    }}</OButton>
+    }}</KButton>
     <p v-if="olderRemoved" class="item-history__end">{{ olderRemoved }}</p>
   </section>
 </template>
@@ -184,12 +184,12 @@ const when = (r: HistoryRowDto) => formatTimestamp(r.recorded_at, ctx.value)
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--o-space-4);
-  margin-block-end: var(--o-space-4);
+  gap: var(--k-space-4);
+  margin-block-end: var(--k-space-4);
 }
 .item-history__deleted {
   margin: 0;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .item-history__entries {
   list-style: none;
@@ -197,26 +197,26 @@ const when = (r: HistoryRowDto) => formatTimestamp(r.recorded_at, ctx.value)
   padding: 0;
 }
 .item-entry {
-  padding-block: var(--o-space-3);
-  border-block-end: 1px solid var(--o-color-border);
+  padding-block: var(--k-space-3);
+  border-block-end: 1px solid var(--k-color-border);
 }
 .item-entry__head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--o-space-3);
-  margin: 0 0 var(--o-space-2);
+  gap: var(--k-space-3);
+  margin: 0 0 var(--k-space-2);
 }
 .item-entry__time,
 .item-entry__muted,
 .item-entry__kind {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .item-entry__kind {
-  margin: 0 0 var(--o-space-1);
+  margin: 0 0 var(--k-space-1);
 }
 .item-history__end {
-  color: var(--o-color-text-muted);
-  margin-block: var(--o-space-4) 0;
+  color: var(--k-color-text-muted);
+  margin-block: var(--k-space-4) 0;
 }
 </style>

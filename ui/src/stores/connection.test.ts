@@ -2,14 +2,14 @@ import { cleanup, screen } from '@testing-library/vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { createMockClient } from '@/api/mock'
-import { useOcashMutation } from '@/api/queries'
+import { useKuduCashMutation } from '@/api/queries'
 import { fakeHttp } from '@/test/http-fake'
 import { mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 import { useConnectionStore } from './connection'
 
-const BANNER = 'Connection to the ocash server was lost. Trying again…'
+const BANNER = 'Connection to the KuduCash server was lost. Trying again…'
 
 describe('connection', () => {
   let restore: () => void = () => undefined
@@ -29,7 +29,7 @@ describe('connection', () => {
         session_status: () => ({
           idle_seconds_left: 900,
           max_seconds_left: 3600,
-          file_name: 'household.ocash',
+          file_name: 'household.kuducash',
         }),
         lock: () => ({}),
       }),
@@ -53,7 +53,7 @@ describe('connection', () => {
     // Editing is refused without a request.
     const scope = effectScope()
     const mutation = scope.run(() =>
-      useOcashMutation({ mutationFn: () => http.client.call('lock', {}) }, queryClient),
+      useKuduCashMutation({ mutationFn: () => http.client.call('lock', {}) }, queryClient),
     )
     const before = http.state.fetches.length
     await expect(mutation?.mutateAsync()).rejects.toMatchObject({ code: 'client.offline' })
@@ -78,8 +78,8 @@ describe('connection', () => {
     let reachable = false
     const client = createMockClient({
       session_status: () => {
-        if (!reachable) throw OcashError.network()
-        return { idle_seconds_left: 900, max_seconds_left: 3600, file_name: 'household.ocash' }
+        if (!reachable) throw KuduCashError.network()
+        return { idle_seconds_left: 900, max_seconds_left: 3600, file_name: 'household.kuducash' }
       },
     })
     const connection = useConnectionStore()
@@ -103,7 +103,7 @@ describe('connection', () => {
     connection.attach(
       createMockClient({
         session_status: () => {
-          throw new OcashError('session.locked')
+          throw new KuduCashError('session.locked')
         },
       }),
     )

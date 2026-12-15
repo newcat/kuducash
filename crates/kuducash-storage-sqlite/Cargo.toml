@@ -1,0 +1,31 @@
+[package]
+name = "kuducash-storage-sqlite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+kuducash-domain = { path = "../kuducash-domain" }
+kuducash-app = { path = "../kuducash-app" }
+rusqlite.workspace = true
+rust_decimal.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+tempfile.workspace = true
+uuid.workspace = true
+getrandom.workspace = true
+zeroize.workspace = true
+pbkdf2.workspace = true
+sha2.workspace = true
+icu_normalizer.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+fs4.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+rust_decimal_macros.workspace = true
+regex.workspace = true
+tempfile.workspace = true

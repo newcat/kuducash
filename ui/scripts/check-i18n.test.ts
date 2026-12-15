@@ -22,7 +22,7 @@ interface Tree {
 }
 
 function makeRoot(tree: Tree): string {
-  const root = mkdtempSync(join(tmpdir(), 'ocash-i18n-'))
+  const root = mkdtempSync(join(tmpdir(), 'kuducash-i18n-'))
   const write = (path: string, content: string) => {
     mkdirSync(dirname(join(root, path)), { recursive: true })
     writeFileSync(join(root, path), content)

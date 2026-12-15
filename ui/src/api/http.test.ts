@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { OcashError } from './errors'
+import { KuduCashError } from './errors'
 import { createHttpClient } from './http'
 
 interface Recorded {
@@ -34,27 +34,27 @@ describe('HTTP client', () => {
     expect(init.body).toBe('{}')
     expect(init.headers).toMatchObject({
       'Content-Type': 'application/json',
-      'X-Ocash-Request': '1',
+      'X-KuduCash-Request': '1',
     })
-    expect(init.headers).not.toHaveProperty('X-Ocash-Background')
+    expect(init.headers).not.toHaveProperty('X-KuduCash-Background')
   })
 
   it('marks background calls', async () => {
     const f = stubFetch([json(200, {})])
     await createHttpClient(f.impl).call('session_touch', {}, { background: true })
-    expect(f.calls[0]!.init.headers).toMatchObject({ 'X-Ocash-Background': '1' })
+    expect(f.calls[0]!.init.headers).toMatchObject({ 'X-KuduCash-Background': '1' })
   })
 
-  it('turns an error body into OcashError with code and params', async () => {
+  it('turns an error body into KuduCashError with code and params', async () => {
     const f = stubFetch([
       json(429, { code: 'unlock.too_many_attempts', params: { retry_after_seconds: '30' } }),
     ])
     const err = await createHttpClient(f.impl)
       .call('lock', {})
       .catch((e: unknown) => e)
-    expect(err).toBeInstanceOf(OcashError)
-    expect((err as OcashError).code).toBe('unlock.too_many_attempts')
-    expect((err as OcashError).params).toEqual({ retry_after_seconds: '30' })
+    expect(err).toBeInstanceOf(KuduCashError)
+    expect((err as KuduCashError).code).toBe('unlock.too_many_attempts')
+    expect((err as KuduCashError).params).toEqual({ retry_after_seconds: '30' })
   })
 
   it('reports an unparsable error body as client.unexpected', async () => {
@@ -62,7 +62,7 @@ describe('HTTP client', () => {
     const err = await createHttpClient(f.impl)
       .call('lock', {})
       .catch((e: unknown) => e)
-    expect((err as OcashError).code).toBe('client.unexpected')
+    expect((err as KuduCashError).code).toBe('client.unexpected')
   })
 
   it('reports a network failure as client.network and tells the connection listener', async () => {
@@ -70,7 +70,7 @@ describe('HTTP client', () => {
     const onConnection = vi.fn()
     const client = createHttpClient(f.impl, onConnection)
     const err = await client.call('session_touch', {}).catch((e: unknown) => e)
-    expect((err as OcashError).code).toBe('client.network')
+    expect((err as KuduCashError).code).toBe('client.network')
     expect(onConnection).toHaveBeenLastCalledWith(false)
     await client.call('session_touch', {})
     expect(onConnection).toHaveBeenLastCalledWith(true)

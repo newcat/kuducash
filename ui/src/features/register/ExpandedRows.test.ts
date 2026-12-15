@@ -150,11 +150,11 @@ const cell = (text: string, column: string) =>
 /** What a line shows, without its screen-reader text. */
 function shown(el: HTMLElement): string {
   const copy = el.cloneNode(true) as HTMLElement
-  for (const hidden of copy.querySelectorAll('.o-visually-hidden')) hidden.remove()
+  for (const hidden of copy.querySelectorAll('.k-visually-hidden')) hidden.remove()
   return copy.textContent.replace(/[  ]/g, ' ').trim()
 }
 const lineCells = (text: string, column: string) =>
-  [...row(text).querySelectorAll<HTMLElement>(`.o-table__line[data-column="${column}"]`)].map(shown)
+  [...row(text).querySelectorAll<HTMLElement>(`.k-table__line[data-column="${column}"]`)].map(shown)
 const editRow = () => screen.getByRole('group', { name: 'Edit transaction' })
 const queryEditRow = () => screen.queryByRole('group', { name: 'Edit transaction' })
 const headers = () => screen.getAllByRole('columnheader').map((h) => h.textContent.trim())
@@ -254,9 +254,9 @@ describe('the edit row in the columns (FEAT-REGISTER 5.10, 10.2)', () => {
       expect(placed(field).gridColumn, header).toBe(columnOf(header))
       expect(placed(field).gridRow, header).toBe('1')
     }
-    for (const label of editRow().querySelectorAll('.o-field__label')) {
+    for (const label of editRow().querySelectorAll('.k-field__label')) {
       if (label.textContent.trim() !== 'Note')
-        expect(label.classList).toContain('o-visually-hidden')
+        expect(label.classList).toContain('k-visually-hidden')
     }
   })
 
@@ -284,7 +284,7 @@ describe('the edit row in the columns (FEAT-REGISTER 5.10, 10.2)', () => {
     await open()
     await userEvent.click(within(row('IKEA')).getByRole('button', { name: 'Show categories' }))
     await settle()
-    const second = row('IKEA').querySelector('.o-table__line[data-line="1"][data-column="amount"]')
+    const second = row('IKEA').querySelector('.k-table__line[data-line="1"][data-column="amount"]')
     await userEvent.dblClick(second as HTMLElement)
     await settle()
     const line = within(editRow()).getByRole('group', { name: 'Line 2' })
@@ -349,8 +349,8 @@ describe('the edit row in the columns (FEAT-REGISTER 5.10, 10.2)', () => {
     await open(true)
     const entryRow = screen.getByRole('group', { name: 'New transaction' })
     expect(entryRow.classList).toContain('entry-row--stacked')
-    for (const label of entryRow.querySelectorAll('.o-field__label'))
-      expect(label.classList).not.toContain('o-visually-hidden')
+    for (const label of entryRow.querySelectorAll('.k-field__label'))
+      expect(label.classList).not.toContain('k-visually-hidden')
     expect(within(entryRow).getByRole('combobox', { name: 'Description' })).toBeTruthy()
   })
 })

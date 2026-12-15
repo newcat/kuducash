@@ -8,7 +8,7 @@ use common::{HOST, ORIGIN, TestApp, config};
 use serde_json::json;
 
 fn estimate() -> String {
-    json!({"passphrase": "glacier tulip", "book_name": "b", "file_name": "b.ocash"}).to_string()
+    json!({"passphrase": "glacier tulip", "book_name": "b", "file_name": "b.kuducash"}).to_string()
 }
 
 fn req(method: &str, headers: &[(&str, &str)]) -> Request<Body> {
@@ -28,7 +28,7 @@ async fn nfr_security_ac15_rejects_missing_header_foreign_origin_and_form_type()
     let full = [
         ("host", HOST),
         ("content-type", "application/json"),
-        ("x-ocash-request", "1"),
+        ("x-kuducash-request", "1"),
         ("origin", ORIGIN),
     ];
     let ok = app.send(req("POST", &full)).await;
@@ -44,12 +44,12 @@ async fn nfr_security_ac15_rejects_missing_header_foreign_origin_and_form_type()
     };
     let cases: Vec<(&str, Request<Body>)> = vec![
         (
-            "no X-Ocash-Request",
-            req("POST", &without("x-ocash-request")),
+            "no X-KuduCash-Request",
+            req("POST", &without("x-kuducash-request")),
         ),
         (
-            "X-Ocash-Request 0",
-            req("POST", &replace("x-ocash-request", "0")),
+            "X-KuduCash-Request 0",
+            req("POST", &replace("x-kuducash-request", "0")),
         ),
         (
             "foreign origin",
@@ -93,7 +93,7 @@ async fn public_origin_is_honoured() {
     let base = [
         ("host", HOST),
         ("content-type", "application/json"),
-        ("x-ocash-request", "1"),
+        ("x-kuducash-request", "1"),
     ];
     let mut good = base.to_vec();
     good.push(("origin", "https://books.example"));
@@ -157,7 +157,7 @@ async fn dns_rebinding_host_is_rejected() {
                 ("host", "evil.example:7342"),
                 ("origin", "http://evil.example:7342"),
                 ("content-type", "application/json"),
-                ("x-ocash-request", "1"),
+                ("x-kuducash-request", "1"),
             ],
         ))
         .await;
@@ -172,7 +172,7 @@ async fn dns_rebinding_host_is_rejected() {
                     ("host", host),
                     ("origin", &origin),
                     ("content-type", "application/json"),
-                    ("x-ocash-request", "1"),
+                    ("x-kuducash-request", "1"),
                 ],
             ))
             .await;

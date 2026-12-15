@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createPinia } from 'pinia'
 import { afterEach, describe, expect, it } from 'vitest'
 import { announcement } from '@/shell/announce'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import ChartFrame from './ChartFrame.vue'
 
 const items = [
@@ -24,7 +24,7 @@ function mount(extra: Record<string, unknown> = {}) {
       default:
         '<template #default="{ active, focused }"><text data-testid="active">{{ active }}</text><text data-testid="focused">{{ focused }}</text></template>',
     },
-    global: { plugins: [createPinia(), createOcashI18n('en')] },
+    global: { plugins: [createPinia(), createKuduCashI18n('en')] },
   })
 }
 const settle = () => new Promise((r) => setTimeout(r, 0))

@@ -7,29 +7,29 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use jiff::Timestamp;
-use ocash_api::dto::lifecycle::{
+use kuducash_api::dto::lifecycle::{
     BookInfoDto, CreateBookDto, CreateBookRequest, DesktopOpenDto, EmptyResponse, ExistsDto,
     KeychainAvailableDto, MigrateResultDto, OpenBookRequest, OpenResultDto, PathRequest,
     PathsRequest, PreviewBookFileDto, PreviewBookFileRequest, ProtectionDto, WindowStartDto,
 };
-use ocash_api::dto::protection::{DeviceStatusDto, RememberDeviceRequest};
-use ocash_api::dto::requests::EmptyRequest;
-use ocash_api::import::{
+use kuducash_api::dto::protection::{DeviceStatusDto, RememberDeviceRequest};
+use kuducash_api::dto::requests::EmptyRequest;
+use kuducash_api::import::{
     ImportCall, ImportOutcome, import_lifecycle_call, imported_response, source_response,
 };
-use ocash_api::statement::{StatementCall, statement_call, statement_source_response};
-use ocash_api::wire::RecoveryKeyText;
-use ocash_api::{ApiError, parse_request, to_response};
-use ocash_app::import::{ImportSources, PendingImports};
-use ocash_app::library::{BookHandle, Library, MigrateOutcome};
-use ocash_app::open::OpenOutcome;
-use ocash_app::secret::{BookKey, NewEncryption, RawKey};
-use ocash_app::statement::StatementSources;
-use ocash_app::{AppError, BackupReason, Clock, Origin, RandomIds, SystemClock};
-use ocash_domain::book::BookName;
-use ocash_import_bank::BankStatementReader;
-use ocash_import_gnucash::GnucashReader;
-use ocash_storage_sqlite::SqliteBookFiles;
+use kuducash_api::statement::{StatementCall, statement_call, statement_source_response};
+use kuducash_api::wire::RecoveryKeyText;
+use kuducash_api::{ApiError, parse_request, to_response};
+use kuducash_app::import::{ImportSources, PendingImports};
+use kuducash_app::library::{BookHandle, Library, MigrateOutcome};
+use kuducash_app::open::OpenOutcome;
+use kuducash_app::secret::{BookKey, NewEncryption, RawKey};
+use kuducash_app::statement::StatementSources;
+use kuducash_app::{AppError, BackupReason, Clock, Origin, RandomIds, SystemClock};
+use kuducash_domain::book::BookName;
+use kuducash_import_bank::BankStatementReader;
+use kuducash_import_gnucash::GnucashReader;
+use kuducash_storage_sqlite::SqliteBookFiles;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -207,8 +207,8 @@ impl Desktop {
             }
             "preview_book_file" => {
                 let req: PreviewBookFileRequest = parse_request(request)?;
-                let stem = ocash_app::files::book_file_stem(&req.name);
-                let path = ocash_app::files::free_book_path(Path::new(&req.folder), &stem);
+                let stem = kuducash_app::files::book_file_stem(&req.name);
+                let path = kuducash_app::files::free_book_path(Path::new(&req.folder), &stem);
                 to_response(&PreviewBookFileDto {
                     file_name: file_name_of(&path),
                 })
@@ -305,7 +305,7 @@ impl Desktop {
         let h = self.handle_of(label).ok_or_else(missing)?;
         let book_id = self.library.book_id_of(&h).map_err(locked)?.to_string();
         let remembered = matches!(self.keychain.get(&book_id), Ok(Some(_)));
-        let out = ocash_api::call_library(&self.library, &h, Origin::Desktop, name, request)?;
+        let out = kuducash_api::call_library(&self.library, &h, Origin::Desktop, name, request)?;
         match name {
             "change_passphrase" if remembered => {
                 if self.try_remember(&h).is_err() {
@@ -624,7 +624,7 @@ fn file_name_of(path: &Path) -> String {
 
 /// The name of the backup a migration planned at `at` writes next to the book.
 fn backup_name(path: &Path, at: Timestamp) -> String {
-    ocash_app::files::backup_file_name(path, at, BackupReason::Migration)
+    kuducash_app::files::backup_file_name(path, at, BackupReason::Migration)
 }
 
 fn missing() -> ApiError {

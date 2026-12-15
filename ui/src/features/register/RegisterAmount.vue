@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DecimalText } from '@/api/generated/types'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import { useFormat } from '@/i18n/context'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { absolute, formatMoney, type SignStyle } from '@/i18n/format/money'
@@ -54,25 +54,25 @@ const speech = computed(() =>
 </script>
 
 <template>
-  <OTooltip v-if="direction !== null" :text="direction">
-    <span class="r-amount" :class="{ 'o-amount--positive': tinted }" data-amount>
+  <KTooltip v-if="direction !== null" :text="direction">
+    <span class="r-amount" :class="{ 'k-amount--positive': tinted }" data-amount>
       <span aria-hidden="true">{{ text }}</span>
-      <span class="o-visually-hidden">{{ speech }}</span>
+      <span class="k-visually-hidden">{{ speech }}</span>
     </span>
-  </OTooltip>
-  <span v-else class="r-amount" :class="{ 'o-amount--positive': tinted }" data-amount>
+  </KTooltip>
+  <span v-else class="r-amount" :class="{ 'k-amount--positive': tinted }" data-amount>
     <span aria-hidden="true">{{ text }}</span>
-    <span class="o-visually-hidden">{{ speech }}</span>
+    <span class="k-visually-hidden">{{ speech }}</span>
   </span>
 </template>
 
 <style scoped>
 .r-amount {
-  font-variant-numeric: var(--o-font-numeric);
+  font-variant-numeric: var(--k-font-numeric);
   white-space: nowrap;
-  color: var(--o-color-text);
+  color: var(--k-color-text);
 }
-.o-amount--positive {
-  color: var(--o-color-positive);
+.k-amount--positive {
+  color: var(--k-color-positive);
 }
 </style>

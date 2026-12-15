@@ -4,7 +4,7 @@ import { createMemoryHistory } from 'vue-router'
 import { describe, expect, it } from 'vitest'
 import { createMockClient } from '@/api/mock'
 import { createFakePlatform } from '@/platform/fake'
-import { createOcashRouter } from '@/shell/router'
+import { createKuduCashRouter } from '@/shell/router'
 import { useShellStore } from '@/stores/shell'
 import { globalCommands } from './global'
 import { shortcutText, useCommandRegistry, type Command } from './registry'
@@ -28,7 +28,7 @@ function commandsFor(p: (typeof PLATFORMS)[number]): Command[] {
   const yes = computed(() => true)
   const text = computed(() => '')
   return globalCommands({
-    router: createOcashRouter(createMemoryHistory()),
+    router: createKuduCashRouter(createMemoryHistory()),
     shell: useShellStore(),
     client: createMockClient({}, p.mode),
     platform: createFakePlatform(p),

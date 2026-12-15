@@ -1,5 +1,5 @@
 /**
- * Per-book state on this device (UX-APP-SHELL 3.1.5, 6.2), under `ocash.book.<book_id>.v1`:
+ * Per-book state on this device (UX-APP-SHELL 3.1.5, 6.2), under `kuducash.book.<book_id>.v1`:
  * one object whose fields belong to different parts of the shell.
  */
 export interface BookDeviceState {
@@ -13,7 +13,7 @@ export interface BookDeviceState {
   reportPeriod?: Record<string, string>
 }
 
-const keyOf = (bookId: string) => `ocash.book.${bookId}.v1`
+const keyOf = (bookId: string) => `kuducash.book.${bookId}.v1`
 
 export function readBookState(bookId: string): BookDeviceState {
   try {

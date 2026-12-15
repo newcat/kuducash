@@ -18,7 +18,7 @@ must satisfy this spec.
 
 Encryption is only as strong as the passphrase and the code around it. SQLCipher's key
 derivation (PBKDF2-HMAC-SHA512, 256,000 iterations, ADR 0010) slows guessing but can't
-save a weak passphrase. In web mode, ocash is a network service that holds a decryption
+save a weak passphrase. In web mode, KuduCash is a network service that holds a decryption
 key in memory, so unlock attempts, sessions and requests need the same care as any
 login system, even though there is no stored password.
 
@@ -29,7 +29,7 @@ machine or the server process while a book is unlocked.
 
 ## User stories
 
-- As a user, I want ocash to tell me if my passphrase is too weak, and how to make a
+- As a user, I want KuduCash to tell me if my passphrase is too weak, and how to make a
   good one, without arbitrary rules like "one symbol and one digit".
 - As a user, I want a recovery key I can type back in without errors.
 - As a web-mode user, I want my book to lock by itself when I walk away.
@@ -48,7 +48,7 @@ machine or the server process while a book is unlocked.
 2. **Allowed:** any Unicode characters, including spaces. Length after NFC is **1 to
    1,024 characters** (counted as Unicode code points). There is no minimum length and
    no composition rules: no required digits, symbols or mixed case.
-3. **The user decides how strong.** ocash estimates strength with zxcvbn (scores 0–4),
+3. **The user decides how strong.** KuduCash estimates strength with zxcvbn (scores 0–4),
    running in the core (the Rust `zxcvbn` crate) so desktop and web give identical
    results. Its dictionaries include the book name and the file name. The estimate only
    informs:
@@ -56,7 +56,7 @@ machine or the server process while a book is unlocked.
    - Score 2 or lower: an inline warning (`warning` style with icon) says "This
      passphrase is easy to guess. Anyone who gets a copy of your book file could open
      it." Continuing requires ticking **I understand, use this passphrase anyway** in the
-     form. There is no extra dialog. The choice is the user's responsibility, and ocash
+     form. There is no extra dialog. The choice is the user's responsibility, and KuduCash
      doesn't ask again later.
 4. **Feedback while typing** (UI side, debounced 150 ms, computed by the core): a strength
    label in words ("Too weak", "Weak", "Okay", "Strong", "Very strong") plus a bar. The
@@ -84,16 +84,16 @@ machine or the server process while a book is unlocked.
    substitutions (`I` and `L` → `1`, `O` → `0`). `U` is invalid. A wrong checksum is
    reported **before** any decryption attempt: "This recovery key has a typo. Check each
    group." When possible, the message names the first group that can't be decoded.
-3. The recovery key is never stored by ocash: not in the book, the keychain, the logs or
+3. The recovery key is never stored by KuduCash: not in the book, the keychain, the logs or
    app preferences. It's shown only at the moments FEAT-BOOK-ENCRYPTION defines.
-4. **Copying the recovery key** (desktop): ocash clears the clipboard after 60 seconds,
-   if the clipboard still holds the key, and the confirmation says so ("Copied. ocash
+4. **Copying the recovery key** (desktop): KuduCash clears the clipboard after 60 seconds,
+   if the clipboard still holds the key, and the confirmation says so ("Copied. KuduCash
    clears the clipboard in 60 seconds."). In web mode the browser doesn't allow this, and
    the confirmation says "Remember to clear your clipboard."
 
 ### 3. Locking after inactivity
 
-1. **Inactivity** means no keyboard, pointer or touch input in ocash. Background
+1. **Inactivity** means no keyboard, pointer or touch input in KuduCash. Background
    activity (polling, toasts, timers) doesn't count as activity.
 2. **Web mode:** the session locks after **15 minutes** of inactivity (server setting,
    5–240 minutes), and always after **1 hour** (server setting, 1–72 hours), whatever
@@ -114,7 +114,7 @@ machine or the server process while a book is unlocked.
 1. A successful unlock creates a **session**: a 256-bit random session ID from the OS
    CSPRNG, stored server-side with the unlocked book's handle, creation time and last
    activity.
-2. **Cookie:** `ocash_session`, `HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` when the
+2. **Cookie:** `kuducash_session`, `HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` when the
    request arrived over HTTPS (section 5.3). No `Expires` or `Max-Age`, so it's a session
    cookie. The cookie never holds key material.
 3. **Several sessions** (e.g. laptop and phone) may be unlocked at the same time, up to
@@ -146,13 +146,13 @@ machine or the server process while a book is unlocked.
 4. **No passphrases over plain HTTP on a network.** If the server binds to a non-loopback
    address and a request isn't HTTPS (directly or via a trusted proxy), the unlock
    endpoint refuses it. The page explains: "For your safety, unlocking over an
-   unencrypted connection is turned off. Put ocash behind an HTTPS reverse proxy, or set
+   unencrypted connection is turned off. Put KuduCash behind an HTTPS reverse proxy, or set
    `allow_insecure_http` if you understand the risk." The setting `allow_insecure_http`
    (default false) overrides this. Loopback (`127.0.0.1`, `::1`) over HTTP is always
    allowed.
 5. **CSRF:** every state-changing request must:
    - be a `POST` with `Content-Type: application/json`,
-   - carry the header `X-Ocash-Request: 1`,
+   - carry the header `X-KuduCash-Request: 1`,
    - have an `Origin` header matching the server's own origin (or the configured
      `public_origin` behind a proxy).
      Together with `SameSite=Strict`, this rejects cross-site requests. Rejected requests
@@ -183,7 +183,7 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
    - The webview loads only the bundled UI and never navigates to remote content. Links
      to external sites open in the OS browser after the user clicks them.
    - The same CSP is configured.
-   - Only ocash's own commands are exposed over IPC.
+   - Only KuduCash's own commands are exposed over IPC.
    - Tauri plugins are limited to what features require (e.g. dialog, keychain via a
      Rust command), each justified in its implementing change.
    - No shell or general file-system access is exposed to the UI.
@@ -207,13 +207,13 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
 ### 8. OS keychain (desktop)
 
 1. "Remember on this device" (ADR 0010) stores the **derived key** in the OS keychain,
-   under the service name `ocash` and the account name of the **book id** (never the
+   under the service name `KuduCash` and the account name of the **book id** (never the
    file path or book name).
 2. Changing the passphrase or decrypting the book removes the stored key, and turning off
    "Remember on this device" does too. A stored key that no longer unlocks the book is
    removed, and the user is asked for the passphrase.
 3. If no keychain is available (e.g. Linux without a Secret Service provider), the option
-   is disabled with the explanation "Your system has no password storage that ocash can
+   is disabled with the explanation "Your system has no password storage that KuduCash can
    use."
 
 ### 9. Logging
@@ -223,7 +223,7 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
    account and category names, commodity symbols chosen by the user, book names, and
    any imported file content.
 2. **Allowed:** command and query names, entity ids (UUIDs), error codes, counts,
-   durations, schema versions, ocash version and platform, file **paths** of books and
+   durations, schema versions, KuduCash version and platform, file **paths** of books and
    backups (needed for support), client addresses of failed unlock attempts (web mode).
 3. **Enforced in code:** log calls use structured fields from an allowlist of types.
    Domain types that carry user data (`Money`, account names, descriptions…) implement
@@ -260,7 +260,7 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
   U+0065 U+0301 on another (as part of an otherwise identical valid passphrase), when
   each is used, then both derive the same key and unlock the same book.
 - **NFR-SECURITY-AC2**: Given the passphrases `Password1234!`, `correcthorse` and
-  `ocash-Haushalt-2026` for a book named "Haushalt", then each shows the weak-passphrase
+  `kuducash-Haushalt-2026` for a book named "Haushalt", then each shows the weak-passphrase
   warning with a translated suggestion, and continuing is possible only after ticking "I
   understand, use this passphrase anyway". After ticking it, the book is created with
   that passphrase. Given `glacier tulip mortar violin`, then no warning is shown.
@@ -285,7 +285,7 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
   on inactivity. Given "Lock after inactivity: 5 minutes", then it locks after 5 minutes
   without input.
 - **NFR-SECURITY-AC9**: Given an unlock in web mode, then the response sets a cookie
-  `ocash_session` with `HttpOnly` and `SameSite=Strict`, no expiry, and `Secure` when
+  `kuducash_session` with `HttpOnly` and `SameSite=Strict`, no expiry, and `Secure` when
   served over HTTPS. The cookie value contains no key material (the server-side session
   table maps it).
 - **NFR-SECURITY-AC10**: Given 5 active sessions, when a sixth unlocks, then the oldest
@@ -303,7 +303,7 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
   `allow_insecure_http` false, when an unlock is attempted over plain HTTP from another
   machine, then it is refused with the explanation, and no key derivation runs. Given
   `127.0.0.1` over HTTP, then unlock works.
-- **NFR-SECURITY-AC15**: Given a state-changing request without `X-Ocash-Request`, with a
+- **NFR-SECURITY-AC15**: Given a state-changing request without `X-KuduCash-Request`, with a
   foreign `Origin`, or with a form content type, then it is rejected with 403 and nothing
   changes.
 - **NFR-SECURITY-AC16**: Given any server response, then the headers of section 6.1 are
@@ -321,7 +321,7 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
   present in Pinia state, the query cache, the URL, `localStorage`, `sessionStorage` or
   IndexedDB, and the input field is empty.
 - **NFR-SECURITY-AC21**: Given "Remember on this device" on, then the keychain holds an entry
-  for service `ocash` and the book id, containing the derived key. After a passphrase
+  for service `KuduCash` and the book id, containing the derived key. After a passphrase
   change, that entry no longer holds the old key.
 - **NFR-SECURITY-AC22**: Given a new book or backup created on Linux, then its file mode is
   `0600`.
@@ -348,7 +348,7 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
 - Code signing, notarisation and auto-update.
 - Protection against an attacker with control of the running machine or server (ADR
   0010 threat model).
-- Built-in TLS in `ocash-server` (a reverse proxy provides TLS, ADR 0007).
+- Built-in TLS in `kuducash-server` (a reverse proxy provides TLS, ADR 0007).
 
 ## Open questions
 

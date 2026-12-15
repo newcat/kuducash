@@ -40,32 +40,32 @@ watch(() => props.title, publish)
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--o-space-4);
-  padding-block-end: var(--o-space-5);
+  gap: var(--k-space-4);
+  padding-block-end: var(--k-space-5);
 }
 .view-header__titles {
   min-inline-size: 0;
 }
 .view-header__path {
   margin: 0;
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
-  line-height: var(--o-text-sm-lh);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-text-sm-lh);
 }
 .view-header__title {
   margin: 0;
-  font-size: var(--o-text-xl);
-  line-height: var(--o-text-xl-lh);
-  font-weight: var(--o-weight-semibold);
+  font-size: var(--k-text-xl);
+  line-height: var(--k-text-xl-lh);
+  font-weight: var(--k-weight-semibold);
   overflow-wrap: anywhere;
 }
 .view-header__title:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 .view-header__actions {
   display: flex;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 </style>

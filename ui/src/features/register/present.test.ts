@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AccountDto, RegisterEntryDto, SplitDto } from '@/api/generated/types'
 import en from '@/i18n/locales/en.json'
 import { ALLOWED_KEYS, expectNoForbiddenTerm } from '@/test/terms'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import {
   amountTone,
   categoryCell,
@@ -87,7 +87,7 @@ function entry(splits: SplitDto[]): RegisterEntryDto {
   }
 }
 
-const i18n = createOcashI18n('en')
+const i18n = createKuduCashI18n('en')
 const t = (key: string, named?: Record<string, unknown>): string =>
   named ? i18n.global.t(key, named) : i18n.global.t(key)
 const scope = (...ids: string[]) => new Set(ids)

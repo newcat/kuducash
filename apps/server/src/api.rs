@@ -10,9 +10,9 @@ use axum::extract::{ConnectInfo, Path, State};
 use axum::http::header::RETRY_AFTER;
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use ocash_api::statement::{StatementCall, statement_call};
-use ocash_api::{ApiError, ErrorKind, OPERATIONS, Operation, Scope};
-use ocash_app::Origin;
+use kuducash_api::statement::{StatementCall, statement_call};
+use kuducash_api::{ApiError, ErrorKind, OPERATIONS, Operation, Scope};
+use kuducash_app::Origin;
 use serde_json::Value;
 
 use crate::AppState;
@@ -34,7 +34,7 @@ async fn call_book(
     let result = blocking(move || {
         s.library
             .with_session(&resolved.handle, |session| {
-                ocash_api::call_book(session, Origin::Web, name, request)
+                kuducash_api::call_book(session, Origin::Web, name, request)
             })
             .map_err(ApiError::from)?
     })
@@ -163,7 +163,7 @@ async fn call_library(
     let s = state.clone();
     let h = resolved.handle.clone();
     let name = op.name;
-    let work = move || ocash_api::call_library(&s.library, &h, Origin::Web, name, request);
+    let work = move || kuducash_api::call_library(&s.library, &h, Origin::Web, name, request);
     let result = if op.secret {
         guarded(state, client, Some(path.clone()), work).await
     } else {
@@ -223,11 +223,11 @@ pub async fn handle(
     let result = match op.scope {
         Scope::Any if op.secret => {
             guarded(&state, client, None, move || {
-                ocash_api::call_any(op.name, request)
+                kuducash_api::call_any(op.name, request)
             })
             .await
         }
-        Scope::Any => blocking(move || ocash_api::call_any(op.name, request)).await,
+        Scope::Any => blocking(move || kuducash_api::call_any(op.name, request)).await,
         Scope::Book => call_book(&state, &headers, op.name, request).await,
         Scope::Library => call_library(&state, client, &headers, op, request).await,
         Scope::Lifecycle => {

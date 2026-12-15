@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OPending from '@/design-system/components/OPending.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KPending from '@/design-system/components/KPending.vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCommandRegistry } from '@/commands/registry'
@@ -37,14 +37,14 @@ function changePassphrase(): void {
 </script>
 
 <template>
-  <OInlineMessage v-if="!connection.online" tone="warning" class="banners__connection">
+  <KInlineMessage v-if="!connection.online" tone="warning" class="banners__connection">
     <span class="banners__row">
-      <OPending />
+      <KPending />
       <span>{{ t('banner.connection_lost') }}</span>
-      <OButton variant="ghost" @click="connection.retryNow()">{{ t('banner.try_now') }}</OButton>
+      <KButton variant="ghost" @click="connection.retryNow()">{{ t('banner.try_now') }}</KButton>
     </span>
-  </OInlineMessage>
-  <OInlineMessage
+  </KInlineMessage>
+  <KInlineMessage
     v-if="open?.recoveryUnlock"
     tone="info"
     dismissible
@@ -53,10 +53,10 @@ function changePassphrase(): void {
   >
     {{ t('banner.recovery_unlock') }}
     <template #action>
-      <OButton @click="changePassphrase">{{ t('banner.change_passphrase') }}</OButton>
+      <KButton @click="changePassphrase">{{ t('banner.change_passphrase') }}</KButton>
     </template>
-  </OInlineMessage>
-  <OInlineMessage
+  </KInlineMessage>
+  <KInlineMessage
     v-if="attempts"
     tone="warning"
     dismissible
@@ -74,18 +74,18 @@ function changePassphrase(): void {
         attempts.count,
       )
     }}
-  </OInlineMessage>
+  </KInlineMessage>
 </template>
 
 <style scoped>
 .banners__connection {
-  margin-inline: var(--o-space-6);
-  margin-block-end: var(--o-space-4);
+  margin-inline: var(--k-space-6);
+  margin-block-end: var(--k-space-4);
 }
 .banners__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

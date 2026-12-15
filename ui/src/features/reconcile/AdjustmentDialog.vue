@@ -5,14 +5,14 @@ import { useI18n } from 'vue-i18n'
 import type { AccountDto, ReconcileSummaryDto } from '@/api/generated/types'
 import { useClient } from '@/api'
 import { presentError } from '@/api/present'
-import { OcashError } from '@/api/errors'
-import { useAllAccounts, useOcashMutation } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import { KuduCashError } from '@/api/errors'
+import { useAllAccounts, useKuduCashMutation } from '@/api/queries'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import { useFormat } from '@/i18n/context'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
@@ -21,7 +21,7 @@ import { usePrefsStore } from '@/stores/prefs'
 
 /**
  * Add an adjustment… (FEAT-RECONCILE 5.3): books the difference the core computes as a
- * ticked transaction on the statement date. ocash never books a difference by itself.
+ * ticked transaction on the statement date. KuduCash never books a difference by itself.
  */
 const props = defineProps<{
   account: AccountDto
@@ -75,7 +75,7 @@ const dated = computed(() =>
   }),
 )
 
-const save = useOcashMutation({
+const save = useKuduCashMutation({
   mutationFn: (category: string) =>
     client.call('add_reconcile_adjustment', {
       account: props.account.id,
@@ -97,9 +97,9 @@ async function submit() {
     await save.mutateAsync(category.value)
     emit('saved')
   } catch (e) {
-    if (e instanceof OcashError && e.code === 'reconcile.difference_changed') emit('stale')
+    if (e instanceof KuduCashError && e.code === 'reconcile.difference_changed') emit('stale')
     error.value = presentError(
-      e as OcashError,
+      e as KuduCashError,
       (k, p) => t(k, p ?? {}),
       (k) => i18n.te(k),
     ).message
@@ -108,47 +108,47 @@ async function submit() {
 </script>
 
 <template>
-  <ODialog v-model:open="open" :title="t('reconcile.adjustment.title')">
+  <KDialog v-model:open="open" :title="t('reconcile.adjustment.title')">
     <form class="adjustment" novalidate @submit.prevent="submit">
       <p class="adjustment__question">{{ question }}</p>
-      <OField :label="t('reconcile.adjustment.category')">
-        <OCombobox
+      <KField :label="t('reconcile.adjustment.category')">
+        <KCombobox
           v-model="category"
           :options="options"
           :label="t('reconcile.adjustment.category')"
         />
-      </OField>
-      <OField :label="t('reconcile.adjustment.description')">
-        <OTextInput v-model="description" />
-      </OField>
+      </KField>
+      <KField :label="t('reconcile.adjustment.description')">
+        <KTextInput v-model="description" />
+      </KField>
       <p class="adjustment__date">{{ dated }}</p>
-      <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+      <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
       <footer class="adjustment__footer">
-        <OButton @click="open = false">{{ t('reconcile.adjustment.cancel') }}</OButton>
-        <OButton variant="primary" type="submit" :disabled="!ready" :pending="save.isPending.value">
+        <KButton @click="open = false">{{ t('reconcile.adjustment.cancel') }}</KButton>
+        <KButton variant="primary" type="submit" :disabled="!ready" :pending="save.isPending.value">
           {{ t('reconcile.adjustment.save') }}
-        </OButton>
+        </KButton>
       </footer>
     </form>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .adjustment {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .adjustment__question {
   margin: 0;
 }
 .adjustment__date {
   margin: 0;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .adjustment__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

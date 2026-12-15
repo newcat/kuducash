@@ -2,7 +2,7 @@
 import { CircleAlert } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import type { CsvResultRowDto } from '@/api/generated/types'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 import { useFormat } from '@/i18n/context'
 import { formatDate } from '@/i18n/format/date'
 import { absolute } from '@/i18n/format/money'
@@ -61,7 +61,7 @@ const reason = (r: CsvResultRowDto): string =>
           </tr>
           <tr v-if="r.problem !== null" role="row" class="csv-result__problem">
             <td role="gridcell" colspan="5" aria-invalid="true">
-              <OIcon :icon="CircleAlert" />
+              <KIcon :icon="CircleAlert" />
               {{ t('import_bank.csv.problem_cell', { reason: reason(r) }) }}
             </td>
           </tr>
@@ -74,32 +74,32 @@ const reason = (r: CsvResultRowDto): string =>
 <style scoped>
 .csv-result {
   overflow: auto;
-  max-block-size: calc(var(--o-space-9) * 5);
-  border: 1px solid var(--o-color-border);
-  border-radius: var(--o-radius-md);
+  max-block-size: calc(var(--k-space-9) * 5);
+  border: 1px solid var(--k-color-border);
+  border-radius: var(--k-radius-md);
 }
 .csv-result__table {
   border-collapse: collapse;
   min-inline-size: 100%;
-  font-size: var(--o-text-body);
+  font-size: var(--k-text-body);
 }
 .csv-result__table th {
   position: sticky;
   inset-block-start: 0;
-  background: var(--o-color-surface-raised);
+  background: var(--k-color-surface-raised);
   text-align: start;
-  font-weight: var(--o-weight-semibold);
-  padding: var(--o-space-2) var(--o-space-3);
+  font-weight: var(--k-weight-semibold);
+  padding: var(--k-space-2) var(--k-space-3);
 }
 .csv-result__table td {
-  padding: var(--o-space-2) var(--o-space-3);
+  padding: var(--k-space-2) var(--k-space-3);
 }
 .csv-result__num {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .csv-result__problem td {
-  color: var(--o-color-danger);
+  color: var(--k-color-danger);
   display: table-cell;
 }
 </style>

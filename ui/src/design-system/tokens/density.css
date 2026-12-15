@@ -1,21 +1,21 @@
 /* Density (UX-DESIGN-SYSTEM §6): only these tokens change. */
 :root,
 [data-density='comfortable'] {
-  --o-control-height: 2.25rem;
-  --o-row-height: 2.25rem;
-  --o-cell-padding-x: 0.75rem;
-  --o-control-padding-x: 0.75rem;
-  --o-text-body: var(--o-text-md);
-  --o-text-body-lh: var(--o-text-md-lh);
-  --o-gap-stack: 1rem;
+  --k-control-height: 2.25rem;
+  --k-row-height: 2.25rem;
+  --k-cell-padding-x: 0.75rem;
+  --k-control-padding-x: 0.75rem;
+  --k-text-body: var(--k-text-md);
+  --k-text-body-lh: var(--k-text-md-lh);
+  --k-gap-stack: 1rem;
 }
 
 [data-density='compact'] {
-  --o-control-height: 1.75rem;
-  --o-row-height: 1.75rem;
-  --o-cell-padding-x: 0.5rem;
-  --o-control-padding-x: 0.5rem;
-  --o-text-body: var(--o-text-sm);
-  --o-text-body-lh: var(--o-text-sm-lh);
-  --o-gap-stack: 0.75rem;
+  --k-control-height: 1.75rem;
+  --k-row-height: 1.75rem;
+  --k-cell-padding-x: 0.5rem;
+  --k-control-padding-x: 0.5rem;
+  --k-text-body: var(--k-text-sm);
+  --k-text-body-lh: var(--k-text-sm-lh);
+  --k-gap-stack: 0.75rem;
 }

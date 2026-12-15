@@ -55,14 +55,14 @@ describe('RecoveryKeyStep', () => {
     expect(screen.getByText(/^Recovery key: 0 C 5 1, 2 6 0 Z/)).toBeTruthy()
   })
 
-  it('Copy says whether ocash clears the clipboard', async () => {
+  it('Copy says whether KuduCash clears the clipboard', async () => {
     const copySecret = vi.fn(() => Promise.resolve('clears' as const))
     setup({ copySecret })
     await userEvent.click(screen.getByRole('button', { name: 'Copy' }))
     await settle()
     expect(copySecret).toHaveBeenCalledWith(KEY)
     expect(useToast().toasts.value.at(-1)?.text).toBe(
-      'Copied. ocash clears the clipboard in 60 seconds.',
+      'Copied. KuduCash clears the clipboard in 60 seconds.',
     )
     cleanup()
     setup({ copySecret: () => Promise.resolve('manual' as const) })
@@ -79,7 +79,7 @@ describe('RecoveryKeyStep', () => {
     expect(print).toHaveBeenCalledOnce()
     await userEvent.click(screen.getByRole('button', { name: 'Save as file…' }))
     const [name, contents] = saveTextFile.mock.calls[0] as unknown as [string, string]
-    expect(name).toBe('ocash recovery key - Haushalt.txt')
+    expect(name).toBe('KuduCash recovery key - Haushalt.txt')
     expect(contents).toContain(KEY)
     expect(contents).toContain('Haushalt')
   })
@@ -90,7 +90,7 @@ describe('RecoveryKeyStep', () => {
       global: testGlobal(),
     })
     const text = document.querySelector('.recovery-printout')?.textContent ?? ''
-    expect(text).toContain('ocash')
+    expect(text).toContain('KuduCash')
     expect(text).toContain('Recovery key for Haushalt')
     expect(text).toContain('December 5, 2026')
     expect(text).toContain(KEY)

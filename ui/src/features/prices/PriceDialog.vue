@@ -3,18 +3,18 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { DateText, DecimalText, PriceDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday, queryKeys, useAllCommodities, useBookOverview } from '@/api/queries'
 import type { ComboOption } from '@/design-system/components/menu'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import ODateInput from '@/design-system/components/ODateInput.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OAmountInput from '@/design-system/components/OAmountInput.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KDateInput from '@/design-system/components/KDateInput.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KAmountInput from '@/design-system/components/KAmountInput.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatPrice } from '@/i18n/format/money'
@@ -192,7 +192,7 @@ async function save(): Promise<void> {
     return
   saving.value = true
   try {
-    if (connection.readOnly) throw new OcashError(connection.blockedCode)
+    if (connection.readOnly) throw new KuduCashError(connection.blockedCode)
     const notAfter = localToday()
     const row = edit.value
     if (row)
@@ -223,7 +223,7 @@ async function save(): Promise<void> {
     open.value = false
     emit('close')
   } catch (e) {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     const message = presentError(
       err,
       (k, p2) => t(k, p2 ?? {}),
@@ -257,21 +257,21 @@ const currencyView = computed<CommodityView>(() => {
 </script>
 
 <template>
-  <ODialog :open="open" :title="title" @update:open="onOpen">
+  <KDialog :open="open" :title="title" @update:open="onOpen">
     <form class="price-dialog" novalidate @submit.prevent="save">
-      <OInlineMessage v-if="edit?.price.source === 'import'" tone="info">
+      <KInlineMessage v-if="edit?.price.source === 'import'" tone="info">
         {{ t('prices.dialog.import_note') }}
-      </OInlineMessage>
-      <OField :label="commodityLabel" :error="errors.commodity ?? ''">
-        <OCombobox
+      </KInlineMessage>
+      <KField :label="commodityLabel" :error="errors.commodity ?? ''">
+        <KCombobox
           v-model="commodity"
           :options="commodityOptions"
           :label="commodityLabel"
           :disabled="fixed"
         />
-      </OField>
-      <OField :label="t('prices.dialog.price_in')" :error="errors.currency ?? ''">
-        <OCombobox
+      </KField>
+      <KField :label="t('prices.dialog.price_in')" :error="errors.currency ?? ''">
+        <KCombobox
           :model-value="currency"
           :options="currencyOptions"
           :label="t('prices.dialog.price_in')"
@@ -282,14 +282,14 @@ const currencyView = computed<CommodityView>(() => {
             }
           "
         />
-      </OField>
-      <OField :label="t('prices.dialog.date')" :error="errors.date ?? ''">
-        <ODateInput v-model="date" :label="t('prices.dialog.date')" />
-      </OField>
-      <OField :label="t('prices.dialog.price')" :error="errors.price ?? ''">
+      </KField>
+      <KField :label="t('prices.dialog.date')" :error="errors.date ?? ''">
+        <KDateInput v-model="date" :label="t('prices.dialog.date')" />
+      </KField>
+      <KField :label="t('prices.dialog.price')" :error="errors.price ?? ''">
         <div class="price-dialog__price">
           <span v-if="symbol">{{ t('prices.dialog.equals', { symbol }) }}</span>
-          <OAmountInput
+          <KAmountInput
             ref="priceInput"
             v-model="value"
             :commodity="currencyView"
@@ -297,33 +297,33 @@ const currencyView = computed<CommodityView>(() => {
             @update:valid="(v) => (valid = v)"
           />
         </div>
-      </OField>
-      <OInlineMessage v-if="replaceText" tone="warning">{{ replaceText }}</OInlineMessage>
-      <OInlineMessage v-if="errors.general" tone="danger">{{ errors.general }}</OInlineMessage>
+      </KField>
+      <KInlineMessage v-if="replaceText" tone="warning">{{ replaceText }}</KInlineMessage>
+      <KInlineMessage v-if="errors.general" tone="danger">{{ errors.general }}</KInlineMessage>
       <footer class="price-dialog__footer">
-        <OButton @click="onOpen(false)">{{ t('prices.dialog.cancel') }}</OButton>
-        <OButton variant="primary" type="submit" :pending="saving">{{
+        <KButton @click="onOpen(false)">{{ t('prices.dialog.cancel') }}</KButton>
+        <KButton variant="primary" type="submit" :pending="saving">{{
           t('prices.dialog.save')
-        }}</OButton>
+        }}</KButton>
       </footer>
     </form>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .price-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .price-dialog__price {
   display: flex;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .price-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

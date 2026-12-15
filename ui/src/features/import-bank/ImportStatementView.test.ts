@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { resetToasts } from '@/design-system/components/toast'
 import { mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 import type {
@@ -47,7 +47,7 @@ const choose = async () => {
   await settle()
 }
 const fail = (code: string) => () => {
-  throw new OcashError(code)
+  throw new KuduCashError(code)
 }
 
 describe('the statement import view', () => {
@@ -70,7 +70,7 @@ describe('the statement import view', () => {
     await desktop({ statement_source_from_path: fail('import.not_a_statement') })
     await choose()
     expect(
-      screen.getByText(/ocash can't read this file\. Choose an OFX, QFX or CAMT\.053/),
+      screen.getByText(/KuduCash can't read this file\. Choose an OFX, QFX or CAMT\.053/),
     ).toBeTruthy()
     expect(screen.queryByText(/Ready to import/)).toBeNull()
   })
@@ -325,7 +325,7 @@ describe('the statement import view', () => {
     const { client } = await reviewing(done())
     await categorise()
     await importReady()
-    const toast = document.querySelector<HTMLElement>('.o-toast')!
+    const toast = document.querySelector<HTMLElement>('.k-toast')!
     await userEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
     await settle()
     expect(client.calls.filter((c) => c.name === 'undo')).toHaveLength(1)
@@ -341,7 +341,7 @@ describe('the statement import view', () => {
     await importReady()
     expect(
       screen.getByText(
-        'Checking changed while you were reviewing. ocash checked the statement again.',
+        'Checking changed while you were reviewing. KuduCash checked the statement again.',
       ),
     ).toBeTruthy()
     expect(screen.getByText('Ready to import: 1')).toBeTruthy()

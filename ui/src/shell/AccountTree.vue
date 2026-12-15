@@ -4,16 +4,16 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { AccountDto, CategoryPeriodDto, SignModeDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { useAllAccounts, useAllCommodities, useSidebarBalances } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OContextMenu from '@/design-system/components/OContextMenu.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
-import OSwitch from '@/design-system/components/OSwitch.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KContextMenu from '@/design-system/components/KContextMenu.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import KSwitch from '@/design-system/components/KSwitch.vue'
 import { iconFor } from '@/features/accounts/account-types'
 import { treeMenuItems } from '@/features/accounts/commands'
 import { useAccountDialogs } from '@/features/accounts/dialogs'
@@ -155,11 +155,11 @@ const baseId = useId()
 const rowId = (i: number) => `${baseId}-row-${String(i)}`
 const active = ref(0)
 const scroller = ref<HTMLElement | null>(null)
-/** The row height in px, from the density's --o-row-height (UX-DESIGN-SYSTEM 6.1). */
+/** The row height in px, from the density's --k-row-height (UX-DESIGN-SYSTEM 6.1). */
 /** `density` is read only so that callers' computed values follow it. */
 function rowPx(el: HTMLElement | null, density: Prefs['density']): number {
   if (!el) return density === 'compact' ? 28 : 36
-  const value = getComputedStyle(el).getPropertyValue('--o-row-height').trim()
+  const value = getComputedStyle(el).getPropertyValue('--k-row-height').trim()
   // CSS lengths in px, not amounts (ADR 0005 is about money).
   /* eslint-disable no-restricted-syntax */
   const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
@@ -385,7 +385,7 @@ async function onRename(id: string, name: string) {
     await ops.actions.rename(id, name.trim())
     await endRename()
   } catch (e) {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     if (err.isSession) {
       report(e)
       return
@@ -496,23 +496,23 @@ const dropReason = computed(() => {
 
 <template>
   <div class="account-tree">
-    <OSkeleton v-if="accounts.isPending.value" :rows="6" />
-    <OInlineMessage v-else-if="accounts.isError.value && !accounts.data.value" tone="danger">
+    <KSkeleton v-if="accounts.isPending.value" :rows="6" />
+    <KInlineMessage v-else-if="accounts.isError.value && !accounts.data.value" tone="danger">
       {{ t('shell.tree.error') }}
       <template #action>
-        <OButton @click="accounts.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="accounts.refetch()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
-    <OEmptyState
+    </KInlineMessage>
+    <KEmptyState
       v-else-if="isEmpty"
       :title="t('shell.tree.empty_title')"
       :text="t('shell.tree.empty_text')"
     >
       <template #actions>
-        <OButton @click="accountDialogs.openAdd()">{{ t('shell.tree.add_account') }}</OButton>
+        <KButton @click="accountDialogs.openAdd()">{{ t('shell.tree.add_account') }}</KButton>
       </template>
-    </OEmptyState>
-    <OContextMenu v-else :items="menuItems" :disabled="menuItems.length === 0">
+    </KEmptyState>
+    <KContextMenu v-else :items="menuItems" :disabled="menuItems.length === 0">
       <div
         ref="scroller"
         class="account-tree__scroller"
@@ -578,9 +578,9 @@ const dropReason = computed(() => {
           </div>
         </div>
       </div>
-    </OContextMenu>
+    </KContextMenu>
     <div class="account-tree__footer">
-      <OSwitch
+      <KSwitch
         :model-value="prefs.prefs.showHidden"
         :label="t('shell.tree.show_hidden')"
         @update:model-value="(v: boolean) => prefs.set('showHidden', v)"
@@ -595,31 +595,31 @@ const dropReason = computed(() => {
   flex-direction: column;
   flex: 1;
   min-block-size: 0;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .account-tree__scroller {
   flex: 1;
   min-block-size: 0;
   overflow: auto;
-  border-radius: var(--o-radius-md);
+  border-radius: var(--k-radius-md);
 }
 .account-tree__row[data-drop='valid'] {
-  outline: var(--o-focus-ring-width) solid var(--o-color-accent);
-  outline-offset: calc(var(--o-focus-ring-width) * -1);
+  outline: var(--k-focus-ring-width) solid var(--k-color-accent);
+  outline-offset: calc(var(--k-focus-ring-width) * -1);
 }
 .account-tree__row[data-drop='invalid'] {
   cursor: not-allowed;
 }
 .account-tree__drop-reason {
   position: absolute;
-  inset-block-start: var(--o-row-height);
-  inset-inline-start: var(--o-space-5);
+  inset-block-start: var(--k-row-height);
+  inset-inline-start: var(--k-space-5);
   z-index: 1;
-  padding: var(--o-space-1) var(--o-space-2);
-  border-radius: var(--o-radius-sm);
-  background: var(--o-color-surface-raised);
-  box-shadow: var(--o-shadow-popover);
-  font-size: var(--o-text-sm);
+  padding: var(--k-space-1) var(--k-space-2);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-color-surface-raised);
+  box-shadow: var(--k-shadow-popover);
+  font-size: var(--k-text-sm);
   pointer-events: none;
 }
 .account-tree__inner {
@@ -632,35 +632,35 @@ const dropReason = computed(() => {
   inset-inline: 0;
   display: flex;
   align-items: center;
-  gap: var(--o-space-2);
-  min-block-size: var(--o-row-height);
-  padding-inline: calc(var(--o-space-2) + var(--o-space-4) * var(--depth)) var(--o-space-3);
-  border-radius: var(--o-radius-sm);
-  color: var(--o-color-text);
-  font-size: var(--o-text-sm);
+  gap: var(--k-space-2);
+  min-block-size: var(--k-row-height);
+  padding-inline: calc(var(--k-space-2) + var(--k-space-4) * var(--depth)) var(--k-space-3);
+  border-radius: var(--k-radius-sm);
+  color: var(--k-color-text);
+  font-size: var(--k-text-sm);
   cursor: pointer;
 }
 .account-tree__row:hover {
-  background: var(--o-color-surface-hover);
+  background: var(--k-color-surface-hover);
 }
 .account-tree__row[aria-selected='true'] {
-  background: var(--o-color-surface-selected);
-  box-shadow: inset var(--o-space-1) 0 0 var(--o-color-accent);
+  background: var(--k-color-surface-selected);
+  box-shadow: inset var(--k-space-1) 0 0 var(--k-color-accent);
 }
 .account-tree__scroller:focus-visible .account-tree__row--active {
-  outline: var(--o-focus-ring);
-  outline-offset: calc(var(--o-focus-ring-offset) * -1);
+  outline: var(--k-focus-ring);
+  outline-offset: calc(var(--k-focus-ring-offset) * -1);
 }
 .account-tree__row--group {
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-xs);
-  font-weight: var(--o-weight-semibold);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-xs);
+  font-weight: var(--k-weight-semibold);
 }
 .account-tree__row--placeholder {
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
 }
 .account-tree__footer {
-  padding-block: var(--o-space-2);
+  padding-block: var(--k-space-2);
 }
 @media (forced-colors: active) {
   .account-tree__row[aria-selected='true'] {

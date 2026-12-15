@@ -95,7 +95,7 @@ export function todayText(now = new Date()): string {
 }
 
 /**
- * The printout's text (FEAT-BOOK-ENCRYPTION 4.2): ocash, the book name, the date, the key and
+ * The printout's text (FEAT-BOOK-ENCRYPTION 4.2): KuduCash, the book name, the date, the key and
  * three instructions, and nothing else from the book (AC6). The saved file holds the same.
  */
 export function printoutLines(
@@ -117,5 +117,7 @@ export function printoutLines(
 }
 
 export function printoutText(lines: ReturnType<typeof printoutLines>): string {
-  return ['ocash', lines.title, lines.date, '', lines.key, '', ...lines.instructions, ''].join('\n')
+  return ['KuduCash', lines.title, lines.date, '', lines.key, '', ...lines.instructions, ''].join(
+    '\n',
+  )
 }

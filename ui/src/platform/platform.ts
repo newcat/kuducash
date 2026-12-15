@@ -13,7 +13,7 @@ export interface Platform {
   closeWindow(): void
   /** A native folder chooser starting in `current`; null when cancelled (desktop). */
   chooseFolder(current: string): Promise<string | null>
-  /** A native open dialog for `.ocash` files; null when cancelled (desktop). */
+  /** A native open dialog for `.kuducash` files; null when cancelled (desktop). */
   chooseBookFile(): Promise<string | null>
   /** A native open dialog for GnuCash files; null when cancelled (desktop). */
   chooseImportFile(): Promise<string | null>
@@ -34,7 +34,7 @@ export interface Platform {
   showInFolder(path: string): void
 }
 
-export const platformKey: InjectionKey<Platform> = Symbol('ocash-platform')
+export const platformKey: InjectionKey<Platform> = Symbol('kuducash-platform')
 
 export function usePlatform(): Platform {
   const p = inject(platformKey)

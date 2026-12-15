@@ -81,9 +81,9 @@ describe('the match popover', () => {
     const text = pop.textContent
     expect(text).toContain('Nov 5, 2026 · REWE Markt · Groceries')
     expect(text).toContain('Same amount: −€42.50')
-    expect(text).toContain('2 days apart: Nov 3, 2026 in the file, Nov 5, 2026 in ocash')
-    expect(text).toContain('1043 in the file, 1044 in ocash')
-    expect(text).toContain("'REWE SAGT DANKE 4711' in the file, 'REWE Markt' in ocash")
+    expect(text).toContain('2 days apart: Nov 3, 2026 in the file, Nov 5, 2026 in KuduCash')
+    expect(text).toContain('1043 in the file, 1044 in KuduCash')
+    expect(text).toContain("'REWE SAGT DANKE 4711' in the file, 'REWE Markt' in KuduCash")
     expect(pop.querySelectorAll('mark')).toHaveLength(2)
     expect([...pop.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['REWE', 'REWE'])
     // Each criterion has an icon and a word.

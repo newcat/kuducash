@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { ImportGnucashDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import { usePlatform } from '@/platform/platform'
 import { useFailureReport } from '@/shell/session'
 import { formatCount, type PresentContext } from './present'
 
 /**
- * A failed balance check (FEAT-IMPORT-GNUCASH 12.4): ocash's mistake, nothing kept. Save
+ * A failed balance check (FEAT-IMPORT-GNUCASH 12.4): KuduCash's mistake, nothing kept. Save
  * details… writes the counts and the full names of the accounts that differ, no amounts.
  */
 const props = defineProps<{
@@ -45,10 +45,10 @@ async function save(): Promise<void> {
 
 <template>
   <div class="failure">
-    <OInlineMessage tone="danger">{{ t('error.import.mismatch') }}</OInlineMessage>
+    <KInlineMessage tone="danger">{{ t('error.import.mismatch') }}</KInlineMessage>
     <div class="failure__actions">
-      <OButton variant="primary" @click="save">{{ t('import.failure.save_details') }}</OButton>
-      <OButton @click="emit('close')">{{ t('import.failure.close') }}</OButton>
+      <KButton variant="primary" @click="save">{{ t('import.failure.save_details') }}</KButton>
+      <KButton @click="emit('close')">{{ t('import.failure.close') }}</KButton>
     </div>
   </div>
 </template>
@@ -57,11 +57,11 @@ async function save(): Promise<void> {
 .failure {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .failure__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

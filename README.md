@@ -1,8 +1,8 @@
-# ocash
+# KuduCash
 
 **A modern, spec-driven evolution of GnuCash.**
 
-ocash is personal and small-business accounting software built on real double-entry
+KuduCash is personal and small-business accounting software built on real double-entry
 bookkeeping. It aims to offer what GnuCash does well (correct accounting, flexible
 account trees, multiple currencies, reconciliation, scheduled transactions, reports,
 import of bank data) while fixing what it does poorly: a dated, hard-to-learn user
@@ -13,7 +13,7 @@ experience and a technical foundation that is hard to change safely.
 
 ---
 
-## Why ocash?
+## Why KuduCash?
 
 GnuCash is trustworthy and powerful, but:
 
@@ -23,7 +23,7 @@ GnuCash is trustworthy and powerful, but:
   statement) take more clicks and more knowledge than they should.
 - The codebase is large, old and tightly coupled, which makes change slow and risky.
 
-ocash keeps the accounting rigor and rebuilds the experience and the foundation.
+KuduCash keeps the accounting rigor and rebuilds the experience and the foundation.
 
 ## Goals
 
@@ -45,7 +45,7 @@ ocash keeps the accounting rigor and rebuilds the experience and the foundation.
 
 - Full ERP functionality (inventory, manufacturing, payroll).
 - Country-specific tax filing.
-- A hosted SaaS offering. You can self-host ocash in web mode; sync may come later;
+- A hosted SaaS offering. You can self-host KuduCash in web mode; sync may come later;
   neither is ever required.
 - Multi-user access in web mode (single user for now).
 - Byte-for-byte GnuCash compatibility in UI or file format. We import; we don't clone.
@@ -55,6 +55,7 @@ ocash keeps the accounting rigor and rebuilds the experience and the foundation.
 Grouped by priority. Each item becomes one or more specs in [`specs/`](specs/).
 
 **Core (MVP)**
+
 - Books, account hierarchy, account types (asset, liability, equity, income, expense)
 - Double-entry transactions with multiple splits
 - Currencies and exact decimal amounts
@@ -65,6 +66,7 @@ Grouped by priority. Each item becomes one or more specs in [`specs/`](specs/).
 - Export: open format, CSV
 
 **Next**
+
 - Scheduled / recurring transactions
 - Budgets
 - Multi-currency with exchange rates and price history
@@ -73,13 +75,14 @@ Grouped by priority. Each item becomes one or more specs in [`specs/`](specs/).
 - Customisable reports and charts
 
 **Later**
+
 - Small-business features: customers, vendors, invoices, bills
 - Optional sync between devices
 - Plugin / scripting API
 
 ## How this project works: spec-driven development
 
-ocash is built **spec-first**. The specifications are the source of truth; code is an
+KuduCash is built **spec-first**. The specifications are the source of truth; code is an
 implementation of them, written largely by AI agents and reviewed by humans.
 
 ```
@@ -127,7 +130,7 @@ good reference for human contributors.
 
 ## Technology
 
-ocash runs in two ways, built from one codebase and one UI:
+KuduCash runs in two ways, built from one codebase and one UI:
 
 - **Desktop app** for Windows, macOS and Linux.
 - **Self-hosted web server** for a single user (for example on a home server or NAS),
@@ -137,18 +140,18 @@ Mobile apps may come later; they are not a primary target.
 
 **Encryption:** books are encrypted at rest with SQLCipher (optional, on by default),
 with an optional recovery key. In web mode the server stores no password: logging in
-*is* unlocking your book, and the key only lives in memory while you're logged in.
+_is_ unlocking your book, and the key only lives in memory while you're logged in.
 This protects copies of your data (stolen disks, backups). It does not protect against
 someone who controls the running server. See
 [ADR 0010](docs/adr/0010-encryption-at-rest.md).
 
-| Layer | Technology |
-|-------|------------|
-| Accounting core, storage, server | **Rust**: `rust_decimal` for exact money, SQLite/SQLCipher (one `.ocash` file per book, encrypted by default) |
-| Desktop shell | **Tauri 2** |
-| Web server | **axum** (`ocash-server`) |
-| UI | **Vue 3 + TypeScript**, Vite, Reka UI headless components, our own design system |
-| Tooling | `just`, Cargo, pnpm, Vitest, Playwright |
+| Layer                            | Technology                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Accounting core, storage, server | **Rust**: `rust_decimal` for exact money, SQLite/SQLCipher (one `.kuducash` file per book, encrypted by default) |
+| Desktop shell                    | **Tauri 2**                                                                                                      |
+| Web server                       | **axum** (`kuducash-server`)                                                                                     |
+| UI                               | **Vue 3 + TypeScript**, Vite, Reka UI headless components, our own design system                                 |
+| Tooling                          | `just`, Cargo, pnpm, Vitest, Playwright                                                                          |
 
 One API contract, defined in Rust, is exposed over Tauri IPC on desktop and over HTTP
 in web mode. The TypeScript types for it are generated from the Rust definitions, so the
@@ -184,6 +187,6 @@ The full set lives in `specs/ux/`. In short:
 
 ## License
 
-ocash is free software under the **GNU Affero General Public License v3.0 or later**
+KuduCash is free software under the **GNU Affero General Public License v3.0 or later**
 ([ADR 0008](docs/adr/0008-license.md)). The AGPL also covers network use: if you run a
-modified ocash server for others, you must share your changes.
+modified KuduCash server for others, you must share your changes.

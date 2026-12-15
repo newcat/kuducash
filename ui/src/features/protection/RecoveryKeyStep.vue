@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import OButton from '@/design-system/components/OButton.vue'
-import OCheckbox from '@/design-system/components/OCheckbox.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCheckbox from '@/design-system/components/KCheckbox.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import { useToast } from '@/design-system/components/toast'
 import { useFormat } from '@/i18n/context'
 import { formatDate } from '@/i18n/format/date'
@@ -68,7 +68,7 @@ async function save(): Promise<void> {
     <template v-if="!skipping">
       <p class="recovery-step__text">{{ t('protection.step.text') }}</p>
       <p class="recovery-step__key">
-        <span class="o-visually-hidden">{{
+        <span class="k-visually-hidden">{{
           t('protection.step.key_label', { key: spellRecoveryKey(recoveryKey) })
         }}</span>
         <span aria-hidden="true">
@@ -79,23 +79,23 @@ async function save(): Promise<void> {
         </span>
       </p>
       <div class="recovery-step__actions">
-        <OButton @click="copy">{{ t('protection.step.copy') }}</OButton>
-        <OButton @click="platform.print()">{{ t('protection.step.print') }}</OButton>
-        <OButton @click="save">{{ t('protection.step.save') }}</OButton>
+        <KButton @click="copy">{{ t('protection.step.copy') }}</KButton>
+        <KButton @click="platform.print()">{{ t('protection.step.print') }}</KButton>
+        <KButton @click="save">{{ t('protection.step.save') }}</KButton>
       </div>
-      <OCheckbox v-model="saved" :label="t('protection.step.saved')" />
+      <KCheckbox v-model="saved" :label="t('protection.step.saved')" />
       <div class="recovery-step__actions">
-        <OButton variant="primary" :disabled="!saved" @click="emit('done')">{{
+        <KButton variant="primary" :disabled="!saved" @click="emit('done')">{{
           t('protection.step.continue')
-        }}</OButton>
-        <OButton variant="ghost" @click="skipping = true">{{ t('protection.step.skip') }}</OButton>
+        }}</KButton>
+        <KButton variant="ghost" @click="skipping = true">{{ t('protection.step.skip') }}</KButton>
       </div>
     </template>
     <template v-else>
-      <OInlineMessage tone="warning">{{ t('protection.step.skip_warning') }}</OInlineMessage>
+      <KInlineMessage tone="warning">{{ t('protection.step.skip_warning') }}</KInlineMessage>
       <div class="recovery-step__actions">
-        <OButton @click="emit('skipped')">{{ t('protection.step.skip_anyway') }}</OButton>
-        <OButton @click="skipping = false">{{ t('protection.step.back') }}</OButton>
+        <KButton @click="emit('skipped')">{{ t('protection.step.skip_anyway') }}</KButton>
+        <KButton @click="skipping = false">{{ t('protection.step.back') }}</KButton>
       </div>
     </template>
     <RecoveryKeyPrintout :recovery-key="recoveryKey" :book-name="bookName" :date="today" />
@@ -106,22 +106,22 @@ async function save(): Promise<void> {
 .recovery-step {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .recovery-step__title {
   margin: 0;
-  font-size: var(--o-text-lg);
+  font-size: var(--k-text-lg);
 }
 .recovery-step__text {
   margin: 0;
 }
 .recovery-step__key {
   margin: 0;
-  padding: var(--o-space-4);
-  border: 1px solid var(--o-color-border-subtle);
-  border-radius: var(--o-radius-md);
-  font-family: var(--o-font-mono);
-  font-size: var(--o-text-lg);
+  padding: var(--k-space-4);
+  border: 1px solid var(--k-color-border-subtle);
+  border-radius: var(--k-radius-md);
+  font-family: var(--k-font-mono);
+  font-size: var(--k-text-lg);
   user-select: all;
 }
 .recovery-step__line {
@@ -130,6 +130,6 @@ async function save(): Promise<void> {
 .recovery-step__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

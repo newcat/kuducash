@@ -26,7 +26,7 @@ declare module 'vue-router' {
 const Empty = { render: () => null }
 
 /** The app's routes (UX-APP-SHELL 4.1). Routes carry ids, never financial data. */
-export function createOcashRouter(history: RouterHistory = createWebHistory()): Router {
+export function createKuduCashRouter(history: RouterHistory = createWebHistory()): Router {
   const routes: RouteRecordRaw[] = [
     { path: '/', component: Empty, meta: { state: 'any' } },
     {

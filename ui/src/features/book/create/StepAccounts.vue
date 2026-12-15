@@ -3,19 +3,19 @@ import { Trash2 } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import currencies from '@/api/generated/currencies.json'
 import type { SetUpAccountRowDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday } from '@/api/queries'
-import OAmountInput from '@/design-system/components/OAmountInput.vue'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import OField from '@/design-system/components/OField.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OSelect from '@/design-system/components/OSelect.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KAmountInput from '@/design-system/components/KAmountInput.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KField from '@/design-system/components/KField.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { parseCount } from '@/i18n/parse/count'
 import { usePrefsStore } from '@/stores/prefs'
@@ -79,7 +79,7 @@ const pending = ref(false)
 const error = ref<string | null>(null)
 const rowErrors = ref(new Map<number, string>())
 
-/** OField's `error`, only when there is one (exact optional props). */
+/** KField's `error`, only when there is one (exact optional props). */
 function errorProps(row: AccountRow): { error: string } | Record<string, never> {
   const error = rowErrors.value.get(row.id)
   return error ? { error } : {}
@@ -147,14 +147,14 @@ async function submit(): Promise<void> {
     })
     emit('done', true)
   } catch (e) {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     const translate = (k: string, p?: Record<string, string>) => t(k, p ?? {})
     const te = (k: string) => i18n.te(k)
     const inner = err.details[0]
     const row = err.code === 'app.batch' ? named[parseCount(err.params.index, -1)] : undefined
     if (row && inner) {
       const message = presentError(
-        new OcashError(inner.code, inner.params ?? {}),
+        new KuduCashError(inner.code, inner.params ?? {}),
         translate,
         te,
       ).message
@@ -183,40 +183,40 @@ onMounted(async () => {
           class="accounts__fields"
           :aria-label="t('setup.accounts.row', { n: String(i + 1) })"
         >
-          <OField :label="t('setup.accounts.type')">
-            <OSelect
+          <KField :label="t('setup.accounts.type')">
+            <KSelect
               :model-value="row.type"
               :options="typeOptions"
               :label="t('setup.accounts.type')"
               @update:model-value="setType(row, $event)"
             />
-          </OField>
-          <OField :label="t('setup.accounts.name')" data-name v-bind="errorProps(row)">
-            <OTextInput v-model="row.name" />
-          </OField>
-          <OField :label="t('setup.accounts.currency')">
-            <OCombobox
+          </KField>
+          <KField :label="t('setup.accounts.name')" data-name v-bind="errorProps(row)">
+            <KTextInput v-model="row.name" />
+          </KField>
+          <KField :label="t('setup.accounts.currency')">
+            <KCombobox
               :model-value="row.currency"
               :options="currencyChoices"
               :label="t('setup.accounts.currency')"
               @update:model-value="row.currency = $event ?? row.currency"
             />
-          </OField>
-          <OField :label="t('setup.accounts.balance')">
+          </KField>
+          <KField :label="t('setup.accounts.balance')">
             <div class="accounts__balance" @keydown="onBalanceKeydown($event, row)">
-              <OAmountInput
+              <KAmountInput
                 v-model="row.amount"
                 :commodity="commodity(row.currency)"
                 @update:valid="row.amountValid = $event"
               />
-              <OSelect
+              <KSelect
                 v-model="row.direction"
                 :options="directionOptions(row)"
                 :label="t('setup.accounts.direction')"
               />
             </div>
-          </OField>
-          <OIconButton
+          </KField>
+          <KIconButton
             class="accounts__remove"
             :label="
               row.name.trim()
@@ -230,10 +230,10 @@ onMounted(async () => {
       </li>
     </ul>
     <div>
-      <OButton @click="addRow">{{ t('setup.accounts.add') }}</OButton>
+      <KButton @click="addRow">{{ t('setup.accounts.add') }}</KButton>
     </div>
     <div aria-live="polite">
-      <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+      <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
     </div>
     <slot name="actions" :pending="pending" />
   </form>
@@ -244,7 +244,7 @@ onMounted(async () => {
 .accounts__rows {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .accounts__rows {
   margin: 0;
@@ -252,21 +252,21 @@ onMounted(async () => {
   list-style: none;
 }
 .accounts__row {
-  padding-block-end: var(--o-space-4);
-  border-block-end: 1px solid var(--o-color-border-subtle);
+  padding-block-end: var(--k-space-4);
+  border-block-end: 1px solid var(--k-color-border-subtle);
 }
 .accounts__fields {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   align-items: end;
 }
 .accounts__balance {
   display: flex;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .accounts__hint {
   margin: 0;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 </style>

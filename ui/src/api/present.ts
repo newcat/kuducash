@@ -1,4 +1,4 @@
-import type { OcashError } from './errors'
+import type { KuduCashError } from './errors'
 
 /** An error as the user sees it: the message, and the technical details behind "Details". */
 export interface PresentedError {
@@ -10,7 +10,7 @@ type Translate = (key: string, params?: Record<string, string>) => string
 
 /** Maps an error code to its catalog message (UX-PRINCIPLES P8, NFR-I18N 7.5). */
 export function presentError(
-  e: OcashError,
+  e: KuduCashError,
   t: Translate,
   te: (key: string) => boolean,
 ): PresentedError {

@@ -26,7 +26,7 @@ const groups = computed(() => props.recoveryKey.split('-'))
 
 <template>
   <section class="recovery-printout" aria-hidden="true">
-    <p class="recovery-printout__app">ocash</p>
+    <p class="recovery-printout__app">KuduCash</p>
     <h2 class="recovery-printout__title">{{ lines.title }}</h2>
     <p>{{ lines.date }}</p>
     <p class="recovery-printout__key">
@@ -45,12 +45,12 @@ const groups = computed(() => props.recoveryKey.split('-'))
   display: none;
 }
 .recovery-printout__app {
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
 }
 .recovery-printout__key {
-  font-family: var(--o-font-mono);
-  font-size: var(--o-text-xl);
-  word-spacing: var(--o-space-2);
+  font-family: var(--k-font-mono);
+  font-size: var(--k-text-xl);
+  word-spacing: var(--k-space-2);
 }
 </style>
 

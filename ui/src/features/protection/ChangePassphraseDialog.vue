@@ -3,17 +3,17 @@ import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import type { KeyInput } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OConfirmDialog from '@/design-system/components/OConfirmDialog.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KConfirmDialog from '@/design-system/components/KConfirmDialog.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import { useToast } from '@/design-system/components/toast'
 import { useConnectionStore } from '@/stores/connection'
 import { toKeyInput } from './current-key'
 import CurrentKeyField from './CurrentKeyField.vue'
 import { openDialog } from './dialogs'
 import { useProtectionError } from './errors'
-import OPassphraseFields from './OPassphraseFields.vue'
+import KPassphraseFields from './KPassphraseFields.vue'
 import RecoveryKeyStep from './RecoveryKeyStep.vue'
 import { runRewrite, type Rewrite } from './rewrite'
 import RewritePending from './RewritePending.vue'
@@ -127,7 +127,7 @@ function finish(): void {
 </script>
 
 <template>
-  <ODialog
+  <KDialog
     v-model:open="dialogOpen"
     :title="stage === 'recovery' ? t('protection.step.title') : t('protection.change.title')"
   >
@@ -139,22 +139,22 @@ function finish(): void {
         :error="currentError"
         :readonly="checking"
       />
-      <OPassphraseFields
+      <KPassphraseFields
         ref="fields"
         v-model:valid="valid"
         :book-name="props.bookName"
-        :file-name="`${props.bookName}.ocash`"
+        :file-name="`${props.bookName}.kuducash`"
       />
       <div aria-live="polite">
-        <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+        <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
       </div>
       <div class="dialog-form__actions">
-        <OButton type="submit" variant="primary" :pending="checking">{{
+        <KButton type="submit" variant="primary" :pending="checking">{{
           t('protection.continue')
-        }}</OButton>
-        <OButton variant="ghost" :disabled="checking" @click="close">{{
+        }}</KButton>
+        <KButton variant="ghost" :disabled="checking" @click="close">{{
           t('protection.cancel')
-        }}</OButton>
+        }}</KButton>
       </div>
     </form>
     <RewritePending
@@ -170,8 +170,8 @@ function finish(): void {
       @done="finish"
       @skipped="finish"
     />
-  </ODialog>
-  <OConfirmDialog
+  </KDialog>
+  <KConfirmDialog
     :open="stage === 'confirm'"
     :title="t('protection.change.confirm_title')"
     :consequence="t('protection.change.confirm_text')"
@@ -185,16 +185,16 @@ function finish(): void {
 .dialog-form {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .dialog-form__hint {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .dialog-form__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

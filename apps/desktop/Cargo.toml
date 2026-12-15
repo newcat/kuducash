@@ -1,5 +1,5 @@
 [package]
-name = "ocash-desktop"
+name = "kuducash-desktop"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,22 +7,22 @@ rust-version.workspace = true
 publish = false
 
 [lib]
-name = "ocash_desktop"
+name = "kuducash_desktop"
 
 [[bin]]
-name = "ocash-desktop"
+name = "kuducash-desktop"
 path = "src/main.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-ocash-api = { path = "../../crates/ocash-api" }
-ocash-app = { path = "../../crates/ocash-app" }
-ocash-import-bank = { path = "../../crates/ocash-import-bank" }
-ocash-import-gnucash = { path = "../../crates/ocash-import-gnucash" }
-ocash-domain = { path = "../../crates/ocash-domain" }
-ocash-storage-sqlite = { path = "../../crates/ocash-storage-sqlite" }
+kuducash-api = { path = "../../crates/kuducash-api" }
+kuducash-app = { path = "../../crates/kuducash-app" }
+kuducash-import-bank = { path = "../../crates/kuducash-import-bank" }
+kuducash-import-gnucash = { path = "../../crates/kuducash-import-gnucash" }
+kuducash-domain = { path = "../../crates/kuducash-domain" }
+kuducash-storage-sqlite = { path = "../../crates/kuducash-storage-sqlite" }
 tauri = { version = "2", features = [] }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 serde.workspace = true

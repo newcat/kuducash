@@ -13,10 +13,10 @@ conventions, ordering, editing and voiding.
 
 ## Context & motivation
 
-ocash adopts GnuCash's proven model. Each transaction has a currency. Each split has a
+KuduCash adopts GnuCash's proven model. Each transaction has a currency. Each split has a
 **value** in that currency (used for balancing) and an **amount** in its account's
 commodity. This covers ordinary payments, currency transfers and security trades
-uniformly, and allows lossless import from GnuCash. Unlike GnuCash, ocash never saves
+uniformly, and allows lossless import from GnuCash. Unlike GnuCash, KuduCash never saves
 an unbalanced transaction and never creates "Imbalance" accounts on its own.
 
 ## User stories
@@ -188,7 +188,7 @@ save until the transaction balances), and the plain-language money in/out mappin
 
 - Scheduled and recurring transactions.
 - Lots, cost basis and capital-gains calculation (later investment spec).
-- Automatic "Imbalance" or "Orphan" accounts: ocash never creates them on its own.
+- Automatic "Imbalance" or "Orphan" accounts: KuduCash never creates them on its own.
   Importers define their own handling (FEAT-IMPORT-\*).
 - Attachments (receipts).
 

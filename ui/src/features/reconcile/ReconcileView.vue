@@ -12,26 +12,31 @@ import type {
   SignModeDto,
 } from '@/api/generated/types'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { presentError } from '@/api/present'
-import { useAllAccounts, useAllCommodities, useBookOverview, useOcashMutation } from '@/api/queries'
+import {
+  useAllAccounts,
+  useAllCommodities,
+  useBookOverview,
+  useKuduCashMutation,
+} from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
 import { showUndoToast } from '@/commands/undo'
-import OButton from '@/design-system/components/OButton.vue'
-import OCheckbox from '@/design-system/components/OCheckbox.vue'
-import ODate from '@/design-system/components/ODate.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OField from '@/design-system/components/OField.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OMenu from '@/design-system/components/OMenu.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
-import OSwitch from '@/design-system/components/OSwitch.vue'
-import OTable from '@/design-system/components/OTable.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCheckbox from '@/design-system/components/KCheckbox.vue'
+import KDate from '@/design-system/components/KDate.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KField from '@/design-system/components/KField.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KMenu from '@/design-system/components/KMenu.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import KSwitch from '@/design-system/components/KSwitch.vue'
+import KTable from '@/design-system/components/KTable.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import type { MenuItem } from '@/design-system/components/menu'
-import type { OColumn } from '@/design-system/components/table'
+import type { KColumn } from '@/design-system/components/table'
 import { useToast } from '@/design-system/components/toast'
 import { fromDto, type EntryFormState, type EntrySnapshot } from '@/features/register/entry-form'
 import { defaultDirection } from '@/features/register/entry-options'
@@ -95,7 +100,8 @@ const own = computed(() => viewOf(props.account.commodity))
 /** Set once the view is on its way out: its queries stop, so errors don't repeat. */
 const leaving = ref(false)
 const translate = (k: string, p?: Record<string, unknown>) => t(k, p ?? {})
-const message = (e: unknown) => presentError(e as OcashError, translate, (k) => i18n.te(k)).message
+const message = (e: unknown) =>
+  presentError(e as KuduCashError, translate, (k) => i18n.te(k)).message
 /** Finished or stopped elsewhere: back to the register with the error's toast, once. */
 function leaveWith(e: unknown) {
   if (leaving.value) return
@@ -103,7 +109,7 @@ function leaveWith(e: unknown) {
   toast.show({ text: message(e) })
   void router.replace(registerPath.value)
 }
-const noPending = (e: unknown) => e instanceof OcashError && e.code === 'reconcile.no_pending'
+const noPending = (e: unknown) => e instanceof KuduCashError && e.code === 'reconcile.no_pending'
 
 // --- The statement: opened, resumed or gone ---
 watch(
@@ -115,7 +121,7 @@ watch(
       leaving.value = true
       void router.replace(registerPath.value)
     } else if (now === null && before !== null && before !== undefined) {
-      leaveWith(new OcashError('reconcile.no_pending'))
+      leaveWith(new KuduCashError('reconcile.no_pending'))
     } else if (now === null && dialog.account === null) {
       dialog.open(id.value)
     }
@@ -193,7 +199,7 @@ function report(e: unknown) {
   if (noPending(e)) leaveWith(e)
   else rowError.value = message(e)
 }
-const clearedM = useOcashMutation({
+const clearedM = useKuduCashMutation({
   mutationFn: (v: { transactions: string[]; cleared: boolean }) =>
     client.call('set_cleared', { account: id.value, ...v }),
 })
@@ -249,14 +255,14 @@ async function tickAllShown(cleared: boolean) {
 }
 
 // --- Finish, later, stop (§6) ---
-const finishM = useOcashMutation({
+const finishM = useKuduCashMutation({
   mutationFn: () =>
     client.call('finish_reconciliation', {
       account: id.value,
       include_later: includeLater.value,
     }),
 })
-const stopM = useOcashMutation({
+const stopM = useKuduCashMutation({
   mutationFn: () => client.call('stop_reconciliation', { account: id.value }),
 })
 const statementDate = computed(() => {
@@ -510,7 +516,7 @@ function focusedRow(): ReconcileRowDto | null {
   const el = document.activeElement
   const onGrid = el instanceof HTMLElement && el.getAttribute('role') === 'grid'
   if (!shell.paletteOpen && !(onGrid && tableBox.value?.contains(el) === true)) return null
-  // Before any selection the grid's active cell is on its first row (OTable).
+  // Before any selection the grid's active cell is on its first row (KTable).
   const d =
     selectedKey.value === null
       ? rows.value.find((x) => x?.kind === 'row')
@@ -543,7 +549,7 @@ onBeforeUnmount(registry.register(reconcileCommands(ops)))
 /** A click on a row ticks it, through the row's own tick box (§4.5). */
 function onRowClick(e: MouseEvent) {
   const target = e.target instanceof Element ? e.target : null
-  if (!target || target.closest('button, input, label, .o-table__editor') !== null) return
+  if (!target || target.closest('button, input, label, .k-table__editor') !== null) return
   const row = target.closest('[role="row"]')
   row?.querySelector<HTMLButtonElement>('button[role="checkbox"]')?.click()
 }
@@ -572,21 +578,21 @@ const rowOnly =
   (cell: (r: ReconcileRowDto) => VNode | string) =>
   (d: DisplayRow): VNode | string =>
     d.kind === 'row' ? cell(d.row) : ''
-const columns = computed<OColumn<DisplayRow>[]>(() => {
-  const amountCols: OColumn<DisplayRow>[] = expert.value
+const columns = computed<KColumn<DisplayRow>[]>(() => {
+  const amountCols: KColumn<DisplayRow>[] = expert.value
     ? [
         {
           id: 'debit',
           header: t('register.column.debit.expert'),
           numeric: true,
-          minWidth: 'calc(var(--o-space-9) * 1.75)',
+          minWidth: 'calc(var(--k-space-9) * 1.75)',
           cell: rowOnly((r) => amountOf(r.entry, 'debit')),
         },
         {
           id: 'credit',
           header: t('register.column.credit.expert'),
           numeric: true,
-          minWidth: 'calc(var(--o-space-9) * 1.75)',
+          minWidth: 'calc(var(--k-space-9) * 1.75)',
           cell: rowOnly((r) => amountOf(r.entry, 'credit')),
         },
       ]
@@ -597,7 +603,7 @@ const columns = computed<OColumn<DisplayRow>[]>(() => {
             currency: own.value.kind === 'currency' ? own.value.code : own.value.symbol,
           }),
           numeric: true,
-          minWidth: 'calc(var(--o-space-9) * 1.75)',
+          minWidth: 'calc(var(--k-space-9) * 1.75)',
           cell: rowOnly((r) => amountOf(r.entry, 'amount')),
         },
       ]
@@ -606,9 +612,9 @@ const columns = computed<OColumn<DisplayRow>[]>(() => {
       id: 'tick',
       header: t('reconcile.column.tick'),
       // Wide enough for the header in German ("Abgehakt", NFR-I18N-AC16).
-      width: 'calc(var(--o-space-9) * 1.5)',
+      width: 'calc(var(--k-space-9) * 1.5)',
       cell: rowOnly((r) =>
-        h(OCheckbox, {
+        h(KCheckbox, {
           label: r.entry.transaction.description,
           labelHidden: true,
           modelValue: tickedOf(r),
@@ -619,19 +625,19 @@ const columns = computed<OColumn<DisplayRow>[]>(() => {
     {
       id: 'date',
       header: t('register.column.date'),
-      minWidth: 'calc(var(--o-space-9) * 1.5)',
-      cell: rowOnly((r) => h(ODate, { value: r.entry.transaction.post_date })),
+      minWidth: 'calc(var(--k-space-9) * 1.5)',
+      cell: rowOnly((r) => h(KDate, { value: r.entry.transaction.post_date })),
     },
     {
       id: 'description',
       header: t('register.column.description'),
-      minWidth: 'calc(var(--o-space-9) * 2.5)',
+      minWidth: 'calc(var(--k-space-9) * 2.5)',
       cell: rowOnly((r) => r.entry.transaction.description),
     },
     {
       id: 'category',
       header: t('register.column.category'),
-      minWidth: 'calc(var(--o-space-9) * 2.5)',
+      minWidth: 'calc(var(--k-space-9) * 2.5)',
       cell: rowOnly(
         (r) => categoryCell(r.entry, scope.value, byId.value, expert.value, translate).text,
       ),
@@ -654,27 +660,27 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
   <div class="reconcile">
     <ViewHeader :title="title">
       <template #primary>
-        <OButton @click="later">{{ t('reconcile.finish_later') }}</OButton>
-        <OTooltip v-if="!canFinish" :text="t('reconcile.finish_disabled')">
+        <KButton @click="later">{{ t('reconcile.finish_later') }}</KButton>
+        <KTooltip v-if="!canFinish" :text="t('reconcile.finish_disabled')">
           <span class="reconcile__finish" tabindex="0">
-            <OButton variant="primary" disabled :aria-describedby="finishReason">
+            <KButton variant="primary" disabled :aria-describedby="finishReason">
               {{ t('reconcile.finish') }}
-            </OButton>
+            </KButton>
           </span>
-        </OTooltip>
-        <OButton v-else variant="primary" :pending="finishM.isPending.value" @click="finish">
+        </KTooltip>
+        <KButton v-else variant="primary" :pending="finishM.isPending.value" @click="finish">
           {{ t('reconcile.finish') }}
-        </OButton>
-        <span :id="finishReason" class="o-visually-hidden">{{
+        </KButton>
+        <span :id="finishReason" class="k-visually-hidden">{{
           t('reconcile.finish_disabled')
         }}</span>
       </template>
       <template #menu>
-        <OMenu :items="menuItems" :label="t('register.menu.more')">
+        <KMenu :items="menuItems" :label="t('register.menu.more')">
           <template #trigger>
-            <OIconButton :label="t('register.menu.more')" :icon="Ellipsis" />
+            <KIconButton :label="t('register.menu.more')" :icon="Ellipsis" />
           </template>
-        </OMenu>
+        </KMenu>
       </template>
     </ViewHeader>
     <p v-if="statementDate" class="reconcile__subtitle">
@@ -687,16 +693,16 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
       :busy="!settled"
       @adjust="ops.adjust"
     />
-    <OSkeleton v-else-if="active && !summary.isError.value" :rows="1" />
+    <KSkeleton v-else-if="active && !summary.isError.value" :rows="1" />
     <div class="reconcile__toolbar">
-      <OField :label="t('reconcile.filter')" hide-label>
-        <OTextInput v-model="text" type="search" :placeholder="t('reconcile.filter')" />
-      </OField>
-      <OSwitch v-model="includeLater" :label="t('reconcile.later')" />
+      <KField :label="t('reconcile.filter')" hide-label>
+        <KTextInput v-model="text" type="search" :placeholder="t('reconcile.filter')" />
+      </KField>
+      <KSwitch v-model="includeLater" :label="t('reconcile.later')" />
       <span class="reconcile__tools">
-        <OButton @click="add">{{ t('reconcile.add') }}</OButton>
-        <OButton @click="ops.tickAll">{{ t('reconcile.tick_all') }}</OButton>
-        <OButton @click="ops.untickAll">{{ t('reconcile.untick_all') }}</OButton>
+        <KButton @click="add">{{ t('reconcile.add') }}</KButton>
+        <KButton @click="ops.tickAll">{{ t('reconcile.tick_all') }}</KButton>
+        <KButton @click="ops.untickAll">{{ t('reconcile.untick_all') }}</KButton>
       </span>
     </div>
     <EntryRow
@@ -719,47 +725,47 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
       :quick-fill="prefs.prefs.quickFill"
       @discarded="adding = false"
     />
-    <OInlineMessage v-if="rowError" tone="danger">{{ rowError }}</OInlineMessage>
-    <OInlineMessage v-if="(list.isError.value || summary.isError.value) && !leaving" tone="danger">
+    <KInlineMessage v-if="rowError" tone="danger">{{ rowError }}</KInlineMessage>
+    <KInlineMessage v-if="(list.isError.value || summary.isError.value) && !leaving" tone="danger">
       {{ t('reconcile.error') }}
       <template #action>
-        <OButton
+        <KButton
           @click="
             () => {
               void list.refetch()
               void summary.refetch()
             }
           "
-          >{{ t('shell.fatal.retry') }}</OButton
+          >{{ t('shell.fatal.retry') }}</KButton
         >
       </template>
-    </OInlineMessage>
-    <OSkeleton v-if="list.isPending.value" :rows="8" />
-    <OEmptyState
+    </KInlineMessage>
+    <KSkeleton v-if="list.isPending.value" :rows="8" />
+    <KEmptyState
       v-else-if="active && list.total.value === 0 && !list.isError.value"
       :title="t('reconcile.empty.title')"
       :text="t('reconcile.empty.text')"
     >
       <template #actions>
-        <OButton variant="primary" @click="add">{{ t('register.entry.add') }}</OButton>
+        <KButton variant="primary" @click="add">{{ t('register.entry.add') }}</KButton>
       </template>
-    </OEmptyState>
-    <OEmptyState
+    </KEmptyState>
+    <KEmptyState
       v-else-if="active && list.matched.value === 0 && text !== '' && !list.isError.value"
       :title="t('register.filter.no_results')"
       text=""
     >
       <template #actions>
-        <OButton @click="text = ''">{{ t('command.register.clear_filters') }}</OButton>
+        <KButton @click="text = ''">{{ t('command.register.clear_filters') }}</KButton>
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <div
       v-else-if="list.matched.value > 0"
       ref="tableBox"
       class="reconcile__table"
       @click="onRowClick"
     >
-      <OTable
+      <KTable
         :rows="rows"
         :columns="columns"
         :row-key="keyOf"
@@ -794,7 +800,7 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
             @cancel="cancelEdit"
           />
         </template>
-      </OTable>
+      </KTable>
     </div>
     <AdjustmentDialog
       v-if="adjusting && summary.data.value"
@@ -814,7 +820,7 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
 .reconcile {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
   block-size: 100%;
   min-block-size: 0;
   /* A short window (200 % zoom) scrolls the whole view rather than squeeze the list to
@@ -822,18 +828,18 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
   overflow-y: auto;
 }
 .reconcile__subtitle {
-  margin: calc(var(--o-space-4) * -1) 0 0;
-  color: var(--o-color-text-muted);
+  margin: calc(var(--k-space-4) * -1) 0 0;
+  color: var(--k-color-text-muted);
 }
 .reconcile__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .reconcile__tools {
   display: inline-flex;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   margin-inline-start: auto;
 }
 .reconcile__finish {
@@ -842,6 +848,6 @@ const finishReason = `reconcile-finish-reason-${Math.random().toString(36).slice
 .reconcile__table {
   flex: 1;
   /* The header and a few rows always show. */
-  min-block-size: calc(var(--o-row-height) * 6);
+  min-block-size: calc(var(--k-row-height) * 6);
 }
 </style>

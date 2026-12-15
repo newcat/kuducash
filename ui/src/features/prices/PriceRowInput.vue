@@ -2,17 +2,17 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { CommodityDto, DateText, DecimalText, PriceSetDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday } from '@/api/queries'
-import OAmountInput from '@/design-system/components/OAmountInput.vue'
-import OField from '@/design-system/components/OField.vue'
+import KAmountInput from '@/design-system/components/KAmountInput.vue'
+import KField from '@/design-system/components/KField.vue'
 import { commodityView } from '@/i18n/format/commodity'
 import { useConnectionStore } from '@/stores/connection'
 
 /**
- * The New price field of one Update prices row (FEAT-PRICES 3.6): an `OAmountInput` in price
+ * The New price field of one Update prices row (FEAT-PRICES 3.6): an `KAmountInput` in price
  * mode. Typing a value and leaving the field, or Enter, saves a `User` price. The field keeps its
  * own text and error, so a refetch never overwrites what is being typed.
  */
@@ -59,7 +59,7 @@ async function commit(): Promise<boolean> {
   saving.value = true
   try {
     // Edits are refused while the server can't be reached (UX-APP-SHELL 11.2).
-    if (connection.readOnly) throw new OcashError(connection.blockedCode)
+    if (connection.readOnly) throw new KuduCashError(connection.blockedCode)
     const result = await client.call('set_price', {
       draft: {
         commodity: props.commodity.id,
@@ -76,7 +76,7 @@ async function commit(): Promise<boolean> {
   } catch (e) {
     // The text stays, so it can be corrected (P8); no other row is touched.
     error.value = presentError(
-      OcashError.from(e),
+      KuduCashError.from(e),
       (k, p) => t(k, p ?? {}),
       (k) => i18n.te(k),
     ).message
@@ -94,8 +94,8 @@ defineExpose({ commit })
 </script>
 
 <template>
-  <OField :label="label" hide-label :error="error">
-    <OAmountInput
+  <KField :label="label" hide-label :error="error">
+    <KAmountInput
       ref="input"
       :model-value="value"
       :commodity="view"
@@ -106,5 +106,5 @@ defineExpose({ commit })
       @keydown.enter.prevent="onEnter"
       @focusout="commit"
     />
-  </OField>
+  </KField>
 </template>

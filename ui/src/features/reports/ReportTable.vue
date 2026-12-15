@@ -3,9 +3,9 @@ import { ChevronRight, Info, TriangleAlert } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AggregateValuationDto } from '@/api/generated/types'
-import OAmount from '@/design-system/components/OAmount.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KAmount from '@/design-system/components/KAmount.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import { useFormat } from '@/i18n/context'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { valueMarker } from './markers'
@@ -75,7 +75,7 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
 <template>
   <div class="report-table">
     <table class="report-table__table">
-      <caption class="o-visually-hidden">
+      <caption class="k-visually-hidden">
         {{
           caption
         }}
@@ -108,7 +108,7 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
               :aria-label="t('reports.table.show_sub', { name: r.label })"
               @click="toggle(r.id)"
             >
-              <OIcon :icon="ChevronRight" size="sm" aria-hidden="true" />
+              <KIcon :icon="ChevronRight" size="sm" aria-hidden="true" />
             </button>
             {{ r.label }}
           </th>
@@ -119,17 +119,17 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
             :class="{ 'report-table__strong': r.strong }"
           >
             <template v-if="isValue(c)">
-              <OTooltip v-if="marker(c) !== null" :text="marker(c)?.text ?? ''">
+              <KTooltip v-if="marker(c) !== null" :text="marker(c)?.text ?? ''">
                 <span class="report-table__marker" tabindex="0">
-                  <OIcon :icon="TriangleAlert" :label="marker(c)?.text ?? ''" />
+                  <KIcon :icon="TriangleAlert" :label="marker(c)?.text ?? ''" />
                 </span>
-              </OTooltip>
-              <OAmount :value="c.known.amount" :commodity="commodity(c.known.commodity)" />
-              <OTooltip v-if="r.notes?.[i]" :text="r.notes[i] ?? ''">
+              </KTooltip>
+              <KAmount :value="c.known.amount" :commodity="commodity(c.known.commodity)" />
+              <KTooltip v-if="r.notes?.[i]" :text="r.notes[i] ?? ''">
                 <span class="report-table__note" tabindex="0">
-                  <OIcon :icon="Info" :label="r.notes[i] ?? ''" />
+                  <KIcon :icon="Info" :label="r.notes[i] ?? ''" />
                 </span>
-              </OTooltip>
+              </KTooltip>
             </template>
             <template v-else>{{ c ?? '' }}</template>
           </td>
@@ -150,14 +150,14 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
 }
 .report-table__table th,
 .report-table__table td {
-  padding: var(--o-space-3) var(--o-space-4);
-  border-block-end: 1px solid var(--o-color-border-subtle);
+  padding: var(--k-space-3) var(--k-space-4);
+  border-block-end: 1px solid var(--k-color-border-subtle);
   text-align: start;
-  font-weight: var(--o-weight-regular);
+  font-weight: var(--k-weight-regular);
 }
 .report-table__table thead th {
-  color: var(--o-color-text-muted);
-  border-block-end-color: var(--o-color-border);
+  color: var(--k-color-text-muted);
+  border-block-end-color: var(--k-color-border);
 }
 .report-table__number {
   text-align: end !important;
@@ -166,20 +166,20 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
 .report-table__first {
   position: sticky;
   inset-inline-start: 0;
-  background: var(--o-color-surface);
-  border-inline-end: 1px solid var(--o-color-border-subtle);
+  background: var(--k-color-surface);
+  border-inline-end: 1px solid var(--k-color-border-subtle);
   padding-inline-start: calc(
-    var(--o-space-4) + var(--report-level, 0) * var(--o-space-5)
+    var(--k-space-4) + var(--report-level, 0) * var(--k-space-5)
   ) !important;
 }
 .report-table__toggle {
   display: inline-grid;
   place-items: center;
-  margin-inline-end: var(--o-space-2);
+  margin-inline-end: var(--k-space-2);
   padding: 0;
   border: 0;
   background: none;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
   cursor: pointer;
   vertical-align: middle;
 }
@@ -187,22 +187,22 @@ const isValue = (c: ReportCell): c is AggregateValuationDto => c !== null && typ
   transform: rotate(90deg);
 }
 .report-table__strong {
-  font-weight: var(--o-weight-semibold) !important;
+  font-weight: var(--k-weight-semibold) !important;
 }
 .report-table__heading {
-  padding-block-start: var(--o-space-5) !important;
-  font-weight: var(--o-weight-semibold) !important;
+  padding-block-start: var(--k-space-5) !important;
+  font-weight: var(--k-weight-semibold) !important;
 }
 .report-table__note {
   display: inline-flex;
-  margin-inline-start: var(--o-space-2);
+  margin-inline-start: var(--k-space-2);
   vertical-align: middle;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .report-table__marker {
   display: inline-flex;
-  margin-inline-end: var(--o-space-2);
+  margin-inline-end: var(--k-space-2);
   vertical-align: middle;
-  color: var(--o-color-warning);
+  color: var(--k-color-warning);
 }
 </style>

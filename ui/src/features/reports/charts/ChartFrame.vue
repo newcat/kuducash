@@ -126,7 +126,7 @@ function onKey(e: KeyboardEvent): void {
 <template>
   <div
     ref="root"
-    class="o-chart"
+    class="k-chart"
     role="group"
     tabindex="0"
     aria-roledescription="chart"
@@ -136,23 +136,23 @@ function onKey(e: KeyboardEvent): void {
     @blur="onBlur"
     @keydown="onKey"
   >
-    <span :id="summaryId" class="o-visually-hidden">{{ summary }}</span>
-    <ul v-if="legend !== undefined && legend.length > 0" class="o-chart__legend">
-      <li v-for="l in legend" :key="l.name" class="o-chart__legend-item">
+    <span :id="summaryId" class="k-visually-hidden">{{ summary }}</span>
+    <ul v-if="legend !== undefined && legend.length > 0" class="k-chart__legend">
+      <li v-for="l in legend" :key="l.name" class="k-chart__legend-item">
         <span
-          class="o-chart__swatch"
+          class="k-chart__swatch"
           :style="{
-            '--o-swatch': `var(--o-color-chart-${String(l.colour)})`,
-            '--o-hatch': `${String(((l.colour - 1) * 45) % 180)}deg`,
-            '--o-hatch-gap': '3px',
-            '--o-hatch-width': `${String(1 + ((l.colour - 1) % 3))}px`,
+            '--k-swatch': `var(--k-color-chart-${String(l.colour)})`,
+            '--k-hatch': `${String(((l.colour - 1) * 45) % 180)}deg`,
+            '--k-hatch-gap': '3px',
+            '--k-hatch-width': `${String(1 + ((l.colour - 1) % 3))}px`,
           }"
         />
         {{ l.name }}
       </li>
     </ul>
     <svg
-      class="o-chart__svg"
+      class="k-chart__svg"
       :width="width"
       :height="height"
       :viewBox="`0 0 ${String(width)} ${String(height)}`"
@@ -174,7 +174,7 @@ function onKey(e: KeyboardEvent): void {
         </pattern>
       </defs>
       <!-- Slot marks that carry a series colour add a sibling with
-           class "o-chart__pattern" and fill url(#patternId): it shows in forced colours only. -->
+           class "k-chart__pattern" and fill url(#patternId): it shows in forced colours only. -->
       <slot
         :active="active"
         :active-id="activeId"
@@ -189,68 +189,68 @@ function onKey(e: KeyboardEvent): void {
 </template>
 
 <style scoped>
-.o-chart {
+.k-chart {
   width: 100%;
-  border-radius: var(--o-radius-md);
+  border-radius: var(--k-radius-md);
 }
-.o-chart__legend {
+.k-chart__legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-2) var(--o-space-4);
-  margin: 0 0 var(--o-space-2);
+  gap: var(--k-space-2) var(--k-space-4);
+  margin: 0 0 var(--k-space-2);
   padding: 0;
   list-style: none;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text);
 }
-.o-chart__legend-item {
+.k-chart__legend-item {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
-.o-chart__swatch {
+.k-chart__swatch {
   flex: none;
-  inline-size: var(--o-space-3);
-  block-size: var(--o-space-3);
-  background: var(--o-swatch);
+  inline-size: var(--k-space-3);
+  block-size: var(--k-space-3);
+  background: var(--k-swatch);
 }
-.o-chart__svg {
+.k-chart__svg {
   display: block;
   width: 100%;
   overflow: visible;
 }
-.o-chart__svg :deep(.o-chart__mark) {
+.k-chart__svg :deep(.k-chart__mark) {
   transition:
-    opacity var(--o-duration-slow),
-    transform var(--o-duration-slow);
+    opacity var(--k-duration-slow),
+    transform var(--k-duration-slow);
 }
-.o-chart__svg :deep(.o-chart__pattern) {
+.k-chart__svg :deep(.k-chart__pattern) {
   display: none;
 }
 /* The warning icon above an incomplete mark and in tooltips. */
-.o-chart__svg :deep(.o-chart__warn),
-.o-chart__svg :deep(.o-chart__tip-icon) {
-  color: var(--o-color-warning);
-  inline-size: var(--o-icon-sm);
-  block-size: var(--o-icon-sm);
+.k-chart__svg :deep(.k-chart__warn),
+.k-chart__svg :deep(.k-chart__tip-icon) {
+  color: var(--k-color-warning);
+  inline-size: var(--k-icon-sm);
+  block-size: var(--k-icon-sm);
 }
 @media (prefers-reduced-motion: reduce) {
-  .o-chart__svg :deep(.o-chart__mark) {
+  .k-chart__svg :deep(.k-chart__mark) {
     transition: none;
   }
 }
 @media (forced-colors: active) {
-  .o-chart__swatch {
+  .k-chart__swatch {
     background: repeating-linear-gradient(
-      var(--o-hatch),
-      Canvas 0 var(--o-hatch-gap),
-      CanvasText var(--o-hatch-gap) calc(var(--o-hatch-gap) + var(--o-hatch-width))
+      var(--k-hatch),
+      Canvas 0 var(--k-hatch-gap),
+      CanvasText var(--k-hatch-gap) calc(var(--k-hatch-gap) + var(--k-hatch-width))
     );
     outline: 1px solid CanvasText;
   }
-  .o-chart__svg :deep(.o-chart__pattern) {
+  .k-chart__svg :deep(.k-chart__pattern) {
     display: inline;
   }
 }

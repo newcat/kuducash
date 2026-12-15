@@ -3,10 +3,10 @@ import { computed, h, type Ref, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MoneyDto, SearchResultRowDto } from '@/api/generated/types'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
-import OBadge from '@/design-system/components/OBadge.vue'
-import ODate from '@/design-system/components/ODate.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KDate from '@/design-system/components/KDate.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import { statusIcon } from '@/features/register/present'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
@@ -52,10 +52,10 @@ export function useResultCells(o: { filtered: Ref<boolean>; scope: Ref<ReadonlyS
   function sideNode(list: readonly string[]): string | VNode {
     const cell = sideCell(names(list), tr)
     if (cell.list === null) return cell.text
-    return h(OTooltip, { text: cell.list.join(', ') }, () =>
+    return h(KTooltip, { text: cell.list.join(', ') }, () =>
       h('span', [
         h('span', { 'aria-hidden': 'true' }, cell.text),
-        h('span', { class: 'o-visually-hidden' }, sideSpeech(cell)),
+        h('span', { class: 'k-visually-hidden' }, sideSpeech(cell)),
       ]),
     )
   }
@@ -67,7 +67,7 @@ export function useResultCells(o: { filtered: Ref<boolean>; scope: Ref<ReadonlyS
         h('s', { 'aria-hidden': 'true' }, formatMoney(m.amount, view, ctx.value, { sign })),
         h(
           'span',
-          { class: 'o-visually-hidden' },
+          { class: 'k-visually-hidden' },
           t('register.voided_speech', { amount: amountSpeech(m.amount, view, ctx.value, tr) }),
         ),
       ])
@@ -77,7 +77,7 @@ export function useResultCells(o: { filtered: Ref<boolean>; scope: Ref<ReadonlyS
       h('span', { 'aria-hidden': 'true' }, text),
       h(
         'span',
-        { class: 'o-visually-hidden' },
+        { class: 'k-visually-hidden' },
         amountSpeech(m.amount, view, ctx.value, tr, { sign }),
       ),
     ])
@@ -105,13 +105,13 @@ export function useResultCells(o: { filtered: Ref<boolean>; scope: Ref<ReadonlyS
   const cell = (c: SearchColumn, r: SearchResultRowDto): string | VNode => {
     switch (c) {
       case 'date':
-        return h(ODate, { value: r.post_date })
+        return h(KDate, { value: r.post_date })
       case 'description':
         return h('span', { class: 'search-view__description' }, [
           h('span', { class: 'search-view__line' }, [
             r.number === null ? null : `${r.number} `,
             h(ResultText, { segments: r.description }),
-            r.voided ? h(OBadge, null, () => t('register.voided')) : null,
+            r.voided ? h(KBadge, null, () => t('register.voided')) : null,
           ]),
           notesPreview(r.notes) === null
             ? null
@@ -132,7 +132,7 @@ export function useResultCells(o: { filtered: Ref<boolean>; scope: Ref<ReadonlyS
         const s = r.status === null ? null : statusIcon(r.status)
         return s === null || s.icon === null
           ? ''
-          : h(OIcon, { icon: s.icon === 'check' ? Check : Lock, label: t(s.label) })
+          : h(KIcon, { icon: s.icon === 'check' ? Check : Lock, label: t(s.label) })
       }
       case 'amount':
         return o.filtered.value

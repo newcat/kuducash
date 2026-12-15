@@ -13,17 +13,17 @@ need one consistent way to change data.
 
 1. **Layers, dependencies pointing inward:**
    `ui → api transport → application → domain ← storage`.
-   - `ocash-domain`: pure types and rules (accounts, transactions, splits, commodities,
+   - `kuducash-domain`: pure types and rules (accounts, transactions, splits, commodities,
      invariants). No I/O, no clock, no randomness: those are injected.
-   - `ocash-app`: use cases as **commands** (mutations) and **queries** (reads); defines
+   - `kuducash-app`: use cases as **commands** (mutations) and **queries** (reads); defines
      ports (traits) such as `BookRepository` and `Clock`.
-   - `ocash-storage-sqlite`: implements the ports (ADR 0004).
-   - `ocash-api`: the public API contract: command/query names, request/response
+   - `kuducash-storage-sqlite`: implements the ports (ADR 0004).
+   - `kuducash-api`: the public API contract: command/query names, request/response
      DTOs, error type. Serde-serialisable. TypeScript types are **generated** from it.
-2. **One API, two transports.** Every command/query in `ocash-api` is exposed
+2. **One API, two transports.** Every command/query in `kuducash-api` is exposed
    identically as a Tauri command (desktop) and as `POST /api/v1/<name>` with a JSON
    body (server). Transports are thin adapters with no logic.
-3. **The UI talks to an `OcashClient` interface** with two implementations (Tauri,
+3. **The UI talks to a `KuduCashClient` interface** with two implementations (Tauri,
    HTTP), selected at startup. UI code never imports Tauri APIs directly; anything
    desktop-specific (native file dialogs, for example) goes behind a small
    `Platform` interface with a web fallback.
@@ -34,13 +34,13 @@ need one consistent way to change data.
 
 ## Alternatives considered
 
-- *GraphQL:* flexible, but heavyweight for a single-client app and redundant with typed
+- _GraphQL:_ flexible, but heavyweight for a single-client app and redundant with typed
   commands.
-- *Separate APIs per transport:* invites drift between desktop and web.
+- _Separate APIs per transport:_ invites drift between desktop and web.
 
 ## Consequences
 
-- Adding a feature means: domain rule → command/query in `ocash-app` → contract in
-  `ocash-api` → regenerate TS types → UI. Both transports get it for free.
+- Adding a feature means: domain rule → command/query in `kuducash-app` → contract in
+  `kuducash-api` → regenerate TS types → UI. Both transports get it for free.
 - The HTTP API is versioned (`/api/v1`) but is not a public, stable integration API
   until a spec declares it so.

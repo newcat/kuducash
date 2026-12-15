@@ -3,16 +3,16 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { ParentChoiceDto, TargetPurposeDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday, useAllAccounts } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import type { ComboOption } from '@/design-system/components/menu'
 import { buildTree, flattenVisible } from '@/shell/tree'
 import { usePrefsStore } from '@/stores/prefs'
@@ -100,7 +100,7 @@ async function submit(): Promise<void> {
     await props.actions.deleteMoving(a, transactions.value > 0 ? txTo.value : null, choice)
     emit('close')
   } catch (e) {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     const child =
       err.code === 'account.duplicate_name' ? byId.value.get(err.params.account ?? '') : undefined
     // Review Focus 2: the collision names the sub-account that can't move.
@@ -130,47 +130,47 @@ const childLabel = computed(() =>
 </script>
 
 <template>
-  <ODialog
+  <KDialog
     v-model:open="open"
     :title="title"
     v-bind="merge ? { description: t('accounts.delete.merge_explanation') } : {}"
   >
     <form class="delete-dialog" novalidate @submit.prevent="submit">
-      <OSkeleton v-if="usage.isPending.value" :rows="2" />
+      <KSkeleton v-if="usage.isPending.value" :rows="2" />
       <template v-else>
-        <OField v-if="transactions > 0" :label="txLabel">
-          <OCombobox v-model="txTo" :options="txOptions" :label="txLabel" />
-        </OField>
-        <OField
+        <KField v-if="transactions > 0" :label="txLabel">
+          <KCombobox v-model="txTo" :options="txOptions" :label="txLabel" />
+        </KField>
+        <KField
           v-if="children > 0"
           :label="childLabel"
           v-bind="childError ? { error: childError } : {}"
         >
-          <OCombobox v-model="childrenTo" :options="childOptions" :label="childLabel" />
-        </OField>
+          <KCombobox v-model="childrenTo" :options="childOptions" :label="childLabel" />
+        </KField>
       </template>
       <div aria-live="polite">
-        <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+        <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
       </div>
       <footer class="delete-dialog__footer">
-        <OButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</OButton>
-        <OButton variant="primary" type="submit" :pending="pending" :disabled="!ready">
+        <KButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</KButton>
+        <KButton variant="primary" type="submit" :pending="pending" :disabled="!ready">
           {{ t('accounts.delete.submit') }}
-        </OButton>
+        </KButton>
       </footer>
     </form>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .delete-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--o-gap-stack);
+  gap: var(--k-gap-stack);
 }
 .delete-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

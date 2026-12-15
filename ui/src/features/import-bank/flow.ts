@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type {
   ImportBankFileDto,
   CsvColumnsDto,
@@ -105,7 +105,7 @@ export function useStatementFlow(accountId: string, initialSource: string | null
   }
 
   function fail(e: unknown): void {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     // Cancelled: back to choosing, without a message.
     go(
       err.code === 'import.cancelled'

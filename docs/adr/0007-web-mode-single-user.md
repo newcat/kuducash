@@ -1,18 +1,18 @@
 # ADR 0007: Web mode is a single-user, self-hosted server
 
-- **Status:** accepted; the *Authentication* bullet is superseded by ADR 0010
+- **Status:** accepted; the _Authentication_ bullet is superseded by ADR 0010
   (login = unlocking an encrypted book; no stored password)
 - **Date:** 2026-12-05
 
 ## Context
 
-Web mode (ADR 0001) lets someone run ocash on a home server or NAS and use it from a
+Web mode (ADR 0001) lets someone run KuduCash on a home server or NAS and use it from a
 browser. Multi-user support would require accounts, roles and handling of concurrent
 edits.
 
 ## Decision
 
-- `ocash-server` serves **one user**. It serves the built UI as static files and the API
+- `kuducash-server` serves **one user**. It serves the built UI as static files and the API
   under `/api/v1`.
 - **Authentication:** a single password set on first start (stored as an Argon2id hash),
   session cookie (`HttpOnly`, `Secure` when served over HTTPS, `SameSite=Strict`), CSRF

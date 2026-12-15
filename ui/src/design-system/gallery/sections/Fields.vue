@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { CommodityView } from '@/i18n/format/commodity'
-import OAmountInput from '../../components/OAmountInput.vue'
-import ODateInput from '../../components/ODateInput.vue'
-import OField from '../../components/OField.vue'
-import OFieldError from '../../components/OFieldError.vue'
-import OTextInput from '../../components/OTextInput.vue'
+import KAmountInput from '../../components/KAmountInput.vue'
+import KDateInput from '../../components/KDateInput.vue'
+import KField from '../../components/KField.vue'
+import KFieldError from '../../components/KFieldError.vue'
+import KTextInput from '../../components/KTextInput.vue'
 
 const eur: CommodityView = { kind: 'currency', code: 'EUR', scale: 2 }
 const usd: CommodityView = { kind: 'currency', code: 'USD', scale: 2 }
@@ -22,36 +22,36 @@ const date = ref<string | null>('2026-11-28')
 <template>
   <section class="gallery-section" data-section="Fields">
     <h2>Fields</h2>
-    <section class="gallery-component" data-component="OField">
-      <h3>OField and OTextInput</h3>
+    <section class="gallery-component" data-component="KField">
+      <h3>KField and KTextInput</h3>
       <div class="gallery-row">
-        <OField label="Name" hint="As on your statement"><OTextInput v-model="name" /></OField>
-        <OField label="Name" error="Enter a name."><OTextInput v-model="empty" /></OField>
-        <OField label="Search"
-          ><OTextInput v-model="search" type="search" placeholder="Payee or memo"
-        /></OField>
-        <OField label="Note"><OTextInput v-model="note" multiline /></OField>
+        <KField label="Name" hint="As on your statement"><KTextInput v-model="name" /></KField>
+        <KField label="Name" error="Enter a name."><KTextInput v-model="empty" /></KField>
+        <KField label="Search"
+          ><KTextInput v-model="search" type="search" placeholder="Payee or memo"
+        /></KField>
+        <KField label="Note"><KTextInput v-model="note" multiline /></KField>
       </div>
     </section>
-    <section class="gallery-component" data-component="OAmountInput">
-      <h3>OAmountInput</h3>
+    <section class="gallery-component" data-component="KAmountInput">
+      <h3>KAmountInput</h3>
       <div class="gallery-row">
-        <OField label="Amount"><OAmountInput v-model="amount" :commodity="eur" /></OField>
-        <OField label="Amount in USD"><OAmountInput v-model="other" :commodity="usd" /></OField>
-        <OField label="Price in EUR"
-          ><OAmountInput v-model="price" :commodity="eur" price
-        /></OField>
+        <KField label="Amount"><KAmountInput v-model="amount" :commodity="eur" /></KField>
+        <KField label="Amount in USD"><KAmountInput v-model="other" :commodity="usd" /></KField>
+        <KField label="Price in EUR"
+          ><KAmountInput v-model="price" :commodity="eur" price
+        /></KField>
       </div>
     </section>
-    <section class="gallery-component" data-component="ODateInput">
-      <h3>ODateInput</h3>
+    <section class="gallery-component" data-component="KDateInput">
+      <h3>KDateInput</h3>
       <div class="gallery-row">
-        <OField label="Date"><ODateInput v-model="date" label="Date" /></OField>
+        <KField label="Date"><KDateInput v-model="date" label="Date" /></KField>
       </div>
     </section>
-    <section class="gallery-component" data-component="OFieldError">
-      <h3>OFieldError</h3>
-      <OFieldError>That doesn't look like an amount.</OFieldError>
+    <section class="gallery-component" data-component="KFieldError">
+      <h3>KFieldError</h3>
+      <KFieldError>That doesn't look like an amount.</KFieldError>
     </section>
   </section>
 </template>

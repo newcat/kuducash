@@ -1,4 +1,4 @@
-/** An entry of OMenu or OContextMenu. */
+/** An entry of KMenu or KContextMenu. */
 export type MenuItem =
   | {
       id: string
@@ -14,7 +14,7 @@ export type MenuItem =
 
 export const isSeparator = (i: MenuItem): i is { separator: true } => 'separator' in i
 
-/** An option of OCombobox. */
+/** An option of KCombobox. */
 export interface ComboOption<T extends string> {
   value: T
   label: string

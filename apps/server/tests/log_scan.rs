@@ -6,7 +6,7 @@ use std::io::Write;
 use std::sync::{Arc, Mutex};
 
 use common::{TestApp, config, encrypted_book, transaction};
-use ocash_server::sessions::{SessionId, prefix};
+use kuducash_server::sessions::{SessionId, prefix};
 use serde_json::json;
 
 #[derive(Clone, Default)]
@@ -56,20 +56,22 @@ fn passphrase(file: &str, p: &str) -> serde_json::Value {
 async fn nfr_security_ac18_server_logs_contain_no_secrets_or_user_data() {
     let capture = Capture::default();
     let sink = capture.clone();
-    ocash_server::logging::init_with_writer(move || sink.clone(), "debug");
+    kuducash_server::logging::init_with_writer(move || sink.clone(), "debug");
 
     let books = tempfile::tempdir().unwrap();
-    let recovery = encrypted_book(books.path(), "h.ocash", "Haushalt Geheim");
+    let recovery = encrypted_book(books.path(), "h.kuducash", "Haushalt Geheim");
     let app = TestApp::new(config(books.path()));
 
     let wrong = app
         .api(
             "unlock",
-            passphrase("h.ocash", "wrong horse battery staple"),
+            passphrase("h.kuducash", "wrong horse battery staple"),
         )
         .await;
     assert_eq!(wrong.json()["kind"], "wrong_key");
-    let r = app.api("unlock", passphrase("h.ocash", PASSPHRASE)).await;
+    let r = app
+        .api("unlock", passphrase("h.kuducash", PASSPHRASE))
+        .await;
     assert_eq!(r.json()["kind"], "unlocked", "{}", r.text());
     let cookie = r.session_cookie();
 
@@ -114,7 +116,7 @@ async fn nfr_security_ac18_server_logs_contain_no_secrets_or_user_data() {
     let est = app
         .api(
             "estimate_passphrase",
-            json!({"passphrase": PASSPHRASE, "book_name": "Haushalt Geheim", "file_name": "h.ocash"}),
+            json!({"passphrase": PASSPHRASE, "book_name": "Haushalt Geheim", "file_name": "h.kuducash"}),
         )
         .await;
     assert_eq!(est.status, 200, "{}", est.text());

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { ImportBankFileDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
+import KButton from '@/design-system/components/KButton.vue'
 import { useFormat } from '@/i18n/context'
 import { formatDecimal } from '@/i18n/format/number'
 
@@ -24,12 +24,12 @@ defineExpose({ text })
   <div class="result" role="status">
     <p class="result__text">{{ text() }}</p>
     <div class="result__actions">
-      <OButton :variant="done.left === 0 ? 'primary' : 'secondary'" @click="emit('register')">{{
+      <KButton :variant="done.left === 0 ? 'primary' : 'secondary'" @click="emit('register')">{{
         t('import_bank.result.show')
-      }}</OButton>
-      <OButton v-if="done.left > 0" variant="primary" @click="emit('continue')">{{
+      }}</KButton>
+      <KButton v-if="done.left > 0" variant="primary" @click="emit('continue')">{{
         t('import_bank.result.continue', { n: n(done.left) })
-      }}</OButton>
+      }}</KButton>
     </div>
   </div>
 </template>
@@ -38,7 +38,7 @@ defineExpose({ text })
 .result {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .result__text {
   margin: 0;
@@ -46,6 +46,6 @@ defineExpose({ text })
 .result__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

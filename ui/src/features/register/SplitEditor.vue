@@ -3,13 +3,13 @@ import { TriangleAlert, X } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountDto, CommodityDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import OField from '@/design-system/components/OField.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KField from '@/design-system/components/KField.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatMoney } from '@/i18n/format/money'
@@ -175,19 +175,19 @@ defineExpose({
 <template>
   <div ref="root" class="split-editor" :class="`split-editor--${layout}`">
     <div class="split-editor__line" role="group" :aria-label="ownName" data-line="own">
-      <OField
+      <KField
         :label="t('register.entry.field.memo')"
         :hide-label="columns"
         class="split-editor__cell"
         data-part="own-memo"
         :style="at(grid.description, 1)"
       >
-        <OTextInput
+        <KTextInput
           :model-value="form.memo"
           v-bind="columns ? { placeholder: t('register.entry.field.memo') } : {}"
           @update:model-value="updateOwnMemo"
         />
-      </OField>
+      </KField>
       <span class="split-editor__cell split-editor__own" :style="at(grid.category, 1)">{{
         ownName
       }}</span>
@@ -200,20 +200,20 @@ defineExpose({
       :aria-label="t('register.split.line', { n: String(i + 1) })"
       :data-line="l.key"
     >
-      <OField
+      <KField
         :label="t('register.entry.field.memo')"
         :hide-label="columns"
         class="split-editor__cell"
         data-part="memo"
         :style="at(grid.description, 1)"
       >
-        <OTextInput
+        <KTextInput
           :model-value="l.memo"
           v-bind="columns ? { placeholder: t('register.entry.field.memo') } : {}"
           @update:model-value="(m) => updateLine(l.key, { memo: m })"
         />
-      </OField>
-      <OField
+      </KField>
+      <KField
         :label="t(expert ? 'register.column.transfer.expert' : 'register.column.category')"
         :hide-label="columns"
         class="split-editor__cell"
@@ -221,7 +221,7 @@ defineExpose({
         :style="at(grid.category, 1)"
         v-bind="errorOf(`line:${l.key}:category`)"
       >
-        <OCombobox
+        <KCombobox
           :model-value="l.account"
           :label="t(expert ? 'register.column.transfer.expert' : 'register.column.category')"
           :options="categories"
@@ -229,7 +229,7 @@ defineExpose({
           @update:model-value="(a) => updateLine(l.key, { account: a, convertedTouched: false })"
           @create="(id, q) => emit('createCategory', id as CreateCategory, q, l.key)"
         />
-      </OField>
+      </KField>
       <EntryAmountField
         data-part="amount"
         class="split-editor__amount"
@@ -248,7 +248,7 @@ defineExpose({
         @keydown="(e: KeyboardEvent) => onAmountKeydown(e, i)"
       >
         <template #trail>
-          <OIconButton
+          <KIconButton
             v-if="!isLast(i)"
             :label="t('register.split.remove')"
             :icon="X"
@@ -283,17 +283,17 @@ defineExpose({
           {{ t('register.split.left_label') }}: {{ formatMoney('0', money, ctx) }}
         </template>
         <template v-else>
-          <span data-icon="triangle-alert"><OIcon :icon="TriangleAlert" /></span>
+          <span data-icon="triangle-alert"><KIcon :icon="TriangleAlert" /></span>
           {{ restText }}
         </template>
       </p>
     </div>
-    <OInlineMessage v-if="unassigned && rest.kind !== 'none'" tone="danger">
+    <KInlineMessage v-if="unassigned && rest.kind !== 'none'" tone="danger">
       {{ errorText }}
       <template #action>
-        <OButton @click="onPutRest">{{ t('register.split.put_rest') }}</OButton>
+        <KButton @click="onPutRest">{{ t('register.split.put_rest') }}</KButton>
       </template>
-    </OInlineMessage>
+    </KInlineMessage>
   </div>
 </template>
 
@@ -301,41 +301,41 @@ defineExpose({
 .split-editor {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   inline-size: 100%;
 }
 .split-editor--stacked {
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .split-editor--stacked .split-editor__line {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 /* Each line is a row of the register's columns (FEAT-REGISTER 7.1). */
 .split-editor--columns .split-editor__line {
   display: grid;
-  grid-template-columns: var(--o-table-columns);
+  grid-template-columns: var(--k-table-columns);
   align-items: start;
-  row-gap: var(--o-space-2);
+  row-gap: var(--k-space-2);
 }
 .split-editor--columns .split-editor__cell {
   min-inline-size: 0;
-  padding-inline: var(--o-cell-padding-x);
+  padding-inline: var(--k-cell-padding-x);
 }
 .split-editor__footer {
   display: flex;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .split-editor--columns .split-editor__footer {
   justify-content: flex-end;
 }
 .split-editor__footer--warning {
-  color: var(--o-color-warning);
+  color: var(--k-color-warning);
 }
 </style>

@@ -4,16 +4,16 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use ocash_api::dto::import::{ChooseImportFileRequest, OpenImportWindowRequest};
-use ocash_api::dto::lifecycle::{
+use kuducash_api::dto::import::{ChooseImportFileRequest, OpenImportWindowRequest};
+use kuducash_api::dto::lifecycle::{
     ChooseBookFileRequest, ChooseFolderRequest, ChosenPathDto, CreateDefaultsDto, EmptyResponse,
     PathRequest,
 };
-use ocash_api::dto::protection::{CopySecretRequest, SaveRecoveryKeyRequest, SavedDto};
-use ocash_api::dto::requests::EmptyRequest;
-use ocash_api::dto::statement::ChooseStatementFileRequest;
-use ocash_api::{ApiError, OPERATIONS, Scope, parse_request, to_response};
-use ocash_app::Origin;
+use kuducash_api::dto::protection::{CopySecretRequest, SaveRecoveryKeyRequest, SavedDto};
+use kuducash_api::dto::requests::EmptyRequest;
+use kuducash_api::dto::statement::ChooseStatementFileRequest;
+use kuducash_api::{ApiError, OPERATIONS, Scope, parse_request, to_response};
+use kuducash_app::Origin;
 use serde_json::Value;
 use tauri::{AppHandle, Manager, Runtime, State, Window};
 
@@ -39,12 +39,12 @@ pub fn dispatch<R: Runtime>(
             desktop
                 .library
                 .with_session(&handle, |session| {
-                    ocash_api::call_book(session, Origin::Desktop, op.name, request)
+                    kuducash_api::call_book(session, Origin::Desktop, op.name, request)
                 })
                 .map_err(locked)?
         }
         Scope::Library => desktop.library_call(label, op.name, request),
-        Scope::Any => ocash_api::call_any(op.name, request),
+        Scope::Any => kuducash_api::call_any(op.name, request),
         Scope::Lifecycle => desktop.lifecycle(label, op.name, request),
         Scope::Desktop => with_app(app, desktop, label, op.name, request),
         Scope::Statement => desktop.statement(label, op.name, request),

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CsvRoleDto } from '@/api/generated/types'
-import OSelect from '@/design-system/components/OSelect.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
 import { ROLES } from './layout'
 
 /**
@@ -36,7 +36,7 @@ const nameOf = (i: number): string => {
       <thead>
         <tr class="csv-preview__roles">
           <th v-for="(_, i) in roles" :key="i" scope="col">
-            <OSelect
+            <KSelect
               :model-value="roles[i] ?? 'ignore'"
               :options="options"
               :label="t('import_bank.csv.role_of', { column: nameOf(i) })"
@@ -60,38 +60,38 @@ const nameOf = (i: number): string => {
 <style scoped>
 .csv-preview {
   overflow: auto;
-  max-block-size: calc(var(--o-space-9) * 6);
-  border: 1px solid var(--o-color-border);
-  border-radius: var(--o-radius-md);
+  max-block-size: calc(var(--k-space-9) * 6);
+  border: 1px solid var(--k-color-border);
+  border-radius: var(--k-radius-md);
 }
 .csv-preview__table {
   border-collapse: separate;
   border-spacing: 0;
   min-inline-size: 100%;
-  font-size: var(--o-text-body);
+  font-size: var(--k-text-body);
 }
 .csv-preview__roles th,
 .csv-preview__names th {
   position: sticky;
-  background: var(--o-color-surface-raised);
+  background: var(--k-color-surface-raised);
   text-align: start;
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
   white-space: nowrap;
-  padding: var(--o-space-2) var(--o-space-3);
+  padding: var(--k-space-2) var(--k-space-3);
 }
 .csv-preview__roles th {
   inset-block-start: 0;
   z-index: 2;
 }
 .csv-preview__names th {
-  inset-block-start: calc(var(--o-control-height) + var(--o-space-4));
+  inset-block-start: calc(var(--k-control-height) + var(--k-space-4));
   z-index: 1;
-  border-block-end: 1px solid var(--o-color-border);
+  border-block-end: 1px solid var(--k-color-border);
 }
 .csv-preview__table td {
-  padding: var(--o-space-2) var(--o-space-3);
+  padding: var(--k-space-2) var(--k-space-3);
   white-space: nowrap;
-  max-inline-size: calc(var(--o-space-9) * 6);
+  max-inline-size: calc(var(--k-space-9) * 6);
   overflow: hidden;
   text-overflow: ellipsis;
 }

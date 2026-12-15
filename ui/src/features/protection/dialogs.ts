@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { OcashClient } from '@/api/client'
+import type { KuduCashClient } from '@/api/client'
 import type { DeviceStatusDto } from '@/api/generated/types'
 import type { useShellStore } from '@/stores/shell'
 
@@ -10,7 +10,7 @@ export const openDialog = ref<ProtectionDialog | null>(null)
 /** This device's keychain state for the open book (desktop; FEAT-BOOK-ENCRYPTION 9). */
 export const deviceStatus = ref<DeviceStatusDto | null>(null)
 
-export async function refreshDeviceStatus(client: OcashClient): Promise<void> {
+export async function refreshDeviceStatus(client: KuduCashClient): Promise<void> {
   try {
     deviceStatus.value = await client.call('device_status', {}, { background: true })
   } catch {

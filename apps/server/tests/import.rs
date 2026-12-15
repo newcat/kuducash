@@ -74,7 +74,7 @@ fn files(dir: &Path) -> Vec<String> {
 fn book_files(dir: &Path) -> Vec<String> {
     files(dir)
         .into_iter()
-        .filter(|n| n.ends_with(".ocash"))
+        .filter(|n| n.ends_with(".kuducash"))
         .collect()
 }
 
@@ -84,16 +84,16 @@ fn upload_request() -> axum::http::request::Builder {
         .uri("/api/v1/upload")
         .header("host", HOST)
         .header("content-type", "application/octet-stream")
-        .header("x-ocash-request", "1")
+        .header("x-kuducash-request", "1")
         .header("origin", ORIGIN)
-        .header("x-ocash-file-name", "Haushalt%202024.gnucash")
+        .header("x-kuducash-file-name", "Haushalt%202024.gnucash")
 }
 
 impl Web {
     async fn upload(&self, cookie: Option<&str>, bytes: Vec<u8>) -> Reply {
         let mut b = upload_request();
         if let Some(c) = cookie {
-            b = b.header("cookie", format!("ocash_session={c}"));
+            b = b.header("cookie", format!("kuducash_session={c}"));
         }
         self.app.send(b.body(Body::from(bytes)).unwrap()).await
     }
@@ -183,7 +183,7 @@ async fn feat_import_gnucash_ac25_web_requires_protection() {
     let o = w.app.call(&cookie, "book_overview", json!({})).await;
     assert_eq!(o.json()["book"]["name"], "Household", "{}", o.text());
     assert!(files(&w.uploads).is_empty());
-    assert_eq!(book_files(&w.books), vec!["Household.ocash".to_owned()]);
+    assert_eq!(book_files(&w.books), vec!["Household.kuducash".to_owned()]);
 }
 
 #[derive(Clone, Default)]
@@ -203,16 +203,16 @@ impl Write for Capture {
 async fn feat_import_gnucash_ac27_logs_hold_no_content() {
     let capture = Capture::default();
     let sink = capture.clone();
-    ocash_server::logging::init_with_writer(move || sink.clone(), "debug");
+    kuducash_server::logging::init_with_writer(move || sink.clone(), "debug");
     let w = web();
     let b = Request::builder()
         .method("POST")
         .uri("/api/v1/upload")
         .header("host", HOST)
         .header("content-type", "application/octet-stream")
-        .header("x-ocash-request", "1")
+        .header("x-kuducash-request", "1")
         .header("origin", ORIGIN)
-        .header("x-ocash-file-name", "Markerdatei%20Okapi.gnucash");
+        .header("x-kuducash-file-name", "Markerdatei%20Okapi.gnucash");
     let r = w
         .app
         .send(b.body(Body::from(fixture("markers.gnucash"))).unwrap())
@@ -309,7 +309,7 @@ async fn upload_needs_csrf_and_respects_remote_http_refusal() {
                 .uri("/api/v1/upload")
                 .header("host", HOST)
                 .header("content-type", "application/octet-stream")
-                .header("x-ocash-request", "1")
+                .header("x-kuducash-request", "1")
                 .header("origin", "http://evil.example")
                 .body(Body::from(fixture("household.gnucash")))
                 .unwrap(),

@@ -32,7 +32,7 @@ function dismiss(id: string): void {
   toasts.value = toasts.value.filter((t) => t.id !== id)
 }
 
-/** The app's toasts; one queue shared by every caller and the OToastHost. */
+/** The app's toasts; one queue shared by every caller and the KToastHost. */
 export function useToast(): {
   show: typeof show
   dismiss: typeof dismiss

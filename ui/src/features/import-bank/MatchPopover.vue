@@ -11,8 +11,8 @@ import type {
   MatchOptionDto,
   VerdictDto,
 } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 import { useFormat } from '@/i18n/context'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
@@ -111,7 +111,7 @@ const choices = computed<{ id: MatchChoiceDto; key: string }[]>(() => {
       <ul class="match__criteria">
         <li v-for="(criterion, i) in CRITERIA" :key="criterion" class="match__criterion">
           <span class="match__verdict">
-            <OIcon :icon="VERDICT_ICON[shown.comparison.verdicts[i] ?? 'not_available']" />
+            <KIcon :icon="VERDICT_ICON[shown.comparison.verdicts[i] ?? 'not_available']" />
             <span class="match__criterion-name">{{
               t(`import_bank.match.criterion.${criterion}`)
             }}</span>
@@ -144,7 +144,7 @@ const choices = computed<{ id: MatchChoiceDto; key: string }[]>(() => {
       </ul>
     </section>
     <div class="match__choices" role="group" :aria-label="t('import_bank.match.choices')">
-      <OButton
+      <KButton
         v-for="c in choices"
         :key="c.id"
         :variant="row.choice === c.id ? 'primary' : 'secondary'"
@@ -152,7 +152,7 @@ const choices = computed<{ id: MatchChoiceDto; key: string }[]>(() => {
         @click="emit('choose', c.id, null)"
       >
         {{ t(`import_bank.match.choice.${c.id}`) }}
-      </OButton>
+      </KButton>
     </div>
     <section v-if="others.length > 0" class="match__block">
       <h3 class="match__heading">
@@ -190,17 +190,17 @@ const choices = computed<{ id: MatchChoiceDto; key: string }[]>(() => {
 .match {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .match__block {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .match__heading {
   margin: 0;
-  font-size: var(--o-text-body);
-  font-weight: var(--o-weight-semibold);
+  font-size: var(--k-text-body);
+  font-weight: var(--k-weight-semibold);
 }
 .match__line {
   margin: 0;
@@ -209,7 +209,7 @@ const choices = computed<{ id: MatchChoiceDto; key: string }[]>(() => {
 .match__others {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -221,41 +221,41 @@ const choices = computed<{ id: MatchChoiceDto; key: string }[]>(() => {
 .match__verdict {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .match__criterion-name {
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
 }
 .match__verdict-text,
 .match__detail {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .match__detail {
-  margin-inline-start: var(--o-space-6);
+  margin-inline-start: var(--k-space-6);
 }
 .match__detail :deep(mark) {
-  background: var(--o-color-surface-selected);
+  background: var(--k-color-surface-selected);
   color: inherit;
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
 }
 .match__choices {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .match__other {
   inline-size: 100%;
-  padding: var(--o-space-2) var(--o-space-3);
-  border: 1px solid var(--o-color-border);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-surface);
-  color: var(--o-color-text);
+  padding: var(--k-space-2) var(--k-space-3);
+  border: 1px solid var(--k-color-border);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-surface);
+  color: var(--k-color-text);
   font: inherit;
   text-align: start;
   cursor: pointer;
 }
 .match__other:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 </style>

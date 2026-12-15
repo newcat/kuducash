@@ -8,10 +8,10 @@ import type {
   CsvSeparatorDto,
   DecimalSeparatorDto,
 } from '@/api/generated/types'
-import OCheckbox from '@/design-system/components/OCheckbox.vue'
-import OField from '@/design-system/components/OField.vue'
-import OSelect from '@/design-system/components/OSelect.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KCheckbox from '@/design-system/components/KCheckbox.vue'
+import KField from '@/design-system/components/KField.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import { parseCount } from '@/i18n/parse/count'
 import { DATE_FORMATS } from './layout'
 
@@ -66,23 +66,23 @@ function skip(text: string): number {
 
 <template>
   <div class="csv-settings" role="group" :aria-label="t('import_bank.csv.settings')">
-    <OField :label="t('import_bank.csv.encoding')">
-      <OSelect
+    <KField :label="t('import_bank.csv.encoding')">
+      <KSelect
         :model-value="layout.encoding"
         :options="encodings"
         :label="t('import_bank.csv.encoding')"
         @update:model-value="(v) => set({ encoding: v })"
       />
-    </OField>
-    <OField :label="t('import_bank.csv.separator')">
-      <OSelect
+    </KField>
+    <KField :label="t('import_bank.csv.separator')">
+      <KSelect
         :model-value="layout.separator"
         :options="separators"
         :label="t('import_bank.csv.separator')"
         @update:model-value="(v) => set({ separator: v })"
       />
-    </OField>
-    <OField :id="topId" :label="t('import_bank.csv.skip_top')">
+    </KField>
+    <KField :id="topId" :label="t('import_bank.csv.skip_top')">
       <input
         :id="topId"
         class="csv-settings__number"
@@ -92,8 +92,8 @@ function skip(text: string): number {
         :value="layout.skip_top"
         @change="(e) => set({ skip_top: skip((e.target as HTMLInputElement).value) })"
       />
-    </OField>
-    <OField :id="bottomId" :label="t('import_bank.csv.skip_bottom')">
+    </KField>
+    <KField :id="bottomId" :label="t('import_bank.csv.skip_bottom')">
       <input
         :id="bottomId"
         class="csv-settings__number"
@@ -103,47 +103,47 @@ function skip(text: string): number {
         :value="layout.skip_bottom"
         @change="(e) => set({ skip_bottom: skip((e.target as HTMLInputElement).value) })"
       />
-    </OField>
-    <OCheckbox
+    </KField>
+    <KCheckbox
       :model-value="layout.header"
       :label="t('import_bank.csv.header')"
       @update:model-value="(v) => set({ header: v === true })"
     />
-    <OField :label="t('import_bank.csv.date_format')">
-      <OSelect
+    <KField :label="t('import_bank.csv.date_format')">
+      <KSelect
         :model-value="layout.date_format as CsvDateFormatDto"
         :options="dateFormats"
         :label="t('import_bank.csv.date_format')"
         @update:model-value="(v) => set({ date_format: v })"
       />
-    </OField>
-    <OField :label="t('import_bank.csv.decimal')">
-      <OSelect
+    </KField>
+    <KField :label="t('import_bank.csv.decimal')">
+      <KSelect
         :model-value="layout.decimal"
         :options="decimals"
         :label="t('import_bank.csv.decimal')"
         @update:model-value="(v) => set({ decimal: v })"
       />
-    </OField>
-    <OCheckbox
+    </KField>
+    <KCheckbox
       v-if="hasAmount && !hasDirection"
       :model-value="layout.reverse_signs"
       :label="t('import_bank.csv.reverse_signs')"
       @update:model-value="(v) => set({ reverse_signs: v === true })"
     />
     <template v-if="hasDirection">
-      <OField :label="t('import_bank.csv.value_in')" :hint="t('import_bank.csv.direction_hint')">
-        <OTextInput
+      <KField :label="t('import_bank.csv.value_in')" :hint="t('import_bank.csv.direction_hint')">
+        <KTextInput
           :model-value="layout.direction_in"
           @update:model-value="(v) => set({ direction_in: v }, true)"
         />
-      </OField>
-      <OField :label="t('import_bank.csv.value_out')">
-        <OTextInput
+      </KField>
+      <KField :label="t('import_bank.csv.value_out')">
+        <KTextInput
           :model-value="layout.direction_out"
           @update:model-value="(v) => set({ direction_out: v }, true)"
         />
-      </OField>
+      </KField>
     </template>
   </div>
 </template>
@@ -153,17 +153,17 @@ function skip(text: string): number {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .csv-settings__number {
   box-sizing: border-box;
-  inline-size: calc(var(--o-space-9) * 1.5);
-  block-size: var(--o-control-height);
-  padding-inline: var(--o-control-padding-x);
-  border: 1px solid var(--o-color-border-strong);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-surface);
-  color: var(--o-color-text);
+  inline-size: calc(var(--k-space-9) * 1.5);
+  block-size: var(--k-control-height);
+  padding-inline: var(--k-control-padding-x);
+  border: 1px solid var(--k-color-border-strong);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-surface);
+  color: var(--k-color-text);
   font: inherit;
 }
 </style>

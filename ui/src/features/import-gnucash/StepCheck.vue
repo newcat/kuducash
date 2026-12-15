@@ -3,8 +3,8 @@ import { computed, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import type { ImportCheckDto, ProblemDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import { useFormat } from '@/i18n/context'
 import { formatDate } from '@/i18n/format/date'
 import { usePlatform } from '@/platform/platform'
@@ -127,27 +127,27 @@ function onKeydown(e: KeyboardEvent): void {
           <dd class="check__number">{{ c.value }}</dd>
         </div>
       </dl>
-      <OInlineMessage v-if="r.may_be_open" tone="warning">{{
+      <KInlineMessage v-if="r.may_be_open" tone="warning">{{
         t('import.check.may_be_open')
-      }}</OInlineMessage>
+      }}</KInlineMessage>
       <ReportLists :report="r" :ctx="ctx" />
       <div class="check__actions">
-        <OButton variant="primary" @click="emit('continue')">{{ t('setup.continue') }}</OButton>
-        <OButton @click="emit('chooseAnother')">{{ t('import.check.choose_another') }}</OButton>
-        <OButton variant="ghost" @click="emit('cancel')">{{ t('setup.cancel') }}</OButton>
+        <KButton variant="primary" @click="emit('continue')">{{ t('setup.continue') }}</KButton>
+        <KButton @click="emit('chooseAnother')">{{ t('import.check.choose_another') }}</KButton>
+        <KButton variant="ghost" @click="emit('cancel')">{{ t('setup.cancel') }}</KButton>
       </div>
     </template>
     <template v-else>
-      <OInlineMessage tone="danger">{{ t('import.check.blocked') }}</OInlineMessage>
+      <KInlineMessage tone="danger">{{ t('import.check.blocked') }}</KInlineMessage>
       <p class="check__hint">{{ t('import.check.fix_hint') }}</p>
       <ImportItemsList :label="t('import.check.problem_counts')" :groups="problemGroups" />
       <p :id="noteId" class="check__note">{{ t('import.check.plaintext_note') }}</p>
       <div class="check__actions">
-        <OButton variant="primary" :aria-describedby="noteId" @click="saveList">{{
+        <KButton variant="primary" :aria-describedby="noteId" @click="saveList">{{
           t('import.check.save_list')
-        }}</OButton>
-        <OButton @click="emit('chooseAnother')">{{ t('import.check.choose_another') }}</OButton>
-        <OButton variant="ghost" @click="emit('cancel')">{{ t('setup.cancel') }}</OButton>
+        }}</KButton>
+        <KButton @click="emit('chooseAnother')">{{ t('import.check.choose_another') }}</KButton>
+        <KButton variant="ghost" @click="emit('cancel')">{{ t('setup.cancel') }}</KButton>
       </div>
     </template>
   </div>
@@ -157,19 +157,19 @@ function onKeydown(e: KeyboardEvent): void {
 .check {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .check__facts {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--o-space-2) var(--o-space-5);
+  gap: var(--k-space-2) var(--k-space-5);
   margin: 0;
 }
 .check__facts > div {
   display: contents;
 }
 .check__facts dt {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .check__facts dd {
   margin: 0;
@@ -180,28 +180,28 @@ function onKeydown(e: KeyboardEvent): void {
 }
 .check__heading {
   margin: 0;
-  font-size: var(--o-text-md);
+  font-size: var(--k-text-md);
 }
 .check__list {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .check__plain {
   margin: 0;
-  padding-inline-start: var(--o-space-5);
+  padding-inline-start: var(--k-space-5);
 }
 .check__hint,
 .check__note {
   margin: 0;
 }
 .check__note {
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .check__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

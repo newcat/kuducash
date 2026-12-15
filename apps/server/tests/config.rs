@@ -3,11 +3,11 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
 
-use ocash_server::config::Config;
+use kuducash_server::config::Config;
 
 fn load(file: &str, env: &[(&str, &str)]) -> Result<Config, String> {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("ocash.toml");
+    let path = dir.path().join("kuducash.toml");
     std::fs::write(&path, file).unwrap();
     let env: HashMap<String, String> = env
         .iter()
@@ -51,9 +51,9 @@ fn env_overrides_file() {
     let c = load(
         "idle_timeout_minutes = 30",
         &[
-            ("OCASH_IDLE_TIMEOUT_MINUTES", "60"),
-            ("OCASH_TRUSTED_PROXIES", "10.0.0.5, ::1"),
-            ("OCASH_ALLOW_INSECURE_HTTP", "true"),
+            ("KUDUCASH_IDLE_TIMEOUT_MINUTES", "60"),
+            ("KUDUCASH_TRUSTED_PROXIES", "10.0.0.5, ::1"),
+            ("KUDUCASH_ALLOW_INSECURE_HTTP", "true"),
         ],
     )
     .unwrap();
@@ -85,7 +85,7 @@ fn out_of_range_names_the_key() {
             .contains("session_max_hours")
     );
     assert!(
-        load("", &[("OCASH_SHOW_BOOK_LIST", "maybe")])
+        load("", &[("KUDUCASH_SHOW_BOOK_LIST", "maybe")])
             .unwrap_err()
             .contains("show_book_list")
     );
@@ -98,11 +98,11 @@ fn out_of_range_names_the_key() {
 
 #[test]
 fn command_line_arguments_are_parsed() {
-    use ocash_server::config::CliArgs;
+    use kuducash_server::config::CliArgs;
     let args = |a: &[&str]| CliArgs::parse(a.iter().map(|s| (*s).to_owned()));
-    let c = args(&["--books-folder", "/srv/books", "--config=ocash.toml"]).unwrap();
+    let c = args(&["--books-folder", "/srv/books", "--config=kuducash.toml"]).unwrap();
     assert_eq!(c.books_folder, Some("/srv/books".into()));
-    assert_eq!(c.config, Some("ocash.toml".into()));
+    assert_eq!(c.config, Some("kuducash.toml".into()));
     assert_eq!(
         args(&["--books-folder=/a=b"]).unwrap().books_folder,
         Some("/a=b".into())

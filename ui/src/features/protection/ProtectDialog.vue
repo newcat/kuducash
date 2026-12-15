@@ -2,16 +2,16 @@
 import { computed, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import OButton from '@/design-system/components/OButton.vue'
-import OCheckbox from '@/design-system/components/OCheckbox.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCheckbox from '@/design-system/components/KCheckbox.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import { useToast } from '@/design-system/components/toast'
 import { useConnectionStore } from '@/stores/connection'
 import { useShellStore } from '@/stores/shell'
 import { deviceStatus, openDialog, refreshDeviceStatus, setEncrypted } from './dialogs'
 import { useProtectionError } from './errors'
-import OPassphraseFields from './OPassphraseFields.vue'
+import KPassphraseFields from './KPassphraseFields.vue'
 import RecoveryKeyStep from './RecoveryKeyStep.vue'
 import { runRewrite, type Rewrite } from './rewrite'
 import RewritePending from './RewritePending.vue'
@@ -115,21 +115,21 @@ onMounted(async () => {
 </script>
 
 <template>
-  <ODialog
+  <KDialog
     v-model:open="open"
     :title="stage === 'recovery' ? t('protection.step.title') : t('protection.protect.title')"
   >
     <form v-if="stage === 'form'" class="dialog-form" novalidate @submit.prevent="protect">
-      <OPassphraseFields
+      <KPassphraseFields
         ref="fields"
         v-model:valid="valid"
         :book-name="props.bookName"
-        :file-name="`${props.bookName}.ocash`"
+        :file-name="`${props.bookName}.kuducash`"
       />
-      <OCheckbox v-model="remember" :label="t('unlock.remember')" :disabled="!keychain" />
+      <KCheckbox v-model="remember" :label="t('unlock.remember')" :disabled="!keychain" />
       <p v-if="!keychain" class="dialog-form__hint">{{ t('unlock.no_keychain') }}</p>
       <template v-if="backups > 0">
-        <OCheckbox
+        <KCheckbox
           v-model="deleteBackups"
           :label="t('protection.protect.delete_backups', { n: String(backups) }, backups)"
         />
@@ -137,13 +137,13 @@ onMounted(async () => {
       </template>
       <p class="dialog-form__hint">{{ t('protection.protect.explanation') }}</p>
       <div aria-live="polite">
-        <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+        <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
       </div>
       <div class="dialog-form__actions">
-        <OButton type="submit" variant="primary" :pending="checking">{{
+        <KButton type="submit" variant="primary" :pending="checking">{{
           t('protection.protect.submit')
-        }}</OButton>
-        <OButton variant="ghost" @click="openDialog = null">{{ t('protection.cancel') }}</OButton>
+        }}</KButton>
+        <KButton variant="ghost" @click="openDialog = null">{{ t('protection.cancel') }}</KButton>
       </div>
     </form>
     <RewritePending
@@ -159,23 +159,23 @@ onMounted(async () => {
       @done="finish"
       @skipped="finish"
     />
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .dialog-form {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .dialog-form__hint {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .dialog-form__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

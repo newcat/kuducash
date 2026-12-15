@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/vue-query'
 import { shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { presentError } from '@/api/present'
 import { useToast } from '@/design-system/components/toast'
 import { confirmDiscardImport } from '@/features/import-bank/guard'
@@ -43,7 +43,7 @@ export function useFailureReport(): (error: unknown) => void {
   const toast = useToast()
   const i18n = useI18n()
   return (error) => {
-    const e = OcashError.from(error)
+    const e = KuduCashError.from(error)
     if (e.isSession) {
       shell.sessionLost(e)
       return
@@ -66,7 +66,7 @@ export function useFailureReport(): (error: unknown) => void {
 export function installSessionWatch(queryClient: QueryClient): () => void {
   const shell = useShellStore()
   const seen = (error: unknown) => {
-    if (error instanceof OcashError && error.isSession) shell.sessionLost(error)
+    if (error instanceof KuduCashError && error.isSession) shell.sessionLost(error)
   }
   const stopQueries = queryClient.getQueryCache().subscribe((event) => {
     if (event.type === 'updated' && event.action.type === 'error') seen(event.action.error)

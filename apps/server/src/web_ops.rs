@@ -4,15 +4,15 @@
 use axum::http::header::{COOKIE, SET_COOKIE};
 use axum::http::{HeaderMap, HeaderValue};
 use axum::response::{IntoResponse, Response};
-use ocash_api::dto::lifecycle::{
+use kuducash_api::dto::lifecycle::{
     BookFileDto, BookInfoDto, BookListDto, EmptyResponse, FailedAttemptsDto, ServerInfoDto,
     SessionStatusDto, UnlockRequest, UnlockResultDto,
 };
-use ocash_api::{ApiError, parse_request, to_response};
-use ocash_app::library::{BookHandle, resolve_in_folder};
-use ocash_app::open::OpenOutcome;
-use ocash_app::ports::{BookFiles, FileKind};
-use ocash_storage_sqlite::SqliteBookFiles;
+use kuducash_api::{ApiError, parse_request, to_response};
+use kuducash_app::library::{BookHandle, resolve_in_folder};
+use kuducash_app::open::OpenOutcome;
+use kuducash_app::ports::{BookFiles, FileKind};
+use kuducash_storage_sqlite::SqliteBookFiles;
 use serde_json::Value;
 
 use crate::AppState;
@@ -22,7 +22,7 @@ use crate::gate::Busy;
 use crate::limiter::RetryAfter;
 use crate::sessions::{EndReason, Rejected, Resolved, SessionId};
 
-pub const COOKIE_NAME: &str = "ocash_session";
+pub const COOKIE_NAME: &str = "kuducash_session";
 
 /// The session cookie's value, if the request has one.
 #[must_use]
@@ -40,7 +40,9 @@ pub fn session_cookie(headers: &HeaderMap) -> Option<SessionId> {
 /// Whether the request says it isn't user activity (decision 5).
 #[must_use]
 pub fn is_background(headers: &HeaderMap) -> bool {
-    headers.get("x-ocash-background").is_some_and(|v| v == "1")
+    headers
+        .get("x-kuducash-background")
+        .is_some_and(|v| v == "1")
 }
 
 /// The caller's live session. A session that ended just now gives its handle back to the
@@ -95,12 +97,14 @@ pub async fn handle(
         "unlock" => return unlock(state, client, headers, request).await,
         "lock" => return lock(state, headers, request).await,
         "lock_everywhere" => lock_everywhere(state, headers, request).await,
-        "session_touch" => match parse_request::<ocash_api::dto::requests::EmptyRequest>(request) {
-            Ok(_) => session(state, headers, false)
-                .await
-                .and_then(|_| to_response(&EmptyResponse {})),
-            Err(e) => Err(e),
-        },
+        "session_touch" => {
+            match parse_request::<kuducash_api::dto::requests::EmptyRequest>(request) {
+                Ok(_) => session(state, headers, false)
+                    .await
+                    .and_then(|_| to_response(&EmptyResponse {})),
+                Err(e) => Err(e),
+            }
+        }
         "session_status" => session_status(state, headers, request).await,
         _ => Err(ApiError::unknown_operation()),
     };
@@ -108,7 +112,7 @@ pub async fn handle(
 }
 
 fn server_info(state: &AppState, client: Client, request: Value) -> Result<Value, ApiError> {
-    parse_request::<ocash_api::dto::requests::EmptyRequest>(request)?;
+    parse_request::<kuducash_api::dto::requests::EmptyRequest>(request)?;
     to_response(&ServerInfoDto {
         show_book_list: state.config.show_book_list,
         unlock_allowed: client.unlock_allowed(&state.config),
@@ -118,7 +122,7 @@ fn server_info(state: &AppState, client: Client, request: Value) -> Result<Value
 }
 
 async fn list_books(state: &AppState, request: Value) -> Result<Value, ApiError> {
-    parse_request::<ocash_api::dto::requests::EmptyRequest>(request)?;
+    parse_request::<kuducash_api::dto::requests::EmptyRequest>(request)?;
     if !state.config.show_book_list {
         return Err(ApiError::new("web.book_list_hidden"));
     }
@@ -178,7 +182,7 @@ async fn unlock_inner(
     match blocking(move || Ok(SqliteBookFiles.probe(&probe_path)?)).await? {
         None => return Ok((UnlockResultDto::NotFound, None)),
         Some(FileKind::Plain) => return Ok((UnlockResultDto::Unencrypted, None)),
-        Some(FileKind::NotAnOcashBook | FileKind::Encrypted) => {}
+        Some(FileKind::NotAKuduCashBook | FileKind::Encrypted) => {}
     }
     let key = req.key.into_book_key()?;
     // Kept for a migration the user still has to agree to (plan decision 9).
@@ -201,10 +205,10 @@ async fn unlock_inner(
     }
     if let OpenOutcome::NeedsMigration { format_version } = outcome {
         let planned_at = state.clock.now();
-        let backup_file_name = ocash_app::files::backup_file_name(
+        let backup_file_name = kuducash_app::files::backup_file_name(
             &path,
             planned_at,
-            ocash_app::BackupReason::Migration,
+            kuducash_app::BackupReason::Migration,
         );
         end_previous(state, headers).await;
         let (id, evicted) = state
@@ -260,7 +264,7 @@ pub(crate) async fn book_info(
             let book = session.store();
             let meta = book
                 .read(|r| r.meta())
-                .map_err(|e| ApiError::from(ocash_app::AppError::from(e)))?;
+                .map_err(|e| ApiError::from(kuducash_app::AppError::from(e)))?;
             Ok::<_, ApiError>(BookInfoDto {
                 book_id: meta.book_id.as_uuid().into(),
                 name: meta.name.as_str().to_owned(),
@@ -297,7 +301,7 @@ pub(crate) async fn start_session(
 }
 
 async fn lock(state: &AppState, headers: &HeaderMap, request: Value) -> Response {
-    if let Err(e) = parse_request::<ocash_api::dto::requests::EmptyRequest>(request) {
+    if let Err(e) = parse_request::<kuducash_api::dto::requests::EmptyRequest>(request) {
         return error_response(&e);
     }
     // A session waiting for a migration or an import can be locked too.
@@ -317,7 +321,7 @@ async fn lock(state: &AppState, headers: &HeaderMap, request: Value) -> Response
     let mut resp = respond(to_response(&EmptyResponse {}));
     resp.headers_mut().insert(
         SET_COOKIE,
-        HeaderValue::from_static("ocash_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/"),
+        HeaderValue::from_static("kuducash_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/"),
     );
     resp.into_response()
 }
@@ -327,7 +331,7 @@ async fn lock_everywhere(
     headers: &HeaderMap,
     request: Value,
 ) -> Result<Value, ApiError> {
-    parse_request::<ocash_api::dto::requests::EmptyRequest>(request)?;
+    parse_request::<kuducash_api::dto::requests::EmptyRequest>(request)?;
     let own = session(state, headers, false).await?;
     let now = state.clock.now();
     if let Some(cookie) = session_cookie(headers) {
@@ -348,7 +352,7 @@ async fn session_status(
     headers: &HeaderMap,
     request: Value,
 ) -> Result<Value, ApiError> {
-    parse_request::<ocash_api::dto::requests::EmptyRequest>(request)?;
+    parse_request::<kuducash_api::dto::requests::EmptyRequest>(request)?;
     let r = match session(state, headers, true).await {
         Err(e) if e.code == "session.import_pending" => {
             // A pending import session has no book yet (ADR 0012 decision 5).

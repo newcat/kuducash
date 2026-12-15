@@ -21,7 +21,7 @@ describe('style check', () => {
     expect(r.lines.join('\n')).toMatch(/OBad\.vue:7: literal colour #fff/)
     expect(r.lines.join('\n')).toMatch(/OBad\.vue:8: literal length 4px/)
     expect(r.lines.join('\n')).toMatch(/OBad\.vue:9: literal length 150ms/)
-    expect(r.lines.join('\n')).toMatch(/OBad\.vue:10: primitive token --o-gray-100/)
+    expect(r.lines.join('\n')).toMatch(/OBad\.vue:10: primitive token --k-gray-100/)
     expect(r.lines.join('\n')).not.toMatch(/:11:/)
   })
 

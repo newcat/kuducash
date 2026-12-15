@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import OConfirmDialog from '@/design-system/components/OConfirmDialog.vue'
+import KConfirmDialog from '@/design-system/components/KConfirmDialog.vue'
 </script>
 
 <template>
-  <OConfirmDialog :open="false" title="x" consequence="y" confirm-label="z" />
+  <KConfirmDialog :open="false" title="x" consequence="y" confirm-label="z" />
 </template>

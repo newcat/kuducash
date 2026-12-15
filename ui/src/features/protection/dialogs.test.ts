@@ -1,6 +1,6 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resetToasts, useToast } from '@/design-system/components/toast'
 import { discardRequest } from '@/shell/session'
@@ -64,7 +64,9 @@ describe('protection dialogs', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: 'Protect with a passphrase…' }))
     await settle()
-    const box = screen.getByRole('checkbox', { name: 'Delete 2 unprotected backups made by ocash' })
+    const box = screen.getByRole('checkbox', {
+      name: 'Delete 2 unprotected backups made by KuduCash',
+    })
     expect(box.getAttribute('aria-checked')).toBe('true')
     expect(screen.getByText('They contain the same data without protection.')).toBeTruthy()
     await userEvent.click(box)
@@ -81,7 +83,7 @@ describe('protection dialogs', () => {
       encrypted: false,
       handlers: {
         protect_book: () => {
-          throw new OcashError('storage.rewrite_verify_failed')
+          throw new KuduCashError('storage.rewrite_verify_failed')
         },
       },
     })
@@ -104,7 +106,7 @@ describe('protection dialogs', () => {
       encrypted: false,
       handlers: {
         protect_book: () => {
-          throw new OcashError('app.not_enough_space', { size: '52400000' })
+          throw new KuduCashError('app.not_enough_space', { size: '52400000' })
         },
       },
     })

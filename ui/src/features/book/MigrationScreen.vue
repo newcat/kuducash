@@ -2,11 +2,11 @@
 import { computed, nextTick, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { presentError } from '@/api/present'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OPending from '@/design-system/components/OPending.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KPending from '@/design-system/components/KPending.vue'
 import { useToast } from '@/design-system/components/toast'
 import { usePlatform } from '@/platform/platform'
 import ViewHeader from '@/shell/ViewHeader.vue'
@@ -33,7 +33,7 @@ const pending = ref(false)
 /** The backup's path after a failed upgrade (relative to the books folder in web mode). */
 const failedBackup = ref<string | null>(null)
 const error = ref<string | null>(null)
-const cancelButton = useTemplateRef<InstanceType<typeof OButton>>('cancel')
+const cancelButton = useTemplateRef<InstanceType<typeof KButton>>('cancel')
 const id = useId()
 const ids = { text: `${id}-text` }
 
@@ -60,7 +60,7 @@ async function upgrade(): Promise<void> {
       error.value = problemMessage(r.result, translate)
     }
   } catch (e) {
-    error.value = presentError(OcashError.from(e), translate, (k) => i18n.te(k)).message
+    error.value = presentError(KuduCashError.from(e), translate, (k) => i18n.te(k)).message
   } finally {
     pending.value = false
   }
@@ -81,7 +81,7 @@ function details(): string {
   return [
     'Error: storage.migration_failed',
     `Book format: ${s?.formatVersion === undefined ? 'unknown' : String(s.formatVersion)}`,
-    `ocash: ${__OCASH_VERSION__}`,
+    `KuduCash: ${__KUDUCASH_VERSION__}`,
     `Platform: ${platform.mode} (${navigator.userAgent})`,
   ].join('\n')
 }
@@ -119,28 +119,28 @@ onMounted(async () => {
       </i18n-t>
       <p>{{ t('migration.warning') }}</p>
     </div>
-    <OPending v-if="pending" />
+    <KPending v-if="pending" />
     <div aria-live="polite">
-      <OInlineMessage v-if="failedBackup" tone="danger">
+      <KInlineMessage v-if="failedBackup" tone="danger">
         {{ t('migration.failed', { path: failedBackup }) }}
         <template #action>
           <div class="migration__failure-actions">
-            <OButton v-if="desktop" @click="platform.showInFolder(failedBackup)">{{
+            <KButton v-if="desktop" @click="platform.showInFolder(failedBackup)">{{
               t('migration.show_in_folder')
-            }}</OButton>
-            <OButton @click="copyDetails">{{ t('migration.copy_details') }}</OButton>
+            }}</KButton>
+            <KButton @click="copyDetails">{{ t('migration.copy_details') }}</KButton>
           </div>
         </template>
-      </OInlineMessage>
-      <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+      </KInlineMessage>
+      <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
     </div>
     <div class="migration__actions">
-      <OButton variant="danger" :pending="pending" @click="upgrade">{{
+      <KButton variant="danger" :pending="pending" @click="upgrade">{{
         t('migration.upgrade')
-      }}</OButton>
-      <OButton ref="cancel" :disabled="pending" @click="cancel">{{
+      }}</KButton>
+      <KButton ref="cancel" :disabled="pending" @click="cancel">{{
         t('migration.cancel')
-      }}</OButton>
+      }}</KButton>
     </div>
   </section>
 </template>
@@ -149,17 +149,17 @@ onMounted(async () => {
 .migration {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
-  max-inline-size: var(--o-measure);
+  gap: var(--k-space-5);
+  max-inline-size: var(--k-measure);
   margin-inline: auto;
 }
 .migration__text p {
-  margin: 0 0 var(--o-space-3);
+  margin: 0 0 var(--k-space-3);
 }
 .migration__actions,
 .migration__failure-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

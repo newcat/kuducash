@@ -1,12 +1,12 @@
 import type {
   ImportSourceInput,
   ImportSourceKind,
-  OcashClient,
+  KuduCashClient,
   OperationName,
   Request,
   Response,
 } from './client'
-import { OcashError } from './errors'
+import { KuduCashError } from './errors'
 import type { ImportSourceDto } from './generated/types'
 
 export type MockHandlers = Partial<{
@@ -22,9 +22,9 @@ type Recorded = { name: OperationName | 'upload'; request: unknown }
 export function createMockClient(
   handlers: MockHandlers,
   mode: 'desktop' | 'web' = 'web',
-): OcashClient & { calls: Recorded[] } {
+): KuduCashClient & { calls: Recorded[] } {
   const calls: Recorded[] = []
-  const client: OcashClient & { calls: Recorded[] } = {
+  const client: KuduCashClient & { calls: Recorded[] } = {
     mode,
     calls,
     async createImportSource(
@@ -36,14 +36,14 @@ export function createMockClient(
         return await client.call(name, { path: input.path })
       }
       calls.push({ name: 'upload', request: { file_name: input.file.name, kind } })
-      if (!handlers.upload) throw new OcashError('api.unknown_operation')
+      if (!handlers.upload) throw new KuduCashError('api.unknown_operation')
       return await handlers.upload(input.file)
     },
     async call<K extends OperationName>(name: K, request: Request<K>): Promise<Response<K>> {
       calls.push({ name, request })
       const handler = handlers[name] as
         ((r: Request<K>) => Response<K> | Promise<Response<K>>) | undefined
-      if (!handler) throw new OcashError('api.unknown_operation')
+      if (!handler) throw new KuduCashError('api.unknown_operation')
       return await handler(request)
     },
   }

@@ -7,7 +7,7 @@ depends_on: []
 
 # Glossary
 
-The canonical vocabulary of ocash. Specs, code, tests and UI copy use these terms.
+The canonical vocabulary of KuduCash. Specs, code, tests and UI copy use these terms.
 **Code name** is the identifier used in Rust and TypeScript. **UI label (plain)** is
 what users see by default; **expert mode** shows the accounting term. If a concept is
 missing, add it here before using it in a spec.
@@ -16,7 +16,7 @@ missing, add it here before using it in a spec.
 
 | Term              | Definition                                                                                                                   | Code name             | UI label (plain)            |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------- | --------------------------- |
-| Book              | A self-contained set of accounting data (accounts, transactions, prices, settings), stored as one `.ocash` file.             | `Book`                | Book                        |
+| Book              | A self-contained set of accounting data (accounts, transactions, prices, settings), stored as one `.kuducash` file.          | `Book`                | Book                        |
 | Encrypted book    | A book whose file is encrypted with SQLCipher (ADR 0010).                                                                    | `encrypted: bool`     | Protected with a passphrase |
 | Passphrase        | The secret a user enters to unlock an encrypted book. Never stored.                                                          | `Passphrase`          | Passphrase                  |
 | Recovery key      | The raw database key shown as text; unlocks the book without the passphrase.                                                 | `RecoveryKey`         | Recovery key                |
@@ -61,7 +61,7 @@ missing, add it here before using it in a spec.
 | Transaction currency | The currency in which the transaction balances.                                                                                                           | `Transaction.currency`         | Currency                                                        |
 | Value                | A split's effect in the transaction currency. Values of a transaction sum to zero.                                                                        | `Split.value`                  | Amount                                                          |
 | Amount (of a split)  | A split's effect in the account's commodity. Equal to the value when the account commodity is the transaction currency. Called _quantity_ for securities. | `Split.amount`                 | Amount / Shares                                                 |
-| Debit / Credit       | The positive / negative direction of a split. ocash stores debits as positive and credits as negative numbers.                                            | sign of `value` / `amount`     | Money in / Money out (depends on account class)                 |
+| Debit / Credit       | The positive / negative direction of a split. KuduCash stores debits as positive and credits as negative numbers.                                         | sign of `value` / `amount`     | Money in / Money out (depends on account class)                 |
 | Balanced             | A transaction whose split values sum to exactly zero. Only balanced transactions can be saved.                                                            | `is_balanced()`                | —                                                               |
 | Post date            | The calendar date the transaction belongs to (no time, no time zone).                                                                                     | `post_date: NaiveDate`         | Date                                                            |
 | Entered at           | The UTC timestamp when the transaction was first recorded. Set by the system.                                                                             | `entered_at`                   | Entered                                                         |

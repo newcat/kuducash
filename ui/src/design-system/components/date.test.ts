@@ -2,31 +2,31 @@ import { flushPromises, mount } from '@vue/test-utils'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { testGlobal } from '@/test/global'
-import ODate from './ODate.vue'
-import ODateInput from './ODateInput.vue'
+import KDate from './KDate.vue'
+import KDateInput from './KDateInput.vue'
 
 afterEach(() => {
   document.body.replaceChildren()
 })
 
-describe('ODate', () => {
+describe('KDate', () => {
   it('shows the short date with the long date as accessible text', () => {
-    const w = mount(ODate, { props: { value: '2026-11-28' }, global: testGlobal() })
+    const w = mount(KDate, { props: { value: '2026-11-28' }, global: testGlobal() })
     expect(w.get('[aria-hidden="true"]').text()).toBe('11/28/2026')
-    expect(w.get('.o-visually-hidden').text()).toBe('Saturday, November 28, 2026')
+    expect(w.get('.k-visually-hidden').text()).toBe('Saturday, November 28, 2026')
     expect(w.get('time').attributes('datetime')).toBe('2026-11-28')
   })
 })
 
-describe('ODateInput', () => {
+describe('KDateInput', () => {
   const mountInput = (modelValue: string | null) =>
-    mount(ODateInput, {
+    mount(KDateInput, {
       props: { modelValue, label: 'Date' },
       attachTo: document.body,
       global: testGlobal({ format: { formats: 'de-DE' } }),
     })
 
-  it('NFR-I18N-AC9: ODateInput expands 47 to 1947', async () => {
+  it('NFR-I18N-AC9: KDateInput expands 47 to 1947', async () => {
     const w = mountInput('2026-11-28')
     const year = w.get('[data-reka-date-field-segment="year"]').element as HTMLElement
     year.focus()

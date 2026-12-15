@@ -52,12 +52,12 @@ describe('IncomeSpendingReport', () => {
     await open()
     expect(chart().getAttribute('aria-label')).toBe('Income and spending, Oct 2026 to Nov 2026')
     // Two bars per bucket, income in chart-3 and spending in chart-2.
-    const bars = [...document.querySelectorAll('.o-column__bar--click')]
+    const bars = [...document.querySelectorAll('.k-column__bar--click')]
     expect(bars.map((b) => b.getAttribute('fill'))).toEqual([
-      'var(--o-color-chart-3)',
-      'var(--o-color-chart-2)',
-      'var(--o-color-chart-3)',
-      'var(--o-color-chart-2)',
+      'var(--k-color-chart-3)',
+      'var(--k-color-chart-2)',
+      'var(--k-color-chart-3)',
+      'var(--k-color-chart-2)',
     ])
     chart().focus()
     const user = userEvent.setup()
@@ -74,7 +74,7 @@ describe('IncomeSpendingReport', () => {
   it('FEAT-REPORTS-BASIC-AC5: clicking the Nov spending bar opens Search for 1–30 Nov without filters', async () => {
     const { router } = await open()
     const user = userEvent.setup()
-    await user.click(document.querySelectorAll('.o-column__bar--click')[3] as Element)
+    await user.click(document.querySelectorAll('.k-column__bar--click')[3] as Element)
     await settle()
     const route = router.currentRoute.value
     expect(route.path).toBe('/search')
@@ -117,7 +117,7 @@ describe('IncomeSpendingReport', () => {
     await settle()
     for (const el of document.querySelectorAll('*')) {
       expect(el.getAttribute('class') ?? '').not.toMatch(/danger/)
-      expect(el.getAttribute('style') ?? '').not.toContain('--o-color-danger')
+      expect(el.getAttribute('style') ?? '').not.toContain('--k-color-danger')
     }
   })
 
@@ -171,12 +171,12 @@ describe('IncomeSpendingReport', () => {
         { income: agg('110.00'), spending: agg('60.00'), difference: agg('50.00') },
       ),
     )
-    expect(document.querySelectorAll('.o-chart__warn')).toHaveLength(1)
+    expect(document.querySelectorAll('.k-chart__warn')).toHaveLength(1)
     chart().focus()
     const user = userEvent.setup()
     await user.keyboard('{End}')
     await settle()
-    expect(document.querySelectorAll('.o-chart__tip-icon')).toHaveLength(1)
+    expect(document.querySelectorAll('.k-chart__tip-icon')).toHaveLength(1)
     expect(tip()).toContain('The price is from Nov 20, 2026.')
   })
 

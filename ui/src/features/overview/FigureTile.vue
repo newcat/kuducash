@@ -4,13 +4,13 @@ import { TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import type { OverviewFigureResultDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import { useDelayedFlag } from '@/design-system/components/pending'
 
 /**
@@ -22,7 +22,7 @@ import { useDelayedFlag } from '@/design-system/components/pending'
 const props = defineProps<{
   title: string
   to: RouteLocationRaw
-  query: UseQueryReturnType<OverviewFigureResultDto, OcashError>
+  query: UseQueryReturnType<OverviewFigureResultDto, KuduCashError>
   label: string | null
   marker?: string | null
 }>()
@@ -36,13 +36,13 @@ const failed = computed(() => props.query.isError.value && props.query.data.valu
 <template>
   <section class="figure-tile" :aria-busy="loading">
     <h2 class="figure-tile__title">{{ title }}</h2>
-    <OInlineMessage v-if="failed" tone="info">
+    <KInlineMessage v-if="failed" tone="info">
       {{ t('overview.figure_error') }}
       <template #action>
-        <OButton @click="void query.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="void query.refetch()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
-    <OSkeleton v-else-if="loading" :rows="showSkeleton ? 3 : 0" />
+    </KInlineMessage>
+    <KSkeleton v-else-if="loading" :rows="showSkeleton ? 3 : 0" />
     <!-- An empty book has no figure to open a report for; the view shows its empty state instead. -->
     <RouterLink
       v-else-if="query.data.value?.kind !== 'empty_book'"
@@ -52,11 +52,11 @@ const failed = computed(() => props.query.isError.value && props.query.data.valu
     >
       <p class="figure-tile__value">
         <slot name="value" />
-        <OTooltip v-if="marker" :text="marker">
+        <KTooltip v-if="marker" :text="marker">
           <span class="figure-tile__marker" data-testid="figure-marker" aria-hidden="true">
-            <OIcon :icon="TriangleAlert" />
+            <KIcon :icon="TriangleAlert" />
           </span>
-        </OTooltip>
+        </KTooltip>
       </p>
       <p v-if="$slots.context" class="figure-tile__context"><slot name="context" /></p>
       <slot name="extra" />
@@ -68,46 +68,46 @@ const failed = computed(() => props.query.isError.value && props.query.data.valu
 .figure-tile {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
-  padding: var(--o-space-5);
-  background: var(--o-color-surface);
-  border: 1px solid var(--o-color-border-subtle);
-  border-radius: var(--o-radius-md);
+  gap: var(--k-space-3);
+  padding: var(--k-space-5);
+  background: var(--k-color-surface);
+  border: 1px solid var(--k-color-border-subtle);
+  border-radius: var(--k-radius-md);
   min-inline-size: 0;
 }
 .figure-tile__title {
   margin: 0;
-  font-size: var(--o-text-sm);
-  font-weight: var(--o-weight-medium);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-weight-medium);
+  color: var(--k-color-text-muted);
 }
 .figure-tile__link {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   color: inherit;
   text-decoration: none;
-  border-radius: var(--o-radius-sm);
+  border-radius: var(--k-radius-sm);
 }
 .figure-tile__link:hover {
-  background: var(--o-color-surface-hover);
+  background: var(--k-color-surface-hover);
 }
 .figure-tile__value {
   display: flex;
   align-items: baseline;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   margin: 0;
-  font-size: var(--o-text-xl);
-  font-weight: var(--o-weight-semibold);
-  font-variant-numeric: var(--o-font-numeric);
+  font-size: var(--k-text-xl);
+  font-weight: var(--k-weight-semibold);
+  font-variant-numeric: var(--k-font-numeric);
 }
 .figure-tile__marker {
   display: inline-flex;
-  color: var(--o-color-warning);
+  color: var(--k-color-warning);
 }
 .figure-tile__context {
   margin: 0;
-  color: var(--o-color-text-muted);
-  font-variant-numeric: var(--o-font-numeric);
+  color: var(--k-color-text-muted);
+  font-variant-numeric: var(--k-font-numeric);
 }
 </style>

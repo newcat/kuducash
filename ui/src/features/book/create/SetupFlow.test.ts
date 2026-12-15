@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { resetToasts } from '@/design-system/components/toast'
 import { failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 import {
@@ -26,7 +26,7 @@ describe('the setup flow, steps 1 and 2', () => {
   })
 
   it('FEAT-BOOK-CREATE-AC1: de-DE desktop: German default name, EUR, Documents folder and file preview', async () => {
-    localStorage.setItem('ocash.prefs.v1', JSON.stringify({ language: 'de', formats: 'de-DE' }))
+    localStorage.setItem('kuducash.prefs.v1', JSON.stringify({ language: 'de', formats: 'de-DE' }))
     await setup('desktop')
     expect(screen.getByText('Schritt 1 von 4: Ihr Buch')).toBeTruthy()
     const name = screen.getByLabelText<HTMLInputElement>('Name')
@@ -37,7 +37,7 @@ describe('the setup flow, steps 1 and 2', () => {
     )
     await settle()
     expect(screen.getByText('/home/anna/Dokumente')).toBeTruthy()
-    expect(screen.getByText('Gespeichert als Meine Finanzen.ocash')).toBeTruthy()
+    expect(screen.getByText('Gespeichert als Meine Finanzen.kuducash')).toBeTruthy()
   })
 
   it('FEAT-BOOK-CREATE 2: Change… takes the folder from the platform dialog; an empty name is refused', async () => {
@@ -110,8 +110,8 @@ describe('the setup flow, steps 1 and 2', () => {
     expect(screen.queryByRole('heading', { name: 'Save your recovery key' })).toBeNull()
     expect(screen.getByText('Step 3 of 4: Your accounts')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Which accounts do you have?' })).toBeTruthy()
-    expect(JSON.parse(localStorage.getItem('ocash.recent.v1') ?? '[]')).toEqual([
-      expect.objectContaining({ path: '/home/anna/Dokumente/Meine Finanzen.ocash' }),
+    expect(JSON.parse(localStorage.getItem('kuducash.recent.v1') ?? '[]')).toEqual([
+      expect.objectContaining({ path: '/home/anna/Dokumente/Meine Finanzen.kuducash' }),
     ])
   })
 
@@ -144,7 +144,7 @@ describe('the setup flow, steps 1 and 2', () => {
     await settle()
     expect(screen.getByText('Step 3 of 4: Your accounts')).toBeTruthy()
     expect(shell.state.kind).toBe('start')
-    expect(sessionStorage.getItem('ocash.web.book.v1')).toBe('Meine Finanzen.ocash')
+    expect(sessionStorage.getItem('kuducash.web.book.v1')).toBe('Meine Finanzen.kuducash')
   })
 
   it('FEAT-BOOK-CREATE 2.3: Remember on this device is sent on desktop', async () => {
@@ -167,7 +167,7 @@ describe('the setup flow, steps 1 and 2', () => {
     await settle()
     expect(
       screen.getByText(
-        "ocash can't write to this folder. Choose another folder, or check its permissions.",
+        "KuduCash can't write to this folder. Choose another folder, or check its permissions.",
       ),
     ).toBeTruthy()
     expect(screen.getByText('Step 2 of 4: Protection')).toBeTruthy()
@@ -231,10 +231,10 @@ async function mountShellWithFolder(chosen: string) {
     handlers: {
       ...book,
       book_overview: () => {
-        throw new OcashError('session.missing')
+        throw new KuduCashError('session.missing')
       },
       create_defaults: () => ({ folder: '/home/anna/Documents' }),
-      preview_book_file: (r) => ({ file_name: `${r.name}.ocash` }),
+      preview_book_file: (r) => ({ file_name: `${r.name}.kuducash` }),
       keychain_available: () => ({ available: true }),
     },
   })

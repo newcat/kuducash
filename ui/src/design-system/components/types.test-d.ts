@@ -1,8 +1,8 @@
 import { PanelLeft } from '@lucide/vue'
 import { h } from 'vue'
-import OIconButton from './OIconButton.vue'
+import KIconButton from './KIconButton.vue'
 
 // UX-DESIGN-SYSTEM-AC12: an icon-only button without a label doesn't compile.
 // @ts-expect-error label is required
-h(OIconButton, { icon: PanelLeft })
-h(OIconButton, { icon: PanelLeft, label: 'Toggle sidebar' })
+h(KIconButton, { icon: PanelLeft })
+h(KIconButton, { icon: PanelLeft, label: 'Toggle sidebar' })

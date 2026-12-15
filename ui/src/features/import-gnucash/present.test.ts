@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FormatContext } from '@/i18n/context'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import { expectNoForbiddenTerm } from '@/test/terms'
 import {
   PROBLEM_KINDS,
@@ -20,7 +20,7 @@ const format: FormatContext = {
 }
 
 function context(expert: boolean): PresentContext {
-  const i18n = createOcashI18n('en')
+  const i18n = createKuduCashI18n('en')
   const t = i18n.global.t as (k: string, p?: Record<string, string>) => string
   return { t: (k, p) => t(k, p ?? {}), format, expert }
 }
@@ -129,7 +129,7 @@ describe('the texts of the check', () => {
   it('FEAT-IMPORT-GNUCASH-AC18: unsupported currencies are named', () => {
     const p = aProblem({ kind: 'unsupported_currencies', item: { type: 'book' }, codes: ['DEM'] })
     expect(problemLine(p, context(false))).toBe(
-      "This book uses currencies ocash doesn't support yet: DEM.",
+      "This book uses currencies KuduCash doesn't support yet: DEM.",
     )
   })
 })

@@ -5,12 +5,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { computed, defineComponent, h, type Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { clientKey } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { OverviewFigureResultDto } from '@/api/generated/types'
 import { createMockClient, type MockHandlers } from '@/api/mock'
 import { createQueryClient } from '@/api/queries'
 import { formatKey } from '@/i18n/context'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import { agg } from '@/features/reports/testing'
 import { ACCOUNTS, settle } from '@/test/shell'
 import NetWorthTile from './NetWorthTile.vue'
@@ -57,7 +57,7 @@ async function mountTile(
     global: {
       plugins: [
         router,
-        createOcashI18n('en'),
+        createKuduCashI18n('en'),
         [VueQueryPlugin, { queryClient: createQueryClient() }],
       ],
       provide: { [clientKey as symbol]: client, [formatKey as symbol]: ctx },
@@ -195,7 +195,7 @@ describe('figure tiles', () => {
       NetWorthTile,
       overviewHandlers({
         overview_figures: () => {
-          if (fail) throw new OcashError('storage.sqlite')
+          if (fail) throw new KuduCashError('storage.sqlite')
           return netWorth()
         },
       }),

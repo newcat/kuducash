@@ -36,7 +36,7 @@ list of US-centric account templates with accounting terms, and opening balances
 be typed into a tree table. Saving the book is a separate step with a choice of storage
 backends. Many users abandon it there.
 
-ocash asks only what's needed, in plain words, with good defaults (UX-PRINCIPLES P7).
+KuduCash asks only what's needed, in plain words, with good defaults (UX-PRINCIPLES P7).
 The book exists and is saved from the first moment (DOM-BOOK rule 16). There's no tour
 (UX-PRINCIPLES, resolved): helpful empty states take over after setup.
 
@@ -48,8 +48,8 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
 - As a user, I want my book protected with a passphrase without having to understand
   encryption.
 - As a user, I want to open my books quickly: from a recent list, by double-clicking the
-  file, or by dragging it onto ocash.
-- As a user upgrading ocash, I want a clear explanation before a book is upgraded, and a
+  file, or by dragging it onto KuduCash.
+- As a user upgrading KuduCash, I want a clear explanation before a book is upgraded, and a
   backup in case something goes wrong.
 
 ## Behaviour
@@ -78,23 +78,23 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
 | Field                       | Rules                                                                                                                                                                                                                                                                                                    |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Name**                    | 1–200 characters (DOM-BOOK rule 1). Default: "My finances" (from the catalog, in the UI language)                                                                                                                                                                                                        |
-| **Main currency**           | `OCombobox` of ISO 4217 currencies, showing code and name in the UI language. Default: the currency of the Formats region (NFR-I18N 1.1; e.g. `de-DE` → EUR, `en-US` → USD, `en-GB` → GBP), falling back to EUR. Hint: "Used for totals and reports. You can add accounts in other currencies any time." |
-| **Location** (desktop only) | The folder where the book file is saved, shown as a path with a **Change…** button (native folder dialog via the `Platform` interface). Default: the user's Documents folder. Below it, a preview of the file name: "Saved as My finances.ocash"                                                         |
+| **Main currency**           | `KCombobox` of ISO 4217 currencies, showing code and name in the UI language. Default: the currency of the Formats region (NFR-I18N 1.1; e.g. `de-DE` → EUR, `en-US` → USD, `en-GB` → GBP), falling back to EUR. Hint: "Used for totals and reports. You can add accounts in other currencies any time." |
+| **Location** (desktop only) | The folder where the book file is saved, shown as a path with a **Change…** button (native folder dialog via the `Platform` interface). Default: the user's Documents folder. Below it, a preview of the file name: "Saved as My finances.kuducash"                                                      |
 
 1. **File name:** derived from the name. Characters not allowed in file names on any
    supported OS (`<>:"/\|?*` and control characters) are replaced by `-`, leading and
    trailing dots and spaces are removed, and the result is truncated to 100 characters.
-   If the file exists, " (2)", " (3)", … is appended. ocash never overwrites a file
+   If the file exists, " (2)", " (3)", … is appended. KuduCash never overwrites a file
    (DOM-BOOK rule 9).
 2. **Web mode:** no location field. The file goes into the server's books folder, with the
    same naming rules.
-3. Errors appear inline, for example "ocash can't save in this folder. Choose another
+3. Errors appear inline, for example "KuduCash can't save in this folder. Choose another
    one." when the folder isn't writable.
 
 #### Step 2: Protection
 
 1. **Protect this book with a passphrase** is selected by default (ADR 0010), as one option
-   of an `ORadioGroup`:
+   of an `KRadioGroup`:
    - **Protect with a passphrase (recommended):** "Your book is encrypted on disk. Only
      someone with the passphrase can open it."
    - **Don't protect this book** (desktop only): "Anyone with access to the file can read
@@ -103,7 +103,7 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
    (passphrase, confirmation, strength feedback and the rules of NFR-SECURITY), and on
    desktop the checkbox **Remember on this device** (off by default, ADR 0010).
 3. **Create book** (the primary button of this step) creates the book (DOM-BOOK
-   `CreateBook`), with an `OPending` indicator while the key is derived. Creation
+   `CreateBook`), with an `KPending` indicator while the key is derived. Creation
    failures (e.g. the folder disappeared) are shown inline, and the user stays on the
    step.
 4. **Recovery key:** after creating a protected book, the recovery-key step of
@@ -116,7 +116,7 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
    what's in them today. You can add more later."
 2. An editable list of rows. Each row has **Type** (the Accounts-group types from
    FEAT-ACCOUNTS 1.1), **Name**, **Currency** (default: the main currency), and **Balance
-   today** (an `OAmountInput` with the direction labels of FEAT-REGISTER 4.1).
+   today** (an `KAmountInput` with the direction labels of FEAT-REGISTER 4.1).
 3. It starts with two suggested rows, "Checking" (Bank account) and "Cash" (Cash), with
    empty balances. Users can rename or remove them, and add rows with **Add another
    account** (`Enter` in the last row's balance also adds a row).
@@ -129,7 +129,7 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
 
 #### Step 4: Categories
 
-1. Title: "Start with some categories?" with three options in an `ORadioGroup`:
+1. Title: "Start with some categories?" with three options in an `KRadioGroup`:
    - **Everyday (recommended):** the template in section 3.
    - **Minimal:** the short template in section 3.
    - **None:** "I'll create my own."
@@ -180,18 +180,18 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
 ### 4. Opening existing books (desktop)
 
 1. **Open a book…** (`Mod+O`, desktop only, UX-APP-SHELL 7.2) opens the native file dialog
-   via the `Platform` interface, filtered to `*.ocash` (with an "All files" option).
+   via the `Platform` interface, filtered to `*.kuducash` (with an "All files" option).
 2. **Recent books** (UX-APP-SHELL 2.2): a book is added or moved to the top when it's
    created or opened. The list holds at most 10 entries. "Remove from list" is offered on
    every entry, not only missing ones. The list stores paths and book names only, never
    keys (ADR 0010).
-3. **File association:** the desktop installers register the `.ocash` extension. Opening a
-   `.ocash` file from the OS opens it in ocash. If it's already open, its window is
+3. **File association:** the desktop installers register the `.kuducash` extension. Opening a
+   `.kuducash` file from the OS opens it in KuduCash. If it's already open, its window is
    focused (DOM-BOOK rule 13).
-4. **Drag and drop:** dropping a `.ocash` file onto the start screen, or onto any ocash
+4. **Drag and drop:** dropping a `.kuducash` file onto the start screen, or onto any KuduCash
    window, opens it (in a new window if one is already open). Dropping a file recognised
    as a GnuCash book starts the GnuCash import at its check step (FEAT-IMPORT-GNUCASH 1.2).
-   Dropping any other file shows an inline message: "That's not an ocash book. To bring
+   Dropping any other file shows an inline message: "That's not a KuduCash book. To bring
    in data from GnuCash or your bank, use Import." _(GnuCash files added with the
    acceptance of FEAT-IMPORT-GNUCASH.)_
 5. **Outcomes** follow UX-APP-SHELL 1. `NeedsKey` leads to the unlock screen (FEAT-UNLOCK),
@@ -199,7 +199,7 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
    with a next step.
 6. **Close book** (book menu, desktop) closes the book and shows the start screen in the
    same window. Closing the window closes its book. On Windows and Linux, closing the last
-   window quits ocash. On macOS, ocash keeps running, following the platform convention,
+   window quits KuduCash. On macOS, KuduCash keeps running, following the platform convention,
    and shows the start screen when activated again.
 
 ### 5. Migration screen
@@ -209,16 +209,16 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
    file.
 2. Content (a calm full-window message, P8):
    - Title: "Upgrade this book"
-   - "This book was made with an older version of ocash. To open it, ocash needs to
+   - "This book was made with an older version of KuduCash. To open it, KuduCash needs to
      upgrade it."
-   - "A backup copy is saved first: **My finances.backup-20261205-143000-migration.ocash**"
+   - "A backup copy is saved first: **My finances.backup-20261205-143000-migration.kuducash**"
      (the actual name per DOM-BOOK rule 18).
-   - "After upgrading, older versions of ocash can't open this book."
+   - "After upgrading, older versions of KuduCash can't open this book."
    - Buttons: **Upgrade and open** (danger-styled, labelled with the action) and
      **Cancel**, which has initial focus. This is the confirmation for book migration
-     listed in UX-PRINCIPLES P5, presented as a screen with `OConfirmDialog` semantics
+     listed in UX-PRINCIPLES P5, presented as a screen with `KConfirmDialog` semantics
      (UX-DESIGN-SYSTEM).
-3. **Upgrade and open** shows `OPending` (with progress when the migration reports it). On
+3. **Upgrade and open** shows `KPending` (with progress when the migration reports it). On
    success, the book opens. On failure, the screen shows "The upgrade didn't work. Your
    book wasn't changed, and the backup is at <path>." with **Show in folder** (desktop)
    and **Copy details** (technical details for a bug report, without any book data), and
@@ -243,7 +243,7 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
   the main currency to EUR, and the location to the user's Documents folder, with the file
   name preview.
 - **FEAT-BOOK-CREATE-AC2**: Given the name `Haus: 2026/27?`, then the file name preview is
-  `Haus- 2026-27-.ocash`. Given that file already exists, then it is `Haus- 2026-27- (2).ocash`,
+  `Haus- 2026-27-.kuducash`. Given that file already exists, then it is `Haus- 2026-27- (2).kuducash`,
   and the existing file is never modified.
 - **FEAT-BOOK-CREATE-AC3**: Given step 1 completed and Cancel pressed in step 2 before
   creating, then no file exists in the chosen folder.
@@ -270,14 +270,14 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
 - **FEAT-BOOK-CREATE-AC10**: Given the user closes the window during step 3 (after the book
   was created), then the book exists and opens normally, with no setup flow shown.
 - **FEAT-BOOK-CREATE-AC11**: Given Finish, then the book opens on Overview, a toast "Your book
-  is ready." appears, and the window title is "<name> — ocash".
+  is ready." appears, and the window title is "<name> — KuduCash".
 - **FEAT-BOOK-CREATE-AC12**: Given eleven books opened over time, then the recent list shows
   the ten most recent, newest first. "Remove from list" removes an entry without touching
   the file.
-- **FEAT-BOOK-CREATE-AC13**: Given ocash installed on desktop, when a `.ocash` file is opened
-  from the OS file manager, then ocash opens it. If it is already open, its window is
+- **FEAT-BOOK-CREATE-AC13**: Given KuduCash installed on desktop, when a `.kuducash` file is opened
+  from the OS file manager, then KuduCash opens it. If it is already open, its window is
   focused.
-- **FEAT-BOOK-CREATE-AC14**: Given the start screen, when a `.ocash` file is dropped on it,
+- **FEAT-BOOK-CREATE-AC14**: Given the start screen, when a `.kuducash` file is dropped on it,
   then it opens. When a `.csv` file is dropped, then the inline message pointing to Import
   appears.
 - **FEAT-BOOK-CREATE-AC15**: Given a book with an older format version, when it's opened,
@@ -299,7 +299,7 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
   used, never "Opening balance equity".
 - **FEAT-BOOK-CREATE-AC20**: Given desktop on Windows with one window open, when "Close book"
   is chosen, then the window shows the start screen. When that window is then closed,
-  then ocash quits.
+  then KuduCash quits.
 
 ## UX notes
 
@@ -308,7 +308,7 @@ The book exists and is saved from the first moment (DOM-BOOK rule 16). There's n
   "Which accounts do you have?", "Balance today", "Add another account", "Start with
   some categories?", "Everyday (recommended)", "Minimal", "None", "Your book is ready.",
   "Upgrade this book", "Upgrade and open".
-- Layout: the flow uses one centred column limited to `--o-measure`. The step indicator
+- Layout: the flow uses one centred column limited to `--k-measure`. The step indicator
   is text plus a thin progress bar, not numbered bubbles.
 - Large data: n/a. The migration of a large book shows progress (UX-PRINCIPLES P6).
 
@@ -333,9 +333,9 @@ None.
    with steps 3 and 4 skippable and the book created after step 2? (Proposal: yes.
    Creating the book early means nothing is lost if the user stops halfway.)
    _Proposal accepted_
-2. **Default location.** An `ocash` folder in Documents? (Proposal: yes. It's visible,
+2. **Default location.** A `KuduCash` folder in Documents? (Proposal: yes. It's visible,
    backed up by most OS backup tools, and easy to find. It's not hidden app data.)
-   _Changed: the Documents folder itself, with no `ocash` subfolder, because most users
+   _Changed: the Documents folder itself, with no `KuduCash` subfolder, because most users
    have only one book._
 3. **Default main currency** from the Formats region? (Proposal: yes, with EUR as the
    fallback.)

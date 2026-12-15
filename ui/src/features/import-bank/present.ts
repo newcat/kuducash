@@ -1,4 +1,4 @@
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { presentError } from '@/api/present'
 import type { Translate } from '@/i18n/context'
 
@@ -8,7 +8,7 @@ import type { Translate } from '@/i18n/context'
  * statements here; every message says what to do next (P8).
  */
 export function statementError(e: unknown, t: Translate, te: (key: string) => boolean): string {
-  const err = OcashError.from(e)
+  const err = KuduCashError.from(e)
   switch (err.code) {
     case 'import.unreadable':
       return t('import_bank.error.unreadable')

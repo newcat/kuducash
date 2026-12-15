@@ -6,13 +6,13 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { testGlobal } from '@/test/global'
 import { stubLayout } from '@/test/shell'
-import OCheckbox from './OCheckbox.vue'
+import KCheckbox from './KCheckbox.vue'
 import { handledByOpenList } from './menu'
-import OCombobox from './OCombobox.vue'
-import ORadioGroup from './ORadioGroup.vue'
-import OSelect from './OSelect.vue'
-import OSwitch from './OSwitch.vue'
-import OTabs from './OTabs.vue'
+import KCombobox from './KCombobox.vue'
+import KRadioGroup from './KRadioGroup.vue'
+import KSelect from './KSelect.vue'
+import KSwitch from './KSwitch.vue'
+import KTabs from './KTabs.vue'
 
 afterEach(() => {
   // Unmount before emptying the body, so teleported content leaves cleanly.
@@ -27,12 +27,12 @@ function typeNow(el: HTMLElement, text: string) {
 }
 
 describe('selection', () => {
-  it('OCombobox virtualises above 200 options', async () => {
+  it('KCombobox virtualises above 200 options', async () => {
     const options = Array.from({ length: 1000 }, (_, i) => ({
       value: `a${String(i)}`,
       label: `Account ${String(i)}`,
     }))
-    render(OCombobox, {
+    render(KCombobox, {
       props: { modelValue: null, options, label: 'Account' },
       global: testGlobal(),
     })
@@ -42,8 +42,8 @@ describe('selection', () => {
     expect(rendered).toBeLessThan(100)
   })
 
-  it('OCombobox filters, groups and selects', async () => {
-    const r = render(OCombobox, {
+  it('KCombobox filters, groups and selects', async () => {
+    const r = render(KCombobox, {
       props: {
         modelValue: null,
         label: 'Category',
@@ -62,8 +62,8 @@ describe('selection', () => {
     expect(r.emitted('update:modelValue')[0]).toEqual(['salary'])
   })
 
-  it('OCombobox: Tab picks the highlighted option of an open list', async () => {
-    const r = render(OCombobox, {
+  it('KCombobox: Tab picks the highlighted option of an open list', async () => {
+    const r = render(KCombobox, {
       props: {
         modelValue: null,
         label: 'Category',
@@ -79,8 +79,8 @@ describe('selection', () => {
     expect(r.emitted('update:modelValue')[0]).toEqual(['salary'])
   })
 
-  it('OCombobox: Tab and Enter take the first match even before anything is highlighted', async () => {
-    const r = render(OCombobox, {
+  it('KCombobox: Tab and Enter take the first match even before anything is highlighted', async () => {
+    const r = render(KCombobox, {
       props: {
         modelValue: null,
         label: 'Category',
@@ -98,7 +98,7 @@ describe('selection', () => {
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
     expect(r.emitted('update:modelValue')[0]).toEqual(['salary'])
     r.unmount()
-    const e = render(OCombobox, {
+    const e = render(KCombobox, {
       props: { modelValue: null, label: 'Other', options: [{ value: 'food', label: 'Food' }] },
       global: testGlobal(),
     })
@@ -108,8 +108,8 @@ describe('selection', () => {
     expect(e.emitted('update:modelValue')[0]).toEqual(['food'])
   })
 
-  it('OCombobox opened with a value lists every option, not only the chosen one', async () => {
-    render(OCombobox, {
+  it('KCombobox opened with a value lists every option, not only the chosen one', async () => {
+    render(KCombobox, {
       props: {
         modelValue: 'rent',
         label: 'Category',
@@ -132,8 +132,8 @@ describe('selection', () => {
     ])
   })
 
-  it('OCombobox lists untilTyped options only when the query matches them', async () => {
-    render(OCombobox, {
+  it('KCombobox lists untilTyped options only when the query matches them', async () => {
+    render(KCombobox, {
       props: {
         modelValue: null,
         label: 'Category',
@@ -153,8 +153,8 @@ describe('selection', () => {
     ])
   })
 
-  it('OCombobox offers create actions and emits create with the query', async () => {
-    const r = render(OCombobox, {
+  it('KCombobox offers create actions and emits create with the query', async () => {
+    const r = render(KCombobox, {
       props: {
         modelValue: null,
         label: 'Category',
@@ -172,7 +172,7 @@ describe('selection', () => {
   })
 
   it('FEAT-REGISTER-AC9: Tab past text that matches nothing runs no create action', async () => {
-    const r = render(OCombobox, {
+    const r = render(KCombobox, {
       props: {
         modelValue: null,
         label: 'Category',
@@ -187,8 +187,8 @@ describe('selection', () => {
     expect(r.emitted('update:modelValue')).toBeUndefined()
   })
 
-  it('OCombobox freeText: typing updates the model; picking a suggestion sets it and emits pick', async () => {
-    const r: ReturnType<typeof render> = render(OCombobox, {
+  it('KCombobox freeText: typing updates the model; picking a suggestion sets it and emits pick', async () => {
+    const r: ReturnType<typeof render> = render(KCombobox, {
       props: {
         modelValue: '',
         'onUpdate:modelValue': (v: string | null) => {
@@ -208,8 +208,8 @@ describe('selection', () => {
     expect(r.emitted('pick')[0]).toEqual(['REWE Markt'])
   })
 
-  it('OCombobox freeText: Tab on a highlighted suggestion picks it', async () => {
-    const r: ReturnType<typeof render> = render(OCombobox, {
+  it('KCombobox freeText: Tab on a highlighted suggestion picks it', async () => {
+    const r: ReturnType<typeof render> = render(KCombobox, {
       props: {
         modelValue: '',
         'onUpdate:modelValue': (v: string | null) => {
@@ -226,10 +226,10 @@ describe('selection', () => {
     expect(r.emitted('pick')[0]).toEqual(['REWE Markt'])
   })
 
-  it('OCombobox marks Enter and Esc of an open list for its parent', async () => {
+  it('KCombobox marks Enter and Esc of an open list for its parent', async () => {
     const seen: string[] = []
     const Parent = {
-      components: { OCombobox },
+      components: { KCombobox },
       setup: () => ({
         seen,
         onKey: (e: KeyboardEvent) => {
@@ -237,7 +237,7 @@ describe('selection', () => {
         },
         v: null,
       }),
-      template: `<div @keydown="onKey"><OCombobox v-model="v" label="Category"
+      template: `<div @keydown="onKey"><KCombobox v-model="v" label="Category"
         :options="[{ value: 'food', label: 'Food' }]" /></div>`,
     }
     render(Parent, { global: testGlobal() })
@@ -254,10 +254,10 @@ describe('selection', () => {
     expect(seen).toContain('Enter')
   })
 
-  it("OCombobox freeText: Enter without suggestions isn't marked as the list's", async () => {
+  it("KCombobox freeText: Enter without suggestions isn't marked as the list's", async () => {
     const seen: string[] = []
     const Parent = {
-      components: { OCombobox },
+      components: { KCombobox },
       setup: () => ({
         seen,
         onKey: (e: KeyboardEvent) => {
@@ -265,15 +265,15 @@ describe('selection', () => {
         },
         v: '',
       }),
-      template: `<div @keydown="onKey"><OCombobox v-model="v" label="Description" free-text :options="[]" /></div>`,
+      template: `<div @keydown="onKey"><KCombobox v-model="v" label="Description" free-text :options="[]" /></div>`,
     }
     render(Parent, { global: testGlobal() })
     await userEvent.type(screen.getByRole('combobox', { name: 'Description' }), 'abc{Enter}')
     expect(seen).toContain('Enter')
   })
 
-  it('OTabs uses manual activation', async () => {
-    const r = render(OTabs, {
+  it('KTabs uses manual activation', async () => {
+    const r = render(KTabs, {
       props: {
         modelValue: 'a',
         tabs: [
@@ -291,46 +291,46 @@ describe('selection', () => {
     expect(r.emitted('update:modelValue')[0]).toEqual(['b'])
   })
 
-  it('OTabs names its tablist with the label prop', () => {
-    render(OTabs, {
+  it('KTabs names its tablist with the label prop', () => {
+    render(KTabs, {
       props: { modelValue: 'a', label: 'Reports', tabs: [{ value: 'a', label: 'General' }] },
       global: testGlobal(),
     })
     expect(screen.getByRole('tablist', { name: 'Reports' })).toBeTruthy()
   })
 
-  it('OCheckbox supports the indeterminate state', () => {
-    render(OCheckbox, {
+  it('KCheckbox supports the indeterminate state', () => {
+    render(KCheckbox, {
       props: { modelValue: 'indeterminate', label: 'All' },
       global: testGlobal(),
     })
     expect(screen.getByRole('checkbox', { name: 'All' }).getAttribute('aria-checked')).toBe('mixed')
   })
 
-  it('UX-DESIGN-SYSTEM-AC21: OCombobox and OSelect mark only the chosen option with a check', async () => {
+  it('UX-DESIGN-SYSTEM-AC21: KCombobox and KSelect mark only the chosen option with a check', async () => {
     const options = [
       { value: 'food', label: 'Food' },
       { value: 'groceries', label: 'Groceries' },
       { value: 'rent', label: 'Rent' },
     ]
-    render(OCombobox, {
+    render(KCombobox, {
       props: { modelValue: 'groceries', label: 'Category', options },
       global: testGlobal(),
     })
     await flushPromises()
     await userEvent.click(screen.getByRole('combobox', { name: 'Category' }))
-    const checks = document.querySelectorAll('.o-option-check')
+    const checks = document.querySelectorAll('.k-option-check')
     expect(checks).toHaveLength(1)
     expect(checks[0]?.closest('[role="option"]')?.textContent.trim()).toBe('Groceries')
     cleanup()
     document.body.replaceChildren()
 
-    render(OSelect, {
+    render(KSelect, {
       props: { modelValue: 'groceries', label: 'Pick', options },
       global: testGlobal(),
     })
     await userEvent.click(screen.getByRole('combobox', { name: 'Pick' }))
-    const selectChecks = document.querySelectorAll('.o-option-check')
+    const selectChecks = document.querySelectorAll('.k-option-check')
     expect(selectChecks).toHaveLength(1)
     expect(selectChecks[0]?.closest('[role="option"]')?.textContent.trim()).toBe('Groceries')
   })
@@ -349,66 +349,66 @@ describe('selection', () => {
       // Prettier may break a long declaration over lines: compare without the breaks.
       return (match[1] ?? '').replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/,? \)/g, ')')
     }
-    const max = 'min(var(--o-popup-max-inline-size), var(--reka-%s-content-available-width))'
+    const max = 'min(var(--k-popup-max-inline-size), var(--reka-%s-content-available-width))'
 
     it('the popup maximum width is a 28rem token', () => {
       const scale = readFileSync(resolve(import.meta.dirname, '../tokens/scale.css'), 'utf8')
-      expect(scale).toContain('--o-popup-max-inline-size: 28rem;')
+      expect(scale).toContain('--k-popup-max-inline-size: 28rem;')
     })
 
-    it('OSelect: at least the trigger wide, fits its content, capped by the maximum', () => {
-      const css = rule('OSelect.vue', '.o-select__content')
+    it('KSelect: at least the trigger wide, fits its content, capped by the maximum', () => {
+      const css = rule('KSelect.vue', '.k-select__content')
       expect(css).toContain('min-inline-size: var(--reka-select-trigger-width);')
       expect(css).toContain('inline-size: max-content;')
       expect(css).toContain(`max-inline-size: ${max.replace('%s', 'select')};`)
     })
 
-    it('OCombobox: at least the trigger wide, fits its content, capped by the maximum', () => {
-      const css = rule('OCombobox.vue', '.o-combobox__content')
+    it('KCombobox: at least the trigger wide, fits its content, capped by the maximum', () => {
+      const css = rule('KCombobox.vue', '.k-combobox__content')
       expect(css).toContain('min-inline-size: var(--reka-combobox-trigger-width);')
       expect(css).toContain('inline-size: max-content;')
       expect(css).toContain(`max-inline-size: ${max.replace('%s', 'combobox')};`)
     })
 
-    it('a virtualised OCombobox list takes the maximum width, as unrendered rows cannot be measured', async () => {
-      const css = rule('OCombobox.vue', '.o-combobox__content--virtual')
+    it('a virtualised KCombobox list takes the maximum width, as unrendered rows cannot be measured', async () => {
+      const css = rule('KCombobox.vue', '.k-combobox__content--virtual')
       expect(css).toContain(`inline-size: ${max.replace('%s', 'combobox')};`)
       const options = Array.from({ length: 300 }, (_, i) => ({
         value: `a${String(i)}`,
         label: `Account ${String(i)}`,
       }))
-      render(OCombobox, {
+      render(KCombobox, {
         props: { modelValue: null, options, label: 'Account' },
         global: testGlobal(),
       })
       await userEvent.click(screen.getByRole('combobox', { name: 'Account' }))
-      expect(document.querySelector('.o-combobox__content--virtual')).not.toBeNull()
+      expect(document.querySelector('.k-combobox__content--virtual')).not.toBeNull()
     })
 
-    it('a short OCombobox list is not marked virtual, and both lists grow from the start edge', async () => {
+    it('a short KCombobox list is not marked virtual, and both lists grow from the start edge', async () => {
       const options = [{ value: 'a', label: 'A very long account name indeed' }]
-      render(OCombobox, {
+      render(KCombobox, {
         props: { modelValue: null, options, label: 'Account' },
         global: testGlobal(),
       })
       await userEvent.click(screen.getByRole('combobox', { name: 'Account' }))
-      expect(document.querySelector('.o-combobox__content--virtual')).toBeNull()
-      expect(document.querySelector('.o-combobox__content')?.getAttribute('data-align')).toBe(
+      expect(document.querySelector('.k-combobox__content--virtual')).toBeNull()
+      expect(document.querySelector('.k-combobox__content')?.getAttribute('data-align')).toBe(
         'start',
       )
       cleanup()
       document.body.replaceChildren()
-      render(OSelect, {
+      render(KSelect, {
         props: { modelValue: 'a', label: 'Pick', options },
         global: testGlobal(),
       })
       await userEvent.click(screen.getByRole('combobox', { name: 'Pick' }))
-      expect(document.querySelector('.o-select__content')?.getAttribute('data-align')).toBe('start')
+      expect(document.querySelector('.k-select__content')?.getAttribute('data-align')).toBe('start')
     })
   })
 
   it('UX-DESIGN-SYSTEM-AC21: one highlighted option at a time', async () => {
-    render(OCombobox, {
+    render(KCombobox, {
       props: {
         modelValue: null,
         label: 'Category',
@@ -438,10 +438,10 @@ describe('selection', () => {
     const texts = () =>
       screen
         .getAllByRole('option')
-        .map((o) => o.querySelector('.o-combobox__label')?.textContent.trim())
+        .map((o) => o.querySelector('.k-combobox__label')?.textContent.trim())
 
     it('UX-DESIGN-SYSTEM-AC22: browsing lists the tree; arrows skip headings; clicks on headings do nothing', async () => {
-      const r = render(OCombobox, {
+      const r = render(KCombobox, {
         props: { modelValue: null, label: 'Category', options: tree },
         global: testGlobal(),
       })
@@ -457,7 +457,7 @@ describe('selection', () => {
     })
 
     it('UX-DESIGN-SYSTEM-AC22: searching lists name and path, flat, without headings', async () => {
-      render(OCombobox, {
+      render(KCombobox, {
         props: { modelValue: null, label: 'Category', options: tree },
         global: testGlobal(),
       })
@@ -465,13 +465,13 @@ describe('selection', () => {
       const options = screen.getAllByRole('option')
       expect(options).toHaveLength(1)
       expect(options[0]?.getAttribute('aria-label')).toBe('Expenses › Insurance › Liability')
-      expect(options[0]?.querySelector('.o-combobox__path')?.textContent).toBe(
+      expect(options[0]?.querySelector('.k-combobox__path')?.textContent).toBe(
         'Expenses › Insurance',
       )
     })
 
     it('UX-DESIGN-SYSTEM-AC22: Enter and Tab with text typed never take a heading', () => {
-      const r = render(OCombobox, {
+      const r = render(KCombobox, {
         props: { modelValue: null, label: 'Category', options: tree },
         global: testGlobal(),
       })
@@ -482,7 +482,7 @@ describe('selection', () => {
     })
 
     it('UX-DESIGN-SYSTEM-AC23: the closed field shows the name, with the path as its title', async () => {
-      render(OCombobox, {
+      render(KCombobox, {
         props: { modelValue: 'liab', label: 'Category', options: tree },
         global: testGlobal(),
       })
@@ -493,7 +493,7 @@ describe('selection', () => {
     })
 
     it('UX-DESIGN-SYSTEM-AC23: a duplicate name adds its parent', async () => {
-      render(OCombobox, {
+      render(KCombobox, {
         props: {
           modelValue: 's1',
           label: 'Category',
@@ -511,8 +511,8 @@ describe('selection', () => {
       expect(box.value).toBe('Sonstiges (Wohnen)')
     })
 
-    it('OCombobox: opening a chosen duplicate name offers no create action', async () => {
-      render(OCombobox, {
+    it('KCombobox: opening a chosen duplicate name offers no create action', async () => {
+      render(KCombobox, {
         props: {
           modelValue: 's1',
           label: 'Category',
@@ -528,11 +528,11 @@ describe('selection', () => {
       })
       await flushPromises()
       await userEvent.click(screen.getByRole('combobox', { name: 'Category' }))
-      expect(document.querySelector('.o-combobox__action')).toBeNull()
+      expect(document.querySelector('.k-combobox__action')).toBeNull()
     })
 
-    it("OCombobox: a hidden option's accessible name keeps its hint", async () => {
-      render(OCombobox, {
+    it("KCombobox: a hidden option's accessible name keeps its hint", async () => {
+      render(KCombobox, {
         props: {
           modelValue: null,
           label: 'Category',
@@ -570,8 +570,8 @@ describe('selection', () => {
       }
     })
 
-    it('OCombobox: opening with a tree value lists the whole tree', async () => {
-      render(OCombobox, {
+    it('KCombobox: opening with a tree value lists the whole tree', async () => {
+      render(KCombobox, {
         props: { modelValue: 'liab', label: 'Category', options: tree },
         global: testGlobal(),
       })
@@ -580,7 +580,7 @@ describe('selection', () => {
       expect(screen.getAllByRole('option')).toHaveLength(4)
     })
 
-    it('OCombobox: virtualised tree search uses two-line items', async () => {
+    it('KCombobox: virtualised tree search uses two-line items', async () => {
       const options = [
         { value: 'top', label: 'Top', path: '', depth: 0, heading: true },
         ...Array.from({ length: 300 }, (_, i) => ({
@@ -592,26 +592,26 @@ describe('selection', () => {
       ]
       const restore = stubLayout()
       try {
-        render(OCombobox, {
+        render(KCombobox, {
           props: { modelValue: null, label: 'Account', options },
           global: testGlobal(),
         })
         await userEvent.type(screen.getByRole('combobox', { name: 'Account' }), 'account 1')
-        const rendered = document.querySelectorAll('.o-combobox__item')
+        const rendered = document.querySelectorAll('.k-combobox__item')
         expect(rendered.length).toBeGreaterThan(0)
-        for (const o of rendered) expect(o.classList).toContain('o-combobox__item--two')
+        for (const o of rendered) expect(o.classList).toContain('k-combobox__item--two')
       } finally {
         restore()
       }
     })
   })
 
-  it('OSwitch, ORadioGroup and OSelect have accessible names', () => {
-    render(OSwitch, { props: { modelValue: true, label: 'Compact' }, global: testGlobal() })
+  it('KSwitch, KRadioGroup and KSelect have accessible names', () => {
+    render(KSwitch, { props: { modelValue: true, label: 'Compact' }, global: testGlobal() })
     expect(screen.getByRole('switch', { name: 'Compact' }).getAttribute('aria-checked')).toBe(
       'true',
     )
-    render(ORadioGroup, {
+    render(KRadioGroup, {
       props: {
         modelValue: 'light',
         label: 'Theme',
@@ -624,7 +624,7 @@ describe('selection', () => {
     })
     expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'Light' }).getAttribute('aria-checked')).toBe('true')
-    render(OSelect, {
+    render(KSelect, {
       props: { modelValue: 'en', label: 'Language', options: [{ value: 'en', label: 'English' }] },
       global: testGlobal(),
     })

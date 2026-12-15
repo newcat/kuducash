@@ -2,18 +2,18 @@ import { CircleAlert, PanelLeft } from '@lucide/vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { testGlobal } from '@/test/global'
-import OButton from './OButton.vue'
-import OIcon from './OIcon.vue'
-import OIconButton from './OIconButton.vue'
-import OKbd from './OKbd.vue'
+import KButton from './KButton.vue'
+import KIcon from './KIcon.vue'
+import KIconButton from './KIconButton.vue'
+import KKbd from './KKbd.vue'
 
 afterEach(() => {
   document.body.replaceChildren()
 })
 
 describe('actions', () => {
-  it('UX-DESIGN-SYSTEM-AC12: OIconButton has its label as accessible name and shows label + shortcut on focus', async () => {
-    const w = mount(OIconButton, {
+  it('UX-DESIGN-SYSTEM-AC12: KIconButton has its label as accessible name and shows label + shortcut on focus', async () => {
+    const w = mount(KIconButton, {
       props: { label: 'Toggle sidebar', icon: PanelLeft, shortcut: 'Mod+\\' },
       attachTo: document.body,
       global: testGlobal(),
@@ -27,20 +27,20 @@ describe('actions', () => {
     w.unmount()
   })
 
-  it('OKbd uses ⌘ on macOS and Ctrl elsewhere, and spells sequences', () => {
-    const mac = mount(OKbd, {
+  it('KKbd uses ⌘ on macOS and Ctrl elsewhere, and spells sequences', () => {
+    const mac = mount(KKbd, {
       props: { shortcut: 'Mod+Shift+L' },
       global: testGlobal({ platform: { isMac: true } }),
     })
     expect(mac.text()).toBe('⌘⇧L')
-    const pc = mount(OKbd, { props: { shortcut: 'Mod+Shift+L' }, global: testGlobal() })
+    const pc = mount(KKbd, { props: { shortcut: 'Mod+Shift+L' }, global: testGlobal() })
     expect(pc.text()).toBe('Ctrl+Shift+L')
-    const seq = mount(OKbd, { props: { shortcut: 'G O' }, global: testGlobal() })
+    const seq = mount(KKbd, { props: { shortcut: 'G O' }, global: testGlobal() })
     expect(seq.text()).toBe('G then O')
   })
 
-  it('OButton keeps its width while pending', async () => {
-    const w = mount(OButton, {
+  it('KButton keeps its width while pending', async () => {
+    const w = mount(KButton, {
       props: { pending: false },
       slots: { default: 'Save' },
       global: testGlobal(),
@@ -53,20 +53,20 @@ describe('actions', () => {
     expect(w.get('button').attributes('style') ?? '').not.toContain('min-width')
   })
 
-  it('OButton defaults to type=button and its variant', () => {
-    const w = mount(OButton, {
+  it('KButton defaults to type=button and its variant', () => {
+    const w = mount(KButton, {
       props: { variant: 'danger' },
       slots: { default: 'Delete' },
       global: testGlobal(),
     })
     expect(w.get('button').attributes('type')).toBe('button')
-    expect(w.get('button').classes()).toContain('o-button--danger')
+    expect(w.get('button').classes()).toContain('k-button--danger')
   })
 
-  it('OIcon is hidden from assistive technology without a label', () => {
-    const hidden = mount(OIcon, { props: { icon: CircleAlert } })
+  it('KIcon is hidden from assistive technology without a label', () => {
+    const hidden = mount(KIcon, { props: { icon: CircleAlert } })
     expect(hidden.get('svg').attributes('aria-hidden')).toBe('true')
-    const named = mount(OIcon, { props: { icon: CircleAlert, label: 'Error' } })
+    const named = mount(KIcon, { props: { icon: CircleAlert, label: 'Error' } })
     expect(named.get('svg').attributes('aria-label')).toBe('Error')
     expect(named.get('svg').attributes('role')).toBe('img')
   })

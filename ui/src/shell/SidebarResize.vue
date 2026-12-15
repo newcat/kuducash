@@ -61,17 +61,17 @@ function onPointerDown(e: PointerEvent) {
 .sidebar-resize {
   position: absolute;
   inset-block: 0;
-  inset-inline-end: calc(var(--o-space-1) * -1);
-  inline-size: var(--o-space-2);
+  inset-inline-end: calc(var(--k-space-1) * -1);
+  inline-size: var(--k-space-2);
   cursor: col-resize;
   touch-action: none;
 }
 .sidebar-resize:hover,
 .sidebar-resize:focus-visible {
-  background: var(--o-color-accent);
+  background: var(--k-color-accent);
 }
 .sidebar-resize:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 </style>

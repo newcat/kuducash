@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/vue'
 import { createPinia } from 'pinia'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import IncompleteMessage from './IncompleteMessage.vue'
 
@@ -28,7 +28,7 @@ describe('IncompleteMessage', () => {
         buckets,
         kind: 'month',
       },
-      global: { plugins: [createPinia(), createOcashI18n('en'), router] },
+      global: { plugins: [createPinia(), createKuduCashI18n('en'), router] },
     })
     expect(
       screen.getByText(

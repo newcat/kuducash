@@ -7,14 +7,14 @@ depends_on: [DOM-GLOSSARY]
 
 ## Summary
 
-Defines how ocash represents money exactly: commodities (currencies and securities),
+Defines how KuduCash represents money exactly: commodities (currencies and securities),
 their precision, the `Money` value type, arithmetic, rounding and the canonical text
 form used in storage and the API. Every other money-related spec builds on this one.
 
 ## Context & motivation
 
 GnuCash uses rational numbers (`gnc_numeric`) and per-commodity "fractions". That is
-exact, but complex. ocash uses exact decimals (ADR 0005) with a per-commodity scale. It
+exact, but complex. KuduCash uses exact decimals (ADR 0005) with a per-commodity scale. It
 keeps the exactness and is simpler to reason about, display and store.
 
 ## User stories

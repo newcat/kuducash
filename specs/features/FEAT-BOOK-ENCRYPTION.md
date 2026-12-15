@@ -32,7 +32,7 @@ the passphrase, recovery-key and keychain rules of NFR-SECURITY.
 ## Context & motivation
 
 GnuCash has no file encryption. Users who care rely on disk encryption or third-party
-tools. ocash protects books by default. Protection only helps if users understand three
+tools. KuduCash protects books by default. Protection only helps if users understand three
 things: what the passphrase protects, what happens when they forget it, and what a
 recovery key is for. This spec makes each of these operations explain its consequences
 in one sentence, and keeps irreversible steps behind the confirmations that
@@ -58,7 +58,7 @@ UX-PRINCIPLES P5 allows.
 
    | State                      | Status text                                                                                           | Actions                                                                                                                                          |
    | -------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-   | Unprotected (desktop only) | "This book isn't protected. Anyone with access to the file can read it." (`warning` `OInlineMessage`) | **Protect with a passphrase…**                                                                                                                   |
+   | Unprotected (desktop only) | "This book isn't protected. Anyone with access to the file can read it." (`warning` `KInlineMessage`) | **Protect with a passphrase…**                                                                                                                   |
    | Protected                  | "Protected with a passphrase."                                                                        | **Change passphrase…**, **Show recovery key…**, **Remove protection…** (desktop only), and the switch **Remember on this device** (desktop only) |
 
 2. The same actions are palette commands (section 10). In web mode only protected books
@@ -66,7 +66,7 @@ UX-PRINCIPLES P5 allows.
 
 ### 2. Passphrase fields (shared component)
 
-1. `OPassphraseFields` is a composition of design-system components (no new base
+1. `KPassphraseFields` is a composition of design-system components (no new base
    component) with:
    - **Passphrase**: a password field with a show/hide toggle and
      `autocomplete="new-password"`.
@@ -83,12 +83,12 @@ UX-PRINCIPLES P5 allows.
 
 ### 3. Protect an unprotected book (desktop)
 
-1. **Protect with a passphrase…** opens an `ODialog` with:
-   - `OPassphraseFields`;
+1. **Protect with a passphrase…** opens an `KDialog` with:
+   - `KPassphraseFields`;
    - **Remember on this device** (checkbox, off by default; disabled with an explanation
      when no keychain is available, NFR-SECURITY 8.3);
-   - when ocash-made backups of this book exist (DOM-BOOK rule 18): **Delete N
-     unprotected backups made by ocash** (checked by default), with the hint "They
+   - when kuducash-made backups of this book exist (DOM-BOOK rule 18): **Delete N
+     unprotected backups made by KuduCash** (checked by default), with the hint "They
      contain the same data without protection.";
    - an explanation in `text-muted`: "The unprotected file is replaced. On some disks,
      traces of the old file can remain. For complete protection, also turn on disk
@@ -114,7 +114,7 @@ UX-PRINCIPLES P5 allows.
      spelling the characters.
    - Actions: **Copy** (clipboard rules from NFR-SECURITY 2.4), **Print…** (section
      4.2), and **Save as file…**, which uses the native save dialog on desktop and a
-     download in web mode. The default file name is `ocash recovery key - <book name>.txt`,
+     download in web mode. The default file name is `KuduCash recovery key - <book name>.txt`,
      and its contents are the same as the printout.
    - The checkbox **I've saved my recovery key**, then **Continue**, which is enabled
      when the checkbox is ticked.
@@ -122,7 +122,7 @@ UX-PRINCIPLES P5 allows.
      `warning` message "Without a recovery key, nobody can open this book if the
      passphrase is forgotten, not even you." and the buttons **Skip anyway** and
      **Back**.
-2. **Printout:** a print-only view with the ocash name, the book name, the date, the key
+2. **Printout:** a print-only view with the KuduCash name, the book name, the date, the key
    in large monospace groups, and three short instructions (what it is, how to use it on
    the unlock screen, and to keep it safe). It contains no amounts and no other book
    data. It uses the platform's print dialog (desktop via the `Platform` interface,
@@ -132,14 +132,14 @@ UX-PRINCIPLES P5 allows.
 
 ### 5. Change passphrase
 
-1. **Change passphrase…** opens an `ODialog`:
+1. **Change passphrase…** opens an `KDialog`:
    - **Current passphrase or recovery key**, required even though the book is unlocked,
      so that someone at an unlocked computer can't change it.
-   - `OPassphraseFields` for the new passphrase.
+   - `KPassphraseFields` for the new passphrase.
    - **Continue**.
 2. A wrong current passphrase shows an inline error and doesn't continue. The rate limits
    of NFR-SECURITY 5.1 apply in web mode.
-3. **Continue** closes the form and opens an `OConfirmDialog` (one of the P5 cases):
+3. **Continue** closes the form and opens an `KConfirmDialog` (one of the P5 cases):
    - Title: "Change passphrase?"
    - Body: "Your current recovery key stops working, and you'll get a new one. Backups
      made earlier keep the old passphrase."
@@ -159,7 +159,7 @@ UX-PRINCIPLES P5 allows.
 ### 6. Show recovery key
 
 1. **Show recovery key…** asks for the **current passphrase** (not the recovery key) in a
-   small `ODialog`. When it's correct, the recovery-key step (section 4) shows the
+   small `KDialog`. When it's correct, the recovery-key step (section 4) shows the
    current key.
 2. Each display is recorded as an audit entry "Recovery key shown" (DOM-HISTORY rule 13).
 3. Changing the passphrase invalidates every key shown before (section 5.3). The dialog
@@ -178,7 +178,7 @@ UX-PRINCIPLES P5 allows.
    4. Replace the original with the temporary file by atomic rename, and reopen the book.
    5. On any failure: delete the temporary file. The original stays unchanged and open,
       and the error is shown with a next step (P8).
-2. While the procedure runs, the book is read-only, the action's dialog shows `OPending`
+2. While the procedure runs, the book is read-only, the action's dialog shows `KPending`
    with progress, and navigation still works (UX-APP-SHELL 11.3). **Cancel** is
    possible until step 4 starts. It deletes the temporary file and changes nothing.
 3. Drafts (UX-APP-SHELL 4.6) are kept, because the session continues.
@@ -189,7 +189,7 @@ UX-PRINCIPLES P5 allows.
 ### 8. Remove protection (desktop)
 
 1. **Remove protection…** asks for the **current passphrase or recovery key** in an
-   `ODialog`, then shows an `OConfirmDialog` (one of the P5 cases):
+   `KDialog`, then shows an `KConfirmDialog` (one of the P5 cases):
    - Title: "Remove protection?"
    - Body: "Anyone with access to the file will be able to read your book. Backups made
      earlier stay protected with the old passphrase."
@@ -225,7 +225,7 @@ UX-PRINCIPLES P5 allows.
   with a passphrase, then the file is encrypted (opening it without a key returns
   `NeedsKey`), all data is unchanged (the same rows in every table), the recovery-key
   step is shown, and an audit entry "Book protected" exists.
-- **FEAT-BOOK-ENCRYPTION-AC2**: Given an unprotected book with two ocash-made migration
+- **FEAT-BOOK-ENCRYPTION-AC2**: Given an unprotected book with two kuducash-made migration
   backups, when it is protected with "Delete 2 unprotected backups" checked, then both
   backups are deleted. When it is unchecked, then both remain.
 - **FEAT-BOOK-ENCRYPTION-AC3**: Given a failure during verification (simulated), then the
@@ -259,7 +259,7 @@ UX-PRINCIPLES P5 allows.
   an audit entry "Recovery key shown" exists. Given the recovery key instead of the
   passphrase, then it is refused.
 - **FEAT-BOOK-ENCRYPTION-AC12**: Given a protected book on desktop, when protection is
-  removed after the confirmation, then the file is an unencrypted ocash book with
+  removed after the confirmation, then the file is an unencrypted KuduCash book with
   identical data, the keychain entry is gone, and an audit entry "Protection removed"
   exists.
 - **FEAT-BOOK-ENCRYPTION-AC13**: Given web mode, then neither "Protect with a passphrase…"
@@ -277,7 +277,7 @@ UX-PRINCIPLES P5 allows.
   Given mismatching repeat fields, then an inline error appears after leaving the field.
 - **FEAT-BOOK-ENCRYPTION-AC18**: Given all dialogs and steps in this spec, then they can be
   completed with the keyboard only, and every irreversible confirmation uses
-  `OConfirmDialog` with Cancel focused (UX-DESIGN-SYSTEM-AC13).
+  `KConfirmDialog` with Cancel focused (UX-DESIGN-SYSTEM-AC13).
 
 ## UX notes
 
@@ -286,7 +286,7 @@ UX-PRINCIPLES P5 allows.
   "Change passphrase…", "Show recovery key…", "Remove protection…", "Remember on this
   device", "Save your recovery key", "I've saved my recovery key", "Skip for now", "Skip
   anyway", "Your book is now protected.", "Passphrase changed.", "Protection removed."
-- Long operations show `OPending` with progress inside the dialog (UX-PRINCIPLES P6).
+- Long operations show `KPending` with progress inside the dialog (UX-PRINCIPLES P6).
 - Plain mode: these screens use no forbidden terms. "Encryption" appears only in
   explanatory text ("encrypted on disk"), never as a label.
 
@@ -305,7 +305,7 @@ None.
 ## Resolved questions
 
 1. **Showing the recovery key again.** ADR 0010 says the recovery key is "shown once".
-   Since the key is in memory while the book is unlocked, ocash can show it again after
+   Since the key is in memory while the book is unlocked, KuduCash can show it again after
    the passphrase is re-entered (section 6), and record each display in the audit
    history. (Proposal: allow it, and add a note to ADR 0010 that "once" means "once
    automatically; again on request with the passphrase". Losing the printout shouldn't
@@ -314,7 +314,7 @@ None.
 2. **Current passphrase for changes.** Require the current passphrase (or recovery key) to
    change or remove protection, even though the book is unlocked? (Proposal: yes.)
    _Proposal accepted_
-3. **Deleting unprotected backups.** When protecting a book, offer to delete ocash-made
+3. **Deleting unprotected backups.** When protecting a book, offer to delete kuducash-made
    unprotected backups, checked by default? (Proposal: yes. They would otherwise undo the
    protection.)
    _Proposal accepted_

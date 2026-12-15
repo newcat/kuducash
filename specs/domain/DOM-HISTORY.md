@@ -14,16 +14,16 @@ account or price. The history is append-only: undo and redo are recorded too.
 
 ## Context & motivation
 
-Since ocash has no "Save" step (DOM-BOOK rule 16), undo is the safety net. Every
+Since KuduCash has no "Save" step (DOM-BOOK rule 16), undo is the safety net. Every
 action, including deletes and imports, must be reversible. GnuCash's undo is limited
-and lost on close, and its `.log` files are hard to use. ocash keeps a structured,
+and lost on close, and its `.log` files are hard to use. KuduCash keeps a structured,
 queryable history inside the book, so it works the same on desktop and in web mode and
 survives restarts.
 
 ## User stories
 
 - As a user, I want to undo any change, including a delete or an import, even after
-  restarting ocash.
+  restarting KuduCash.
 - As a user, I want to see exactly what will be undone before I do it.
 - As a user, I want to see the history of a transaction (when it was created, what was
   changed, when it was voided).
@@ -78,7 +78,7 @@ survives restarts.
 9. **Preview:** `peek_undo()` and `peek_redo()` return the summary of what would be undone
    or redone (or nothing), so the UI can show "Undo: Deleted transaction 'REWE' …".
 10. **Bulk undo:** if undoing or redoing an entry would touch more than 1,000 entities,
-    ocash first writes a backup with reason `bulk-undo` (DOM-BOOK rule 18).
+    KuduCash first writes a backup with reason `bulk-undo` (DOM-BOOK rule 18).
 11. Undo and redo are **unlimited**, back to the compaction point (rule 15).
 12. There is one history per book, regardless of client. In web mode, several browser
     tabs share it: undo always targets the most recent change to the book, whichever
@@ -125,7 +125,7 @@ survives restarts.
 
 16. Stored entity states use the same serialisation as the current schema. Migrations
     (DOM-DATA-MODEL) must migrate stored history states along with the data, so that
-    undo works across ocash upgrades.
+    undo works across KuduCash upgrades.
 
 ## Acceptance criteria
 

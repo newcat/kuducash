@@ -12,7 +12,7 @@
   },
   "banner": {
     "change_passphrase": "Change passphrase…",
-    "connection_lost": "Connection to the ocash server was lost. Trying again…",
+    "connection_lost": "Connection to the KuduCash server was lost. Trying again…",
     "failed_attempts": "There was {count} failed unlock attempt since you last unlocked. The latest was {time} from {address}. | There were {count} failed unlock attempts since you last unlocked. The latest was {time} from {address}.",
     "recovery_unlock": "You unlocked with your recovery key. If you've forgotten your passphrase, set a new one now.",
     "try_now": "Try now"
@@ -20,16 +20,16 @@
   "book": {
     "open": {
       "filter_all": "All files",
-      "filter_books": "ocash books"
+      "filter_books": "KuduCash books"
     },
     "problem": {
       "damaged": "This book is damaged and can't be opened safely. Restore it from a backup.",
       "damaged_backup": "This book is damaged and can't be opened safely. Open the latest backup instead: {backup}",
-      "in_use": "This book is open in another ocash window or on your ocash server. Close it there and try again.",
-      "not_an_ocash_book": "That's not an ocash book. To bring in data from GnuCash or your bank, use Import.",
-      "not_found": "ocash can't find this book. It may have been moved or deleted. Choose it again from where it is now.",
-      "too_new": "This book was made with a newer version of ocash (format {version}). Update ocash to open it.",
-      "unencrypted": "This book isn't protected with a passphrase, so it can't be opened in web mode. Protect it in the ocash desktop app first."
+      "in_use": "This book is open in another KuduCash window or on your KuduCash server. Close it there and try again.",
+      "not_a_kuducash_book": "That's not a KuduCash book. To bring in data from GnuCash or your bank, use Import.",
+      "not_found": "KuduCash can't find this book. It may have been moved or deleted. Choose it again from where it is now.",
+      "too_new": "This book was made with a newer version of KuduCash (format {version}). Update KuduCash to open it.",
+      "unencrypted": "This book isn't protected with a passphrase, so it can't be opened in web mode. Protect it in the KuduCash desktop app first."
     }
   },
   "command": {
@@ -290,7 +290,7 @@
       "invalid_name": "That name can't be used. Names can't be empty or contain a colon.",
       "invalid_target": "That account can't take them. Choose another one.",
       "kind_not_allowed": "This kind doesn't fit the account's type. Choose another kind.",
-      "kind_reserved": "ocash manages the starting balances account itself. Choose another kind.",
+      "kind_reserved": "KuduCash manages the starting balances account itself. Choose another kind.",
       "not_a_starting_balance": "That isn't this account's starting balance. Reload and try again.",
       "not_found": "This account no longer exists. It may have been deleted in another window.",
       "opening_balance_in_use": "The starting balances account still has starting balances. Remove them in Settings first.",
@@ -301,11 +301,11 @@
       "starting_balance_zero": "Enter an amount for the starting balance."
     },
     "api": {
-      "bad_request": "ocash couldn't understand this request. Reload the page and try again.",
-      "csrf": "The server refused this request because it didn't come from the ocash page. Reload the page and try again.",
-      "internal": "Something went wrong inside ocash. Try again; if it keeps happening, the details below help to report it.",
-      "serialize": "ocash couldn't prepare the answer to this request. Try again.",
-      "unknown_operation": "This ocash page doesn't match the server's version. Reload the page."
+      "bad_request": "KuduCash couldn't understand this request. Reload the page and try again.",
+      "csrf": "The server refused this request because it didn't come from the KuduCash page. Reload the page and try again.",
+      "internal": "Something went wrong inside KuduCash. Try again; if it keeps happening, the details below help to report it.",
+      "serialize": "KuduCash couldn't prepare the answer to this request. Try again.",
+      "unknown_operation": "This KuduCash page doesn't match the server's version. Reload the page."
     },
     "app": {
       "already_protected": "This book is already protected with a passphrase. To use a different one, choose Change passphrase.",
@@ -323,8 +323,8 @@
       "not_protected": "This book isn't protected with a passphrase. To add one, choose Protect book.",
       "nothing_to_redo": "There's nothing to redo.",
       "nothing_to_undo": "There's nothing to undo.",
-      "page_size": "ocash asked for too many rows at once. Reload the page.",
-      "random_source": "Your system couldn't provide secure random numbers. Restart ocash and try again.",
+      "page_size": "KuduCash asked for too many rows at once. Reload the page.",
+      "random_source": "Your system couldn't provide secure random numbers. Restart KuduCash and try again.",
       "reconciled_needs_account": "Changes since a reconciliation can only be shown for one account. Choose an account.",
       "rewrite_not_cancellable": "The book is already being replaced, so this can't be cancelled any more. Wait a moment until it's finished.",
       "unknown_split": "A line of this transaction no longer exists. Reload the transaction and try again.",
@@ -339,22 +339,22 @@
       "unknown_commodity": "That currency isn't in this book. Add it first."
     },
     "client": {
-      "network": "ocash can't reach its server. Check that it's running, then try again.",
+      "network": "KuduCash can't reach its server. Check that it's running, then try again.",
       "offline": "Changes can't be saved while the connection to the server is lost. Wait until it's back.",
-      "unexpected": "ocash got an answer it didn't expect. Try again; if it keeps happening, the details below help to report it."
+      "unexpected": "KuduCash got an answer it didn't expect. Try again; if it keeps happening, the details below help to report it."
     },
     "clipboard": {
-      "failed": "ocash couldn't copy to the clipboard. Write the key down or save it as a file instead."
+      "failed": "KuduCash couldn't copy to the clipboard. Write the key down or save it as a file instead."
     },
     "details": "Code: {code}",
     "csv": {
       "layout_invalid": "The CSV column settings are not valid. Check the number of skipped lines and the columns."
     },
     "dialog": {
-      "unavailable": "ocash couldn't show the file dialog. Restart ocash and try again."
+      "unavailable": "KuduCash couldn't show the file dialog. Restart KuduCash and try again."
     },
     "id": {
-      "invalid": "ocash received an invalid reference. Reload the page and try again."
+      "invalid": "KuduCash received an invalid reference. Reload the page and try again."
     },
     "key": {
       "empty": "Enter your passphrase or recovery key.",
@@ -362,7 +362,7 @@
     },
     "keychain": {
       "failed": "The keychain didn't accept the change. Try again, or check your keychain settings.",
-      "unavailable": "This device has no keychain ocash can use. Enter your passphrase each time you open the book."
+      "unavailable": "This device has no keychain KuduCash can use. Enter your passphrase each time you open the book."
     },
     "money": {
       "commodity_mismatch": "These amounts are in different currencies and can't be combined without an exchange rate. Enter an exchange rate.",
@@ -372,7 +372,7 @@
       "invalid_namespace": "That exchange name can't be used. Use letters, digits and dashes.",
       "invalid_scale": "That number of decimal places isn't possible. Choose 0 to 18.",
       "invalid_symbol": "That symbol can't be used. Use letters, digits, dots and dashes.",
-      "not_canonical": "ocash received an amount in an unexpected form. Reload the page and try again.",
+      "not_canonical": "KuduCash received an amount in an unexpected form. Reload the page and try again.",
       "overflow": "This amount is too large to calculate exactly. Use a smaller amount.",
       "scale_decrease_blocked": "Some stored amounts use more decimal places than that. Keep at least as many decimal places.",
       "scale_exceeded": "This amount has more decimal places than its currency allows. Remove the extra digits.",
@@ -404,8 +404,8 @@
       "max_age": "This book locked because the session reached its time limit. Unlock it to continue.",
       "migration_pending": "This book needs to be upgraded before it can be opened. Choose Upgrade and open, or cancel and choose another book.",
       "missing": "No book is unlocked. Choose a book to continue.",
-      "unknown": "The ocash server was restarted, so the book is locked. Unlock it to continue.",
-      "import_pending": "ocash is still waiting for the import of an uploaded GnuCash file. Finish or cancel the import, or lock and unlock a book."
+      "unknown": "The KuduCash server was restarted, so the book is locked. Unlock it to continue.",
+      "import_pending": "KuduCash is still waiting for the import of an uploaded GnuCash file. Finish or cancel the import, or lock and unlock a book."
     },
     "setup": {
       "not_an_account_type": "Only bank accounts, cash, debts and similar accounts can be added here. Add categories in the next step.",
@@ -416,15 +416,15 @@
       "already_exists": "A file with this name already exists. Choose another name.",
       "constraint": "The book refused this change because it would make its data inconsistent. Reload and try again.",
       "corrupt_row": "Part of this book can't be read. Run Check book, or restore a backup.",
-      "folder_not_writable": "ocash can't write to this folder. Choose another folder, or check its permissions.",
+      "folder_not_writable": "KuduCash can't write to this folder. Choose another folder, or check its permissions.",
       "invalid_input": "This value can't be stored. Check what you entered.",
-      "io": "ocash couldn't read or write the book file. Check that the disk has space and the file is accessible.",
+      "io": "KuduCash couldn't read or write the book file. Check that the disk has space and the file is accessible.",
       "migration_failed": "Updating the book failed. Your book is unchanged, and a backup was made before the update.",
       "not_found": "The book file can't be found. It may have been moved or deleted.",
       "rewrite_cancelled": "Cancelled. Your book wasn't changed.",
       "rewrite_verify_failed": "The new copy of your book didn't check out, so your book was left unchanged. Run Check book, then try again.",
       "sqlite": "The book file couldn't be accessed. Try again; if it keeps happening, run Check book.",
-      "timestamp_precision": "ocash received a time in an unexpected form. Reload and try again.",
+      "timestamp_precision": "KuduCash received a time in an unexpected form. Reload and try again.",
       "wrong_state": "The book isn't ready for this right now. Try again in a moment."
     },
     "transaction": {
@@ -457,8 +457,8 @@
     },
     "unknown": "Something went wrong. Try again; if it keeps happening, the details below help to report it.",
     "unlock": {
-      "busy": "ocash is busy unlocking other books. Wait a moment and try again.",
-      "insecure_http": "For your safety, books can't be unlocked over an unencrypted connection. Open ocash through HTTPS.",
+      "busy": "KuduCash is busy unlocking other books. Wait a moment and try again.",
+      "insecure_http": "For your safety, books can't be unlocked over an unencrypted connection. Open KuduCash through HTTPS.",
       "too_many_attempts": "Too many unlock attempts. Wait {retry_after_seconds} seconds and try again."
     },
     "web": {
@@ -466,14 +466,14 @@
       "book_list_hidden": "This server doesn't list its books. Enter the book's file name."
     },
     "window": {
-      "open_failed": "ocash couldn't open a new window. Close a window and try again.",
-      "print_failed": "ocash couldn't open the print dialog. Save the key as a file and print that instead.",
-      "show_in_folder_failed": "ocash couldn't show the file in its folder. Open the folder yourself."
+      "open_failed": "KuduCash couldn't open a new window. Close a window and try again.",
+      "print_failed": "KuduCash couldn't open the print dialog. Save the key as a file and print that instead.",
+      "show_in_folder_failed": "KuduCash couldn't show the file in its folder. Open the folder yourself."
     },
     "entry": {
       "unassigned": "The lines don't add up to the total. Assign the rest, or change the total.",
       "account_not_in_transaction": "This transaction isn't in this account any more. Reload the register and try again.",
-      "conversion_request": "ocash couldn't suggest a converted amount. Enter it yourself."
+      "conversion_request": "KuduCash couldn't suggest a converted amount. Enter it yourself."
     },
     "overview": {
       "limit": "Too many transactions were asked for at once. Ask for fewer."
@@ -504,7 +504,7 @@
       "cancelled": "The import was cancelled. Nothing was created.",
       "csv_hints_required": "This CSV file needs its column settings. Open it in the Columns step first.",
       "line": {
-        "csv_amount": "'{text}' isn't an amount ocash can read with these settings. Check the decimal separator in the Columns step.",
+        "csv_amount": "'{text}' isn't an amount KuduCash can read with these settings. Check the decimal separator in the Columns step.",
         "csv_both_amounts": "This line has an amount for both money in and money out. Skip this line or fix the file.",
         "csv_columns": "This line has {found} columns instead of {expected}. Skip this line or check the separator in the Columns step.",
         "csv_currency": "This line is in {found}, but {account} is in {currency}. Skip this line or choose another account.",
@@ -512,16 +512,16 @@
         "csv_direction": "'{text}' is neither the value for money in nor for money out. Check the values for money in and money out in the Columns step.",
         "csv_no_amount": "This line has no amount. Choose the amount column in the Columns step, or skip this line.",
         "csv_no_date": "This line has no date. Choose the date column in the Columns step, or skip this line.",
-        "date_out_of_range": "The date is outside the years ocash supports. Check it in the statement.",
+        "date_out_of_range": "The date is outside the years KuduCash supports. Check it in the statement.",
         "too_precise": "The amount has more decimal places than this currency allows. Check it in the statement."
       },
-      "mismatch": "ocash made a mistake importing this book, so it didn't keep the result. Your GnuCash file is unchanged. Please report this problem.",
+      "mismatch": "KuduCash made a mistake importing this book, so it didn't keep the result. Your GnuCash file is unchanged. Please report this problem.",
       "no_match": "This line has no match to choose. Refresh the list and try again.",
       "not_a_gnucash_book": "This isn't a GnuCash book. Choose a file saved by GnuCash.",
-      "not_a_statement": "ocash can't read this file. Choose an OFX, QFX or CAMT.053 statement from your bank.",
+      "not_a_statement": "KuduCash can't read this file. Choose an OFX, QFX or CAMT.053 statement from your bank.",
       "nothing_ready": "Nothing is ready to import. Give at least one line a category.",
       "source_gone": "This file is no longer available for the import. Choose the file again.",
-      "statement_changed": "The book changed while you were reviewing. ocash checked the statement again.",
+      "statement_changed": "The book changed while you were reviewing. KuduCash checked the statement again.",
       "too_large": "This file is too large to import. Choose a smaller GnuCash file.",
       "unreadable": "This GnuCash file couldn't be read. It may be damaged.",
       "use_bank_refused": "This transaction is reconciled, so it can only keep its own details. Choose Keep mine."
@@ -744,7 +744,7 @@
       "import": "Imported from {importer}",
       "desktop": "Desktop app",
       "web": "Web",
-      "system": "ocash"
+      "system": "KuduCash"
     },
     "protect_book": "Book protected",
     "redo": "Redid: {target}",
@@ -927,7 +927,7 @@
       "date": "Date",
       "edit": "Edit",
       "edit_title": "Starting balance of {name}",
-      "empty": "No starting balances yet. Add one for any account that had money in it before you started using ocash.",
+      "empty": "No starting balances yet. Add one for any account that had money in it before you started using KuduCash.",
       "error": "The starting balances couldn't be loaded. Check the connection and try again.",
       "remove": "Remove",
       "removed": "Removed the starting balance of '{name}'",
@@ -952,7 +952,7 @@
     "book_menu": "Book menu: {name}",
     "fatal": {
       "retry": "Try again",
-      "title": "ocash can't continue"
+      "title": "KuduCash can't continue"
     },
     "loading": "Loading…",
     "migration": {
@@ -976,7 +976,7 @@
       "empty_title": "No books yet.",
       "import": "Import from GnuCash…",
       "missing": "This file can't be found. It may have been moved or deleted.",
-      "not_an_ocash_book": "This file isn't an ocash book.",
+      "not_a_kuducash_book": "This file isn't a KuduCash book.",
       "open": "Open a book…",
       "recent": "Recent books",
       "remove": "Remove from list",
@@ -990,7 +990,7 @@
       "drop_cycle": "An account can't go inside itself.",
       "empty_text": "Add an account to start tracking your money.",
       "empty_title": "No accounts yet.",
-      "error": "ocash couldn't load your accounts.",
+      "error": "KuduCash couldn't load your accounts.",
       "group": {
         "accounts": "Accounts",
         "asset": {
@@ -1130,10 +1130,10 @@
       "how": "To use it, choose “Use recovery key instead” on the unlock screen and type the key.",
       "safe": "Keep it somewhere safe and private, away from the computer with your book file.",
       "title": "Recovery key for {book}",
-      "what": "This key opens your ocash book if you forget its passphrase."
+      "what": "This key opens your KuduCash book if you forget its passphrase."
     },
     "protect": {
-      "delete_backups": "Delete {n} unprotected backup made by ocash | Delete {n} unprotected backups made by ocash",
+      "delete_backups": "Delete {n} unprotected backup made by KuduCash | Delete {n} unprotected backups made by KuduCash",
       "delete_backups_hint": "They contain the same data without protection.",
       "done": "Your book is now protected.",
       "explanation": "The unprotected file is replaced. On some disks, traces of the old file can remain. For complete protection, also turn on disk encryption in your system settings.",
@@ -1168,10 +1168,10 @@
     "step": {
       "back": "Back",
       "continue": "Continue",
-      "copied_clears": "Copied. ocash clears the clipboard in 60 seconds.",
+      "copied_clears": "Copied. KuduCash clears the clipboard in 60 seconds.",
       "copied_manual": "Remember to clear your clipboard.",
       "copy": "Copy",
-      "file_name": "ocash recovery key - {book}.txt",
+      "file_name": "KuduCash recovery key - {book}.txt",
       "key_label": "Recovery key: {key}",
       "not_saved": "The file wasn't saved. Try again, or copy the key instead.",
       "print": "Print…",
@@ -1187,7 +1187,7 @@
   "unlock": {
     "caps_lock": "Caps Lock is on",
     "choose_another": "Choose another book",
-    "no_keychain": "Your system has no password storage that ocash can use.",
+    "no_keychain": "Your system has no password storage that KuduCash can use.",
     "open_another": "Open another book…",
     "passphrase": "Passphrase",
     "remember": "Remember on this device",
@@ -1197,7 +1197,7 @@
       "locked_elsewhere": "Locked on another device or tab.",
       "max_age": "Your session ended after {n} hour. | Your session ended after {n} hours.",
       "remembered_failed": "The saved passphrase on this device no longer works. Enter the current passphrase.",
-      "server_restarted": "The ocash server restarted, so your book was locked."
+      "server_restarted": "The KuduCash server restarted, so your book was locked."
     },
     "submit": "Unlock",
     "title": "Unlock {book}",
@@ -1300,11 +1300,11 @@
     "copied": "Details copied.",
     "copy_details": "Copy details",
     "failed": "The upgrade didn't work. Your book wasn't changed, and the backup is at {path}.",
-    "older": "This book was made with an older version of ocash. To open it, ocash needs to upgrade it.",
+    "older": "This book was made with an older version of KuduCash. To open it, KuduCash needs to upgrade it.",
     "show_in_folder": "Show in folder",
     "title": "Upgrade this book",
     "upgrade": "Upgrade and open",
-    "warning": "After upgrading, older versions of ocash can't open this book."
+    "warning": "After upgrading, older versions of KuduCash can't open this book."
   },
   "accounts": {
     "toast": {
@@ -1740,7 +1740,7 @@
       "protection": "Protection"
     },
     "choose": {
-      "text": "Choose the GnuCash book to import. ocash reads it and creates a new book from it; your GnuCash file stays as it is.",
+      "text": "Choose the GnuCash book to import. KuduCash reads it and creates a new book from it; your GnuCash file stays as it is.",
       "button": "Choose file…",
       "field": "GnuCash file",
       "drop_hint": "You can also drop the file here."
@@ -1811,7 +1811,7 @@
       "missing_reference": "Missing references"
     },
     "problem": {
-      "unsupported_currencies": "This book uses currencies ocash doesn't support yet: {codes}.",
+      "unsupported_currencies": "This book uses currencies KuduCash doesn't support yet: {codes}.",
       "unbalanced": "Doesn't balance: off by {off}",
       "inexact": "An amount can't be stored exactly.",
       "too_many_digits": "An amount has more than 28 digits.",
@@ -1959,7 +1959,7 @@
     "failure": {
       "save_details": "Save details…",
       "close": "Close",
-      "details_title": "ocash import check: the result did not match the GnuCash file",
+      "details_title": "KuduCash import check: the result did not match the GnuCash file",
       "expected": "Transactions expected: {n}",
       "imported": "Transactions imported: {n}",
       "accounts": "Accounts whose balance differs: {n}",
@@ -2052,12 +2052,12 @@
       "missing_amount": "Choose the column with the amount, or the columns for money in and money out.",
       "continue": "Continue",
       "back": "Back",
-      "preview_failed": "ocash couldn't read the file with these settings. Change a setting and try again.",
+      "preview_failed": "KuduCash couldn't read the file with these settings. Change a setting and try again.",
       "saved_layout": "Read with the saved layout for {account}.",
       "change_columns": "Change columns…"
     },
     "choose": {
-      "text": "Choose the statement from your bank (OFX, QFX or CAMT.053). ocash reads it and shows what it finds; nothing is saved until you import.",
+      "text": "Choose the statement from your bank (OFX, QFX or CAMT.053). KuduCash reads it and shows what it finds; nothing is saved until you import.",
       "button": "Choose file…",
       "field": "Statement file",
       "drop_hint": "You can also drop the file here."
@@ -2200,12 +2200,12 @@
       "detail": {
         "amount": "Same amount: {amount}",
         "same_date": "Same date: {date}",
-        "days_apart": "{n} days apart: {file} in the file, {book} in ocash",
+        "days_apart": "{n} days apart: {file} in the file, {book} in KuduCash",
         "in_file": "in the file",
-        "in_book": "in ocash",
+        "in_book": "in KuduCash",
         "no_number_file": "No number in the file",
-        "no_number_book": "No number in ocash",
-        "numbers": "{file} in the file, {book} in ocash"
+        "no_number_book": "No number in KuduCash",
+        "numbers": "{file} in the file, {book} in KuduCash"
       }
     },
     "discard": {
@@ -2219,7 +2219,7 @@
       "show": "Show in register",
       "continue": "Continue reviewing ({n} left)"
     },
-    "changed": "{account} changed while you were reviewing. ocash checked the statement again."
+    "changed": "{account} changed while you were reviewing. KuduCash checked the statement again."
   },
   "prices": {
     "columns": {

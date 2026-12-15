@@ -6,18 +6,20 @@ mod common;
 use std::path::PathBuf;
 
 use common::{Harness, ok};
-use ocash_desktop::os_open::{OsOpen, exit_when_last_window_closes, open_from_os, paths_from_args};
+use kuducash_desktop::os_open::{
+    OsOpen, exit_when_last_window_closes, open_from_os, paths_from_args,
+};
 use serde_json::json;
 use tauri::Manager;
 
 #[test]
-fn feat_book_create_ac13_paths_from_args_takes_ocash_files_only() {
+fn feat_book_create_ac13_paths_from_args_takes_kuducash_files_only() {
     let args: Vec<String> = [
-        "/usr/bin/ocash-desktop",
-        "/b/Home.ocash",
+        "/usr/bin/kuducash-desktop",
+        "/b/Home.kuducash",
         "--flag",
         "/b/notes.txt",
-        "C:\\b\\Work.OCASH",
+        "C:\\b\\Work.KUDUCASH",
     ]
     .iter()
     .map(|s| (*s).to_owned())
@@ -25,8 +27,8 @@ fn feat_book_create_ac13_paths_from_args_takes_ocash_files_only() {
     assert_eq!(
         paths_from_args(&args),
         vec![
-            PathBuf::from("/b/Home.ocash"),
-            PathBuf::from("C:\\b\\Work.OCASH")
+            PathBuf::from("/b/Home.kuducash"),
+            PathBuf::from("C:\\b\\Work.KUDUCASH")
         ]
     );
 }
@@ -50,7 +52,7 @@ fn feat_book_create_ac13_os_open_of_open_book_focuses_it() {
         open_from_os(h.app.handle(), other.clone().into()),
         OsOpen::Pending("start".into())
     );
-    let third = h.dir.join("Third.ocash");
+    let third = h.dir.join("Third.kuducash");
     std::fs::copy(&other, &third).unwrap();
     ok(
         &start,

@@ -9,9 +9,9 @@ import type {
   TransactionEditDto,
 } from '@/api/generated/types'
 import { presentError } from '@/api/present'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import { handledByOpenList } from '@/design-system/components/menu'
 import type { UiLanguage } from '@/i18n/locale'
 import { useAccountDialogs } from '@/features/accounts/dialogs'
@@ -375,28 +375,28 @@ defineExpose({
       />
       <div class="entry-row__section entry-row__footer">
         <div class="entry-row__messages">
-          <OBadge v-if="draft" tone="warning">{{ t('drafts.badge') }}</OBadge>
-          <OInlineMessage v-if="draft && blocked" tone="warning">
+          <KBadge v-if="draft" tone="warning">{{ t('drafts.badge') }}</KBadge>
+          <KInlineMessage v-if="draft && blocked" tone="warning">
             {{ t('register.entry.draft.blocked') }}
             <template #action>
-              <OButton @click="emit('goToDraft')">{{ t('register.entry.draft.go_to') }}</OButton>
-              <OButton @click="emit('discardDraft')">{{
+              <KButton @click="emit('goToDraft')">{{ t('register.entry.draft.go_to') }}</KButton>
+              <KButton @click="emit('discardDraft')">{{
                 t('register.entry.draft.discard')
-              }}</OButton>
+              }}</KButton>
             </template>
-          </OInlineMessage>
-          <OInlineMessage v-if="entry.reconciledWarning.value" tone="warning">{{
+          </KInlineMessage>
+          <KInlineMessage v-if="entry.reconciledWarning.value" tone="warning">{{
             t('register.entry.reconciled_warning')
-          }}</OInlineMessage>
-          <OInlineMessage v-if="coreMessage" tone="danger">{{ coreMessage }}</OInlineMessage>
+          }}</KInlineMessage>
+          <KInlineMessage v-if="coreMessage" tone="danger">{{ coreMessage }}</KInlineMessage>
         </div>
         <div class="entry-row__actions">
-          <OButton v-if="showDiscard" variant="ghost" @click="discard">{{
+          <KButton v-if="showDiscard" variant="ghost" @click="discard">{{
             t('register.entry.discard')
-          }}</OButton>
-          <OButton variant="secondary" :pending="entry.saving.value" @click="save">{{
+          }}</KButton>
+          <KButton variant="secondary" :pending="entry.saving.value" @click="save">{{
             t('register.entry.save')
-          }}</OButton>
+          }}</KButton>
         </div>
       </div>
     </fieldset>
@@ -405,18 +405,18 @@ defineExpose({
 
 <style scoped>
 .entry-row {
-  margin-block: var(--o-space-3);
-  border: 1px solid var(--o-color-border-subtle);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-surface-raised);
+  margin-block: var(--k-space-3);
+  border: 1px solid var(--k-color-border-subtle);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-surface-raised);
 }
 .entry-row--stacked {
-  padding: var(--o-space-3);
+  padding: var(--k-space-3);
 }
 /* In the columns: no inline padding, so the fields sit exactly in the table's columns; a
    scrollbar beside the table is matched with --entry-gutter (FEAT-REGISTER 5.10). */
 .entry-row--columns {
-  padding-block: var(--o-space-2);
+  padding-block: var(--k-space-2);
   padding-inline: 0 var(--entry-gutter, 0);
 }
 /* An edit row is marked by the selected row's accent bar, not moved (§5.10). */
@@ -428,7 +428,7 @@ defineExpose({
 .entry-row__body {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   min-inline-size: 0;
   padding: 0;
   margin: 0;
@@ -436,37 +436,37 @@ defineExpose({
 }
 /* Split lines and the footer strip are set apart from the main lines (§5.10). */
 .entry-row__section {
-  padding-block-start: var(--o-space-3);
-  border-block-start: 1px solid var(--o-color-border-subtle);
+  padding-block-start: var(--k-space-3);
+  border-block-start: 1px solid var(--k-color-border-subtle);
 }
 .entry-row__footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .entry-row--columns .entry-row__footer {
-  padding-inline: var(--o-cell-padding-x);
+  padding-inline: var(--k-cell-padding-x);
 }
 .entry-row__messages {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   min-inline-size: 0;
 }
 .entry-row__actions {
   display: flex;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   margin-inline-start: auto;
 }
 /* In the columns the fields fill their cells; amounts end where the column's amounts do. */
-.entry-row--columns :deep(.o-text-input),
-.entry-row--columns :deep(.o-combobox),
-.entry-row--columns :deep(.o-amount-input__box),
-.entry-row--columns :deep(.o-date-input__field) {
+.entry-row--columns :deep(.k-text-input),
+.entry-row--columns :deep(.k-combobox),
+.entry-row--columns :deep(.k-amount-input__box),
+.entry-row--columns :deep(.k-date-input__field) {
   box-sizing: border-box;
   inline-size: 100%;
 }

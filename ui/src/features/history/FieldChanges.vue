@@ -30,7 +30,7 @@ function speech(row: FieldRow): string {
             <span class="field-changes__arrow"> → </span>
             <FieldValueView :value="row.after" />
           </span>
-          <span class="o-visually-hidden">{{ speech(row) }}</span>
+          <span class="k-visually-hidden">{{ speech(row) }}</span>
         </dd>
         <dd v-else-if="row.after"><FieldValueView :value="row.after" /></dd>
         <dd v-else-if="row.before"><FieldValueView :value="row.before" /></dd>
@@ -57,30 +57,30 @@ function speech(row: FieldRow): string {
 .field-changes__fields {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--o-space-1) var(--o-space-4);
+  gap: var(--k-space-1) var(--k-space-4);
   margin: 0;
 }
 .field-changes__row {
   display: contents;
 }
 .field-changes__row dt {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .field-changes__row dd {
   margin: 0;
 }
 .field-changes__row del {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .field-changes__lines {
   list-style: none;
-  margin: var(--o-space-2) 0 0;
+  margin: var(--k-space-2) 0 0;
   padding: 0;
   display: grid;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .field-changes__line-head {
-  margin: 0 0 var(--o-space-1);
-  font-weight: var(--o-weight-semibold);
+  margin: 0 0 var(--k-space-1);
+  font-weight: var(--k-weight-semibold);
 }
 </style>

@@ -77,18 +77,18 @@ const dots = computed(() => segments.value.filter((s) => s.length === 1).map((s)
 .sparkline {
   display: block;
   inline-size: 100%;
-  block-size: var(--o-space-7);
+  block-size: var(--k-space-7);
   overflow: visible;
 }
 .sparkline__line {
   fill: none;
-  stroke: var(--o-color-chart-1);
+  stroke: var(--k-color-chart-1);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .sparkline__dot {
-  fill: var(--o-color-chart-1);
+  fill: var(--k-color-chart-1);
 }
 </style>

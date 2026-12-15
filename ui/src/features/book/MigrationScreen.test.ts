@@ -1,13 +1,13 @@
 import { cleanup, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { MockHandlers } from '@/api/mock'
 import { resetToasts } from '@/design-system/components/toast'
 import { BOOK, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 
-const PATH = '/home/anna/Household.ocash'
-const BACKUP_NAME = 'Household.backup-20261205-143000-migration.ocash'
+const PATH = '/home/anna/Household.kuducash'
+const BACKUP_NAME = 'Household.backup-20261205-143000-migration.kuducash'
 const BACKUP = `/home/anna/${BACKUP_NAME}`
 
 /** The migration screen for PATH, as after opening returned needs_migration. */
@@ -22,7 +22,7 @@ async function migration(mode: 'desktop' | 'web', over: MockHandlers = {}) {
     handlers: {
       ...book,
       book_overview: (r) => {
-        if (!opened || !book.book_overview) throw new OcashError('session.missing')
+        if (!opened || !book.book_overview) throw new KuduCashError('session.missing')
         return book.book_overview(r)
       },
       list_books: () => ({ books: [] }),
@@ -37,7 +37,7 @@ async function migration(mode: 'desktop' | 'web', over: MockHandlers = {}) {
   const target =
     mode === 'desktop'
       ? ({ mode: 'desktop', path: PATH, name: null } as const)
-      : ({ mode: 'web', file: 'Household.ocash' } as const)
+      : ({ mode: 'web', file: 'Household.kuducash' } as const)
   m.shell.migrationFor(target, BACKUP_NAME, 1)
   await settle()
   return { ...m, shown }
@@ -61,11 +61,11 @@ describe('the migration screen', () => {
     const { client, router, shell } = await migration('desktop')
     const dialog = screen.getByRole('alertdialog', { name: 'Upgrade this book' })
     expect(dialog.textContent).toContain(
-      'This book was made with an older version of ocash. To open it, ocash needs to upgrade it.',
+      'This book was made with an older version of KuduCash. To open it, KuduCash needs to upgrade it.',
     )
     expect(screen.getByText(BACKUP_NAME).tagName).toBe('STRONG')
     expect(dialog.textContent).toContain(
-      "After upgrading, older versions of ocash can't open this book.",
+      "After upgrading, older versions of KuduCash can't open this book.",
     )
     const describedBy = dialog.getAttribute('aria-describedby') ?? ''
     expect(document.getElementById(describedBy)?.textContent).toContain(BACKUP_NAME)
@@ -85,7 +85,7 @@ describe('the migration screen', () => {
     await settle()
     expect(shell.state).toMatchObject({ kind: 'open', book: { name: 'Household' } })
     expect(router.currentRoute.value.path).toBe('/overview')
-    expect(JSON.parse(localStorage.getItem('ocash.recent.v1') ?? '[]')).toEqual([
+    expect(JSON.parse(localStorage.getItem('kuducash.recent.v1') ?? '[]')).toEqual([
       { path: PATH, name: 'Household' },
     ])
   })
@@ -111,7 +111,7 @@ describe('the migration screen', () => {
     const details = (writeText.mock.calls[0] as unknown as [string])[0]
     expect(details).toContain('storage.migration_failed')
     expect(details).toContain('Book format: 1')
-    expect(details).toMatch(/ocash: \d+\.\d+\.\d+/)
+    expect(details).toMatch(/KuduCash: \d+\.\d+\.\d+/)
     // No book data: no name, path, account, description or amount.
     for (const data of ['Household', '/home/anna', 'Checking', '1250'])
       expect(details).not.toContain(data)

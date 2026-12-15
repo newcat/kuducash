@@ -3,18 +3,18 @@
 use axum::http::HeaderMap;
 use axum::http::header::SET_COOKIE;
 use axum::response::Response;
-use ocash_api::dto::lifecycle::{
+use kuducash_api::dto::lifecycle::{
     CreateBookDto, CreateBookRequest, EmptyResponse, MigrateResultDto, OpenResultDto, ProtectionDto,
 };
-use ocash_api::dto::requests::EmptyRequest;
-use ocash_api::import::{ImportCall, ImportOutcome, import_lifecycle_call, imported_response};
-use ocash_api::wire::RecoveryKeyText;
-use ocash_api::{ApiError, parse_request, to_response};
-use ocash_app::Origin;
-use ocash_app::library::MigrateOutcome;
-use ocash_app::open::OpenOutcome;
-use ocash_app::secret::NewEncryption;
-use ocash_domain::book::BookName;
+use kuducash_api::dto::requests::EmptyRequest;
+use kuducash_api::import::{ImportCall, ImportOutcome, import_lifecycle_call, imported_response};
+use kuducash_api::wire::RecoveryKeyText;
+use kuducash_api::{ApiError, parse_request, to_response};
+use kuducash_app::Origin;
+use kuducash_app::library::MigrateOutcome;
+use kuducash_app::open::OpenOutcome;
+use kuducash_app::secret::NewEncryption;
+use kuducash_domain::book::BookName;
 use serde_json::Value;
 
 use crate::AppState;

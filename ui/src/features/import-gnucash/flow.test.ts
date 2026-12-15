@@ -28,7 +28,7 @@ describe('the import flow (FEAT-IMPORT-GNUCASH 2)', () => {
     const done = {
       kind: 'done' as const,
       book: { book_id: 'b', name: 'Household', encrypted: false, format_version: 1 },
-      file_name: 'Household.ocash',
+      file_name: 'Household.kuducash',
       recovery_key: null,
       report: aReport(),
     }

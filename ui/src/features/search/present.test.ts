@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountDto } from '@/api/generated/types'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import { ACCOUNTS } from '@/test/shell'
 import {
   openPath,
@@ -16,7 +16,7 @@ import {
 } from './present'
 import { eur, resultRow, seg } from './testing'
 
-const i18n = createOcashI18n('en')
+const i18n = createKuduCashI18n('en')
 const t = (key: string, params?: Record<string, unknown>): string =>
   i18n.global.t(key, params ?? {})
 const accounts = new Map<string, AccountDto>(ACCOUNTS.map((a) => [a.id, a]))

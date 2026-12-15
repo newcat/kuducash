@@ -3,14 +3,14 @@
 
 use std::path::{Path, PathBuf};
 
-use ocash_api::ApiError;
-use ocash_api::dto::lifecycle::RequestOpenDto;
+use kuducash_api::ApiError;
+use kuducash_api::dto::lifecycle::RequestOpenDto;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::windows::Desktop;
 
 /// The event a start-screen window gets when the OS hands it a book to open.
-pub const OPEN_PENDING_EVENT: &str = "ocash://open-pending";
+pub const OPEN_PENDING_EVENT: &str = "KuduCash://open-pending";
 
 /// Where a book opened from the OS went.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,7 +25,7 @@ pub enum OsOpen {
     Failed,
 }
 
-/// The `.ocash` files among a launch's arguments; the first argument is the program.
+/// The `.kuducash` files among a launch's arguments; the first argument is the program.
 #[must_use]
 pub fn paths_from_args(args: &[String]) -> Vec<PathBuf> {
     args.iter()
@@ -33,7 +33,7 @@ pub fn paths_from_args(args: &[String]) -> Vec<PathBuf> {
         .filter(|a| !a.starts_with('-'))
         .filter(|a| {
             let lower = a.to_ascii_lowercase();
-            lower.len() > ".ocash".len() && lower.ends_with(".ocash")
+            lower.len() > ".kuducash".len() && lower.ends_with(".kuducash")
         })
         .map(PathBuf::from)
         .collect()
@@ -52,7 +52,7 @@ pub fn build_window<R: Runtime, M: Manager<R>>(
     label: &str,
 ) -> tauri::Result<tauri::WebviewWindow<R>> {
     tauri::WebviewWindowBuilder::new(manager, label, tauri::WebviewUrl::App("index.html".into()))
-        .title("ocash")
+        .title("KuduCash")
         .on_navigation(crate::navigation::is_app_url)
         .build()
 }
@@ -70,13 +70,13 @@ fn focus<R: Runtime>(app: &AppHandle<R>, label: &str) {
 pub fn open_import_window<R: Runtime>(
     app: &AppHandle<R>,
     path: Option<PathBuf>,
-) -> Result<(), ocash_api::ApiError> {
+) -> Result<(), kuducash_api::ApiError> {
     let desktop = app.state::<Desktop>();
     let label = desktop.next_window_label();
     desktop.set_pending_import(&label, path);
     if build_window(app, &label).is_err() {
         desktop.window_closed(&label);
-        return Err(ocash_api::ApiError::new("window.open_failed"));
+        return Err(kuducash_api::ApiError::new("window.open_failed"));
     }
     Ok(())
 }

@@ -12,16 +12,16 @@ same checks must run in CI.
 
 **One entry point:** a `justfile` at the root.
 
-| Command      | Does |
-|--------------|------|
-| `just setup` | Install toolchains and dependencies |
+| Command      | Does                                                                                         |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `just setup` | Install toolchains and dependencies                                                          |
 | `just check` | Everything below except `just e2e` and `just perf`; must pass at the end of a feature branch |
-| `just fmt`   | Format all code |
-| `just test`  | All Rust and UI tests |
-| `just e2e`   | End-to-end tests against the web build |
-| `just perf`  | Hot-path and scale tests against the reference book (NFR-PERFORMANCE) |
-| `just gen`   | Regenerate TS types from `ocash-api` |
-| `just dev`   | Run desktop app in dev mode; `just serve` runs the web server |
+| `just fmt`   | Format all code                                                                              |
+| `just test`  | All Rust and UI tests                                                                        |
+| `just e2e`   | End-to-end tests against the web build                                                       |
+| `just perf`  | Hot-path and scale tests against the reference book (NFR-PERFORMANCE)                        |
+| `just gen`   | Regenerate TS types from `kuducash-api`                                                      |
+| `just dev`   | Run desktop app in dev mode; `just serve` runs the web server                                |
 
 **Rust:** `rustfmt`; `clippy` with `-D warnings`; unit tests in-module; integration tests
 per crate; **proptest** for domain invariants; **insta** for snapshot tests of reports

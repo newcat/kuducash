@@ -22,13 +22,13 @@ depends_on:
 
 ## Summary
 
-ocash values securities and foreign currencies with the book's prices (DOM-PRICE). It
+KuduCash values securities and foreign currencies with the book's prices (DOM-PRICE). It
 has no online quotes, so security prices are typed in by hand. This spec gives that
 routine task a view of its own. **Update prices** lists everything the user holds that
 needs a price, with its last price and how old it is. The user picks a date and tabs
 from row to row, typing the new prices. From each row, the user can drill down to the
 **price list** of that security or currency. There, prices can be viewed, added,
-corrected and deleted. Every "Add a price" link elsewhere in ocash (a missing or stale
+corrected and deleted. Every "Add a price" link elsewhere in KuduCash (a missing or stale
 value) leads to this view.
 
 ## Context & motivation
@@ -36,7 +36,7 @@ value) leads to this view.
 In GnuCash, updating prices by hand means opening the Price Database, choosing
 security, currency, date and source in a dialog for every price, and repeating that for
 each fund, every month. Users find it tedious, and so their net worth is often based on
-old prices. ocash turns it into one form: one row per holding, the last price next to
+old prices. KuduCash turns it into one form: one row per holding, the last price next to
 the field, and the keyboard moving down the list. GnuCash's full price list remains, as
 the drill-down for corrections.
 
@@ -78,7 +78,7 @@ the drill-down for corrections.
 
 1. **View header:** the title "Prices". There is no primary action. The overflow menu
    holds **Show all currencies and securities** (3.8) and **Add a price…** (section 5).
-2. **Date bar** below the header: "Prices on" with an `ODateInput`, default today. It
+2. **Date bar** below the header: "Prices on" with an `KDateInput`, default today. It
    applies to every price entered in this view. A date later than today is rejected
    with "Prices can't be dated in the future." (resolved question 4). Changing the
    date doesn't change any saved price. It only sets the date for the next entries,
@@ -99,7 +99,7 @@ policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its da
      after the chosen date (the `NearestInTime` policy) shows the icon and its date, but no
      age (resolved question 10). With no price: "No price yet", with the icon. A result through an intermediate currency (DOM-PRICE
      rule 10) says so in its tooltip, with both prices.
-   - **New price:** an `OAmountInput` in price mode (UX-DESIGN-SYSTEM) for the value in the row currency (a decimal
+   - **New price:** an `KAmountInput` in price mode (UX-DESIGN-SYSTEM) for the value in the row currency (a decimal
      string, ADR 0005), with the currency as its affix, and a label naming the row
      ("New price for VWCE in EUR").
    - **Value:** the holding's value as of the chosen date, with the price Last price
@@ -136,8 +136,8 @@ policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its da
    so there are no prices to update." with **Show all currencies and securities**, and
    **Add a price…** as secondary actions. If the book has no securities and no other
    currencies at all, only **Add a price…** is offered.
-10. **Loading and errors:** `OSkeleton` rows while loading. A failed query shows an
-    `OInlineMessage` with **Try again**. A failed save keeps the typed value in the field
+10. **Loading and errors:** `KSkeleton` rows while loading. A failed query shows an
+    `KInlineMessage` with **Try again**. A failed save keeps the typed value in the field
     with the error message (P8), and nothing else in the view changes.
 11. **Large data:** the rows load in pages (NFR-PERFORMANCE 3.1). The view opens within
     1 s with the reference book.
@@ -148,15 +148,15 @@ policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its da
    The primary action is **Add price** (section 5). The overflow menu holds **Show only
    prices I entered** (a toggle).
 2. **Summary line:** the held quantity and the last price as in 3.4, with its status.
-3. **The list** is an `OTable` of all prices of this commodity against any currency,
+3. **The list** is an `KTable` of all prices of this commodity against any currency,
    including inverse prices recorded the other way round (EUR→USD shown on USD's list),
    newest first. Columns:
-   - **Date** (`ODate`).
+   - **Date** (`KDate`).
    - **Price**, as recorded: "1 VWCE = 98.41 EUR", or for an inverse price "1 EUR = 1.087
      USD".
    - **Source:** "Entered by you" (`User`), "From a transaction" (`Transaction`),
      "Imported" (`Import`), "Online" (`Online`). Expert mode also shows `entered_at`.
-   - Row actions (an action menu and the context menu, UX-DESIGN-SYSTEM `OContextMenu`):
+   - Row actions (an action menu and the context menu, UX-DESIGN-SYSTEM `KContextMenu`):
      - **Edit price…** (section 5): `User` and `Import` prices. Editing an `Import` price
        turns it into a `User` price (DOM-PRICE rule 3). The dialog says so: "After you
        change it, this price counts as entered by you."
@@ -177,14 +177,14 @@ policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its da
 
 ### 5. Add or edit a price
 
-1. An `ODialog` "Add a price" or "Edit price", with:
-   - **Security or currency** (`OCombobox`; expert: Commodity): fixed when opened from a
+1. An `KDialog` "Add a price" or "Edit price", with:
+   - **Security or currency** (`KCombobox`; expert: Commodity): fixed when opened from a
      price list or an existing price. Otherwise required.
-   - **Price in** (`OCombobox` of currencies): default as in 3.5. Must differ from the
+   - **Price in** (`KCombobox` of currencies): default as in 3.5. Must differ from the
      security or currency being priced (DOM-PRICE rule 1).
-   - **Date** (`ODateInput`): default today (in the Update prices view: its chosen date).
+   - **Date** (`KDateInput`): default today (in the Update prices view: its chosen date).
      It can't be later than today.
-   - **Price** (`OAmountInput` in price mode, decimal string): "1 VWCE = [ 98.41 ] EUR". It must be
+   - **Price** (`KAmountInput` in price mode, decimal string): "1 VWCE = [ 98.41 ] EUR". It must be
      greater than zero, with at most 28 significant digits (DOM-PRICE rule 1).
 2. **Save** adds a `User` price, or changes the edited price. If another `User` price
    exists for the same commodity, currency and date, the dialog warns before saving:
@@ -195,7 +195,7 @@ policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its da
 ### 6. Core and API additions
 
 Like everything else, these views get their data from the core (CLAUDE.md §5.4). Each
-addition is part of `ocash-api` and exposed through both transports.
+addition is part of `kuducash-api` and exposed through both transports.
 
 1. **Update rows:** held commodities (or all of them, with 3.8) as of a date, each with
    its total quantity, row currency, `price_at` result (rate, prices used, dates,
@@ -354,7 +354,7 @@ None.
 3. **One price per command.** Each saved price in Update prices is its own command and
    undo step (3.6). The alternative is to collect a month's prices and save them with
    one button as a single command. (Proposal: save each row on leaving the field, as
-   the register does. There's no Save button elsewhere in ocash, and nothing typed is
+   the register does. There's no Save button elsewhere in KuduCash, and nothing typed is
    lost if the user stops halfway. Undoing a whole month takes one `Mod+Z` per row.)
    _Proposal accepted_
 4. **No future prices.** DOM-PRICE allows any date, but Update prices and the dialog

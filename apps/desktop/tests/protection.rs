@@ -6,7 +6,7 @@ mod common;
 use std::sync::Arc;
 
 use common::{Harness, PASSPHRASE, code, history_len, ok};
-use ocash_desktop::keychain::{KeyStore, KeyStoreError, MemoryKeyStore};
+use kuducash_desktop::keychain::{KeyStore, KeyStoreError, MemoryKeyStore};
 use serde_json::json;
 use zeroize::Zeroizing;
 
@@ -144,20 +144,20 @@ fn save_recovery_key_writes_0600() {
     let dir = tempfile::tempdir().unwrap();
     let target = dir.path().join("chosen.txt");
     let mut asked = None;
-    let saved = ocash_desktop::dialogs::save_secret_with(
+    let saved = kuducash_desktop::dialogs::save_secret_with(
         |name| {
             asked = Some(name.to_owned());
             Some(target.clone())
         },
-        "ocash recovery key - Safe.txt",
+        "KuduCash recovery key - Safe.txt",
         "ABCD-EFGH",
     )
     .unwrap();
     assert!(saved);
-    assert_eq!(asked.as_deref(), Some("ocash recovery key - Safe.txt"));
+    assert_eq!(asked.as_deref(), Some("KuduCash recovery key - Safe.txt"));
     assert_eq!(std::fs::read_to_string(&target).unwrap(), "ABCD-EFGH");
     let mode = std::fs::metadata(&target).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);
     // Cancelled: nothing written.
-    assert!(!ocash_desktop::dialogs::save_secret_with(|_| None, "x.txt", "y").unwrap());
+    assert!(!kuducash_desktop::dialogs::save_secret_with(|_| None, "x.txt", "y").unwrap());
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import { statusMessage } from './status'
 
-const i18n = createOcashI18n('en')
+const i18n = createKuduCashI18n('en')
 const t = (key: string, params: Record<string, string> = {}, plural?: number) =>
   plural === undefined ? i18n.global.t(key, params) : i18n.global.t(key, params, plural)
 const ctx = { idleMinutes: 15, maxHours: 12 }
@@ -20,7 +20,7 @@ describe('unlock status messages', () => {
 
   it('FEAT-UNLOCK-AC14, AC17 and the other reasons', () => {
     expect(statusMessage('session.unknown', ctx, t)).toBe(
-      'The ocash server restarted, so your book was locked.',
+      'The KuduCash server restarted, so your book was locked.',
     )
     expect(statusMessage('session.max_age', ctx, t)).toBe('Your session ended after 12 hours.')
     expect(statusMessage('session.locked_elsewhere', ctx, t)).toBe(

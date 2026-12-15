@@ -8,7 +8,7 @@ import type {
   ParentChoiceDto,
   StartingBalanceDto,
 } from '@/api/generated/types'
-import { useOcashMutation } from '@/api/queries'
+import { useKuduCashMutation } from '@/api/queries'
 import { useUndoRedo } from '@/commands/undo'
 import { useToast } from '@/design-system/components/toast'
 
@@ -34,7 +34,7 @@ export function useAccountActions() {
   const leave = async (id: string, to: string | null) => {
     if (route.params.accountId === id) await router.push(to ? `/accounts/${to}` : '/overview')
   }
-  const mutation = <V, R>(fn: (v: V) => Promise<R>) => useOcashMutation<R, V>({ mutationFn: fn })
+  const mutation = <V, R>(fn: (v: V) => Promise<R>) => useKuduCashMutation<R, V>({ mutationFn: fn })
 
   const createM = mutation((v: { draft: AccountDraftDto; starting: StartingBalanceDto | null }) =>
     client.call('create_account', { draft: v.draft, starting_balance: v.starting }),

@@ -8,7 +8,7 @@ export type BookProblem = Extract<
   {
     kind:
       | 'not_found'
-      | 'not_an_ocash_book'
+      | 'not_a_kuducash_book'
       | 'in_use'
       | 'too_new'
       | 'damaged'
@@ -20,7 +20,7 @@ export type BookProblem = Extract<
 export function isBookProblem(r: OpenResultDto | UnlockResultDto): r is BookProblem {
   return [
     'not_found',
-    'not_an_ocash_book',
+    'not_a_kuducash_book',
     'in_use',
     'too_new',
     'damaged',

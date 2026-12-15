@@ -3,10 +3,10 @@ import { ChevronRight, TriangleAlert } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MoneyDto } from '@/api/generated/types'
-import OAmount from '@/design-system/components/OAmount.vue'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KAmount from '@/design-system/components/KAmount.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import type { NamedIcon } from '@/features/accounts/account-types'
 import { useFormat } from '@/i18n/context'
 import type { CommodityView } from '@/i18n/format/commodity'
@@ -129,10 +129,10 @@ const markerText = computed(() => {
     :class="{ 'account-tree__chevron--open': expanded }"
     @click.stop="emit('chevron')"
   >
-    <OIcon :icon="ChevronRight" size="sm" />
+    <KIcon :icon="ChevronRight" size="sm" />
   </span>
   <span v-else class="account-tree__chevron" />
-  <OIcon
+  <KIcon
     v-if="icon"
     class="account-tree__icon"
     :icon="icon.icon"
@@ -156,9 +156,9 @@ const markerText = computed(() => {
     </span>
   </span>
   <span v-else class="account-tree__name">{{ label }}</span>
-  <OBadge v-if="hidden">{{ t('shell.tree.hidden') }}</OBadge>
-  <OBadge v-if="draft">{{ t('drafts.badge') }}</OBadge>
-  <OTooltip v-if="markerText" :text="markerText">
+  <KBadge v-if="hidden">{{ t('shell.tree.hidden') }}</KBadge>
+  <KBadge v-if="draft">{{ t('drafts.badge') }}</KBadge>
+  <KTooltip v-if="markerText" :text="markerText">
     <RouterLink
       v-if="priceLink"
       class="account-tree__marker"
@@ -166,26 +166,26 @@ const markerText = computed(() => {
       tabindex="-1"
       @click.stop
     >
-      <OIcon :icon="TriangleAlert" size="sm" :label="markerText" />
+      <KIcon :icon="TriangleAlert" size="sm" :label="markerText" />
     </RouterLink>
     <span v-else class="account-tree__marker" tabindex="-1">
-      <OIcon :icon="TriangleAlert" size="sm" :label="markerText" />
+      <KIcon :icon="TriangleAlert" size="sm" :label="markerText" />
     </span>
-  </OTooltip>
+  </KTooltip>
   <template v-if="amount">
-    <OTooltip v-if="holdingText" :text="holdingText">
+    <KTooltip v-if="holdingText" :text="holdingText">
       <span class="account-tree__amount">
-        <OAmount :value="amount.value" :commodity="amount.commodity" role="balance" />
+        <KAmount :value="amount.value" :commodity="amount.commodity" role="balance" />
       </span>
-    </OTooltip>
-    <OAmount
+    </KTooltip>
+    <KAmount
       v-else
       class="account-tree__amount"
       :value="amount.value"
       :commodity="amount.commodity"
       role="balance"
     />
-    <span v-if="holdingText" class="o-visually-hidden">{{ holdingText }}</span>
+    <span v-if="holdingText" class="k-visually-hidden">{{ holdingText }}</span>
   </template>
   <span v-else-if="value" class="account-tree__amount" aria-hidden="true">—</span>
 </template>
@@ -194,14 +194,14 @@ const markerText = computed(() => {
 .account-tree__chevron {
   display: inline-flex;
   flex: none;
-  inline-size: var(--o-icon-sm);
-  transition: transform var(--o-duration-fast) var(--o-ease-standard);
+  inline-size: var(--k-icon-sm);
+  transition: transform var(--k-duration-fast) var(--k-ease-standard);
 }
 .account-tree__chevron--open {
   transform: rotate(90deg);
 }
 .account-tree__icon {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .account-tree__name {
   flex: 1;
@@ -218,32 +218,32 @@ const markerText = computed(() => {
 .account-tree__rename-input {
   box-sizing: border-box;
   inline-size: 100%;
-  padding-inline: var(--o-space-1);
-  border: 1px solid var(--o-color-border-strong);
-  border-radius: var(--o-radius-sm);
-  background: var(--o-color-surface);
-  color: var(--o-color-text);
+  padding-inline: var(--k-space-1);
+  border: 1px solid var(--k-color-border-strong);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-color-surface);
+  color: var(--k-color-text);
   font: inherit;
 }
 .account-tree__rename-input[aria-invalid='true'] {
-  border-color: var(--o-color-danger);
+  border-color: var(--k-color-danger);
 }
 .account-tree__rename-error {
   position: absolute;
   inset-block-start: 100%;
   inset-inline-start: 0;
   z-index: 1;
-  padding: var(--o-space-1) var(--o-space-2);
-  border-radius: var(--o-radius-sm);
-  background: var(--o-color-surface-raised);
-  box-shadow: var(--o-shadow-popover);
-  color: var(--o-color-danger);
-  font-size: var(--o-text-sm);
+  padding: var(--k-space-1) var(--k-space-2);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-color-surface-raised);
+  box-shadow: var(--k-shadow-popover);
+  color: var(--k-color-danger);
+  font-size: var(--k-text-sm);
   white-space: normal;
 }
 .account-tree__marker {
   display: inline-flex;
-  color: var(--o-color-warning);
+  color: var(--k-color-warning);
 }
 .account-tree__amount {
   flex: none;

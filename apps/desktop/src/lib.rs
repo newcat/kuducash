@@ -1,4 +1,4 @@
-//! The ocash desktop app (ADR 0002): a Tauri 2 shell around the shared UI, exposing the
+//! The KuduCash desktop app (ADR 0002): a Tauri 2 shell around the shared UI, exposing the
 //! API contract as the single command `api`.
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic, clippy::float_cmp)]
@@ -81,7 +81,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("ocash failed to start");
+        .expect("KuduCash failed to start");
     app.run(|app, event| match event {
         // Closing the last window leaves the app running on macOS (FEAT-BOOK-CREATE 8).
         RunEvent::ExitRequested {

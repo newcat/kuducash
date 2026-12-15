@@ -3,9 +3,9 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useAllAccounts } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import NotFoundView from '@/shell/NotFoundView.vue'
 import ReconcileView from '@/features/reconcile/ReconcileView.vue'
 import ImportStatementView from '@/features/import-bank/ImportStatementView.vue'
@@ -27,14 +27,14 @@ const transactionId = computed(() => {
 </script>
 
 <template>
-  <OSkeleton v-if="accounts.isPending.value" :rows="3" />
+  <KSkeleton v-if="accounts.isPending.value" :rows="3" />
   <!-- A failed refetch keeps showing what was loaded (UX-APP-SHELL 11.2). -->
-  <OInlineMessage v-else-if="accounts.isError.value && !accounts.data.value" tone="danger">
+  <KInlineMessage v-else-if="accounts.isError.value && !accounts.data.value" tone="danger">
     {{ t('shell.tree.error') }}
     <template #action>
-      <OButton @click="accounts.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+      <KButton @click="accounts.refetch()">{{ t('shell.fatal.retry') }}</KButton>
     </template>
-  </OInlineMessage>
+  </KInlineMessage>
   <ReconcileView
     v-else-if="account && route.meta.view === 'reconcile'"
     :key="`reconcile-${account.id}`"

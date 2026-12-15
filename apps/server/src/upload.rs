@@ -13,8 +13,8 @@ use axum::http::header::{CONTENT_LENGTH, SET_COOKIE};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use http_body_util::BodyExt;
-use ocash_api::{ApiError, to_response};
-use ocash_app::statement::StatementSources;
+use kuducash_api::{ApiError, to_response};
+use kuducash_app::statement::StatementSources;
 use serde_json::Value;
 
 use crate::AppState;
@@ -25,10 +25,10 @@ use crate::web_ops::{cookie_header, session_cookie};
 
 /// The header naming what is uploaded: `book` (a GnuCash file, the default) or
 /// `statement` (a bank statement, FEAT-IMPORT-BANK).
-pub const UPLOAD_KIND_HEADER: &str = "x-ocash-upload-kind";
+pub const UPLOAD_KIND_HEADER: &str = "x-kuducash-upload-kind";
 
 /// The header carrying the file's name, percent-encoded.
-pub const FILE_NAME_HEADER: &str = "x-ocash-file-name";
+pub const FILE_NAME_HEADER: &str = "x-kuducash-file-name";
 
 pub async fn handle(
     State(state): State<AppState>,
@@ -122,7 +122,7 @@ async fn upload(
     let o = owner.clone();
     let p = path.clone();
     let added =
-        blocking(move || ocash_api::import::source_response(&s.imports, &o, p, file_name, true))
+        blocking(move || kuducash_api::import::source_response(&s.imports, &o, p, file_name, true))
             .await;
     match added {
         Ok(dto) => {
@@ -171,7 +171,7 @@ async fn upload_statement(
     let p = path.clone();
     let added = blocking(move || {
         let book = s.library.book_id_of(&resolved.handle)?;
-        ocash_api::statement::statement_source_response(
+        kuducash_api::statement::statement_source_response(
             &s.statements,
             &owner,
             book,
@@ -307,7 +307,7 @@ fn upload_path(folder: &Path) -> Result<PathBuf, ApiError> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|_| ApiError::new("app.random_source"))?;
     let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
-    Ok(folder.join(format!(".ocash-upload-{hex}.tmp")))
+    Ok(folder.join(format!(".kuducash-upload-{hex}.tmp")))
 }
 
 fn create_private(path: &Path) -> std::io::Result<std::fs::File> {

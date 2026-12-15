@@ -1,7 +1,7 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch, type Ref } from 'vue'
 import { useClient } from '@/api/index'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import type {
   ReconcilePageDto,
   ReconcileQueryDto,
@@ -30,7 +30,7 @@ export const reconcileKeys = {
 /** What the statement dialog shows (FEAT-RECONCILE 3.1, 3.2). */
 export function useReconcileStart(account: Ref<string | null>, sign: Ref<SignModeDto>) {
   const client = useClient()
-  return useQuery<ReconcileStartDto, OcashError>({
+  return useQuery<ReconcileStartDto, KuduCashError>({
     queryKey: computed(() => reconcileKeys.start(account.value ?? '', sign.value, localToday())),
     queryFn: () =>
       client.call('reconcile_start', {
@@ -52,7 +52,7 @@ export function useReconcileSummary(
   enabled: Ref<boolean>,
 ) {
   const client = useClient()
-  return useQuery<ReconcileSummaryDto, OcashError>({
+  return useQuery<ReconcileSummaryDto, KuduCashError>({
     queryKey: computed(() => reconcileKeys.summary(account.value, includeLater.value)),
     queryFn: () =>
       client.call(

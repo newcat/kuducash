@@ -2,8 +2,8 @@
 import { Sparkles } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import type { SuggestionLevelDto } from '@/api/generated/types'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 
 /**
  * The marker of a suggested category (FEAT-IMPORT-RULES 6.2): the sparkles icon and "Suggested"
@@ -16,14 +16,14 @@ const { t } = useI18n()
 
 <template>
   <span class="suggestion">
-    <OBadge aria-hidden="true">
+    <KBadge aria-hidden="true">
       <span class="suggestion__text"
-        ><OIcon :icon="Sparkles" />{{
+        ><KIcon :icon="Sparkles" />{{
           t(level === 'check' ? 'import_bank.suggestion.check' : 'import_bank.suggestion.suggested')
         }}</span
       >
-    </OBadge>
-    <span class="o-visually-hidden">{{
+    </KBadge>
+    <span class="k-visually-hidden">{{
       t(
         level === 'check'
           ? 'import_bank.suggestion.aria_check'
@@ -38,6 +38,6 @@ const { t } = useI18n()
 .suggestion__text {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-1);
+  gap: var(--k-space-1);
 }
 </style>

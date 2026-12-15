@@ -3,7 +3,7 @@ import type { CommodityView } from '../format/commodity'
 import { parseAmount } from './amount'
 import { separatorsFor } from './separators'
 
-/** A typed price or rate (UX-DESIGN-SYSTEM `OAmountInput` in price mode, DOM-PRICE rule 1). */
+/** A typed price or rate (UX-DESIGN-SYSTEM `KAmountInput` in price mode, DOM-PRICE rule 1). */
 export type PriceParse =
   | { ok: true; value: DecimalText; rounded: boolean; expression: boolean }
   | { ok: false; error: 'invalid' | 'not_positive' | 'division_by_zero' | 'too_large' }

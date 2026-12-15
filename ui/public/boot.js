@@ -14,7 +14,7 @@
   var theme = dark ? 'dark' : 'light'
   var density = 'comfortable'
   try {
-    var prefs = JSON.parse(window.localStorage.getItem('ocash.prefs.v1') || 'null')
+    var prefs = JSON.parse(window.localStorage.getItem('kuducash.prefs.v1') || 'null')
     if (prefs && typeof prefs === 'object') {
       if (prefs.theme === 'light' || prefs.theme === 'dark') theme = prefs.theme
       if (prefs.density === 'compact') density = 'compact'

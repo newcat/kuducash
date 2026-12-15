@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { testGlobal } from '@/test/global'
-import OToastHost from './OToastHost.vue'
+import KToastHost from './KToastHost.vue'
 import { resetToasts, useToast } from './toast'
 
 afterEach(() => {
@@ -19,7 +19,7 @@ describe('toasts', () => {
     vi.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
     const run = vi.fn()
-    render(OToastHost, { global: testGlobal() })
+    render(KToastHost, { global: testGlobal() })
     const { show } = useToast()
     show({ text: 'Deleted transaction', action: { label: 'Undo', run } })
     await nextTick()
@@ -42,7 +42,7 @@ describe('toasts', () => {
 
   it('a toast without an action goes after its duration', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    render(OToastHost, { global: testGlobal() })
+    render(KToastHost, { global: testGlobal() })
     useToast().show({ text: 'Saved' })
     await nextTick()
     expect(screen.queryByText('Saved')).not.toBeNull()

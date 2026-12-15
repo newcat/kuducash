@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import OConfirmDialog from '@/design-system/components/OConfirmDialog.vue'
+import KConfirmDialog from '@/design-system/components/KConfirmDialog.vue'
 import { useDraftsStore } from '@/stores/drafts'
 import { discardRequest } from './session'
 
@@ -28,7 +28,7 @@ function goToDraft() {
 </script>
 
 <template>
-  <OConfirmDialog
+  <KConfirmDialog
     :open="discardRequest !== null"
     :title="title"
     :consequence="t('drafts.confirm.consequence')"

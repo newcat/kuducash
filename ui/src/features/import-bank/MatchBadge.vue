@@ -4,8 +4,8 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import type { CategoryLabelDto, LineRowDto, MatchChoiceDto } from '@/api/generated/types'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OPopover from '@/design-system/components/OPopover.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KPopover from '@/design-system/components/KPopover.vue'
 import type { CommodityView } from '@/i18n/format/commodity'
 import MatchPopover from './MatchPopover.vue'
 
@@ -34,7 +34,7 @@ const details = useQuery({
 </script>
 
 <template>
-  <OPopover v-model:open="open" :label="t('import_bank.match.popover')">
+  <KPopover v-model:open="open" :label="t('import_bank.match.popover')">
     <template #trigger>
       <button
         type="button"
@@ -47,12 +47,12 @@ const details = useQuery({
         "
         @mouseenter="open = true"
       >
-        <OBadge>{{
+        <KBadge>{{
           t('import_bank.match.score', {
             matching: String(row.score?.matching ?? 0),
             available: String(row.score?.available ?? 0),
           })
-        }}</OBadge>
+        }}</KBadge>
       </button>
     </template>
     <MatchPopover
@@ -64,7 +64,7 @@ const details = useQuery({
       @choose="(c, s) => emit('choose', c, s)"
     />
     <p v-else>{{ t('import_bank.match.loading') }}</p>
-  </OPopover>
+  </KPopover>
 </template>
 
 <style scoped>
@@ -76,7 +76,7 @@ const details = useQuery({
   cursor: pointer;
 }
 .match-badge:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 </style>

@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LineRowDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
 import { useFormat } from '@/i18n/context'
 import { formatDate } from '@/i18n/format/date'
 import type { CommodityView } from '@/i18n/format/commodity'
@@ -51,7 +51,7 @@ const fields = computed(() => {
 </script>
 
 <template>
-  <ODialog v-model:open="open" :title="t('import_bank.details.title')">
+  <KDialog v-model:open="open" :title="t('import_bank.details.title')">
     <dl class="details">
       <template v-for="[label, value] in fields" :key="label">
         <dt>{{ label }}</dt>
@@ -59,22 +59,22 @@ const fields = computed(() => {
       </template>
     </dl>
     <footer class="details__footer">
-      <OButton variant="primary" @click="emit('close')">{{
+      <KButton variant="primary" @click="emit('close')">{{
         t('import_bank.details.close')
-      }}</OButton>
+      }}</KButton>
     </footer>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .details {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--o-space-2) var(--o-space-5);
-  margin: 0 0 var(--o-space-5);
+  gap: var(--k-space-2) var(--k-space-5);
+  margin: 0 0 var(--k-space-5);
 }
 .details dt {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .details dd {
   margin: 0;

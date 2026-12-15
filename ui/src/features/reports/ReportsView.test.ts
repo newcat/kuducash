@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NetWorthResultDto, ReportRequest } from '@/api/generated/types'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { mountShell, settle, stubLayout } from '@/test/shell'
 import { expectNoForbiddenTerm } from '@/test/terms'
 import { agg, netWorthReady, nwPoint, reportHandlers } from './testing'
@@ -83,7 +83,7 @@ describe('ReportsView', () => {
     await settle()
     expect(screen.getByRole('radio', { name: 'Table' }).getAttribute('aria-checked')).toBe('true')
     expect(
-      (JSON.parse(localStorage.getItem('ocash.prefs.v1') ?? '{}') as { reportView: string })
+      (JSON.parse(localStorage.getItem('kuducash.prefs.v1') ?? '{}') as { reportView: string })
         .reportView,
     ).toBe('table')
   })
@@ -219,7 +219,7 @@ describe('ReportsView', () => {
       handlers: reportHandlers({
         report_where_the_money_goes: (r) => {
           if (r.period.kind === 'this_fiscal_year')
-            throw new OcashError('report.fiscal_not_offered')
+            throw new KuduCashError('report.fiscal_not_offered')
           return reportHandlers().report_where_the_money_goes?.(r) as never
         },
       }),
@@ -233,7 +233,7 @@ describe('ReportsView', () => {
     expect(screen.queryByText(/isn't available any more/)).toBeNull()
   })
 
-  it('loading shows a skeleton, then OPending after 300 ms', async () => {
+  it('loading shows a skeleton, then KPending after 300 ms', async () => {
     const { router } = await mountShell({
       path: '/reports/net-worth',
       handlers: reportHandlers({ report_income_and_spending: () => new Promise(() => undefined) }),
@@ -241,7 +241,7 @@ describe('ReportsView', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await router.push('/reports/income-and-spending')
     await vi.advanceTimersByTimeAsync(0)
-    expect(document.querySelector('.o-skeleton')).not.toBeNull()
+    expect(document.querySelector('.k-skeleton')).not.toBeNull()
     // The skeleton has the chart's height, so nothing jumps when the chart arrives (9.3).
     expect(
       (document.querySelector('[data-testid="report-skeleton"]') as HTMLElement).style.blockSize,
@@ -251,7 +251,7 @@ describe('ReportsView', () => {
     expect(screen.queryByRole('status')).toBeNull()
     await vi.advanceTimersByTimeAsync(2)
     expect(screen.getByRole('status')).toBeTruthy()
-    expect(document.querySelector('.o-skeleton')).not.toBeNull()
+    expect(document.querySelector('.k-skeleton')).not.toBeNull()
   })
 
   it('error shows Try again and keeps the period', async () => {
@@ -260,7 +260,7 @@ describe('ReportsView', () => {
       path: '/reports/income-and-spending?period=last_year',
       handlers: reportHandlers({
         report_income_and_spending: (r) => {
-          if (broken) throw new OcashError('app.failed')
+          if (broken) throw new KuduCashError('app.failed')
           return reportHandlers().report_income_and_spending?.(r) as never
         },
       }),

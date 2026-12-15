@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { MockHandlers } from '@/api/mock'
 import type { DesktopOpenDto } from '@/api/generated/types'
 import { useCommandRegistry } from '@/commands/registry'
@@ -9,7 +9,7 @@ import { resetToasts } from '@/design-system/components/toast'
 import { writeBookState } from '@/stores/book-storage'
 import { BOOK, failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 
-const PATH = '/books/My finances.ocash'
+const PATH = '/books/My finances.kuducash'
 const PASSPHRASE = 'glacier tulip mortar violin'
 const KEY = '0C51-260Z-4RPK-8ET2-9585-EQK5-DHSQ-N0C8-HYB9-V95B-PAWW-1HYE-TQE0-NDFR'
 const FINANCES = { ...BOOK, name: 'My finances' }
@@ -26,7 +26,7 @@ async function desktopUnlock(over: MockHandlers = {}, remembered = false) {
   const handlers: MockHandlers = {
     ...book,
     book_overview: (r) => {
-      if (!unlocked) throw new OcashError('session.missing')
+      if (!unlocked) throw new KuduCashError('session.missing')
       return book.book_overview!(r)
     },
     keychain_available: () => ({ available: true }),
@@ -56,7 +56,7 @@ async function webUnlock(over: MockHandlers = {}, path = '/start', webFile?: nul
   const handlers: MockHandlers = {
     ...book,
     book_overview: (r) => {
-      if (!session) throw new OcashError('session.missing')
+      if (!session) throw new KuduCashError('session.missing')
       return book.book_overview!(r)
     },
     list_books: () => ({ books: [] }),
@@ -76,7 +76,7 @@ async function webUnlock(over: MockHandlers = {}, path = '/start', webFile?: nul
   // Any unlocked result starts the session, as the server's cookie would.
   const unlock = handlers.unlock
   handlers.unlock = async (r) => {
-    if (!unlock) throw new OcashError('api.unknown_operation')
+    if (!unlock) throw new KuduCashError('api.unknown_operation')
     const result = await unlock(r)
     if (result.kind === 'unlocked') session = true
     return result
@@ -102,7 +102,10 @@ describe('the unlock screen', () => {
   })
 
   it('FEAT-UNLOCK-AC1: desktop heading uses the recent-list name; Enter with the right passphrase opens the last view', async () => {
-    localStorage.setItem('ocash.recent.v1', JSON.stringify([{ path: PATH, name: 'My finances' }]))
+    localStorage.setItem(
+      'kuducash.recent.v1',
+      JSON.stringify([{ path: PATH, name: 'My finances' }]),
+    )
     writeBookState(BOOK.book_id, { lastRoute: '/accounts/checking' })
     const { router, client } = await desktopUnlock()
     expect(screen.getByRole('heading', { name: 'Unlock My finances' })).toBeTruthy()
@@ -119,8 +122,8 @@ describe('the unlock screen', () => {
   })
 
   it('FEAT-UNLOCK-AC2: web heading is the file name', async () => {
-    await webUnlock({}, '/unlock?file=household.ocash')
-    expect(screen.getByRole('heading', { name: 'Unlock household.ocash' })).toBeTruthy()
+    await webUnlock({}, '/unlock?file=household.kuducash')
+    expect(screen.getByRole('heading', { name: 'Unlock household.kuducash' })).toBeTruthy()
   })
 
   it('FEAT-UNLOCK-AC3: wrong passphrase announces the error, empties and focuses the field, loads no book data', async () => {
@@ -150,7 +153,7 @@ describe('the unlock screen', () => {
   })
 
   it('FEAT-UNLOCK-AC5: pasted lower-case key without hyphens unlocks; the banner offers Change passphrase', async () => {
-    const { client, shell } = await webUnlock({}, '/unlock?file=household.ocash')
+    const { client, shell } = await webUnlock({}, '/unlock?file=household.kuducash')
     await userEvent.click(screen.getByRole('button', { name: 'Use recovery key instead' }))
     const input = screen.getByLabelText<HTMLInputElement>('Recovery key')
     expect(document.activeElement).toBe(input)
@@ -160,7 +163,7 @@ describe('the unlock screen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Unlock' }))
     await settle()
     expect(client.calls.find((c) => c.name === 'unlock')?.request).toEqual({
-      file_name: 'household.ocash',
+      file_name: 'household.kuducash',
       key: { kind: 'recovery_key', recovery_key: KEY },
     })
     expect(shell.state).toMatchObject({ kind: 'open', recoveryUnlock: true })
@@ -169,7 +172,7 @@ describe('the unlock screen', () => {
   })
 
   it('FEAT-UNLOCK-AC6: a recovery key with one wrong character keeps Unlock disabled', async () => {
-    await webUnlock({}, '/unlock?file=household.ocash')
+    await webUnlock({}, '/unlock?file=household.kuducash')
     await userEvent.click(screen.getByRole('button', { name: 'Use recovery key instead' }))
     await userEvent.paste(KEY.replace('4RPK', '5RPK'))
     await settle()
@@ -199,7 +202,7 @@ describe('the unlock screen', () => {
   })
 
   it('FEAT-UNLOCK-AC12, UX-APP-SHELL-AC7: a deep link without a session opens that view after unlock', async () => {
-    sessionStorage.setItem('ocash.web.book.v1', 'household.ocash')
+    sessionStorage.setItem('kuducash.web.book.v1', 'household.kuducash')
     const { router } = await webUnlock({}, '/accounts/checking')
     expect(router.currentRoute.value.path).toBe('/unlock')
     expect(router.currentRoute.value.query.next).toBe('/accounts/checking')
@@ -212,7 +215,7 @@ describe('the unlock screen', () => {
     const { router } = await webUnlock(
       {
         list_books: () => ({
-          books: [{ file_name: 'household.ocash', status: 'unlockable' }],
+          books: [{ file_name: 'household.kuducash', status: 'unlockable' }],
         }),
       },
       '/accounts/checking',
@@ -221,10 +224,10 @@ describe('the unlock screen', () => {
     await settle()
     expect(router.currentRoute.value.path).toBe('/start')
     expect(router.currentRoute.value.query.next).toBe('/accounts/checking')
-    await userEvent.click(await screen.findByText('household.ocash'))
+    await userEvent.click(await screen.findByText('household.kuducash'))
     await settle()
     expect(router.currentRoute.value.query).toMatchObject({
-      file: 'household.ocash',
+      file: 'household.kuducash',
       next: '/accounts/checking',
     })
     await userEvent.type(field(), `${PASSPHRASE}{Enter}`)
@@ -235,7 +238,7 @@ describe('the unlock screen', () => {
   it('FEAT-UNLOCK-AC15: 429 with Retry-After 1 shows the countdown and disables Unlock until it ends', async () => {
     await webUnlock(
       { unlock: failWith('unlock.too_many_attempts', { retry_after_seconds: '1' }) },
-      '/unlock?file=household.ocash',
+      '/unlock?file=household.kuducash',
     )
     vi.useFakeTimers({ shouldAdvanceTime: true })
     await userEvent.type(field(), 'x{Enter}')
@@ -267,7 +270,7 @@ describe('the unlock screen', () => {
           return r
         },
       },
-      '/unlock?file=household.ocash',
+      '/unlock?file=household.kuducash',
     )
     await userEvent.type(field(), `${PASSPHRASE}{Enter}`)
     await settle()
@@ -276,7 +279,7 @@ describe('the unlock screen', () => {
         /There were 3 failed unlock attempts since you last unlocked\. The latest was .+ from 192\.168\.1\.40\./,
       ),
     ).toBeTruthy()
-    shell.unlockFor({ mode: 'web', file: 'household.ocash' })
+    shell.unlockFor({ mode: 'web', file: 'household.kuducash' })
     await settle()
     await userEvent.type(field(), `${PASSPHRASE}{Enter}`)
     await settle()
@@ -284,16 +287,16 @@ describe('the unlock screen', () => {
   })
 
   it('FEAT-UNLOCK-AC17, AC14: locked elsewhere and server restart reasons', async () => {
-    const { shell } = await webUnlock({}, '/unlock?file=household.ocash')
+    const { shell } = await webUnlock({}, '/unlock?file=household.kuducash')
     shell.unlockFor(
-      { mode: 'web', file: 'household.ocash' },
+      { mode: 'web', file: 'household.kuducash' },
       { reason: 'session.locked_elsewhere' },
     )
     await settle()
     expect(screen.getByText('Locked on another device or tab.')).toBeTruthy()
-    shell.unlockFor({ mode: 'web', file: 'household.ocash' }, { reason: 'session.unknown' })
+    shell.unlockFor({ mode: 'web', file: 'household.kuducash' }, { reason: 'session.unknown' })
     await settle()
-    expect(screen.getByText('The ocash server restarted, so your book was locked.')).toBeTruthy()
+    expect(screen.getByText('The KuduCash server restarted, so your book was locked.')).toBeTruthy()
   })
 
   it('FEAT-UNLOCK-AC18: needs_migration after unlock shows the migration screen', async () => {
@@ -302,29 +305,29 @@ describe('the unlock screen', () => {
         unlock: () => ({
           kind: 'needs_migration',
           format_version: 1,
-          backup_file_name: 'household.before-upgrade.ocash',
+          backup_file_name: 'household.before-upgrade.kuducash',
         }),
       },
-      '/unlock?file=household.ocash',
+      '/unlock?file=household.kuducash',
     )
     await userEvent.type(field(), `${PASSPHRASE}{Enter}`)
     await settle()
     expect(shell.state).toMatchObject({
       kind: 'migration',
-      backupFileName: 'household.before-upgrade.ocash',
+      backupFileName: 'household.before-upgrade.kuducash',
     })
     expect(router.currentRoute.value.path).toBe('/migration')
   })
 
   it('FEAT-UNLOCK-AC19: keyboard only, visible labels, no forbidden term', async () => {
-    const { shell } = await webUnlock({}, '/unlock?file=household.ocash')
+    const { shell } = await webUnlock({}, '/unlock?file=household.kuducash')
     expect(document.activeElement).toBe(field())
     await userEvent.keyboard(PASSPHRASE)
     await userEvent.keyboard('{Enter}')
     await settle()
     expect(shell.state.kind).toBe('open')
     cleanup()
-    await webUnlock({}, '/unlock?file=household.ocash')
+    await webUnlock({}, '/unlock?file=household.kuducash')
     for (const input of document.querySelectorAll('input')) {
       expect(document.querySelector(`label[for="${input.id}"]`)?.textContent.trim()).toBeTruthy()
     }
@@ -342,7 +345,7 @@ describe('the unlock screen', () => {
   })
 
   it('NFR-SECURITY-AC20: after unlock no secret in pinia, query cache, URL or storage, field empty', async () => {
-    const { shell, router, queryClient } = await webUnlock({}, '/unlock?file=household.ocash')
+    const { shell, router, queryClient } = await webUnlock({}, '/unlock?file=household.kuducash')
     const input = field()
     await userEvent.type(input, PASSPHRASE)
     await userEvent.keyboard('{Enter}')
@@ -381,7 +384,7 @@ describe('the unlock screen', () => {
             }
           }),
       },
-      '/unlock?file=household.ocash',
+      '/unlock?file=household.kuducash',
     )
     await userEvent.type(field(), `${PASSPHRASE}{Enter}`)
     expect(field().readOnly).toBe(true)
@@ -406,15 +409,15 @@ describe('the unlock screen', () => {
         session_status: () => ({
           idle_seconds_left: 900,
           max_seconds_left: 3600,
-          file_name: 'household.ocash',
+          file_name: 'household.kuducash',
         }),
       }),
     })
     await settle()
-    expect(shell.target).toEqual({ mode: 'web', file: 'household.ocash' })
+    expect(shell.target).toEqual({ mode: 'web', file: 'household.kuducash' })
     await useCommandRegistry().byId('book.lock')?.run()
     await settle()
-    expect(screen.getByRole('heading', { name: 'Unlock household.ocash' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Unlock household.kuducash' })).toBeTruthy()
   })
 
   it('FEAT-UNLOCK 6.3: unlock_allowed false shows the plain-HTTP explanation instead of the form', async () => {
@@ -427,7 +430,7 @@ describe('the unlock screen', () => {
           session_max_hours: 12,
         }),
       },
-      '/unlock?file=household.ocash',
+      '/unlock?file=household.kuducash',
     )
     await settle()
     expect(screen.getByText(/books can't be unlocked over an unencrypted connection/)).toBeTruthy()
@@ -447,6 +450,8 @@ describe('the unlock screen', () => {
     expect(
       screen.getByRole('checkbox', { name: 'Remember on this device' }).hasAttribute('disabled'),
     ).toBe(true)
-    expect(screen.getByText('Your system has no password storage that ocash can use.')).toBeTruthy()
+    expect(
+      screen.getByText('Your system has no password storage that KuduCash can use.'),
+    ).toBeTruthy()
   })
 })

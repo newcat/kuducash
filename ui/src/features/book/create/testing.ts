@@ -1,7 +1,7 @@
 // Test helpers for the setup flow; imported by tests only.
 import { screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { CreateBookDto, StrengthDto, TemplateNodeDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { BOOK, mountShell, openBookHandlers, settle } from '@/test/shell'
@@ -31,7 +31,7 @@ export const MINIMAL: TemplateNodeDto[] = [
 
 export const createdDto = (protectedBook: boolean): CreateBookDto => ({
   book: { ...BOOK, name: 'Meine Finanzen', encrypted: protectedBook },
-  file_name: 'Meine Finanzen.ocash',
+  file_name: 'Meine Finanzen.kuducash',
   recovery_key: protectedBook ? KEY : null,
 })
 
@@ -42,7 +42,7 @@ export async function mountSetup(mode: 'desktop' | 'web', over: MockHandlers = {
   const handlers: MockHandlers = {
     ...book,
     book_overview: (r) => {
-      if (!opened || !book.book_overview) throw new OcashError('session.missing')
+      if (!opened || !book.book_overview) throw new KuduCashError('session.missing')
       return book.book_overview(r)
     },
     list_books: () => ({ books: [] }),
@@ -53,7 +53,7 @@ export async function mountSetup(mode: 'desktop' | 'web', over: MockHandlers = {
       session_max_hours: 12,
     }),
     create_defaults: () => ({ folder: '/home/anna/Dokumente' }),
-    preview_book_file: (r) => ({ file_name: `${r.name}.ocash` }),
+    preview_book_file: (r) => ({ file_name: `${r.name}.kuducash` }),
     keychain_available: () => ({ available: true }),
     estimate_passphrase: () => STRONG,
     create_book: (r) => {

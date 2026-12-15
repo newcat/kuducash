@@ -2,10 +2,10 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DateText, RowStatusDto } from '@/api/generated/types'
-import ODateInput from '@/design-system/components/ODateInput.vue'
-import OField from '@/design-system/components/OField.vue'
-import OSelect from '@/design-system/components/OSelect.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KDateInput from '@/design-system/components/KDateInput.vue'
+import KField from '@/design-system/components/KField.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import { debounce } from '@/lib/debounce'
 import { useRegisterFilters, type PeriodChoice } from '@/stores/register-filters'
 
@@ -94,31 +94,31 @@ defineExpose({
 
 <template>
   <div ref="root" class="filter-bar" role="search" :aria-label="t('register.filter.label')">
-    <OField :label="t('register.filter.period')">
-      <OSelect v-model="period" :options="periodOptions" :label="t('register.filter.period')" />
-    </OField>
+    <KField :label="t('register.filter.period')">
+      <KSelect v-model="period" :options="periodOptions" :label="t('register.filter.period')" />
+    </KField>
     <template v-if="period === 'custom'">
-      <OField :label="t('register.filter.from')">
-        <ODateInput
+      <KField :label="t('register.filter.from')">
+        <KDateInput
           :model-value="state.custom.from"
           :label="t('register.filter.from')"
           @update:model-value="setCustom('from', $event)"
         />
-      </OField>
-      <OField :label="t('register.filter.to')">
-        <ODateInput
+      </KField>
+      <KField :label="t('register.filter.to')">
+        <KDateInput
           :model-value="state.custom.to"
           :label="t('register.filter.to')"
           @update:model-value="setCustom('to', $event)"
         />
-      </OField>
+      </KField>
     </template>
-    <OField :label="t('register.filter.search')" class="filter-bar__text">
-      <OTextInput v-model="text" type="search" />
-    </OField>
-    <OField v-if="!category" :label="t('register.filter.status')">
-      <OSelect v-model="status" :options="statusOptions" :label="t('register.filter.status')" />
-    </OField>
+    <KField :label="t('register.filter.search')" class="filter-bar__text">
+      <KTextInput v-model="text" type="search" />
+    </KField>
+    <KField v-if="!category" :label="t('register.filter.status')">
+      <KSelect v-model="status" :options="statusOptions" :label="t('register.filter.status')" />
+    </KField>
   </div>
 </template>
 
@@ -127,11 +127,11 @@ defineExpose({
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--o-space-4);
-  padding-block: var(--o-space-3);
+  gap: var(--k-space-4);
+  padding-block: var(--k-space-3);
 }
 .filter-bar__text {
   flex: 1;
-  min-inline-size: calc(var(--o-space-9) * 3);
+  min-inline-size: calc(var(--k-space-9) * 3);
 }
 </style>

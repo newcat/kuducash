@@ -1,4 +1,4 @@
-# ocash UI
+# KuduCash UI
 
 The Vue 3 + TypeScript app shared by the desktop shell and the web server (ADR 0002,
 ADR 0003). Read [`docs/architecture.md`](../docs/architecture.md) for where it sits.
@@ -9,14 +9,14 @@ Run them with `pnpm -C ui <script>`, or through the `justfile` at the repository
 
 | Script                              | What it does                                                                                                           |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `dev`                               | Vite dev server. The UI talks to `ocash-server` through `/api/v1` (`just dev-ui`).                                     |
+| `dev`                               | Vite dev server. The UI talks to `kuducash-server` through `/api/v1` (`just dev-ui`).                                  |
 | `build`                             | Type check, then the production build in `dist/` (embedded by both shells).                                            |
 | `build:gallery` / `preview:gallery` | The design-system gallery as its own build (`dist-gallery/`, port 4174).                                               |
 | `lint`, `format`, `typecheck`       | ESLint (strict type-checked) and Prettier; `vue-tsc`.                                                                  |
 | `test`                              | Vitest unit and component tests (jsdom). Part of `just check`.                                                         |
 | `test:perf`                         | Hot-path tests (`*.perf.ts`, e.g. P5 palette matching). Only `just perf` runs them (NFR-PERFORMANCE-AC4).              |
 | `check:i18n`                        | Catalog check: keys used in code exist, languages match, placeholders match, plain-mode copy uses no accounting terms. |
-| `check:styles`                      | Only `--o-*` design tokens and logical properties in styles; `OConfirmDialog` only where allowed.                      |
+| `check:styles`                      | Only `--k-*` design tokens and logical properties in styles; `KConfirmDialog` only where allowed.                      |
 | `check:bundle`                      | The production build contains no trace of the gallery (UX-DESIGN-SYSTEM-AC17).                                         |
 
 `just check` runs all of the above except `test:perf`. `just e2e` builds the app and the
@@ -31,12 +31,12 @@ Testing Library, and the whole shell against a mock client through `mountShell`
 
 ## Layout of `src/`
 
-- `api/` — the `OcashClient` interface, its Tauri and HTTP implementations, the generated
+- `api/` — the `KuduCashClient` interface, its Tauri and HTTP implementations, the generated
   contract types (`api/generated/`, from `just gen`; never edit them) and the TanStack Query
-  hooks. Every edit goes through `useOcashMutation`, which refuses while the server is
+  hooks. Every edit goes through `useKuduCashMutation`, which refuses while the server is
   unreachable.
 - `platform/` — the `Platform` interface: window title, close confirmation, zoom, locales.
-- `design-system/` — tokens (`tokens/`) and the `O*` components (UX-DESIGN-SYSTEM).
+- `design-system/` — tokens (`tokens/`) and the `K*` components (UX-DESIGN-SYSTEM).
 - `shell/` — the app shell (UX-APP-SHELL): states, routes, layout, sidebar and account tree,
   focus and titles, sessions, idle locking, banners.
 - `commands/` — the command registry, global commands, keyboard model, shortcut help, undo
@@ -51,7 +51,7 @@ Testing Library, and the whole shell against a mock client through `mountShell`
 
 ## The gallery
 
-Every `O*` component in every state, both themes and both densities: run
+Every `K*` component in every state, both themes and both densities: run
 `pnpm -C ui dev --mode gallery` and open `/_design`, or run `just e2e`, which builds and
 checks it. The production build never contains it (`check:bundle`). Add a new component to the
 gallery in the same change that adds the component (UX-DESIGN-SYSTEM §12).

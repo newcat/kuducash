@@ -2,7 +2,7 @@
 import { TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import type { BucketDto, BucketKindDto } from '@/api/generated/types'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 import ChartGrid from './ChartGrid.vue'
 import ChartTooltip from './ChartTooltip.vue'
 import { linearScale } from './scale'
@@ -97,7 +97,7 @@ const column = computed(() =>
 </script>
 
 <template>
-  <g class="o-line">
+  <g class="k-line">
     <ChartGrid
       :ticks="scale.ticks"
       :left="MARGIN.left"
@@ -112,7 +112,7 @@ const column = computed(() =>
     <path
       v-for="p in paths"
       :key="p.s.name"
-      class="o-chart__mark o-line__path"
+      class="k-chart__mark k-line__path"
       :d="p.d"
       :stroke="p.s.tone"
       :stroke-width="p.s.emphasis ? 2 : 1"
@@ -122,7 +122,7 @@ const column = computed(() =>
       <circle
         v-for="(v, i) in p.s.emphasis ? p.s.values : []"
         :key="i"
-        class="o-chart__mark o-line__point"
+        class="k-chart__mark k-line__point"
         :cx="x(i)"
         :cy="y(v.known.amount)"
         r="3"
@@ -130,27 +130,27 @@ const column = computed(() =>
       />
     </template>
 
-    <OIcon
+    <KIcon
       v-for="w in warnings"
       :key="w.first"
       :icon="TriangleAlert"
-      class="o-chart__warn"
+      class="k-chart__warn"
       :data-first="w.first"
       :x="w.x - ICON / 2"
       :y="w.y - ICON - 6"
     />
 
-    <g v-for="e in ends" :key="e.s.name" class="o-line__end">
+    <g v-for="e in ends" :key="e.s.name" class="k-line__end">
       <text
         :x="MARGIN.left + plot.w + 10"
         :y="e.top"
         :fill="e.s.tone"
-        class="o-line__name"
+        class="k-line__name"
         dy="0.32em"
       >
         {{ e.s.name }}
       </text>
-      <text :x="MARGIN.left + plot.w + 10" :y="e.top + 14" class="o-line__amount" dy="0.32em">
+      <text :x="MARGIN.left + plot.w + 10" :y="e.top + 14" class="k-line__amount" dy="0.32em">
         {{ e.text }}
       </text>
     </g>
@@ -158,7 +158,7 @@ const column = computed(() =>
     <rect
       v-for="(b, i) in buckets"
       :key="b.first"
-      class="o-line__hit"
+      class="k-line__hit"
       :x="x(i) - column / 2"
       :y="MARGIN.top"
       :width="column"
@@ -177,7 +177,7 @@ const column = computed(() =>
       testid="line-tip"
     >
       <line
-        class="o-line__guide"
+        class="k-line__guide"
         :x1="x(shown)"
         :x2="x(shown)"
         :y1="MARGIN.top"
@@ -185,7 +185,7 @@ const column = computed(() =>
       />
       <circle
         v-if="focused"
-        class="o-line__ring"
+        class="k-line__ring"
         :cx="x(shown)"
         :cy="y(series.find((s) => s.emphasis)?.values[shown]?.known.amount ?? '0')"
         r="7"
@@ -197,31 +197,31 @@ const column = computed(() =>
 </template>
 
 <style scoped>
-.o-line__amount {
-  fill: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
-  font-variant-numeric: var(--o-font-numeric);
+.k-line__amount {
+  fill: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
+  font-variant-numeric: var(--k-font-numeric);
 }
-.o-line__name {
-  font-size: var(--o-text-sm);
-  font-weight: var(--o-weight-semibold);
+.k-line__name {
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-weight-semibold);
 }
-.o-line__path {
+.k-line__path {
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.o-line__hit {
+.k-line__hit {
   fill: transparent;
 }
-.o-line__guide {
-  stroke: var(--o-color-border);
+.k-line__guide {
+  stroke: var(--k-color-border);
   stroke-width: 1px;
 }
-.o-line__ring {
-  stroke: var(--o-color-focus);
+.k-line__ring {
+  stroke: var(--k-color-focus);
 }
 @media (forced-colors: active) {
-  .o-line__path {
+  .k-line__path {
     stroke: CanvasText;
   }
 }

@@ -7,16 +7,16 @@
 .search-view__line {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .search-view__note {
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
 }
 .search-view__amount s {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .search-view__amounts {
   display: inline-flex;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }

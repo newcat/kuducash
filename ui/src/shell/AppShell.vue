@@ -33,7 +33,7 @@ import { openBookAt } from '@/features/book/open'
 import {
   dropOnOpenWindow,
   importGnucashCommand,
-  isOcashFile,
+  isKuduCashFile,
   sourceForPath,
 } from '@/features/import-gnucash/commands'
 import { dropStatement } from '@/features/import-bank/commands'
@@ -178,7 +178,7 @@ function registerAccount(): string | null {
 // drops.
 const stopOpenDrop = platform.onFileDrop((paths) => {
   const path = paths[0]
-  if (shell.state.kind !== 'open' || path === undefined || isOcashFile(path)) return
+  if (shell.state.kind !== 'open' || path === undefined || isKuduCashFile(path)) return
   void (async () => {
     if (await dropOnOpenWindow(path, { client, platform, report })) return
     const handled = await dropStatement(path, {
@@ -190,7 +190,7 @@ const stopOpenDrop = platform.onFileDrop((paths) => {
       },
       report,
     })
-    if (!handled) useToast().show({ text: t('book.problem.not_an_ocash_book') })
+    if (!handled) useToast().show({ text: t('book.problem.not_a_kuducash_book') })
   })()
 })
 const unregisterPrefs = registry.register(prefsCommands(prefs))
@@ -332,16 +332,16 @@ onBeforeUnmount(() => {
   <CommandPalette v-if="shell.state.kind === 'open'" :view="currentView()" />
   <ShortcutHelp :view="currentView()" />
   <DiscardDraftsDialog />
-  <div class="o-visually-hidden" aria-live="polite">{{ announcement }}</div>
+  <div class="k-visually-hidden" aria-live="polite">{{ announcement }}</div>
 </template>
 
 <style scoped>
 .app-shell__plain {
   box-sizing: border-box;
   min-block-size: 100%;
-  max-inline-size: calc(var(--o-space-9) * 12);
+  max-inline-size: calc(var(--k-space-9) * 12);
   margin-inline: auto;
-  padding: var(--o-space-9) var(--o-space-6);
+  padding: var(--k-space-9) var(--k-space-6);
 }
 .app-shell__plain:focus {
   outline: none;

@@ -2,8 +2,8 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FilterCountsDto, LineFilterDto } from '@/api/generated/types'
-import OField from '@/design-system/components/OField.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KField from '@/design-system/components/KField.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import { useFormat } from '@/i18n/context'
 import { formatDecimal } from '@/i18n/format/number'
 import { debounce } from '@/lib/debounce'
@@ -51,9 +51,9 @@ const count = (f: LineFilterDto): string =>
         <span class="review-filters__count">{{ count(f) }}</span>
       </button>
     </div>
-    <OField :label="t('import_bank.filter.search')" class="review-filters__text">
-      <OTextInput v-model="typed" type="search" />
-    </OField>
+    <KField :label="t('import_bank.filter.search')" class="review-filters__text">
+      <KTextInput v-model="typed" type="search" />
+    </KField>
   </div>
 </template>
 
@@ -62,40 +62,40 @@ const count = (f: LineFilterDto): string =>
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .review-filters__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .review-filters__chip {
   display: inline-flex;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   align-items: center;
-  padding: var(--o-space-2) var(--o-space-4);
-  border: 1px solid var(--o-color-border);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-surface);
-  color: var(--o-color-text);
+  padding: var(--k-space-2) var(--k-space-4);
+  border: 1px solid var(--k-color-border);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-surface);
+  color: var(--k-color-text);
   font: inherit;
   cursor: pointer;
 }
 .review-filters__chip[aria-pressed='true'] {
-  border-color: var(--o-color-accent);
-  background: var(--o-color-surface-selected);
-  font-weight: var(--o-weight-semibold);
+  border-color: var(--k-color-accent);
+  background: var(--k-color-surface-selected);
+  font-weight: var(--k-weight-semibold);
 }
 .review-filters__chip:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 .review-filters__count {
-  color: var(--o-color-text-muted);
-  font-variant-numeric: var(--o-font-numeric);
+  color: var(--k-color-text-muted);
+  font-variant-numeric: var(--k-font-numeric);
 }
 .review-filters__text {
   flex: 1;
-  min-inline-size: calc(var(--o-space-9) * 3);
+  min-inline-size: calc(var(--k-space-9) * 3);
 }
 </style>

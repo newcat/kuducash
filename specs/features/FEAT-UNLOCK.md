@@ -60,17 +60,17 @@ failed attempts honestly.
 
 ### 2. The unlock screen
 
-1. A calm, centred column (`--o-measure`) in the main area. There is no sidebar, because
-   no book is open (UX-APP-SHELL 1). The window title is "ocash" (UX-APP-SHELL 9.2).
+1. A calm, centred column (`--k-measure`) in the main area. There is no sidebar, because
+   no book is open (UX-APP-SHELL 1). The window title is "KuduCash" (UX-APP-SHELL 9.2).
 2. **Heading:** "Unlock {book}". `{book}` is the book name if the desktop recent-books list
    knows it (UX-APP-SHELL 2.2), and otherwise the file name. In web mode it's always the
    file name (DOM-BOOK rule 22).
-3. **Status message** (`OInlineMessage`, `info`), only when it applies, one at a time, in
+3. **Status message** (`KInlineMessage`, `info`), only when it applies, one at a time, in
    this priority:
    1. "Unfinished transactions were discarded when the book locked." (UX-APP-SHELL 4.7)
    2. "Locked after {n} minutes without activity." (idle lock, NFR-SECURITY 3)
    3. "Locked because your computer went to sleep." / "…the screen was locked."
-   4. "The ocash server restarted, so your book was locked." (web; known when an existing
+   4. "The KuduCash server restarted, so your book was locked." (web; known when an existing
       session cookie is rejected as unknown)
    5. "Your session ended after {n} hours." (web, maximum session length)
    6. "Locked on another device or tab." (web, "Lock everywhere", or a passphrase change
@@ -83,7 +83,7 @@ failed attempts honestly.
 5. **Remember on this device** (desktop only, checkbox, off by default, disabled with an
    explanation if no keychain is available, NFR-SECURITY 8.3).
 6. **Unlock** (primary button). `Enter` in the field also unlocks.
-7. **Use recovery key instead** (an `OLink`-styled button) switches the field to a
+7. **Use recovery key instead** (an `KLink`-styled button) switches the field to a
    recovery-key field (section 3). **Use passphrase instead** switches back.
 8. **Secondary actions:** **Open another book…** (desktop: the start screen in the same
    window) and **Choose another book** (web: the start screen).
@@ -109,7 +109,7 @@ failed attempts honestly.
    plus **Use passphrase instead**. This keeps "Lock" meaningful as a visible state, even
    for remembered books.
 3. If the remembered key doesn't unlock the book (e.g. the passphrase was changed on
-   another device), ocash deletes the keychain entry (NFR-SECURITY 8.2) and shows the
+   another device), KuduCash deletes the keychain entry (NFR-SECURITY 8.2) and shows the
    unlock screen with status message 7.
 4. Ticking "Remember on this device" on the unlock screen stores the key after a
    successful unlock.
@@ -170,7 +170,7 @@ failed attempts honestly.
 2. **Other outcomes** while unlocking (`Damaged`, `TooNew`, `NotFound`, `InUse`, …) are shown
    inline with a next step (UX-APP-SHELL 1.1).
 3. **Pending:** while the key is derived (about a second), the Unlock button shows its
-   pending state (UX-DESIGN-SYSTEM `OButton`), and the field is read-only.
+   pending state (UX-DESIGN-SYSTEM `KButton`), and the field is read-only.
 
 ### 9. Commands
 
@@ -187,8 +187,8 @@ The unlock screen has no palette (UX-APP-SHELL 6.8).
   it is opened, then the unlock screen shows "Unlock My finances" with the passphrase
   field focused. Typing the correct passphrase and pressing Enter opens the book on its
   last view.
-- **FEAT-UNLOCK-AC2**: Given web mode and a book file `household.ocash`, when it is chosen on
-  the start screen, then the heading is "Unlock household.ocash" (never the book name).
+- **FEAT-UNLOCK-AC2**: Given web mode and a book file `household.kuducash`, when it is chosen on
+  the start screen, then the heading is "Unlock household.kuducash" (never the book name).
 - **FEAT-UNLOCK-AC3**: Given a wrong passphrase, then the inline error is shown and
   announced, the field is empty and focused, and no book data is loaded.
 - **FEAT-UNLOCK-AC4**: Given Caps Lock on while typing in the passphrase field, then the
@@ -219,7 +219,7 @@ The unlock screen has no palette (UX-APP-SHELL 6.8).
   then tab B shows the unlock screen within 1 second. When tab A unlocks again, then tab B
   returns to its view within 1 second.
 - **FEAT-UNLOCK-AC14**: Given the server restarts while a tab is open, when the tab makes its
-  next request, then it shows the unlock screen with "The ocash server restarted, so your
+  next request, then it shows the unlock screen with "The KuduCash server restarted, so your
   book was locked."
 - **FEAT-UNLOCK-AC15**: Given six failed unlocks from one address, then the screen shows "Too
   many attempts. Try again in 1 second." with a countdown, and Unlock is disabled until
@@ -242,7 +242,7 @@ The unlock screen has no palette (UX-APP-SHELL 6.8).
   book…", "Choose another book", "That passphrase doesn't unlock this book.", "That
   recovery key doesn't unlock this book.", plus the status messages in section 2.3.
 - The unlock screen shows no amounts, account names or other book data.
-- Pending: the derivation pending state uses `OButton` pending (UX-DESIGN-SYSTEM).
+- Pending: the derivation pending state uses `KButton` pending (UX-DESIGN-SYSTEM).
 
 ## Out of scope
 

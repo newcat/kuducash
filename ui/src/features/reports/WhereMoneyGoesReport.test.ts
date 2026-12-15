@@ -93,12 +93,12 @@ async function open(result: Handler, path = PATH) {
 }
 const chart = () => screen.getByRole('group', { name: /^Spending by category/ })
 const bars = () =>
-  [...document.querySelectorAll('.o-ranked__bar--click, .o-ranked__bar')].filter(
-    (e) => !e.classList.contains('o-chart__pattern'),
+  [...document.querySelectorAll('.k-ranked__bar--click, .k-ranked__bar')].filter(
+    (e) => !e.classList.contains('k-chart__pattern'),
   )
 /** Each row's texts (name, then value), joined with a space. */
 const rowTexts = () =>
-  [...document.querySelectorAll('.o-ranked__row')].map((r) =>
+  [...document.querySelectorAll('.k-ranked__row')].map((r) =>
     [...r.querySelectorAll('text')].map((t) => t.textContent.trim()).join(' '),
   )
 
@@ -121,8 +121,8 @@ describe('WhereMoneyGoesReport', () => {
     expect(rows[10]).toBe('Other (4 categories) €610.20 · <1 %')
     // One hue; Other in the muted tone.
     const fills = bars().map((b) => b.getAttribute('fill'))
-    expect(fills.slice(0, 10).every((f) => f === 'var(--o-color-chart-1)')).toBe(true)
-    expect(fills[10]).toBe('var(--o-color-text-muted)')
+    expect(fills.slice(0, 10).every((f) => f === 'var(--k-color-chart-1)')).toBe(true)
+    expect(fills[10]).toBe('var(--k-color-text-muted)')
     // Bars start at a zero baseline: longer amount, longer bar.
     const widths = bars().map((b) => new Decimal(b.getAttribute('width') ?? '0'))
     expect(widths[0]?.gt(widths[9] ?? 0)).toBe(true)
@@ -280,9 +280,9 @@ describe('WhereMoneyGoesReport', () => {
         { total: agg('550.00') },
       ),
     )
-    expect(document.querySelectorAll('.o-chart__warn')).toHaveLength(1)
+    expect(document.querySelectorAll('.k-chart__warn')).toHaveLength(1)
     const user = userEvent.setup()
-    await user.click(document.querySelectorAll('.o-ranked__bar')[1] as Element)
+    await user.click(document.querySelectorAll('.k-ranked__bar')[1] as Element)
     await settle()
     expect(router.currentRoute.value.path).toBe('/reports/where-the-money-goes')
   })

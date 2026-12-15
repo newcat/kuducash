@@ -28,7 +28,7 @@ depends_on:
 The user picks **Import statement…** in an account, chooses a statement file downloaded
 from their bank (OFX, QFX or CAMT.053), and sees every line of it in a **review table**
 before anything is saved. Each line is either **new**, a **match** for a transaction
-already in the account, or **already imported**. Matches show how sure ocash is ("3 of
+already in the account, or **already imported**. Matches show how sure KuduCash is ("3 of
 4") and, on hover or focus, which criteria agreed and how the values differ. For a match
 the user keeps their own transaction or takes the bank's version. A new line needs a
 category from the user. Then **Import** saves the ready lines as one change that can be
@@ -52,14 +52,14 @@ GnuCash imports OFX/QFX and CAMT (via AqBanking) through its "generic import mat
 - the score is shown as coloured bars with no explanation, so the user can't tell _why_
   something was matched.
 
-ocash keeps both layers, and improves on GnuCash in three ways:
+KuduCash keeps both layers, and improves on GnuCash in three ways:
 
 - the score is shown as a number of matching criteria, and the details say which
   criteria matched and how the values differ;
 - the user decides per match whether their own version or the bank's wins;
 - the whole import is one undoable change (DOM-HISTORY-AC9).
 
-ocash suggests the category of a new line from the book's past transactions
+KuduCash suggests the category of a new line from the book's past transactions
 (FEAT-IMPORT-RULES): confident suggestions make the line ready, the others wait for the
 user, and without a suggestion the user fills the category in.
 
@@ -69,7 +69,7 @@ user, and without a suggestion the user fills the category in.
 - As a user, I want to see every line before it's saved, and give each one a category.
 - As a user who enters some payments by hand, I want those recognised in the statement,
   so they aren't added twice, and to choose whether my version or the bank's is kept.
-- As a user, I want to know why ocash thinks two transactions are the same.
+- As a user, I want to know why KuduCash thinks two transactions are the same.
 - As a user who downloads overlapping statements, I want lines I imported before to be
   skipped automatically.
 - As a user, I want to undo an import in one step if I picked the wrong account or file.
@@ -134,7 +134,7 @@ user, and without a suggestion the user fills the category in.
    - **QFX** is OFX with additional Intuit elements, which are ignored;
    - **CAMT.053**: an XML `Document` whose namespace is
      `urn:iso:std:iso:20022:tech:xsd:camt.053.001.NN`, versions 02 to 13.
-2. Anything else gets "ocash can't read this file. Choose an OFX, QFX or CAMT.053
+2. Anything else gets "KuduCash can't read this file. Choose an OFX, QFX or CAMT.053
    statement from your bank." A recognised file that can't be read gets "This statement
    couldn't be read. It may be damaged." Neither message shows file content. Once
    FEAT-IMPORT-CSV is implemented, a text file that is none of the above goes to its
@@ -183,7 +183,7 @@ text and a bank reference.
    texts of each `TxDtls` go to the transaction's notes, one per line, after the payment
    text if there is one.
 8. **Problems:** a line that breaks rules 1 or 2 is shown in the review with the reason
-   and can't be imported; the other lines can. Texts longer than ocash allows are
+   and can't be imported; the other lines can. Texts longer than KuduCash allows are
    shortened as in FEAT-IMPORT-GNUCASH 5.7, with the full text in the transaction's
    notes, after the lines of rules 4 and 7.
 9. **Not read:** pending entries (CAMT `Sts` other than `BOOK`/`Book`), OFX
@@ -196,7 +196,7 @@ text and a bank reference.
 
 ### 5. The review table
 
-1. A virtualised `OTable` with one row per candidate, ordered by date, then file order.
+1. A virtualised `KTable` with one row per candidate, ordered by date, then file order.
    Columns: **Status**, **Date**, **Description**, **Category**, **Amount** (with the
    money in/out convention of FEAT-REGISTER 4), and **Match**. The Description cell
    shows the line's payment text below the description, as the register shows notes
@@ -213,7 +213,7 @@ text and a bank reference.
    - **Skipped:** the user excluded the line (`Delete` or **Skip**). Restorable with
      **Include**.
    - **Problem:** can't be imported (section 4.8). The reason is shown in the row.
-3. **Category** for a New line: the same `OCombobox` as the register's Category / account
+3. **Category** for a New line: the same `KCombobox` as the register's Category / account
    field (FEAT-REGISTER 5.2 item 4), including "Create category '…'", but listing only
    accounts in the target account's currency. A transfer to another account is chosen
    the same way. A New line starts with the category suggested by FEAT-IMPORT-RULES, or
@@ -253,14 +253,14 @@ Matching runs in the core when the file is read, against the target account's sp
      and last date of the file's readable lines; FEAT-IMPORT-CSV 6.4).
 3. **Criteria and score.** Each candidate split is compared on these criteria:
 
-   | Criterion   | Matches when                                                                                                                            | Detail shown                                                                                  |
-   | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-   | Amount      | always (required by rule 2)                                                                                                             | "Same amount: −42.50"                                                                         |
-   | Date        | same post date                                                                                                                          | "2 days apart: 03 Nov 2026 in the file, 05 Nov 2026 in ocash"                                 |
-   | Description | both texts share a word of at least 3 letters, ignoring case, accents, digits and punctuation (NFR-I18N 8.3), or one contains the other | "'REWE SAGT DANKE 4711' in the file, 'REWE Markt' in ocash", with the shared word highlighted |
-   | Number      | both have a number and they are equal                                                                                                   | "No number in the file" / "1043 in the file, 1044 in ocash"                                   |
+   | Criterion   | Matches when                                                                                                                            | Detail shown                                                                                     |
+   | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+   | Amount      | always (required by rule 2)                                                                                                             | "Same amount: −42.50"                                                                            |
+   | Date        | same post date                                                                                                                          | "2 days apart: 03 Nov 2026 in the file, 05 Nov 2026 in KuduCash"                                 |
+   | Description | both texts share a word of at least 3 letters, ignoring case, accents, digits and punctuation (NFR-I18N 8.3), or one contains the other | "'REWE SAGT DANKE 4711' in the file, 'REWE Markt' in KuduCash", with the shared word highlighted |
+   | Number      | both have a number and they are equal                                                                                                   | "No number in the file" / "1043 in the file, 1044 in KuduCash"                                   |
 
-   A criterion that one side can't provide (no number in the file or in ocash) is **not
+   A criterion that one side can't provide (no number in the file or in KuduCash) is **not
    available**: it's listed in the details but doesn't count. The **score** is "{matching}
    of {available}", e.g. "3 of 4" or "2 of 3".
 
@@ -274,7 +274,7 @@ Matching runs in the core when the file is read, against the target account's sp
    a line whose best split is taken gets its next best, or none.
 6. **The Match column** shows the score as a badge ("3 of 4") with an accessible label
    ("3 of 4 criteria match"). Hovering it, or focusing it and pressing `Space`, opens an
-   `OPopover` with:
+   `KPopover` with:
    - the existing transaction: date, description, category and amount;
    - each criterion with a "matches" / "doesn't match" / "not available" icon and text,
      and the detail of rule 3;
@@ -321,14 +321,14 @@ Matching runs in the core when the file is read, against the target account's sp
 4. If the book changed since the file was read in a way that affects a ready line (a
    matched transaction was edited or deleted, or a split now has the same bank
    reference), the import is refused with "Checking changed while you were reviewing.
-   ocash checked the statement again." and the table is matched again, keeping every
+   KuduCash checked the statement again." and the table is matched again, keeping every
    category the user set; categories that are still suggestions are suggested again
    (FEAT-IMPORT-RULES 4.8).
 
 ### 8. Result
 
 1. After saving: "Import finished: 180 transactions added, 25 matched." (P3, no
-   celebration), with **Undo** (as an `OToast` action, as elsewhere), **Show in
+   celebration), with **Undo** (as an `KToast` action, as elsewhere), **Show in
    register** and, if lines are left, **Continue reviewing (12 left)**.
 2. When no lines are left, **Show in register** is primary and opens the target
    account's register with the new transactions visible (the latest date).
@@ -391,8 +391,8 @@ a migration.
   a QFX file and CAMT.053 files of versions 001.02, 001.08 and 001.13 describing the same
   12 lines, when each is read, then the 12 candidates have identical dates, amounts,
   descriptions and payment texts, and the bank references come from `FITID` or `AcctSvcrRef`.
-- **FEAT-IMPORT-BANK-AC3**: Given a PDF, an `.ocash` book, a CAMT.052 file and a CSV file
-  (before FEAT-IMPORT-CSV), then each gets "ocash can't read this file…"; a truncated
+- **FEAT-IMPORT-BANK-AC3**: Given a PDF, an `.kuducash` book, a CAMT.052 file and a CSV file
+  (before FEAT-IMPORT-CSV), then each gets "KuduCash can't read this file…"; a truncated
   CAMT.053 file gets "This statement couldn't be read…", and nothing is shown or saved.
 - **FEAT-IMPORT-BANK-AC4**: Given OFX lines `TRNAMT -42.50` and `+1200.00` in Checking,
   and `-19.99` and `+300.00` in a credit card account, then the candidates are −42.50
@@ -438,7 +438,7 @@ a migration.
 - **FEAT-IMPORT-BANK-AC15**: Given an existing Checking transaction 2026-11-05 "REWE
   Markt" −42.50 (number 1043) and a line 2026-11-03 "REWE SAGT DANKE 4711" −42.50
   (number 1043), then the line is a Match with "3 of 4", and the details show Amount
-  matches, Date "2 days apart: 03 Nov 2026 in the file, 05 Nov 2026 in ocash" doesn't
+  matches, Date "2 days apart: 03 Nov 2026 in the file, 05 Nov 2026 in KuduCash" doesn't
   match, Description matches with "REWE" highlighted, Number matches. Without the
   numbers, the score is "2 of 3" and Number is "not available".
 - **FEAT-IMPORT-BANK-AC16**: Given an existing transaction −42.50 dated 8 days before the
@@ -534,7 +534,7 @@ a migration.
 - **Plain mode:** "Category" and "Money in / Money out", "Cleared" only as the register
   already uses it. **Expert mode** adds a Number column, the bank reference in the line
   details, and "Transfer" as the column label.
-- **Match badge:** an `OBadge` with the number, neutral tone; no traffic-light colours,
+- **Match badge:** an `KBadge` with the number, neutral tone; no traffic-light colours,
   since a low score isn't an error. The popover is reachable by keyboard and closes with
   `Esc`, returning focus to the badge.
 - **Empty states:** a statement with no lines: "This statement has no transactions." A
@@ -648,7 +648,7 @@ None.
 - How is the match score shown? (Decision: as the number of matching criteria, with the
   details of each criterion, including how the values differ, on hover or focus.)
   _Decided_
-- Are GnuCash CSV import presets imported? (Decision: no; recreating a mapping in ocash
+- Are GnuCash CSV import presets imported? (Decision: no; recreating a mapping in KuduCash
   is little effort and doesn't justify the complexity.)
   _Decided_
 - One spec or several? (Decision: CSV import and its column mapping are a separate spec,

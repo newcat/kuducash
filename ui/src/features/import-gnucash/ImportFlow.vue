@@ -3,10 +3,10 @@ import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { ImportGnucashDto, ImportSourceDto, ProtectionDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
-import OButton from '@/design-system/components/OButton.vue'
+import KButton from '@/design-system/components/KButton.vue'
 import { useToast } from '@/design-system/components/toast'
 import StepBook from '@/features/book/create/StepBook.vue'
 import StepProtection from '@/features/book/create/StepProtection.vue'
@@ -67,7 +67,7 @@ const name = ref('')
 const currency = ref<string | null>(null)
 const folder = ref('')
 const previewName = ref<string | null>(null)
-const fileName = computed(() => previewName.value ?? `${name.value.trim()}.ocash`)
+const fileName = computed(() => previewName.value ?? `${name.value.trim()}.kuducash`)
 /** The message of a failed import, shown on step 4 (cancelled, folder gone…). */
 const importError = ref<string | null>(null)
 /** A protected book's recovery key, shown before the result (FEAT-BOOK-CREATE 2.3). */
@@ -87,7 +87,7 @@ const indicator = computed(() =>
 
 function message(e: unknown): string {
   return presentError(
-    OcashError.from(e),
+    KuduCashError.from(e),
     (k, p) => t(k, p ?? {}),
     (k) => i18n.te(k),
   ).message
@@ -119,7 +119,7 @@ async function runCheck(source: string): Promise<void> {
   try {
     dispatch({ type: 'checked', check: await j.result })
   } catch (e) {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     // Cancelled: back to step 1 without a message.
     dispatch({ type: 'check_failed', problem: err.code === 'import.cancelled' ? null : message(e) })
     if (err.isSession || err.code === 'client.network') report(e)
@@ -166,7 +166,7 @@ async function runImport(protection: ProtectionDto, remember: boolean): Promise<
     }
     dispatch({ type: 'imported', result })
   } catch (e) {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     importError.value = message(e)
     dispatch({ type: 'import_failed' })
     if (err.isSession || err.code === 'client.network') report(e)
@@ -252,11 +252,11 @@ onBeforeUnmount(() => {
     >
       <template #actions>
         <div class="import__actions">
-          <OButton type="submit" variant="primary">{{ t('setup.continue') }}</OButton>
-          <OButton @click="dispatch({ type: 'back' })">{{ t('setup.back') }}</OButton>
-          <OButton variant="ghost" @click="dispatch({ type: 'cancel' })">{{
+          <KButton type="submit" variant="primary">{{ t('setup.continue') }}</KButton>
+          <KButton @click="dispatch({ type: 'back' })">{{ t('setup.back') }}</KButton>
+          <KButton variant="ghost" @click="dispatch({ type: 'cancel' })">{{
             t('setup.cancel')
-          }}</OButton>
+          }}</KButton>
         </div>
       </template>
     </StepBook>
@@ -271,11 +271,11 @@ onBeforeUnmount(() => {
     >
       <template #actions>
         <div class="import__actions">
-          <OButton type="submit" variant="primary">{{ t('import.protection.import') }}</OButton>
-          <OButton @click="dispatch({ type: 'back' })">{{ t('setup.back') }}</OButton>
-          <OButton variant="ghost" @click="dispatch({ type: 'cancel' })">{{
+          <KButton type="submit" variant="primary">{{ t('import.protection.import') }}</KButton>
+          <KButton @click="dispatch({ type: 'back' })">{{ t('setup.back') }}</KButton>
+          <KButton variant="ghost" @click="dispatch({ type: 'cancel' })">{{
             t('setup.cancel')
-          }}</OButton>
+          }}</KButton>
         </div>
       </template>
     </StepProtection>
@@ -314,37 +314,37 @@ onBeforeUnmount(() => {
 .import {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
-  max-inline-size: var(--o-measure);
+  gap: var(--k-space-5);
+  max-inline-size: var(--k-measure);
   margin-inline: auto;
 }
 .import__indicator {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .import__step {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .import__track {
-  block-size: var(--o-space-1);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-border-subtle);
+  block-size: var(--k-space-1);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-border-subtle);
   overflow: hidden;
 }
 .import__bar {
   block-size: 100%;
-  background: var(--o-color-accent);
+  background: var(--k-color-accent);
 }
 .import__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .import__title {
   margin: 0;
-  font-size: var(--o-text-lg);
+  font-size: var(--k-text-lg);
 }
 </style>

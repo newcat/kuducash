@@ -5,7 +5,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use ocash_desktop::clipboard::{Clipboard, SecretClipboard, Sleeper};
+use kuducash_desktop::clipboard::{Clipboard, SecretClipboard, Sleeper};
 use zeroize::Zeroizing;
 
 #[derive(Default)]

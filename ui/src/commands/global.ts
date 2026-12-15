@@ -1,6 +1,6 @@
 import type { Router } from 'vue-router'
-import type { OcashClient } from '@/api/client'
-import { OcashError } from '@/api/errors'
+import type { KuduCashClient } from '@/api/client'
+import { KuduCashError } from '@/api/errors'
 import { msg } from '@/i18n/msg'
 import type { Platform } from '@/platform/platform'
 import type { useShellStore } from '@/stores/shell'
@@ -20,7 +20,7 @@ import { lastReportRoute } from '@/features/reports/state'
 export interface GlobalDeps {
   router: Router
   shell: ReturnType<typeof useShellStore>
-  client: OcashClient
+  client: KuduCashClient
   platform: Platform
   undo: UndoRedo
   /** Reports a failed action (useFailureReport). */
@@ -274,7 +274,7 @@ export function globalCommands(d: GlobalDeps): Command[] {
             d.shell.unlockFor(target, { remembered })
           } else {
             broadcast({ type: 'locked', reason: 'session.locked' })
-            d.shell.sessionLost(new OcashError('session.locked'))
+            d.shell.sessionLost(new KuduCashError('session.locked'))
           }
         }),
     }),
@@ -295,7 +295,7 @@ export function globalCommands(d: GlobalDeps): Command[] {
           useDraftsStore().discardAll()
           // Other tabs show "Locked on another device or tab." (FEAT-UNLOCK 5.2).
           broadcast({ type: 'locked', reason: 'session.locked_elsewhere' })
-          d.shell.sessionLost(new OcashError('session.locked'))
+          d.shell.sessionLost(new KuduCashError('session.locked'))
         }),
     }),
     defineCommand({

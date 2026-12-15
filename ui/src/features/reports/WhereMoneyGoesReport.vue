@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import type { BarDto, DateText, ReportPeriodDto, ReportSideDto } from '@/api/generated/types'
-import ORadioGroup from '@/design-system/components/ORadioGroup.vue'
+import KRadioGroup from '@/design-system/components/KRadioGroup.vue'
 import ChartFrame, { type ChartItem } from './charts/ChartFrame.vue'
 import IncompleteMessage from './charts/IncompleteMessage.vue'
 import RankedBars, { type RankedBar } from './charts/RankedBars.vue'
@@ -194,7 +194,7 @@ const section = computed<ReportSection>(() => {
 <template>
   <ReportState :query="query">
     <div v-if="report !== null" class="where-money">
-      <ORadioGroup
+      <KRadioGroup
         v-model="sideModel"
         class="where-money__side"
         :options="sides"
@@ -252,23 +252,23 @@ const section = computed<ReportSection>(() => {
 .where-money {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 /* The side switch is one row of two options, like the Chart / Table toggle. */
 .where-money__side {
   flex-direction: row;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .where-money__crumbs ol {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .where-money__empty {
   margin: 0;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 </style>

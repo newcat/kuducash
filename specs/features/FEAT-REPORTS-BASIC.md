@@ -36,7 +36,7 @@ GnuCash has many reports: table reports (Balance Sheet, Profit & Loss, Account S
 Transaction Report) and charts (income and expense pie and bar charts, net worth line
 and bar charts). Each comes with a large options dialog. For most personal users, the
 benefit lies in a few charts that answer recurring questions: "am I getting richer?",
-"did I save this month?", "what do I spend most on?", "what's growing?". ocash
+"did I save this month?", "what do I spend most on?", "what's growing?". KuduCash
 answers these four questions with no options beyond the period. Every chart has a table
 view, which also serves as a basic balance sheet and income statement.
 
@@ -61,7 +61,7 @@ view, which also serves as a basic balance sheet and income statement.
 2. **Routes:** `/reports/net-worth`, `/reports/income-and-spending`,
    `/reports/where-the-money-goes`, `/reports/spending-over-time`. The period
    (section 2) is a query parameter. `/reports` redirects to the report viewed last.
-3. **View header:** the title "Reports". Below it, an `OTabs` with the four reports,
+3. **View header:** the title "Reports". Below it, an `KTabs` with the four reports,
    in the order above. Switching tabs changes the route and keeps the period, when the
    new report offers it.
 4. **Below the tabs:** the period control (section 2), the **Chart / Table** toggle
@@ -113,7 +113,7 @@ post date, book policy)`.
         Splits of the same commodity on the same post date that need rule 3 are grouped
         and converted once (DOM-PRICE rule 13), then everything is added.
 5. **Incomplete values:** a bucket or bar whose aggregate is incomplete (DOM-PRICE rule 13) shows the known part, and the chart marks it with the `triangle-alert` icon
-   above the bar or point. A `warning` `OInlineMessage` above the chart summarises:
+   above the bar or point. A `warning` `KInlineMessage` above the chart summarises:
    "Some values are incomplete because prices are missing: VWCE (Jan–Mar 2026). Add a
    price." The link opens Update prices with that row focused (FEAT-PRICES 1.2). A
    missing value is never drawn as zero. A `Stale` value shows the icon only in the
@@ -128,7 +128,7 @@ post date, book policy)`.
 2. **Chart:** a line chart with one point per bucket (the balance at its last day) and
    three series:
    - **Net worth** (the sum of all Asset and Liability balances): the emphasised series,
-     2 px line in `--o-color-chart-1`, labelled at its end.
+     2 px line in `--k-color-chart-1`, labelled at its end.
    - **What you own** (Asset balances) and **What you owe** (Liability balances,
      negative): thinner lines in `text-muted` tones, labelled at their ends.
      One y-axis in the default currency, with zero always visible.
@@ -146,8 +146,8 @@ post date, book policy)`.
 ### 5. Income and spending
 
 1. **Question:** "Did I save money?"
-2. **Chart:** a column chart with two bars per bucket, **Income** (`--o-color-chart-3`)
-   and **Spending** (`--o-color-chart-2`), side by side, with a legend. Labels show
+2. **Chart:** a column chart with two bars per bucket, **Income** (`--k-color-chart-3`)
+   and **Spending** (`--k-color-chart-2`), side by side, with a legend. Labels show
    values only on hover, focus and in the table, not on every bar.
 3. **Headline:** for the period, "Income €38,400.00 · Spending €31,250.40 · Saved
    €7,149.60". If spending exceeds income, the last part reads "Spent €1,020.00 more
@@ -165,10 +165,10 @@ post date, book policy)`.
 ### 6. Where the money goes
 
 1. **Question:** "What do I spend most on?"
-2. **Switch:** **Spending** (default) / **Income**, an `ORadioGroup` styled as a segmented
+2. **Switch:** **Spending** (default) / **Income**, an `KRadioGroup` styled as a segmented
    control next to the period.
 3. **Chart:** ranked horizontal bars, one per **top-level category** (total including
-   sub-categories), largest first, one hue (`--o-color-chart-1`). Each bar is labelled
+   sub-categories), largest first, one hue (`--k-color-chart-1`). Each bar is labelled
    directly with the category name on the left and its amount and share on the right
    ("Groceries €4,120.80 · 13 %"). Shares are rounded to whole percent by the core and
    may not add up to 100 (resolved question 6). Shares are of the level's net total.
@@ -191,8 +191,8 @@ post date, book policy)`.
 1. **Question:** "Which spending is growing?"
 2. **Chart:** stacked columns, one per bucket, with one segment per top-level Expense
    category. The **7 categories with the largest spending over the whole period** get
-   `--o-color-chart-1` … `--o-color-chart-7` in that order. All others are folded into
-   **Other** (`--o-color-chart-8`). A category keeps its colour for as long as the
+   `--k-color-chart-1` … `--k-color-chart-7` in that order. All others are folded into
+   **Other** (`--k-color-chart-8`). A category keeps its colour for as long as the
    period stays the same (colour follows the category, not its rank in a month).
    Segments are separated by a 2 px surface gap (UX-DESIGN-SYSTEM 3.4).
 3. **Legend:** above the chart, in the stacking order, with the category names.
@@ -209,10 +209,10 @@ post date, book policy)`.
 
 ### 8. Chart and table
 
-1. **Chart / Table** is a toggle (`ORadioGroup`, segmented) above the content. The
+1. **Chart / Table** is a toggle (`KRadioGroup`, segmented) above the content. The
    choice is remembered per device for all reports. Both views show the same numbers
    from the same query.
-2. **Charts** are drawn as SVG by ocash's own components (resolved question 3). They
+2. **Charts** are drawn as SVG by KuduCash's own components (resolved question 3). They
    follow UX-DESIGN-SYSTEM 3.4 and the design tokens: thin marks, recessive grid and
    axes, no animation beyond 200 ms and none with reduced motion (UX-PRINCIPLES P3),
    values formatted per NFR-I18N.
@@ -230,14 +230,14 @@ post date, book policy)`.
 
 ### 9. States
 
-1. **No transactions in the book:** each report shows `OEmptyState` "Reports appear
+1. **No transactions in the book:** each report shows `KEmptyState` "Reports appear
    once you have transactions." with **Add transaction**. Net worth with only starting
    balances is not empty: it shows them.
 2. **No transactions in the period:** "Nothing in this period." with **Show all
    time** as the action.
-3. **Loading:** `OSkeleton` in the chart's shape. Beyond 300 ms, `OPending` (P6).
+3. **Loading:** `KSkeleton` in the chart's shape. Beyond 300 ms, `KPending` (P6).
    Changing the period keeps the old chart dimmed until the new data arrives.
-4. **Errors:** an `OInlineMessage` with **Try again**, keeping the period.
+4. **Errors:** an `KInlineMessage` with **Try again**, keeping the period.
 5. **Large data:** a report may take longer than other views, because it favours
    accuracy (3.4). Reports are long operations (NFR-PERFORMANCE 2.2): a pending
    indicator after 300 ms, progress after 2 s where measurable, and navigation is never
@@ -405,7 +405,7 @@ None.
    your net worth.)
    _Proposal accepted_
 3. **No chart library.** The four chart forms (line, grouped columns, ranked bars,
-   stacked columns) are drawn as SVG by ocash's own Vue components, without a chart
+   stacked columns) are drawn as SVG by KuduCash's own Vue components, without a chart
    library (8.2). (Proposal: yes. The forms are few and fixed, a library would be a
    significant dependency needing an ADR, and FEAT-REPORTS-CUSTOM can revisit this.)
    _Proposal accepted_

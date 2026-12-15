@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use ocash_desktop::keychain::{KeyStore, MemoryKeyStore};
-use ocash_desktop::windows::Desktop;
+use kuducash_desktop::keychain::{KeyStore, MemoryKeyStore};
+use kuducash_desktop::windows::Desktop;
 use serde_json::{Value, json};
 use tauri::test::{INVOKE_KEY, MockRuntime, mock_builder, mock_context, noop_assets};
 use tauri::webview::InvokeRequest;
@@ -30,7 +30,7 @@ impl Harness {
     pub fn with_store(keys: Arc<MemoryKeyStore>, store: Box<dyn KeyStore>) -> Harness {
         let dir = tempfile::tempdir().unwrap();
         let desktop = Desktop::new(store);
-        let app = ocash_desktop::configure(mock_builder(), desktop)
+        let app = kuducash_desktop::configure(mock_builder(), desktop)
             .build(mock_context(noop_assets()))
             .unwrap();
         Harness {

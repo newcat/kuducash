@@ -1,6 +1,6 @@
-/** Shared fixtures of OTable's tests (table.test.ts and table.perf.ts). */
+/** Shared fixtures of KTable's tests (table.test.ts and table.perf.ts). */
 import { vi } from 'vitest'
-import type { OColumn } from './table'
+import type { KColumn } from './table'
 
 export interface Row {
   id: string
@@ -15,7 +15,7 @@ export const makeRows = (n: number): Row[] =>
     amount: `${String(i)}.00`,
   }))
 
-export const columns: OColumn<Row>[] = [
+export const columns: KColumn<Row>[] = [
   { id: 'name', header: 'Name', cell: (r) => r.name },
   { id: 'amount', header: 'Amount', cell: (r) => r.amount, numeric: true },
 ]
@@ -33,7 +33,7 @@ export function stubTableLayout(rowCount: number) {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
   ) {
-    const h = this.classList.contains('o-table__scroller') ? VIEWPORT : ROW
+    const h = this.classList.contains('k-table__scroller') ? VIEWPORT : ROW
     return {
       x: 0,
       y: 0,
@@ -49,14 +49,14 @@ export function stubTableLayout(rowCount: number) {
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
     this: HTMLElement,
   ) {
-    return this.classList.contains('o-table__scroller') ? VIEWPORT : ROW
+    return this.classList.contains('k-table__scroller') ? VIEWPORT : ROW
   })
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) {
-    return this.classList.contains('o-table__scroller') ? rowCount * ROW : ROW
+    return this.classList.contains('k-table__scroller') ? rowCount * ROW : ROW
   })
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
     this: HTMLElement,
   ) {
-    return this.classList.contains('o-table__scroller') ? VIEWPORT : ROW
+    return this.classList.contains('k-table__scroller') ? VIEWPORT : ROW
   })
 }

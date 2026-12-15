@@ -41,7 +41,7 @@ function draw(stacked: boolean) {
     ),
   })
 }
-const bars = () => [...document.querySelectorAll('rect.o-column__bar--click')]
+const bars = () => [...document.querySelectorAll('rect.k-column__bar--click')]
 // A pixel coordinate, not an amount.
 // eslint-disable-next-line no-restricted-syntax
 const attr = (el: Element | undefined, n: string) => Number(el?.getAttribute(n))

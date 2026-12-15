@@ -3,14 +3,14 @@ import { computed, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useCommandRegistry } from '@/commands/registry'
-import OButton from '@/design-system/components/OButton.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OPending from '@/design-system/components/OPending.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KPending from '@/design-system/components/KPending.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import { useDelayedFlag } from '@/design-system/components/pending'
 import { usePrefsStore } from '@/stores/prefs'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import { useChartHeight } from './charts/height'
 import { DEFAULT_PERIOD, isReportId, parseReportUrl, reportQuery } from './url'
 
@@ -25,7 +25,7 @@ const props = defineProps<{
       { kind: 'empty_book' } | { kind: 'ready'; report: { empty_period: boolean } } | undefined
     >
     isError: Ref<boolean>
-    error: Ref<OcashError | null>
+    error: Ref<KuduCashError | null>
     isFetching: Ref<boolean>
     isPlaceholderData: Ref<boolean>
     refetch: () => unknown
@@ -83,43 +83,43 @@ function showDefault(): void {
 
 <template>
   <div class="report-state" :aria-busy="loading || dimmed">
-    <OInlineMessage v-if="failed && refused" tone="info">
+    <KInlineMessage v-if="failed && refused" tone="info">
       {{ t('reports.refused') }}
       <template #action>
-        <OButton @click="showDefault">{{ t('reports.show_default') }}</OButton>
+        <KButton @click="showDefault">{{ t('reports.show_default') }}</KButton>
       </template>
-    </OInlineMessage>
-    <OInlineMessage v-else-if="failed" tone="danger">
+    </KInlineMessage>
+    <KInlineMessage v-else-if="failed" tone="danger">
       {{ t('reports.error') }}
       <template #action>
-        <OButton @click="void props.query.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="void props.query.refetch()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
-    <OPending v-if="showPending" />
+    </KInlineMessage>
+    <KPending v-if="showPending" />
     <div
       v-if="loading && showChartSkeleton"
       class="report-state__skeleton"
       :style="skeletonStyle"
       data-testid="report-skeleton"
     >
-      <OSkeleton :rows="12" />
+      <KSkeleton :rows="12" />
     </div>
-    <OSkeleton v-else-if="loading" :rows="8" />
-    <OEmptyState v-else-if="emptyBook" :title="t('reports.empty_book')" text="">
+    <KSkeleton v-else-if="loading" :rows="8" />
+    <KEmptyState v-else-if="emptyBook" :title="t('reports.empty_book')" text="">
       <template #actions>
-        <OButton
+        <KButton
           variant="primary"
           :disabled="!(addTransaction?.available() ?? false)"
           @click="void addTransaction?.run()"
-          >{{ t('command.transaction.new') }}</OButton
+          >{{ t('command.transaction.new') }}</KButton
         >
       </template>
-    </OEmptyState>
-    <OEmptyState v-else-if="emptyPeriod" :title="t('reports.empty')" text="">
+    </KEmptyState>
+    <KEmptyState v-else-if="emptyPeriod" :title="t('reports.empty')" text="">
       <template v-if="!allTime" #actions>
-        <OButton @click="showAllTime">{{ t('reports.show_all_time') }}</OButton>
+        <KButton @click="showAllTime">{{ t('reports.show_all_time') }}</KButton>
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <div v-else-if="ready" :class="{ 'report-state__old': dimmed }">
       <slot />
     </div>
@@ -130,7 +130,7 @@ function showDefault(): void {
 .report-state {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 /* The previous period's report, until the new one arrives. */
 .report-state__skeleton {

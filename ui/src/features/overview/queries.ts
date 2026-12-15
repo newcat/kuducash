@@ -1,6 +1,6 @@
 import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query'
 import { useClient } from '@/api'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import type {
   DateText,
   OverviewAttentionDto,
@@ -32,9 +32,9 @@ export function useOverviewFigure(
   figure: OverviewFigureDto,
   today: DateText,
   period: OverviewPeriodDto,
-): UseQueryReturnType<OverviewFigureResultDto, OcashError> {
+): UseQueryReturnType<OverviewFigureResultDto, KuduCashError> {
   const client = useClient()
-  return useQuery<OverviewFigureResultDto, OcashError>({
+  return useQuery<OverviewFigureResultDto, KuduCashError>({
     queryKey: overviewKeys.figure(figure, today, period),
     queryFn: () => client.call('overview_figures', { today, figure, period }),
   })
@@ -43,9 +43,9 @@ export function useOverviewFigure(
 /** What needs attention: prices, unfinished reconciliations and the coming week. */
 export function useOverviewAttention(
   today: DateText,
-): UseQueryReturnType<OverviewAttentionDto, OcashError> {
+): UseQueryReturnType<OverviewAttentionDto, KuduCashError> {
   const client = useClient()
-  return useQuery<OverviewAttentionDto, OcashError>({
+  return useQuery<OverviewAttentionDto, KuduCashError>({
     queryKey: overviewKeys.attention(today),
     queryFn: () => client.call('overview_attention', { today }),
   })
@@ -54,9 +54,9 @@ export function useOverviewAttention(
 /** The last transactions entered. */
 export function useRecentTransactions(
   today: DateText,
-): UseQueryReturnType<SearchResultRowDto[], OcashError> {
+): UseQueryReturnType<SearchResultRowDto[], KuduCashError> {
   const client = useClient()
-  return useQuery<SearchResultRowDto[], OcashError>({
+  return useQuery<SearchResultRowDto[], KuduCashError>({
     queryKey: overviewKeys.recent(today),
     queryFn: () => client.call('recent_transactions', { today, limit: RECENT_COUNT }),
   })

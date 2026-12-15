@@ -11,9 +11,9 @@ use axum::extract::connect_info::MockConnectInfo;
 use axum::http::{HeaderMap, Request, Response, StatusCode};
 use http_body_util::BodyExt;
 use jiff::{SignedDuration, Timestamp};
-use ocash_app::Clock;
-use ocash_server::config::Config;
-use ocash_server::{AppState, router};
+use kuducash_app::Clock;
+use kuducash_server::config::Config;
+use kuducash_server::{AppState, router};
 use serde_json::Value;
 use tower::ServiceExt;
 
@@ -79,7 +79,7 @@ impl TestApp {
         Reply::read(resp).await
     }
 
-    /// A valid API call: POST, JSON, `X-Ocash-Request: 1`, our own origin.
+    /// A valid API call: POST, JSON, `X-KuduCash-Request: 1`, our own origin.
     pub async fn api(&self, name: &str, body: Value) -> Reply {
         self.api_with(name, body, &[]).await
     }
@@ -100,7 +100,7 @@ pub fn api_request(name: &str) -> axum::http::request::Builder {
         .uri(format!("/api/v1/{name}"))
         .header("host", HOST)
         .header("content-type", "application/json")
-        .header("x-ocash-request", "1")
+        .header("x-kuducash-request", "1")
         .header("origin", ORIGIN)
 }
 
@@ -150,37 +150,37 @@ impl Reply {
 
 /// Creates an encrypted book `file` named `name` in `dir` and returns its recovery key.
 pub fn encrypted_book(dir: &Path, file: &str, name: &str) -> String {
-    use ocash_storage_sqlite::{Encryption, NewBook, Passphrase, create_book};
+    use kuducash_storage_sqlite::{Encryption, NewBook, Passphrase, create_book};
     let book = create_book(
         NewBook {
             path: &dir.join(file),
-            name: Some(ocash_domain::book::BookName::parse(name).unwrap()),
+            name: Some(kuducash_domain::book::BookName::parse(name).unwrap()),
             default_currency: "EUR",
             encryption: Encryption::Passphrase(
                 Passphrase::new("glacier tulip mortar violin").unwrap(),
             ),
-            origin: ocash_app::Origin::Desktop,
+            origin: kuducash_app::Origin::Desktop,
         },
-        &ocash_app::SystemClock,
+        &kuducash_app::SystemClock,
     )
     .unwrap();
-    let key = ocash_app::recovery_key::encode(book.raw_key().unwrap()).to_string();
+    let key = kuducash_app::recovery_key::encode(book.raw_key().unwrap()).to_string();
     book.close().unwrap();
     key
 }
 
 /// Creates an unencrypted book.
 pub fn plain_book(dir: &Path, file: &str) {
-    use ocash_storage_sqlite::{Encryption, NewBook, create_book};
+    use kuducash_storage_sqlite::{Encryption, NewBook, create_book};
     create_book(
         NewBook {
             path: &dir.join(file),
             name: None,
             default_currency: "EUR",
             encryption: Encryption::None,
-            origin: ocash_app::Origin::Desktop,
+            origin: kuducash_app::Origin::Desktop,
         },
-        &ocash_app::SystemClock,
+        &kuducash_app::SystemClock,
     )
     .unwrap()
     .close()
@@ -195,7 +195,7 @@ impl Reply {
     /// The session cookie's value from `Set-Cookie`.
     pub fn session_cookie(&self) -> String {
         let set = self.header("set-cookie");
-        set.strip_prefix("ocash_session=")
+        set.strip_prefix("kuducash_session=")
             .and_then(|s| s.split(';').next())
             .unwrap_or_default()
             .to_owned()
@@ -216,7 +216,7 @@ impl TestApp {
         self.api_with(
             name,
             body,
-            &[("cookie", &format!("ocash_session={cookie}"))],
+            &[("cookie", &format!("kuducash_session={cookie}"))],
         )
         .await
     }

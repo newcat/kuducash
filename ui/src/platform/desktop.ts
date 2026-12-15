@@ -1,6 +1,6 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import type { OcashClient } from '@/api/client'
+import type { KuduCashClient } from '@/api/client'
 import { detectMac, navigatorLocales, type Platform } from './platform'
 
 /** Runs a Tauri subscription, unsubscribing even when it resolves after the caller stopped. */
@@ -23,7 +23,10 @@ const ignore = () => undefined
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 
 /** `t` translates the open dialog's filter names; it's read when the dialog opens. */
-export function createDesktopPlatform(client: OcashClient, t: (key: string) => string): Platform {
+export function createDesktopPlatform(
+  client: KuduCashClient,
+  t: (key: string) => string,
+): Platform {
   let zoomIndex = ZOOM_STEPS.indexOf(1)
   return {
     mode: 'desktop',
@@ -78,7 +81,7 @@ export function createDesktopPlatform(client: OcashClient, t: (key: string) => s
     },
     onOpenPending(handler) {
       return subscribe(() =>
-        getCurrentWindow().listen('ocash://open-pending', () => {
+        getCurrentWindow().listen('KuduCash://open-pending', () => {
           handler()
         }),
       )

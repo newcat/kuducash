@@ -1,0 +1,19 @@
+[package]
+name = "kuducash-import-bank"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+kuducash-app = { path = "../kuducash-app" }
+kuducash-domain = { path = "../kuducash-domain" }
+quick-xml.workspace = true
+jiff.workspace = true
+rust_decimal.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+rust_decimal_macros.workspace = true

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { OcashError } from './errors'
+import { KuduCashError } from './errors'
 import { createTauriClient } from './tauri'
 
 describe('Tauri client', () => {
@@ -9,13 +9,13 @@ describe('Tauri client', () => {
     expect(invoke).toHaveBeenCalledWith('api', { name: 'book_overview', request: {} })
   })
 
-  it('turns a rejected ApiError into OcashError with the same code', async () => {
+  it('turns a rejected ApiError into KuduCashError with the same code', async () => {
     const invoke = vi.fn(() => Promise.reject({ code: 'session.missing' }))
     const err = await createTauriClient(invoke)
       .call('book_overview', {})
       .catch((e: unknown) => e)
-    expect(err).toBeInstanceOf(OcashError)
-    expect((err as OcashError).code).toBe('session.missing')
-    expect((err as OcashError).isSession).toBe(true)
+    expect(err).toBeInstanceOf(KuduCashError)
+    expect((err as KuduCashError).code).toBe('session.missing')
+    expect((err as KuduCashError).isSession).toBe(true)
   })
 })

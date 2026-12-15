@@ -2,7 +2,7 @@
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ReviewSummaryDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
+import KButton from '@/design-system/components/KButton.vue'
 import { useFormat } from '@/i18n/context'
 import { formatDate } from '@/i18n/format/date'
 import type { CommodityView } from '@/i18n/format/commodity'
@@ -72,12 +72,12 @@ const canCommit = computed(() => props.summary.ready > 0 && !props.busy)
       }}
     </p>
     <div class="summary__action">
-      <OButton
+      <KButton
         variant="primary"
         :disabled="!canCommit"
         :aria-describedby="summary.ready === 0 ? hintId : undefined"
         @click="emit('commit')"
-        >{{ t('import_bank.summary.commit') }}</OButton
+        >{{ t('import_bank.summary.commit') }}</KButton
       >
       <p v-if="summary.ready === 0" :id="hintId" class="summary__hint">
         {{ t('import_bank.summary.nothing_ready') }}
@@ -90,22 +90,22 @@ const canCommit = computed(() => props.summary.ready > 0 && !props.busy)
 .summary {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .summary p {
   margin: 0;
 }
 .summary__money {
-  margin-inline-start: var(--o-space-4);
-  color: var(--o-color-text-muted);
+  margin-inline-start: var(--k-space-4);
+  color: var(--k-color-text-muted);
 }
 .summary__action {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .summary__hint {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 </style>

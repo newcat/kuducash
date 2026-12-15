@@ -3,15 +3,15 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { DateText } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OConfirmDialog from '@/design-system/components/OConfirmDialog.vue'
-import ODateInput from '@/design-system/components/ODateInput.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KConfirmDialog from '@/design-system/components/KConfirmDialog.vue'
+import KDateInput from '@/design-system/components/KDateInput.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
 import { useToast } from '@/design-system/components/toast'
 import { useFormat } from '@/i18n/context'
 import { numberFormat } from '@/i18n/format/cache'
@@ -59,7 +59,7 @@ watch(
 
 const future = computed(() => date.value !== null && date.value > today)
 const valid = computed(() => counted.value !== null && counted.value <= today)
-const count = useQuery<number, OcashError>({
+const count = useQuery<number, KuduCashError>({
   queryKey: computed(() => ['history_count_before', counted.value] as const),
   queryFn: () => {
     const before = counted.value ?? today
@@ -104,7 +104,7 @@ async function run(): Promise<void> {
   shorten.close()
   if (!before) return
   if (connection.readOnly) {
-    report(new OcashError(connection.blockedCode))
+    report(new KuduCashError(connection.blockedCode))
     return
   }
   shorten.compacting = true
@@ -123,7 +123,7 @@ async function run(): Promise<void> {
     // Every query may show history: the list, its end line, undo's preview.
     await queryClient.invalidateQueries()
   } catch (e) {
-    const err = OcashError.from(e)
+    const err = KuduCashError.from(e)
     if (err.code === 'app.backup_failed') {
       shorten.error = presentError(
         err,
@@ -138,26 +138,26 @@ async function run(): Promise<void> {
 </script>
 
 <template>
-  <ODialog v-model:open="chooseOpen" :title="t('history.shorten.title')">
+  <KDialog v-model:open="chooseOpen" :title="t('history.shorten.title')">
     <form class="shorten-form" novalidate @submit.prevent="proceed">
-      <OField
+      <KField
         :label="t('history.shorten.date')"
         v-bind="future ? { error: t('history.shorten.future') } : {}"
       >
-        <ODateInput v-model="date" :label="t('history.shorten.date')" />
-      </OField>
+        <KDateInput v-model="date" :label="t('history.shorten.date')" />
+      </KField>
       <p class="shorten-form__count" aria-live="polite">{{ countText }}</p>
       <div class="shorten-form__actions">
-        <OButton type="submit" variant="primary" :disabled="!canContinue">{{
+        <KButton type="submit" variant="primary" :disabled="!canContinue">{{
           t('history.shorten.continue')
-        }}</OButton>
-        <OButton variant="ghost" @click="shorten.close()">{{
+        }}</KButton>
+        <KButton variant="ghost" @click="shorten.close()">{{
           t('history.shorten.cancel')
-        }}</OButton>
+        }}</KButton>
       </div>
     </form>
-  </ODialog>
-  <OConfirmDialog
+  </KDialog>
+  <KConfirmDialog
     :open="shorten.stage === 'confirm'"
     :title="t('history.shorten.confirm_title', { date: dateText })"
     :consequence="t('history.shorten.confirm_text', { date: dateText })"
@@ -171,15 +171,15 @@ async function run(): Promise<void> {
 .shorten-form {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .shorten-form__count {
   margin: 0;
-  min-block-size: var(--o-text-body-lh);
+  min-block-size: var(--k-text-body-lh);
 }
 .shorten-form__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

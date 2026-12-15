@@ -5,8 +5,8 @@ import { useRoute, useRouter } from 'vue-router'
 import type { ReportPeriodDto } from '@/api/generated/types'
 import { localToday, useAllCommodities, useBookOverview } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
-import ORadioGroup from '@/design-system/components/ORadioGroup.vue'
-import OTabs from '@/design-system/components/OTabs.vue'
+import KRadioGroup from '@/design-system/components/KRadioGroup.vue'
+import KTabs from '@/design-system/components/KTabs.vue'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { usePrefsStore } from '@/stores/prefs'
 import { useShellStore } from '@/stores/shell'
@@ -108,7 +108,7 @@ onBeforeUnmount(unregister)
 <template>
   <ViewHeader :title="t('reports.title')" />
   <div class="reports">
-    <OTabs :model-value="report" :tabs="tabs" :label="t('reports.tabs')" @update:model-value="open">
+    <KTabs :model-value="report" :tabs="tabs" :label="t('reports.tabs')" @update:model-value="open">
       <template v-for="tab in tabs" :key="tab.value" #[tab.value]>
         <div class="reports__controls">
           <PeriodControl
@@ -117,7 +117,7 @@ onBeforeUnmount(unregister)
             :today="today"
             @update:model-value="setPeriod"
           />
-          <ORadioGroup
+          <KRadioGroup
             v-model="view"
             class="reports__view"
             :options="views"
@@ -136,7 +136,7 @@ onBeforeUnmount(unregister)
           :sign="prefs.prefs.expert ? 'expert' : 'plain'"
         />
       </template>
-    </OTabs>
+    </KTabs>
   </div>
 </template>
 
@@ -144,23 +144,23 @@ onBeforeUnmount(unregister)
 .reports {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .reports__controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-space-4);
-  padding-block: var(--o-space-4);
+  gap: var(--k-space-4);
+  padding-block: var(--k-space-4);
 }
 /* The Chart / Table toggle is one row of two options. */
 .reports__view {
   flex-direction: row;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .reports__currency {
   margin: 0;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 </style>

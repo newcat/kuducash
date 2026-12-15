@@ -2,11 +2,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import OField from '@/design-system/components/OField.vue'
-import ORadioGroup from '@/design-system/components/ORadioGroup.vue'
-import OSelect from '@/design-system/components/OSelect.vue'
-import OSwitch from '@/design-system/components/OSwitch.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KField from '@/design-system/components/KField.vue'
+import KRadioGroup from '@/design-system/components/KRadioGroup.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
+import KSwitch from '@/design-system/components/KSwitch.vue'
 import { useFormat } from '@/i18n/context'
 import { formatDate } from '@/i18n/format/date'
 import { formatMoney } from '@/i18n/format/money'
@@ -106,7 +106,7 @@ const example = computed(() => {
     </section>
     <section v-else class="settings__body" :aria-label="t('settings.section.preferences')">
       <p class="settings__intro">{{ t('settings.preferences.intro') }}</p>
-      <ORadioGroup
+      <KRadioGroup
         v-model="theme"
         :label="t('settings.theme.label')"
         :options="[
@@ -115,7 +115,7 @@ const example = computed(() => {
           { value: 'dark', label: t('settings.theme.dark') },
         ]"
       />
-      <ORadioGroup
+      <KRadioGroup
         v-model="density"
         :label="t('settings.density.label')"
         :options="[
@@ -123,13 +123,13 @@ const example = computed(() => {
           { value: 'compact', label: t('settings.density.compact') },
         ]"
       />
-      <OSwitch
+      <KSwitch
         v-model="expert"
         :label="t('settings.expert.label')"
         :description="t('settings.expert.description')"
       />
-      <OField :label="t('settings.language.label')">
-        <OSelect
+      <KField :label="t('settings.language.label')">
+        <KSelect
           v-model="language"
           :label="t('settings.language.label')"
           :options="[
@@ -138,9 +138,9 @@ const example = computed(() => {
             { value: 'de', label: 'Deutsch' },
           ]"
         />
-      </OField>
-      <OField :label="t('settings.formats.label')">
-        <OCombobox
+      </KField>
+      <KField :label="t('settings.formats.label')">
+        <KCombobox
           v-model="formats"
           :label="t('settings.formats.label')"
           :options="formatOptions"
@@ -149,9 +149,9 @@ const example = computed(() => {
           <span>{{ t('settings.formats.example') }}:</span>
           <span data-testid="formats-example">{{ example }}</span>
         </p>
-      </OField>
-      <OField :label="t('settings.date_format.label')">
-        <OSelect
+      </KField>
+      <KField :label="t('settings.date_format.label')">
+        <KSelect
           v-model="dateFormat"
           :label="t('settings.date_format.label')"
           :options="[
@@ -159,9 +159,9 @@ const example = computed(() => {
             { value: 'iso', label: t('settings.date_format.iso', { example: '2026-11-28' }) },
           ]"
         />
-      </OField>
-      <OField :label="t('settings.first_day.label')">
-        <OSelect
+      </KField>
+      <KField :label="t('settings.first_day.label')">
+        <KSelect
           v-model="firstDay"
           :label="t('settings.first_day.label')"
           :options="[
@@ -170,8 +170,8 @@ const example = computed(() => {
             { value: 'sunday', label: t('settings.first_day.sunday') },
           ]"
         />
-      </OField>
-      <ORadioGroup
+      </KField>
+      <KRadioGroup
         v-model="categoryTotals"
         :label="t('settings.category_totals.label')"
         :options="[
@@ -184,22 +184,22 @@ const example = computed(() => {
           },
         ]"
       />
-      <OSwitch
+      <KSwitch
         v-model="singleKey"
         :label="t('settings.single_key.label')"
         :description="t('settings.single_key.description')"
       />
-      <OSwitch
+      <KSwitch
         v-model="quickFill"
         :label="t('settings.quick_fill.label')"
         :description="t('settings.quick_fill.description')"
       />
-      <OField
+      <KField
         v-if="platform.mode === 'desktop'"
         :label="t('settings.lock_after.label')"
         :hint="t('settings.lock_after.description')"
       >
-        <OSelect
+        <KSelect
           v-model="lockAfter"
           :label="t('settings.lock_after.label')"
           :options="[
@@ -210,7 +210,7 @@ const example = computed(() => {
             })),
           ]"
         />
-      </OField>
+      </KField>
     </section>
   </div>
 </template>
@@ -218,36 +218,36 @@ const example = computed(() => {
 <style scoped>
 .settings {
   display: flex;
-  gap: var(--o-space-7);
-  padding: var(--o-space-6);
+  gap: var(--k-space-7);
+  padding: var(--k-space-6);
 }
 .settings__sections {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--o-space-1);
-  inline-size: calc(var(--o-space-9) * 3);
+  gap: var(--k-space-1);
+  inline-size: calc(var(--k-space-9) * 3);
 }
 .settings__section {
-  padding: var(--o-space-2) var(--o-space-3);
-  border-radius: var(--o-radius-sm);
-  color: var(--o-color-text);
+  padding: var(--k-space-2) var(--k-space-3);
+  border-radius: var(--k-radius-sm);
+  color: var(--k-color-text);
   text-decoration: none;
 }
 .settings__section[aria-current='page'] {
-  background: var(--o-color-surface-selected);
-  font-weight: var(--o-weight-semibold);
+  background: var(--k-color-surface-selected);
+  font-weight: var(--k-weight-semibold);
 }
 .settings__section:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 .settings__body {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-6);
+  gap: var(--k-space-6);
   inline-size: 100%;
-  max-inline-size: calc(var(--o-space-9) * 9);
+  max-inline-size: calc(var(--k-space-9) * 9);
 }
 /* The book section holds a table: let it use all the room next to the section list. */
 .settings__body--wide {
@@ -258,17 +258,17 @@ const example = computed(() => {
 .settings__intro,
 .settings__example {
   margin: 0;
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
 }
 .settings__example {
   display: flex;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 @media (max-width: 767px) {
   .settings {
     flex-direction: column;
-    gap: var(--o-space-5);
+    gap: var(--k-space-5);
   }
 }
 </style>

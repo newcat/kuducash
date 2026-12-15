@@ -28,28 +28,28 @@ import type {
   TransactionEditDto,
 } from '@/api/generated/types'
 import { useClient } from '@/api'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import { presentError } from '@/api/present'
 import { localToday, useAllAccounts, useAllCommodities, useBookOverview } from '@/api/queries'
 import { toMenuItem, useCommandRegistry } from '@/commands/registry'
 import { showUndoToast } from '@/commands/undo'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OButton from '@/design-system/components/OButton.vue'
-import ODate from '@/design-system/components/ODate.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OContextMenu from '@/design-system/components/OContextMenu.vue'
-import OMenu from '@/design-system/components/OMenu.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
-import OTable from '@/design-system/components/OTable.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KDate from '@/design-system/components/KDate.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KContextMenu from '@/design-system/components/KContextMenu.vue'
+import KMenu from '@/design-system/components/KMenu.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import KTable from '@/design-system/components/KTable.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import NoteLine from './NoteLine.vue'
 import { notePreview } from './note'
 import type { MenuItem } from '@/design-system/components/menu'
 import { useToast } from '@/design-system/components/toast'
-import { columnTemplate, type ActivateAt, type OColumn } from '@/design-system/components/table'
+import { columnTemplate, type ActivateAt, type KColumn } from '@/design-system/components/table'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatMoney, formatPrice } from '@/i18n/format/money'
@@ -226,7 +226,7 @@ interface EditDraft {
   initial: EntryFormState
   form: EntryFormState
   reconciled: boolean
-  error: OcashError | null
+  error: KuduCashError | null
   /** The transaction as stored (Edit splits keeps its ids, states and notes). */
   stored: TransactionDto | null
 }
@@ -560,7 +560,7 @@ function lineAccount(account: string): VNode | string {
   const a = byId.value.get(account)
   if (a === undefined) return ''
   if (expert.value || a.parent === null) return expert.value ? fullName(a, byId.value) : a.name
-  return h(OTooltip, { text: fullName(a, byId.value) }, () =>
+  return h(KTooltip, { text: fullName(a, byId.value) }, () =>
     h('span', { class: 'register__text' }, a.name),
   )
 }
@@ -655,7 +655,7 @@ function voidedAmounts(e: RegisterEntryDto): VNode {
         h('s', { 'aria-hidden': 'true' }, text),
         h(
           'span',
-          { class: 'o-visually-hidden' },
+          { class: 'k-visually-hidden' },
           t('register.voided_speech', {
             amount: amountSpeech(m.amount, view, ctx.value, translate),
           }),
@@ -698,12 +698,12 @@ function categoryNode(e: RegisterEntryDto): VNode | string {
   const label =
     c.tooltip === null
       ? c.text
-      : h(OTooltip, { text: c.tooltip }, () => h('span', { class: 'register__text' }, c.text))
+      : h(KTooltip, { text: c.tooltip }, () => h('span', { class: 'register__text' }, c.text))
   if (!canExpand(e) || e.transaction.void !== null) return label
   const expanded = isExpanded(e)
   // The disclosure of §2.7; its double click mustn't start an edit.
   return h('span', { class: 'register__category' }, [
-    h(OIconButton, {
+    h(KIconButton, {
       label: linesLabel(e),
       icon: expanded ? ChevronDown : ChevronRight,
       'aria-expanded': String(expanded),
@@ -717,7 +717,7 @@ function categoryNode(e: RegisterEntryDto): VNode | string {
       },
     }),
     h('span', { class: 'register__text' }, c.text),
-    expanded ? h('span', { class: 'o-visually-hidden' }, linesSpeech(e)) : null,
+    expanded ? h('span', { class: 'k-visually-hidden' }, linesSpeech(e)) : null,
   ])
 }
 
@@ -743,7 +743,7 @@ const CELLS: Record<
 > = {
   date: {
     header: () => t('register.column.date'),
-    cell: (e) => h(ODate, { value: e.transaction.post_date }),
+    cell: (e) => h(KDate, { value: e.transaction.post_date }),
   },
   number: { header: () => t('register.column.number'), cell: (e) => e.transaction.number ?? '' },
   description: {
@@ -752,7 +752,7 @@ const CELLS: Record<
       return h('span', { class: 'register__description' }, [
         h('span', { class: 'register__line' }, [
           h('span', { class: 'register__text' }, e.transaction.description),
-          e.transaction.void !== null ? h(OBadge, null, () => t('register.voided')) : null,
+          e.transaction.void !== null ? h(KBadge, null, () => t('register.voided')) : null,
         ]),
         noteNode(e.transaction.notes),
       ])
@@ -779,7 +779,7 @@ const CELLS: Record<
         [
           s.icon === null
             ? null
-            : h(OIcon, { icon: s.icon === 'check' ? Check : Lock, label: t(s.label) }),
+            : h(KIcon, { icon: s.icon === 'check' ? Check : Lock, label: t(s.label) }),
         ],
       )
     },
@@ -842,7 +842,7 @@ const columnIds = computed(() =>
     mixed: mixed.value,
   }),
 )
-const columns = computed<OColumn<DisplayRow>[]>(() =>
+const columns = computed<KColumn<DisplayRow>[]>(() =>
   columnIds.value.map((cid) => {
     const def = CELLS[cid]
     return {
@@ -857,20 +857,20 @@ const columns = computed<OColumn<DisplayRow>[]>(() =>
 
 /** Column minimum widths from the spacing scale (no column text is cut, NFR-I18N-AC16). */
 const SIZES: Record<ColumnId, { width?: string; minWidth?: string }> = {
-  date: { minWidth: 'calc(var(--o-space-9) * 1.5)' },
-  number: { minWidth: 'calc(var(--o-space-9) * 1.25)' },
-  description: { minWidth: 'calc(var(--o-space-9) * 2.5)' },
-  account: { minWidth: 'calc(var(--o-space-9) * 2.5)' },
-  category: { minWidth: 'calc(var(--o-space-9) * 2.5)' },
-  status: { minWidth: 'calc(var(--o-space-9) * 1.25)' },
-  amount: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
-  debit: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
-  credit: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
-  shares: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
-  price: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
-  value: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
-  balance: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
-  held: { minWidth: 'calc(var(--o-space-9) * 1.75)' },
+  date: { minWidth: 'calc(var(--k-space-9) * 1.5)' },
+  number: { minWidth: 'calc(var(--k-space-9) * 1.25)' },
+  description: { minWidth: 'calc(var(--k-space-9) * 2.5)' },
+  account: { minWidth: 'calc(var(--k-space-9) * 2.5)' },
+  category: { minWidth: 'calc(var(--k-space-9) * 2.5)' },
+  status: { minWidth: 'calc(var(--k-space-9) * 1.25)' },
+  amount: { minWidth: 'calc(var(--k-space-9) * 1.75)' },
+  debit: { minWidth: 'calc(var(--k-space-9) * 1.75)' },
+  credit: { minWidth: 'calc(var(--k-space-9) * 1.75)' },
+  shares: { minWidth: 'calc(var(--k-space-9) * 1.75)' },
+  price: { minWidth: 'calc(var(--k-space-9) * 1.75)' },
+  value: { minWidth: 'calc(var(--k-space-9) * 1.75)' },
+  balance: { minWidth: 'calc(var(--k-space-9) * 1.75)' },
+  held: { minWidth: 'calc(var(--k-space-9) * 1.75)' },
 }
 
 // --- The entry row in the table's columns (FEAT-REGISTER 5.10) ---
@@ -895,7 +895,7 @@ watch(tableBox, (box) => {
   const grid = box.querySelector('[role="grid"]')
   if (grid) {
     resize.observe(grid)
-    const spacer = grid.querySelector('.o-table__spacer')
+    const spacer = grid.querySelector('.k-table__spacer')
     if (spacer) resize.observe(spacer)
   }
   measure()
@@ -910,7 +910,7 @@ const entryLayout = computed<EntryLayout>(() =>
   tableShown.value && !sideways.value ? 'columns' : 'stacked',
 )
 const entryStyle = computed(() => ({
-  '--o-table-columns': template.value,
+  '--k-table-columns': template.value,
   '--entry-gutter': `${String(gutter.value)}px`,
 }))
 
@@ -1019,7 +1019,7 @@ const statusOf = (e: RegisterEntryDto): RowStatusDto =>
   pendingStatus.value.get(e.transaction.id) ?? e.status
 const rowError = ref<string | null>(null)
 function report(e: unknown) {
-  const err = e as OcashError
+  const err = e as KuduCashError
   rowError.value = presentError(
     err,
     (k, p) => t(k, p ?? {}),
@@ -1257,14 +1257,14 @@ const showing = computed(() =>
   <div class="register">
     <ViewHeader :title="account.name" v-bind="parentPath ? { parentPath } : {}">
       <template #primary>
-        <OButton variant="primary" @click="addTransaction">{{ t('register.entry.add') }}</OButton>
+        <KButton variant="primary" @click="addTransaction">{{ t('register.entry.add') }}</KButton>
       </template>
       <template #menu>
-        <OMenu :items="menuItems" :label="t('register.menu.more')">
+        <KMenu :items="menuItems" :label="t('register.menu.more')">
           <template #trigger>
-            <OIconButton :label="t('register.menu.more')" :icon="Ellipsis" />
+            <KIconButton :label="t('register.menu.more')" :icon="Ellipsis" />
           </template>
-        </OMenu>
+        </KMenu>
       </template>
     </ViewHeader>
     <RegisterSummary
@@ -1277,9 +1277,9 @@ const showing = computed(() =>
     <FilterBar ref="filterBar" :account-id="account.id" :category="isCategory" />
     <p v-if="filterActive && !reg.isPending.value" class="register__showing">
       <span>{{ showing }}</span>
-      <OButton variant="ghost" @click="clearFilters">{{
+      <KButton variant="ghost" @click="clearFilters">{{
         t('command.register.clear_filters')
-      }}</OButton>
+      }}</KButton>
     </p>
     <EntryRow
       v-if="!oldestFirst"
@@ -1302,38 +1302,38 @@ const showing = computed(() =>
       :locked="draft !== undefined"
       @locked="blocked = true"
     />
-    <OInlineMessage v-if="rowError" tone="danger">{{ rowError }}</OInlineMessage>
-    <OInlineMessage v-if="reg.isError.value" tone="danger">
+    <KInlineMessage v-if="rowError" tone="danger">{{ rowError }}</KInlineMessage>
+    <KInlineMessage v-if="reg.isError.value" tone="danger">
       {{ t('register.error') }}
       <template #action>
-        <OButton @click="reg.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="reg.refetch()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
-    <OSkeleton v-if="reg.isPending.value" :rows="8" />
-    <OEmptyState
+    </KInlineMessage>
+    <KSkeleton v-if="reg.isPending.value" :rows="8" />
+    <KEmptyState
       v-else-if="reg.total.value === 0 && !reg.isError.value"
       :title="t('register.empty')"
       text=""
     >
       <template #actions>
-        <OButton variant="primary" @click="addTransaction">{{ t('register.entry.add') }}</OButton>
-        <OButton v-if="canImport" @click="importStatement">{{
+        <KButton variant="primary" @click="addTransaction">{{ t('register.entry.add') }}</KButton>
+        <KButton v-if="canImport" @click="importStatement">{{
           t('register.empty_import')
-        }}</OButton>
-        <OButton @click="editAccount">{{ t('command.account.edit') }}</OButton>
+        }}</KButton>
+        <KButton @click="editAccount">{{ t('command.account.edit') }}</KButton>
       </template>
-    </OEmptyState>
-    <OEmptyState
+    </KEmptyState>
+    <KEmptyState
       v-else-if="reg.matched.value === 0 && filterActive && !reg.isError.value"
       :title="t('register.filter.no_results')"
       text=""
     >
       <template #actions>
-        <OButton @click="clearFilters">{{ t('command.register.clear_filters') }}</OButton>
+        <KButton @click="clearFilters">{{ t('command.register.clear_filters') }}</KButton>
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <div v-else-if="reg.matched.value > 0" ref="tableBox" class="register__table">
-      <OMenu v-model:open="otherMenu.open" :items="otherItems" :label="t('register.other.label')">
+      <KMenu v-model:open="otherMenu.open" :items="otherItems" :label="t('register.other.label')">
         <template #trigger
           ><button
             type="button"
@@ -1341,9 +1341,9 @@ const showing = computed(() =>
             tabindex="-1"
             :aria-label="t('register.other.label')"
         /></template>
-      </OMenu>
-      <OContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
-        <OTable
+      </KMenu>
+      <KContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
+        <KTable
           ref="table"
           :rows="display"
           :columns="columns"
@@ -1385,8 +1385,8 @@ const showing = computed(() =>
               @discard-draft="discardDraft"
             />
           </template>
-        </OTable>
-      </OContextMenu>
+        </KTable>
+      </KContextMenu>
     </div>
     <EntryRow
       v-if="oldestFirst"
@@ -1432,16 +1432,16 @@ const showing = computed(() =>
 .register__showing {
   display: flex;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .register__table {
   position: relative;
   flex: 1;
   /* The header and a few rows always show. */
-  min-block-size: calc(var(--o-row-height) * 6);
+  min-block-size: calc(var(--k-row-height) * 6);
 }
 .register__other-anchor {
   position: absolute;
@@ -1457,8 +1457,8 @@ const showing = computed(() =>
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: var(--o-space-6);
-  min-block-size: var(--o-space-6);
+  min-inline-size: var(--k-space-6);
+  min-block-size: var(--k-space-6);
   cursor: pointer;
 }
 :deep(.register__description) {
@@ -1469,7 +1469,7 @@ const showing = computed(() =>
 :deep(.register__line) {
   display: flex;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   min-inline-size: 0;
 }
 :deep(.register__text) {
@@ -1479,17 +1479,17 @@ const showing = computed(() =>
 :deep(.register__category) {
   display: flex;
   align-items: center;
-  gap: var(--o-space-1);
+  gap: var(--k-space-1);
   min-inline-size: 0;
 }
 :deep(.register__disclosure) {
   flex: none;
-  inline-size: var(--o-space-6);
-  block-size: var(--o-space-6);
+  inline-size: var(--k-space-6);
+  block-size: var(--k-space-6);
 }
 :deep(.register__line-memo) {
-  padding-inline-start: var(--o-space-4);
-  color: var(--o-color-text-muted);
+  padding-inline-start: var(--k-space-4);
+  color: var(--k-color-text-muted);
 }
 :deep(.register__amounts) {
   display: inline-flex;

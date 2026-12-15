@@ -2,7 +2,7 @@
 import { computed, onMounted, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ImportReportDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
+import KButton from '@/design-system/components/KButton.vue'
 import { usePlatform } from '@/platform/platform'
 import { useFailureReport } from '@/shell/session'
 import { formatCount, type PresentContext } from './present'
@@ -50,12 +50,12 @@ onMounted(() => {
     <ReportLists :report="report" :ctx="ctx" />
     <p :id="noteId" class="result__note">{{ t('import.result.plaintext_note') }}</p>
     <div class="result__actions">
-      <OButton ref="openButton" variant="primary" @click="emit('open')">{{
+      <KButton ref="openButton" variant="primary" @click="emit('open')">{{
         t('import.result.open')
-      }}</OButton>
-      <OButton :aria-describedby="noteId" @click="save">{{
+      }}</KButton>
+      <KButton :aria-describedby="noteId" @click="save">{{
         t('import.result.save_report')
-      }}</OButton>
+      }}</KButton>
     </div>
   </div>
 </template>
@@ -64,19 +64,19 @@ onMounted(() => {
 .result {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .result__text {
   margin: 0;
 }
 .result__note {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .result__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

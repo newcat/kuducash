@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use jiff::{SignedDuration, Timestamp};
-use ocash_api::ApiError;
-use ocash_app::library::BookHandle;
-use ocash_app::secret::BookKey;
+use kuducash_api::ApiError;
+use kuducash_app::library::BookHandle;
+use kuducash_app::secret::BookKey;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 

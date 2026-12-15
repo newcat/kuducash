@@ -78,9 +78,9 @@ impl Write for RotatingFile {
     }
 }
 
-/// Logs to `dir/ocash.log` at `info` unless `RUST_LOG` says otherwise.
+/// Logs to `dir/kuducash.log` at `info` unless `RUST_LOG` says otherwise.
 pub fn init(dir: &Path) {
-    let Ok(file) = RotatingFile::new(dir, "ocash.log", 10 * 1024 * 1024, 5) else {
+    let Ok(file) = RotatingFile::new(dir, "kuducash.log", 10 * 1024 * 1024, 5) else {
         return;
     };
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
@@ -110,16 +110,16 @@ mod tests {
     #[test]
     fn rotating_file_keeps_five() {
         let dir = tempfile::tempdir().unwrap();
-        let mut f = RotatingFile::new(dir.path(), "ocash.log", 100, 5).unwrap();
+        let mut f = RotatingFile::new(dir.path(), "kuducash.log", 100, 5).unwrap();
         for _ in 0..70 {
             f.write_all(&[b'x'; 10]).unwrap();
         }
         for n in 1..=4 {
-            let p = dir.path().join(format!("ocash.log.{n}"));
+            let p = dir.path().join(format!("kuducash.log.{n}"));
             assert!(p.exists(), "{}", p.display());
             assert_eq!(fs::metadata(&p).unwrap().len(), 100);
         }
-        assert!(dir.path().join("ocash.log").exists());
-        assert!(!dir.path().join("ocash.log.5").exists());
+        assert!(dir.path().join("kuducash.log").exists());
+        assert!(!dir.path().join("kuducash.log.5").exists());
     }
 }

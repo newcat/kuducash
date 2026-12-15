@@ -1,15 +1,15 @@
 import { cleanup, fireEvent, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { MockHandlers } from '@/api/mock'
 import { resetToasts } from '@/design-system/components/toast'
 import type { Platform } from '@/platform/platform'
 import { RECENT_KEY } from '@/stores/recent'
 import { BOOK, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 
-const HOUSEHOLD = '/home/anna/Bücher/Household.ocash'
-const OLD = '/media/usb/Old.ocash'
+const HOUSEHOLD = '/home/anna/Bücher/Household.kuducash'
+const OLD = '/media/usb/Old.kuducash'
 
 /** A desktop window without a book; `drop` delivers files as the OS would. */
 async function desktopStart(
@@ -23,7 +23,7 @@ async function desktopStart(
   const handlers: MockHandlers = {
     ...book,
     book_overview: (r) => {
-      if (!opened || !book.book_overview) throw new OcashError('session.missing')
+      if (!opened || !book.book_overview) throw new KuduCashError('session.missing')
       return book.book_overview(r)
     },
     book_files_exist: (r) => ({ exists: r.paths.map((p) => p !== OLD) }),
@@ -137,17 +137,17 @@ describe('the start screen', () => {
     expect(after.filter((n) => n !== 'book_files_exist')).toEqual([])
   })
 
-  it('FEAT-BOOK-CREATE-AC14: dropping a .ocash file opens it; a .csv shows the Import message', async () => {
+  it('FEAT-BOOK-CREATE-AC14: dropping a .kuducash file opens it; a .csv shows the Import message', async () => {
     const { client, drop, shell } = await desktopStart({
       import_source_from_path: () => {
-        throw new OcashError('import.not_a_gnucash_book')
+        throw new KuduCashError('import.not_a_gnucash_book')
       },
     })
     drop(['/home/anna/bank.csv'])
     await settle()
     expect(
       screen.getByText(
-        "That's not an ocash book. To bring in data from GnuCash or your bank, use Import.",
+        "That's not a KuduCash book. To bring in data from GnuCash or your bank, use Import.",
       ),
     ).toBeTruthy()
     expect(client.calls.some((c) => c.name === 'open_book')).toBe(false)
@@ -183,7 +183,7 @@ describe('the start screen', () => {
       webFile: null,
       handlers: {
         book_overview: () => {
-          throw new OcashError('session.missing')
+          throw new KuduCashError('session.missing')
         },
         list_books: () => ({ books: [] }),
         server_info: () => ({
@@ -224,14 +224,14 @@ describe('the start screen', () => {
   it('FEAT-IMPORT-GNUCASH-AC1: a dropped PDF shows the FEAT-BOOK-CREATE 4.4 message', async () => {
     const { drop, router } = await desktopStart({
       import_source_from_path: () => {
-        throw new OcashError('import.not_a_gnucash_book')
+        throw new KuduCashError('import.not_a_gnucash_book')
       },
     })
     drop(['/home/anna/statement.pdf'])
     await settle()
     expect(
       screen.getByText(
-        "That's not an ocash book. To bring in data from GnuCash or your bank, use Import.",
+        "That's not a KuduCash book. To bring in data from GnuCash or your bank, use Import.",
       ),
     ).toBeTruthy()
     expect(router.currentRoute.value.path).toBe('/start')
@@ -241,22 +241,22 @@ describe('the start screen', () => {
     const problems: [NonNullable<MockHandlers['open_book']>, string][] = [
       [
         () => ({ result: { kind: 'in_use' }, remembered_key_failed: false }),
-        'This book is open in another ocash window or on your ocash server. Close it there and try again.',
+        'This book is open in another KuduCash window or on your KuduCash server. Close it there and try again.',
       ],
       [
         () => ({ result: { kind: 'too_new', format_version: 9 }, remembered_key_failed: false }),
-        'This book was made with a newer version of ocash (format 9). Update ocash to open it.',
+        'This book was made with a newer version of KuduCash (format 9). Update KuduCash to open it.',
       ],
       [
         () => ({ result: { kind: 'not_found' }, remembered_key_failed: false }),
-        "ocash can't find this book. It may have been moved or deleted. Choose it again from where it is now.",
+        "KuduCash can't find this book. It may have been moved or deleted. Choose it again from where it is now.",
       ],
       [
         () => ({
-          result: { kind: 'damaged', problems: [], latest_backup: '/b/Household.backup.ocash' },
+          result: { kind: 'damaged', problems: [], latest_backup: '/b/Household.backup.kuducash' },
           remembered_key_failed: false,
         }),
-        "This book is damaged and can't be opened safely. Open the latest backup instead: /b/Household.backup.ocash",
+        "This book is damaged and can't be opened safely. Open the latest backup instead: /b/Household.backup.kuducash",
       ],
     ]
     for (const [open_book, text] of problems) {
@@ -284,7 +284,7 @@ describe('the start screen', () => {
             result: {
               kind: 'needs_migration',
               format_version: 1,
-              backup_file_name: 'Household.backup-20261205-143000-migration.ocash',
+              backup_file_name: 'Household.backup-20261205-143000-migration.kuducash',
             },
             remembered_key_failed: false,
           }
@@ -299,6 +299,6 @@ describe('the start screen', () => {
     await settle()
     expect(shell.state).toMatchObject({ kind: 'migration', formatVersion: 1 })
     expect(router.currentRoute.value.path).toBe('/migration')
-    expect(screen.getByText('Household.backup-20261205-143000-migration.ocash')).toBeTruthy()
+    expect(screen.getByText('Household.backup-20261205-143000-migration.kuducash')).toBeTruthy()
   })
 })

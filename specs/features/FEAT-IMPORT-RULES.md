@@ -23,9 +23,9 @@ depends_on:
 
 ## Summary
 
-When a statement is imported, ocash suggests a category for every **New** line, learned
+When a statement is imported, KuduCash suggests a category for every **New** line, learned
 from how the user categorised similar transactions before. There are no rules to write
-or maintain: the book's own history is what ocash learns from, so a correction in the
+or maintain: the book's own history is what KuduCash learns from, so a correction in the
 register or an undo counts the next time. Each suggestion has a **confidence**. A
 confident suggestion makes the line ready to import right away; a less confident one is
 filled in but waits for the user to accept it; with too little evidence the category
@@ -48,7 +48,7 @@ GnuCash offers two ways to categorise imports:
   are close to 0 or 1 even on weak evidence.
 - **Non-Bayesian matching:** exact text-to-account entries learned from imports.
 
-ocash does neither. It looks at the most similar **past transactions in the book**,
+KuduCash does neither. It looks at the most similar **past transactions in the book**,
 whether they were imported, typed in or brought over from GnuCash, and lets them vote.
 Nothing is stored apart from a text index, so the suggestions always follow the book as
 it is now. The confidence is the winning category's share of the vote, so a threshold
@@ -61,9 +61,9 @@ deliberately has no rules (resolved question 1).
 
 - As a user importing a statement, I want lines like ones I've categorised before to come
   with their category already set, so that I only decide the new and unusual ones.
-- As a user, I want ocash to fill in only what it is sure about and ask me about the
+- As a user, I want KuduCash to fill in only what it is sure about and ask me about the
   rest, so that a wrong guess doesn't slip into my books unseen.
-- As a user, I want to see at a glance which categories ocash chose, and to review them
+- As a user, I want to see at a glance which categories KuduCash chose, and to review them
   together before importing.
 - As a user who recategorises a transaction, I want later suggestions to follow my
   correction without maintaining any rules.
@@ -72,7 +72,7 @@ deliberately has no rules (resolved question 1).
 
 ## Behaviour
 
-### 1. What ocash learns from
+### 1. What KuduCash learns from
 
 1. **Past transactions** are all transactions in the book that are not voided and have
    exactly two splits. Transactions with three or more splits are left out, because they
@@ -253,11 +253,11 @@ Applied with the acceptance of this spec; pre-MVP, the schema is edited in place
 a migration.
 
 1. **FEAT-IMPORT-BANK:**
-   - Context: "Until FEAT-IMPORT-RULES exists, ocash does not guess categories…" is
+   - Context: "Until FEAT-IMPORT-RULES exists, KuduCash does not guess categories…" is
      replaced by a reference to this spec.
    - 5.2 **New:** "Needs a category before it can be imported, unless its category was
      suggested with confidence (FEAT-IMPORT-RULES 4.2)."
-   - 5.3: "**Every New line starts empty**; ocash makes no suggestion." becomes "A New
+   - 5.3: "**Every New line starts empty**; KuduCash makes no suggestion." becomes "A New
      line starts with the category suggested by FEAT-IMPORT-RULES, or empty."
    - 5.5 gains the **Suggested** filter, 5.6 the suggestion count, 7.4 the recomputation
      of 4.8, and section 11 the command of section 7.
@@ -375,7 +375,7 @@ unless stated otherwise.
   New     05.11.2026  Fahrradladen Kiez    [Choose a category…]          −89.00
   ```
 
-  The marker is an `OBadge` with a neutral tone and the `sparkles` icon; "Check" doesn't
+  The marker is an `KBadge` with a neutral tone and the `sparkles` icon; "Check" doesn't
   use a warning colour, because a suggestion to check isn't an error.
 
 - **Keyboard:** `A` accepts the suggestions of the selected lines; `K` (Set category…)
@@ -387,7 +387,7 @@ unless stated otherwise.
 
 ## Out of scope
 
-- Rules written or edited by the user, and a list of what ocash has learned.
+- Rules written or edited by the user, and a list of what KuduCash has learned.
 - Changing the thresholds or the other constants as a preference.
 - Explaining a suggestion (which past transactions voted).
 - Suggesting a category while typing in the register (QuickFill stays as in

@@ -84,6 +84,6 @@ const label = computed(() =>
 
 <style scoped>
 .figure-change--positive {
-  color: var(--o-color-positive);
+  color: var(--k-color-positive);
 }
 </style>

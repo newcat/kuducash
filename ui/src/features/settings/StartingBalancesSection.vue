@@ -4,13 +4,13 @@ import { computed, h, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import type { AccountDto, StartingBalanceRowDto } from '@/api/generated/types'
-import { useAllAccounts, useAllCommodities, useOcashMutation } from '@/api/queries'
+import { useAllAccounts, useAllCommodities, useKuduCashMutation } from '@/api/queries'
 import { useUndoRedo } from '@/commands/undo'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
-import OTable from '@/design-system/components/OTable.vue'
-import type { OColumn } from '@/design-system/components/table'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import KTable from '@/design-system/components/KTable.vue'
+import type { KColumn } from '@/design-system/components/table'
 import { useToast } from '@/design-system/components/toast'
 import { typeOf } from '@/features/accounts/account-types'
 import { useFormat } from '@/i18n/context'
@@ -61,7 +61,7 @@ const adding = ref(false)
 const withUndo = (text: string) => {
   toast.show({ text, action: { label: t('command.history.undo'), run: () => void undo.undo() } })
 }
-const setM = useOcashMutation({
+const setM = useKuduCashMutation({
   mutationFn: (v: { account: string; transaction: string | null; amount: string; as_of: string }) =>
     client.call('set_starting_balance', {
       ...v,
@@ -71,7 +71,7 @@ const setM = useOcashMutation({
       },
     }),
 })
-const removeM = useOcashMutation({
+const removeM = useKuduCashMutation({
   mutationFn: (id: string) => client.call('delete_transaction', { id }),
 })
 
@@ -126,7 +126,7 @@ const candidates = computed(() => {
   })
 })
 
-const columns = computed<OColumn<StartingBalanceRowDto>[]>(() => [
+const columns = computed<KColumn<StartingBalanceRowDto>[]>(() => [
   {
     id: 'account',
     header: t('settings.starting_balances.account'),
@@ -148,10 +148,10 @@ const columns = computed<OColumn<StartingBalanceRowDto>[]>(() => [
     header: t('settings.starting_balances.actions'),
     cell: (r) =>
       h('span', { class: 'starting__actions' }, [
-        h(OButton, { variant: 'ghost', onClick: () => (editing.value = r) }, () =>
+        h(KButton, { variant: 'ghost', onClick: () => (editing.value = r) }, () =>
           t('settings.starting_balances.edit'),
         ),
-        h(OButton, { variant: 'ghost', onClick: () => void remove(r) }, () =>
+        h(KButton, { variant: 'ghost', onClick: () => void remove(r) }, () =>
           t('settings.starting_balances.remove'),
         ),
       ]),
@@ -164,17 +164,17 @@ const columns = computed<OColumn<StartingBalanceRowDto>[]>(() => [
     <h2 id="starting-balances" class="starting__title" tabindex="-1">
       {{ t('settings.starting_balances.title') }}
     </h2>
-    <OSkeleton v-if="list.isPending.value" :rows="3" />
-    <OInlineMessage v-else-if="list.isError.value && !list.data.value" tone="danger">
+    <KSkeleton v-if="list.isPending.value" :rows="3" />
+    <KInlineMessage v-else-if="list.isError.value && !list.data.value" tone="danger">
       {{ t('settings.starting_balances.error') }}
       <template #action>
-        <OButton @click="list.refetch()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="list.refetch()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
+    </KInlineMessage>
     <p v-else-if="rows.length === 0" class="starting__empty">
       {{ t('settings.starting_balances.empty') }}
     </p>
-    <OTable
+    <KTable
       v-else
       class="starting__table"
       :rows="rows"
@@ -183,7 +183,7 @@ const columns = computed<OColumn<StartingBalanceRowDto>[]>(() => [
       :label="t('settings.starting_balances.title')"
     />
     <div>
-      <OButton @click="adding = true">{{ t('settings.starting_balances.add') }}</OButton>
+      <KButton @click="adding = true">{{ t('settings.starting_balances.add') }}</KButton>
     </div>
     <StartingBalanceDialog
       v-if="editing"
@@ -208,25 +208,25 @@ const columns = computed<OColumn<StartingBalanceRowDto>[]>(() => [
 .starting {
   display: flex;
   flex-direction: column;
-  gap: var(--o-gap-stack);
+  gap: var(--k-gap-stack);
 }
 .starting__title {
   margin: 0;
-  font-size: var(--o-text-lg);
+  font-size: var(--k-text-lg);
 }
 .starting__title:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 .starting__empty {
   margin: 0;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .starting__table {
-  max-block-size: calc(var(--o-row-height) * 12);
+  max-block-size: calc(var(--k-row-height) * 12);
 }
 :deep(.starting__actions) {
   display: inline-flex;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 </style>

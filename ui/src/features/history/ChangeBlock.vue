@@ -2,7 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ChangeViewDto, EntityStateDto } from '@/api/generated/types'
-import OLink from '@/design-system/components/OLink.vue'
+import KLink from '@/design-system/components/KLink.vue'
 import { fullName } from '@/features/register/present'
 import { useFormat } from '@/i18n/context'
 import { formatDate } from '@/i18n/format/date'
@@ -78,7 +78,7 @@ const kindText = computed(() =>
     <header class="change-block__head">
       <h2 class="change-block__name">{{ name }}</h2>
       <span v-if="kindText" class="change-block__kind">{{ kindText }}</span>
-      <OLink v-if="link" :to="link">{{ t('history.block.show_history') }}</OLink>
+      <KLink v-if="link" :to="link">{{ t('history.block.show_history') }}</KLink>
       <button
         v-if="collapsed"
         type="button"
@@ -107,46 +107,46 @@ const kindText = computed(() =>
 
 <style scoped>
 .change-block {
-  padding-block: var(--o-space-3);
-  border-block-end: 1px solid var(--o-color-border);
+  padding-block: var(--k-space-3);
+  border-block-end: 1px solid var(--k-color-border);
 }
 .change-block__head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--o-space-3);
-  margin-block-end: var(--o-space-2);
+  gap: var(--k-space-3);
+  margin-block-end: var(--k-space-2);
 }
 .change-block__name {
   margin: 0;
-  font-size: var(--o-text-md);
-  line-height: var(--o-text-md-lh);
-  font-weight: var(--o-weight-semibold);
+  font-size: var(--k-text-md);
+  line-height: var(--k-text-md-lh);
+  font-weight: var(--k-weight-semibold);
 }
 .change-block__kind {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .change-block__toggle {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--o-color-accent);
+  color: var(--k-color-accent);
   cursor: pointer;
   font: inherit;
 }
 .change-block__toggle:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 .change-block__derived {
-  margin-block-start: var(--o-space-3);
-  padding-inline-start: var(--o-space-4);
-  border-inline-start: 1px solid var(--o-color-border);
+  margin-block-start: var(--k-space-3);
+  padding-inline-start: var(--k-space-4);
+  border-inline-start: 1px solid var(--k-color-border);
 }
 .change-block__derived-head {
-  margin: 0 0 var(--o-space-1);
-  font-size: var(--o-text-sm);
-  line-height: var(--o-text-sm-lh);
-  font-weight: var(--o-weight-semibold);
+  margin: 0 0 var(--k-space-1);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-text-sm-lh);
+  font-weight: var(--k-weight-semibold);
 }
 </style>

@@ -6,12 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { clientKey } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { SearchResultRowDto } from '@/api/generated/types'
 import { createMockClient, type MockHandlers } from '@/api/mock'
 import { createQueryClient } from '@/api/queries'
 import { formatKey } from '@/i18n/context'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import { resultRow } from '@/features/search/testing'
 import { EUR, settle, stubLayout } from '@/test/shell'
 import RecentlyAdded from './RecentlyAdded.vue'
@@ -61,7 +61,7 @@ async function mountRecent(handlers: MockHandlers) {
       plugins: [
         router,
         createPinia(),
-        createOcashI18n('en'),
+        createKuduCashI18n('en'),
         [VueQueryPlugin, { queryClient: createQueryClient() }],
       ],
       provide: { [clientKey as symbol]: client, [formatKey as symbol]: ctx },
@@ -113,7 +113,7 @@ describe('RecentlyAdded', () => {
   })
 
   it('error shows Try again', async () => {
-    await mountRecent(overviewHandlers({ recent: new OcashError('internal') }))
+    await mountRecent(overviewHandlers({ recent: new KuduCashError('internal') }))
     expect(screen.getByText("This section couldn't be loaded.")).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })

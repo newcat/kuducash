@@ -13,18 +13,18 @@ fn minutes(n: i64) -> SignedDuration {
 #[tokio::test]
 async fn nfr_security_ac7_idle_and_maximum_age() {
     let books = tempfile::tempdir().unwrap();
-    let key = encrypted_book(books.path(), "enc.ocash", "A");
-    let path = books.path().join("enc.ocash");
+    let key = encrypted_book(books.path(), "enc.kuducash", "A");
+    let path = books.path().join("enc.kuducash");
     let app = TestApp::new(config(books.path()));
 
-    let s = app.unlock("enc.ocash", &key).await;
+    let s = app.unlock("enc.kuducash", &key).await;
     app.clock.advance(minutes(14));
     let status = app.call(&s, "session_status", json!({})).await;
     assert_eq!(status.status, 200, "{}", status.text());
     assert_eq!(status.json()["idle_seconds_left"], 60);
     assert_eq!(status.json()["max_seconds_left"], 46 * 60);
     // A tab that didn't unlock itself learns which book to name on its unlock screen.
-    assert_eq!(status.json()["file_name"], "enc.ocash");
+    assert_eq!(status.json()["file_name"], "enc.kuducash");
     app.clock.advance(minutes(1));
     let locked = app.call(&s, "peek_undo", json!({})).await;
     assert_eq!(locked.status, 401);
@@ -32,14 +32,14 @@ async fn nfr_security_ac7_idle_and_maximum_age() {
     assert!(!app.state.library.is_open(&path), "the key is wiped");
 
     // Activity restarts the idle timer.
-    let s = app.unlock("enc.ocash", &key).await;
+    let s = app.unlock("enc.kuducash", &key).await;
     app.clock.advance(minutes(14));
     assert_eq!(app.call(&s, "session_touch", json!({})).await.status, 200);
     app.clock.advance(minutes(14));
     assert_eq!(app.call(&s, "peek_undo", json!({})).await.status, 200);
 
     // After an hour the session ends whatever the activity.
-    let s = app.unlock("enc.ocash", &key).await;
+    let s = app.unlock("enc.kuducash", &key).await;
     for _ in 0..5 {
         app.clock.advance(minutes(10));
         assert_eq!(app.call(&s, "peek_undo", json!({})).await.status, 200);
@@ -54,10 +54,10 @@ async fn nfr_security_ac7_idle_and_maximum_age() {
 #[tokio::test]
 async fn expired_sessions_are_swept_without_a_request() {
     let books = tempfile::tempdir().unwrap();
-    let key = encrypted_book(books.path(), "enc.ocash", "A");
-    let path = books.path().join("enc.ocash");
+    let key = encrypted_book(books.path(), "enc.kuducash", "A");
+    let path = books.path().join("enc.kuducash");
     let app = TestApp::new(config(books.path()));
-    app.unlock("enc.ocash", &key).await;
+    app.unlock("enc.kuducash", &key).await;
     app.clock.advance(minutes(16));
     app.state.sweep().await;
     assert!(!app.state.library.is_open(&path));
@@ -66,17 +66,17 @@ async fn expired_sessions_are_swept_without_a_request() {
 #[tokio::test]
 async fn background_requests_do_not_count_as_activity() {
     let books = tempfile::tempdir().unwrap();
-    let key = encrypted_book(books.path(), "enc.ocash", "A");
+    let key = encrypted_book(books.path(), "enc.kuducash", "A");
     let app = TestApp::new(config(books.path()));
-    let s = app.unlock("enc.ocash", &key).await;
+    let s = app.unlock("enc.kuducash", &key).await;
     app.clock.advance(minutes(10));
     let bg = app
         .api_with(
             "peek_undo",
             json!({}),
             &[
-                ("cookie", &format!("ocash_session={s}")),
-                ("x-ocash-background", "1"),
+                ("cookie", &format!("kuducash_session={s}")),
+                ("x-kuducash-background", "1"),
             ],
         )
         .await;
@@ -91,17 +91,17 @@ async fn background_requests_do_not_count_as_activity() {
 #[tokio::test]
 async fn nfr_security_ac10_sixth_session_evicts_the_oldest() {
     let books = tempfile::tempdir().unwrap();
-    let key = encrypted_book(books.path(), "enc.ocash", "A");
+    let key = encrypted_book(books.path(), "enc.kuducash", "A");
     let app = TestApp::new(config(books.path()));
     let mut cookies = Vec::new();
     for _ in 0..5 {
-        cookies.push(app.unlock("enc.ocash", &key).await);
+        cookies.push(app.unlock("enc.kuducash", &key).await);
         app.clock.advance(SignedDuration::from_secs(1));
     }
     for c in &cookies {
         assert_eq!(app.call(c, "peek_undo", json!({})).await.status, 200);
     }
-    let sixth = app.unlock("enc.ocash", &key).await;
+    let sixth = app.unlock("enc.kuducash", &key).await;
     assert_eq!(
         app.call(&cookies[0], "peek_undo", json!({})).await.code(),
         "session.locked_elsewhere"
@@ -114,12 +114,12 @@ async fn nfr_security_ac10_sixth_session_evicts_the_oldest() {
 #[tokio::test]
 async fn nfr_security_ac10_lock_everywhere_ends_all_and_wipes_the_key() {
     let books = tempfile::tempdir().unwrap();
-    let key = encrypted_book(books.path(), "enc.ocash", "A");
-    let other = encrypted_book(books.path(), "other.ocash", "B");
-    let path = books.path().join("enc.ocash");
+    let key = encrypted_book(books.path(), "enc.kuducash", "A");
+    let other = encrypted_book(books.path(), "other.kuducash", "B");
+    let path = books.path().join("enc.kuducash");
     let app = TestApp::new(config(books.path()));
-    let a = app.unlock("enc.ocash", &key).await;
-    let b = app.unlock("enc.ocash", &key).await;
+    let a = app.unlock("enc.kuducash", &key).await;
+    let b = app.unlock("enc.kuducash", &key).await;
     assert_eq!(app.call(&a, "lock_everywhere", json!({})).await.status, 200);
     assert_eq!(
         app.call(&a, "peek_undo", json!({})).await.code(),
@@ -132,20 +132,20 @@ async fn nfr_security_ac10_lock_everywhere_ends_all_and_wipes_the_key() {
     assert!(!app.state.library.is_open(&path));
     // The book was closed: a wrong key is checked against the file again.
     let wrong = app
-        .api("unlock", common::recovery("enc.ocash", &other))
+        .api("unlock", common::recovery("enc.kuducash", &other))
         .await;
     assert_eq!(wrong.json()["kind"], "wrong_key");
-    app.unlock("enc.ocash", &key).await;
+    app.unlock("enc.kuducash", &key).await;
 }
 
 #[tokio::test]
 async fn lock_ends_only_this_session() {
     let books = tempfile::tempdir().unwrap();
-    let key = encrypted_book(books.path(), "enc.ocash", "A");
-    let path = books.path().join("enc.ocash");
+    let key = encrypted_book(books.path(), "enc.kuducash", "A");
+    let path = books.path().join("enc.kuducash");
     let app = TestApp::new(config(books.path()));
-    let a = app.unlock("enc.ocash", &key).await;
-    let b = app.unlock("enc.ocash", &key).await;
+    let a = app.unlock("enc.kuducash", &key).await;
+    let b = app.unlock("enc.kuducash", &key).await;
     let locked = app.call(&a, "lock", json!({})).await;
     assert_eq!(locked.status, 200);
     assert!(locked.header("set-cookie").contains("Max-Age=0"));
@@ -178,10 +178,10 @@ async fn unknown_cookie_reports_a_restart() {
 #[tokio::test]
 async fn lock_everywhere_during_a_command() {
     let books = tempfile::tempdir().unwrap();
-    let key = encrypted_book(books.path(), "enc.ocash", "A");
+    let key = encrypted_book(books.path(), "enc.kuducash", "A");
     let app = std::sync::Arc::new(TestApp::new(config(books.path())));
-    let a = app.unlock("enc.ocash", &key).await;
-    let b = app.unlock("enc.ocash", &key).await;
+    let a = app.unlock("enc.kuducash", &key).await;
+    let b = app.unlock("enc.kuducash", &key).await;
     let (from, to, eur) = app.accounts(&a).await;
     let drafts: Vec<_> = (0..300)
         .map(|i| transaction(&from, &to, &eur, &format!("T{i}"), "1"))
@@ -198,7 +198,7 @@ async fn lock_everywhere_during_a_command() {
     assert_eq!(app.call(&b, "lock_everywhere", json!({})).await.status, 200);
     let status = bulk.await.unwrap();
     assert!(status == 200 || status == 401, "{status}");
-    let c = app.unlock("enc.ocash", &key).await;
+    let c = app.unlock("enc.kuducash", &key).await;
     let total = app.call(&c, "register_page", page(&from)).await.json()["total"]
         .as_u64()
         .unwrap();

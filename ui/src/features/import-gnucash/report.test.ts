@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FormatContext } from '@/i18n/context'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import type { PresentContext } from './present'
 import { renderProblemList, renderReport } from './report'
 import { AC19_PROBLEMS, aReport, anAdjustment } from './testing'
@@ -13,7 +13,7 @@ const format: FormatContext = {
   defaultCurrency: null,
 }
 function context(): PresentContext {
-  const t = createOcashI18n('en').global.t as (k: string, p?: Record<string, string>) => string
+  const t = createKuduCashI18n('en').global.t as (k: string, p?: Record<string, string>) => string
   return { t: (k, p) => t(k, p ?? {}), format, expert: false }
 }
 

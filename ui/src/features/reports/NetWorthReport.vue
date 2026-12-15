@@ -3,7 +3,7 @@ import { TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DateText, ReportPeriodDto, SignModeDto } from '@/api/generated/types'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 import { formatDate } from '@/i18n/format/date'
 import { usePrefsStore } from '@/stores/prefs'
 import ChartFrame, { type ChartItem } from './charts/ChartFrame.vue'
@@ -71,19 +71,19 @@ const series = computed<LineSeries[]>(() => [
     name: names.value.own,
     values: points.value.map((p) => p.own),
     emphasis: false,
-    tone: 'var(--o-color-text-muted)',
+    tone: 'var(--k-color-text-muted)',
   },
   {
     name: names.value.owe,
     values: points.value.map((p) => p.owe),
     emphasis: false,
-    tone: 'var(--o-color-text-muted)',
+    tone: 'var(--k-color-text-muted)',
   },
   {
     name: names.value.net,
     values: points.value.map((p) => p.net),
     emphasis: true,
-    tone: 'var(--o-color-chart-1)',
+    tone: 'var(--k-color-chart-1)',
   },
 ])
 
@@ -158,14 +158,14 @@ const sheetSection = computed<ReportSection>(() => {
     <div v-if="report !== null" class="net-worth">
       <p class="net-worth__headline">
         <strong class="net-worth__amount">{{ todayText }}</strong>
-        <OIcon
+        <KIcon
           v-if="todayMarker !== null"
           :icon="TriangleAlert"
           class="net-worth__marker"
           :label="todayMarker.text"
         />
         <span class="net-worth__since">{{ since }}</span>
-        <OIcon
+        <KIcon
           v-if="changeMarker !== null"
           :icon="TriangleAlert"
           class="net-worth__marker"
@@ -214,25 +214,25 @@ const sheetSection = computed<ReportSection>(() => {
 .net-worth {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .net-worth__headline {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   margin: 0;
 }
 .net-worth__amount {
-  font-size: var(--o-text-xl);
-  font-weight: var(--o-weight-semibold);
-  font-variant-numeric: var(--o-font-numeric);
+  font-size: var(--k-text-xl);
+  font-weight: var(--k-weight-semibold);
+  font-variant-numeric: var(--k-font-numeric);
 }
 .net-worth__since {
-  color: var(--o-color-text-muted);
-  font-variant-numeric: var(--o-font-numeric);
+  color: var(--k-color-text-muted);
+  font-variant-numeric: var(--k-font-numeric);
 }
 .net-worth__marker {
-  color: var(--o-color-warning);
+  color: var(--k-color-warning);
 }
 </style>

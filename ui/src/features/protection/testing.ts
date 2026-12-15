@@ -1,7 +1,7 @@
 // Test helpers for the protection screens; imported by tests only.
 import { screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { DeviceStatusDto, StrengthDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { BOOK, mountShell, openBookHandlers, settle } from '@/test/shell'
@@ -37,14 +37,14 @@ export async function mountProtection(
         const ok =
           (r.current.kind === 'passphrase' && r.current.passphrase === PASSPHRASE) ||
           (r.current.kind === 'recovery_key' && r.current.recovery_key === KEY)
-        if (!ok) throw new OcashError('app.wrong_key')
+        if (!ok) throw new KuduCashError('app.wrong_key')
         return {}
       },
       protect_book: () => ({ recovery_key: KEY }),
       change_passphrase: () => ({ recovery_key: KEY }),
       remove_protection: () => ({ recovery_key: null }),
       show_recovery_key: (r) => {
-        if (r.passphrase !== PASSPHRASE) throw new OcashError('app.wrong_key')
+        if (r.passphrase !== PASSPHRASE) throw new KuduCashError('app.wrong_key')
         return { recovery_key: KEY }
       },
       ...opts.handlers,

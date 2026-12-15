@@ -23,9 +23,9 @@ depends_on:
 
 Many banks offer their statements only as CSV, and every bank lays out its CSV
 differently. When the user chooses a CSV file in the statement import of
-FEAT-IMPORT-BANK, ocash shows a **Columns** step: a live preview of the file where the
+FEAT-IMPORT-BANK, KuduCash shows a **Columns** step: a live preview of the file where the
 user says which column holds the date, the amount, the description and so on, and how
-dates and numbers are written. ocash guesses the file settings (encoding, separator,
+dates and numbers are written. KuduCash guesses the file settings (encoding, separator,
 lines to skip, date and number format) so that usually only the columns need assigning.
 The **layout** is saved with the account, and the next CSV file from the same bank goes
 straight to the review. From there on, everything works as in FEAT-IMPORT-BANK: review,
@@ -39,19 +39,19 @@ Windows-1252 with a preamble of account details, dates as `03.11.2026` and amoun
 columns. Some mark the direction in an extra column (`S`/`H`, `DR`/`CR`).
 
 GnuCash's CSV importer handles this with an assistant of several pages and named presets
-that aren't tied to an account. ocash puts all settings on one screen with a live
+that aren't tied to an account. KuduCash puts all settings on one screen with a live
 preview, ties the saved layout to the account it was used for, and reuses it
 automatically. GnuCash presets are not imported (FEAT-IMPORT-BANK, resolved questions).
 
 CSV files carry no bank reference, so re-importing an overlapping file would rely on
-score matching alone. ocash derives a reference from the row's content instead
+score matching alone. KuduCash derives a reference from the row's content instead
 (section 6), so overlapping CSV files behave like OFX and CAMT files.
 
 ## User stories
 
 - As a user whose bank only offers CSV, I want to import it like any other statement.
-- As a user, I want to tell ocash once how my bank's CSV is laid out, and not again.
-- As a user, I want to see right away whether ocash reads my file correctly, before I
+- As a user, I want to tell KuduCash once how my bank's CSV is laid out, and not again.
+- As a user, I want to see right away whether KuduCash reads my file correctly, before I
   review any line.
 - As a user who downloads overlapping CSV exports, I want lines imported before to be
   skipped.
@@ -157,7 +157,7 @@ score matching alone. ocash derives a reference from the row's content instead
 
 ### 4. Guessing the file settings
 
-When no saved layout applies, ocash fills in guesses, computed in the core from the
+When no saved layout applies, KuduCash fills in guesses, computed in the core from the
 file. The user can change every one.
 
 1. **Encoding:** from a BOM; otherwise UTF-8 if the file is valid UTF-8; otherwise

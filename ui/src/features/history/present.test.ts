@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HistoryRowDto } from '@/api/generated/types'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import type { FormatContext, Translate } from '@/i18n/context'
 import {
   dayLabel,
@@ -11,7 +11,7 @@ import {
   withDayDividers,
 } from './present'
 
-const i18n = createOcashI18n('en')
+const i18n = createKuduCashI18n('en')
 const t: Translate = (key, params) => i18n.global.t(key, params ?? {})
 const ctx: FormatContext = {
   language: 'en',

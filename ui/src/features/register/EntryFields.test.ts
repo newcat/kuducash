@@ -108,9 +108,9 @@ describe('EntryFields', () => {
     await userEvent.type(field, 'insur')
     const found = screen
       .getAllByRole('option')
-      .filter((o) => !o.classList.contains('o-combobox__action'))
+      .filter((o) => !o.classList.contains('k-combobox__action'))
     expect(found).toHaveLength(1)
-    expect(found[0]?.querySelector('.o-combobox__path')?.textContent).toBe('Expenses › Insurance')
+    expect(found[0]?.querySelector('.k-combobox__path')?.textContent).toBe('Expenses › Insurance')
     await userEvent.click(found[0] as HTMLElement)
     await flushPromises()
     expect(form.value.lines[0]?.account).toBe('x-liab')

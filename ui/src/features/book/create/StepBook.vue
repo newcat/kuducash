@@ -2,10 +2,10 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import OButton from '@/design-system/components/OButton.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import OField from '@/design-system/components/OField.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KField from '@/design-system/components/KField.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import { usePlatform } from '@/platform/platform'
 import { usePrefsStore } from '@/stores/prefs'
 import { debounce } from '@/lib/debounce'
@@ -91,25 +91,25 @@ onMounted(async () => {
 
 <template>
   <form ref="form" class="setup-step" novalidate @submit.prevent="submit">
-    <OField :label="t('setup.book.name')" v-bind="nameError ? { error: nameError } : {}">
-      <OTextInput v-model="name" />
-    </OField>
-    <OField
+    <KField :label="t('setup.book.name')" v-bind="nameError ? { error: nameError } : {}">
+      <KTextInput v-model="name" />
+    </KField>
+    <KField
       :label="t('setup.book.currency')"
       :hint="t('setup.book.currency_hint')"
       v-bind="currencyError ? { error: currencyError } : {}"
     >
-      <OCombobox v-model="currency" :options="options" :label="t('setup.book.currency')" />
-    </OField>
+      <KCombobox v-model="currency" :options="options" :label="t('setup.book.currency')" />
+    </KField>
     <div v-if="desktop" class="setup-step__location">
-      <OField :label="t('setup.book.location')">
+      <KField :label="t('setup.book.location')">
         <div class="setup-step__row">
           <output class="setup-step__path" :aria-label="t('setup.book.location')">{{
             folder
           }}</output>
-          <OButton @click="changeFolder">{{ t('setup.book.change') }}</OButton>
+          <KButton @click="changeFolder">{{ t('setup.book.change') }}</KButton>
         </div>
-      </OField>
+      </KField>
       <p v-if="fileName" class="setup-step__hint">
         {{ t('setup.book.saved_as', { file: fileName }) }}
       </p>
@@ -123,11 +123,11 @@ onMounted(async () => {
 .setup-step__location {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .setup-step__row {
   display: flex;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   align-items: center;
 }
 .setup-step__path {
@@ -136,7 +136,7 @@ onMounted(async () => {
 }
 .setup-step__hint {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 </style>

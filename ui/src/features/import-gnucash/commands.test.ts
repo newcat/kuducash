@@ -1,10 +1,10 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory } from 'vue-router'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { createMockClient } from '@/api/mock'
 import { createFakePlatform } from '@/platform/fake'
-import { createOcashRouter } from '@/shell/router'
+import { createKuduCashRouter } from '@/shell/router'
 import { useShellStore } from '@/stores/shell'
 import { BOOK } from '@/test/shell'
 import { dropOnOpenWindow, importGnucashCommand } from './commands'
@@ -12,9 +12,9 @@ import { dropOnOpenWindow, importGnucashCommand } from './commands'
 function setup(mode: 'desktop' | 'web', state: 'open' | 'start') {
   setActivePinia(createPinia())
   const shell = useShellStore()
-  if (state === 'open') shell.opened(BOOK, { mode: 'desktop', path: '/b/H.ocash', name: 'H' })
+  if (state === 'open') shell.opened(BOOK, { mode: 'desktop', path: '/b/H.kuducash', name: 'H' })
   else shell.toStart()
-  const router = createOcashRouter(createMemoryHistory())
+  const router = createKuduCashRouter(createMemoryHistory())
   const opened: (string | null)[] = []
   const platform = createFakePlatform({
     mode,
@@ -100,7 +100,7 @@ describe('a file dropped on an open window', () => {
     const client = createMockClient(
       {
         import_source_from_path: () => {
-          throw new OcashError('import.not_a_gnucash_book')
+          throw new KuduCashError('import.not_a_gnucash_book')
         },
       },
       'desktop',

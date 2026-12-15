@@ -1,6 +1,6 @@
-# ocash-server
+# kuducash-server
 
-The web mode of ocash (ADR 0007): a **single-user** server that serves the ocash UI and
+The web mode of KuduCash (ADR 0007): a **single-user** server that serves the KuduCash UI and
 its API (`POST /api/v1/<operation>`) for the books in one folder. **Unlocking a book is
 the login.** There are no user accounts and no stored passwords. The book's key is held
 in memory for the session only (ADR 0010).
@@ -10,7 +10,7 @@ listed as unavailable and can't be unlocked.
 
 ```sh
 just serve --books-folder ~/books   # no config file needed
-just serve --config ocash.toml      # or: ocash-server --config ocash.toml
+just serve --config kuducash.toml      # or: kuducash-server --config kuducash.toml
 ```
 
 `--books-folder <dir>` overrides `books_folder` from the environment and the config file.
@@ -24,7 +24,7 @@ unlocked.
 
 ## HTTPS and reverse proxies
 
-`ocash-server` has no TLS of its own. It listens on `127.0.0.1:7342` by default, so only
+`kuducash-server` has no TLS of its own. It listens on `127.0.0.1:7342` by default, so only
 the same machine can reach it. To use it from other devices:
 
 1. Put it behind a reverse proxy that terminates HTTPS (Caddy, nginx, Traefik …).
@@ -41,28 +41,28 @@ non-loopback address logs a warning at startup.
 
 ## Settings
 
-Settings come from a TOML file (`--config <file>` or `OCASH_CONFIG`). Each key can also
-be set with an environment variable `OCASH_<KEY>`, which overrides the file. A value out
+Settings come from a TOML file (`--config <file>` or `KUDUCASH_CONFIG`). Each key can also
+be set with an environment variable `KUDUCASH_<KEY>`, which overrides the file. A value out
 of range stops startup with a message that names the key. Unknown keys are an error.
 
-| Key | Default | Range / format | Variable |
-|-----|---------|----------------|----------|
-| `listen` | `127.0.0.1:7342` | `address:port` | `OCASH_LISTEN` |
-| `books_folder` | `books` (relative to the working directory) | path | `OCASH_BOOKS_FOLDER` |
-| `ui_folder` | none (API only) | path to the built UI | `OCASH_UI_FOLDER` |
-| `idle_timeout_minutes` | `15` | 5–240 | `OCASH_IDLE_TIMEOUT_MINUTES` |
-| `session_max_hours` | `1` | 1–72 | `OCASH_SESSION_MAX_HOURS` |
-| `trusted_proxies` | none | list of IP addresses; comma-separated in the variable | `OCASH_TRUSTED_PROXIES` |
-| `public_origin` | none (derived from `Host`) | `https://…` or `http://…` | `OCASH_PUBLIC_ORIGIN` |
-| `allow_insecure_http` | `false` | `true` / `false` | `OCASH_ALLOW_INSECURE_HTTP` |
-| `show_book_list` | `true` | `true` / `false` | `OCASH_SHOW_BOOK_LIST` |
+| Key                    | Default                                     | Range / format                                        | Variable                        |
+| ---------------------- | ------------------------------------------- | ----------------------------------------------------- | ------------------------------- |
+| `listen`               | `127.0.0.1:7342`                            | `address:port`                                        | `KUDUCASH_LISTEN`               |
+| `books_folder`         | `books` (relative to the working directory) | path                                                  | `KUDUCASH_BOOKS_FOLDER`         |
+| `ui_folder`            | none (API only)                             | path to the built UI                                  | `KUDUCASH_UI_FOLDER`            |
+| `idle_timeout_minutes` | `15`                                        | 5–240                                                 | `KUDUCASH_IDLE_TIMEOUT_MINUTES` |
+| `session_max_hours`    | `1`                                         | 1–72                                                  | `KUDUCASH_SESSION_MAX_HOURS`    |
+| `trusted_proxies`      | none                                        | list of IP addresses; comma-separated in the variable | `KUDUCASH_TRUSTED_PROXIES`      |
+| `public_origin`        | none (derived from `Host`)                  | `https://…` or `http://…`                             | `KUDUCASH_PUBLIC_ORIGIN`        |
+| `allow_insecure_http`  | `false`                                     | `true` / `false`                                      | `KUDUCASH_ALLOW_INSECURE_HTTP`  |
+| `show_book_list`       | `true`                                      | `true` / `false`                                      | `KUDUCASH_SHOW_BOOK_LIST`       |
 
 Example:
 
 ```toml
 listen = "127.0.0.1:7342"
-books_folder = "/srv/ocash/books"
-ui_folder = "/srv/ocash/ui"
+books_folder = "/srv/kuducash/books"
+ui_folder = "/srv/kuducash/ui"
 trusted_proxies = ["127.0.0.1"]
 public_origin = "https://books.example.org"
 ```

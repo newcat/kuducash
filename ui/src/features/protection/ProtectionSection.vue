@@ -2,9 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OSwitch from '@/design-system/components/OSwitch.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSwitch from '@/design-system/components/KSwitch.vue'
 import { useToast } from '@/design-system/components/toast'
 import { usePlatform } from '@/platform/platform'
 import { useShellStore } from '@/stores/shell'
@@ -57,22 +57,22 @@ onMounted(() => {
   <section class="protection" :aria-labelledby="'protection-title'">
     <h2 id="protection-title" class="protection__title">{{ t('protection.section.title') }}</h2>
     <template v-if="!encrypted && desktop">
-      <OInlineMessage tone="warning">{{ t('protection.section.unprotected') }}</OInlineMessage>
+      <KInlineMessage tone="warning">{{ t('protection.section.unprotected') }}</KInlineMessage>
       <div class="protection__actions">
-        <OButton @click="openDialog = 'protect'">{{ t('command.book.protect') }}</OButton>
+        <KButton @click="openDialog = 'protect'">{{ t('command.book.protect') }}</KButton>
       </div>
     </template>
     <template v-else>
       <p class="protection__status">{{ t('protection.section.protected') }}</p>
       <div class="protection__actions">
-        <OButton @click="openDialog = 'change'">{{ t('command.book.change_passphrase') }}</OButton>
-        <OButton @click="openDialog = 'show'">{{ t('command.book.show_recovery_key') }}</OButton>
-        <OButton v-if="desktop" @click="openDialog = 'remove'">{{
+        <KButton @click="openDialog = 'change'">{{ t('command.book.change_passphrase') }}</KButton>
+        <KButton @click="openDialog = 'show'">{{ t('command.book.show_recovery_key') }}</KButton>
+        <KButton v-if="desktop" @click="openDialog = 'remove'">{{
           t('command.book.remove_protection')
-        }}</OButton>
+        }}</KButton>
       </div>
       <template v-if="desktop">
-        <OSwitch
+        <KSwitch
           v-model="remembered"
           :label="t('unlock.remember')"
           :description="t('protection.section.remember_description')"
@@ -96,23 +96,23 @@ onMounted(() => {
 .protection {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .protection__title {
   margin: 0;
-  font-size: var(--o-text-lg);
+  font-size: var(--k-text-lg);
 }
 .protection__status,
 .protection__hint {
   margin: 0;
 }
 .protection__hint {
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .protection__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

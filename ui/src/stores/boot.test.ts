@@ -23,7 +23,10 @@ describe('boot.js', () => {
 
   it('UX-DESIGN-SYSTEM-AC4: dark OS + system preference → data-theme dark before the app mounts', () => {
     media = stubColorScheme(true)
-    localStorage.setItem('ocash.prefs.v1', JSON.stringify({ theme: 'system', density: 'compact' }))
+    localStorage.setItem(
+      'kuducash.prefs.v1',
+      JSON.stringify({ theme: 'system', density: 'compact' }),
+    )
     runBoot()
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.documentElement.dataset.density).toBe('compact')
@@ -31,7 +34,7 @@ describe('boot.js', () => {
 
   it('an explicit theme wins over the OS', () => {
     media = stubColorScheme(true)
-    localStorage.setItem('ocash.prefs.v1', JSON.stringify({ theme: 'light' }))
+    localStorage.setItem('kuducash.prefs.v1', JSON.stringify({ theme: 'light' }))
     runBoot()
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(document.documentElement.dataset.density).toBe('comfortable')
@@ -39,11 +42,11 @@ describe('boot.js', () => {
 
   it('Review focus 5: invalid storage → defaults without throwing', () => {
     media = stubColorScheme(false)
-    localStorage.setItem('ocash.prefs.v1', '{broken')
+    localStorage.setItem('kuducash.prefs.v1', '{broken')
     expect(runBoot).not.toThrow()
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(document.documentElement.dataset.density).toBe('comfortable')
-    localStorage.setItem('ocash.prefs.v1', JSON.stringify({ theme: 'neon', density: 7 }))
+    localStorage.setItem('kuducash.prefs.v1', JSON.stringify({ theme: 'neon', density: 7 }))
     media.restore()
     media = stubColorScheme(true)
     runBoot()

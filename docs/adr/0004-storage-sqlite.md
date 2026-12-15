@@ -10,13 +10,13 @@ crashes, be open and inspectable, and never be held hostage.
 
 ## Decision
 
-- A **book is one SQLite database file** with the extension `.ocash`.
+- A **book is one SQLite database file** with the extension `.kuducash`.
 - Access via **rusqlite** with SQLite **bundled** (same version on every platform).
 - **WAL mode**, foreign keys on, every command executed in one SQL transaction.
 - The **schema is documented** in `specs/domain/` (data model spec) and versioned with
   `PRAGMA user_version`. Migrations are embedded, forward-only, and each one ships with
   a test that migrates a fixture book from the previous version.
-- **Single writer:** a book is opened by one ocash process at a time, enforced by a
+- **Single writer:** a book is opened by one KuduCash process at a time, enforced by a
   lock. A second process (e.g. desktop and server on the same file) gets a clear,
   human-readable error.
 - Decimal amounts are stored as canonical decimal **TEXT** (ADR 0005); dates as ISO-8601
@@ -25,9 +25,9 @@ crashes, be open and inspectable, and never be held hostage.
 
 ## Alternatives considered
 
-- *Plain-text journal (ledger/beancount style):* diffable, but slow at scale and hard to
+- _Plain-text journal (ledger/beancount style):_ diffable, but slow at scale and hard to
   keep crash-safe with an interactive editor. A text **export** may be specified later.
-- *sqlx:* async and compile-time-checked queries, but the async runtime adds complexity
+- _sqlx:_ async and compile-time-checked queries, but the async runtime adds complexity
   that a single-user embedded database doesn't need.
 
 ## Consequences

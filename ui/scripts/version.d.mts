@@ -1,2 +1,2 @@
-/** The ocash version from the workspace Cargo.toml. */
-export function ocashVersion(): string
+/** The KuduCash version from the workspace Cargo.toml. */
+export function kuducashVersion(): string

@@ -20,7 +20,7 @@ export type Translate = (
   plural?: number,
 ) => string
 
-export const formatKey: InjectionKey<Ref<FormatContext>> = Symbol('ocash-format')
+export const formatKey: InjectionKey<Ref<FormatContext>> = Symbol('kuducash-format')
 
 const FALLBACK: FormatContext = {
   language: 'en',

@@ -4,10 +4,10 @@ import Decimal from 'decimal.js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountDto, DecimalText } from '@/api/generated/types'
-import OAmountInput from '@/design-system/components/OAmountInput.vue'
-import OField from '@/design-system/components/OField.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import ORadioGroup from '@/design-system/components/ORadioGroup.vue'
+import KAmountInput from '@/design-system/components/KAmountInput.vue'
+import KField from '@/design-system/components/KField.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KRadioGroup from '@/design-system/components/KRadioGroup.vue'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { directionFromInput, type AmountState, type Direction } from './entry-form'
 import { place, type EntryLayout, type GridColumn } from './entry-layout'
@@ -124,26 +124,26 @@ const options = computed(() => {
     @input.capture="onRawInput"
     @input="onInputDone"
   >
-    <OField
+    <KField
       :label="label"
       :hide-label="layout === 'columns'"
       class="entry-amount__amount"
       :style="amountPlace"
       v-bind="error ? { error } : hint ? { hint } : {}"
     >
-      <OAmountInput
+      <KAmountInput
         :model-value="shown"
         :commodity="commodity"
         sign-display="exceptZero"
         @update:model-value="onValue"
       />
-    </OField>
+    </KField>
     <div v-if="toggle" class="entry-amount__toggle" :style="directionPlace">
-      <OIconButton :label="switchLabel" :icon="ArrowDownUp" @click="flip" />
+      <KIconButton :label="switchLabel" :icon="ArrowDownUp" @click="flip" />
       <!-- A split line's own buttons follow its direction button (§7.2). -->
       <slot name="trail" />
     </div>
-    <ORadioGroup
+    <KRadioGroup
       v-else
       v-model="direction"
       class="entry-amount__direction"
@@ -158,14 +158,14 @@ const options = computed(() => {
 .entry-amount--stacked {
   display: flex;
   align-items: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .entry-amount--stacked .entry-amount__toggle {
-  padding-block-end: var(--o-space-1);
+  padding-block-end: var(--k-space-1);
 }
 .entry-amount--stacked .entry-amount__direction {
   flex-direction: row;
-  padding-block-end: var(--o-space-2);
+  padding-block-end: var(--k-space-2);
 }
 /* Columns layout: the parts are items of the row's grid (FEAT-REGISTER 5.10). */
 .entry-amount--columns {
@@ -173,16 +173,16 @@ const options = computed(() => {
 }
 .entry-amount--columns .entry-amount__amount,
 .entry-amount--columns .entry-amount__toggle {
-  padding-inline: var(--o-cell-padding-x);
+  padding-inline: var(--k-cell-padding-x);
 }
 .entry-amount--columns .entry-amount__direction {
   flex-direction: row;
   justify-content: flex-end;
-  padding-inline: var(--o-cell-padding-x);
+  padding-inline: var(--k-cell-padding-x);
 }
 .entry-amount__toggle {
   display: flex;
   align-items: center;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 </style>

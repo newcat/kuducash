@@ -57,7 +57,9 @@ describe('Settings → Book → Protection', () => {
     expect(
       screen.getByRole('switch', { name: 'Remember on this device' }).hasAttribute('disabled'),
     ).toBe(true)
-    expect(screen.getByText('Your system has no password storage that ocash can use.')).toBeTruthy()
+    expect(
+      screen.getByText('Your system has no password storage that KuduCash can use.'),
+    ).toBeTruthy()
   })
 
   it('FEAT-BOOK-ENCRYPTION-AC13: web: neither Protect nor Remove in Settings, and no Remember switch', async () => {

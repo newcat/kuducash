@@ -1,57 +1,57 @@
 /* Typography, spacing, radius, layers, icons and focus (UX-DESIGN-SYSTEM §4, §5, §8). rem at 16 px. */
 :root {
-  --o-font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --o-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
-  --o-font-numeric: tabular-nums;
-  --o-text-xs: 0.75rem;
-  --o-text-xs-lh: 1rem;
-  --o-text-sm: 0.8125rem;
-  --o-text-sm-lh: 1.125rem;
-  --o-text-md: 0.875rem;
-  --o-text-md-lh: 1.25rem;
-  --o-text-lg: 1rem;
-  --o-text-lg-lh: 1.5rem;
-  --o-text-xl: 1.25rem;
-  --o-text-xl-lh: 1.75rem;
-  --o-text-2xl: 1.5rem;
-  --o-text-2xl-lh: 2rem;
-  --o-text-display: 1.875rem;
-  --o-text-display-lh: 2.25rem;
-  --o-weight-regular: 400;
-  --o-weight-semibold: 600;
-  --o-measure: 70ch;
+  --k-font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --k-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+  --k-font-numeric: tabular-nums;
+  --k-text-xs: 0.75rem;
+  --k-text-xs-lh: 1rem;
+  --k-text-sm: 0.8125rem;
+  --k-text-sm-lh: 1.125rem;
+  --k-text-md: 0.875rem;
+  --k-text-md-lh: 1.25rem;
+  --k-text-lg: 1rem;
+  --k-text-lg-lh: 1.5rem;
+  --k-text-xl: 1.25rem;
+  --k-text-xl-lh: 1.75rem;
+  --k-text-2xl: 1.5rem;
+  --k-text-2xl-lh: 2rem;
+  --k-text-display: 1.875rem;
+  --k-text-display-lh: 2.25rem;
+  --k-weight-regular: 400;
+  --k-weight-semibold: 600;
+  --k-measure: 70ch;
 
-  --o-space-0: 0;
-  --o-space-1: 0.125rem;
-  --o-space-2: 0.25rem;
-  --o-space-3: 0.5rem;
-  --o-space-4: 0.75rem;
-  --o-space-5: 1rem;
-  --o-space-6: 1.5rem;
-  --o-space-7: 2rem;
-  --o-space-8: 3rem;
-  --o-space-9: 4rem;
+  --k-space-0: 0;
+  --k-space-1: 0.125rem;
+  --k-space-2: 0.25rem;
+  --k-space-3: 0.5rem;
+  --k-space-4: 0.75rem;
+  --k-space-5: 1rem;
+  --k-space-6: 1.5rem;
+  --k-space-7: 2rem;
+  --k-space-8: 3rem;
+  --k-space-9: 4rem;
 
-  --o-radius-sm: 0.25rem;
-  --o-radius-md: 0.375rem;
-  --o-radius-lg: 0.625rem;
-  --o-radius-full: 9999px;
+  --k-radius-sm: 0.25rem;
+  --k-radius-md: 0.375rem;
+  --k-radius-lg: 0.625rem;
+  --k-radius-full: 9999px;
 
   /* The widest a select or combobox list grows to fit its longest option. */
-  --o-popup-max-inline-size: 28rem;
+  --k-popup-max-inline-size: 28rem;
 
-  --o-layer-sticky: 10;
+  --k-layer-sticky: 10;
   /* Popovers sit above dialogs: a date picker or combobox inside a dialog must show. */
-  --o-layer-dialog: 100;
-  --o-layer-popover: 200;
-  --o-layer-toast: 300;
-  --o-layer-tooltip: 400;
+  --k-layer-dialog: 100;
+  --k-layer-popover: 200;
+  --k-layer-toast: 300;
+  --k-layer-tooltip: 400;
 
-  --o-icon-sm: 1rem;
-  --o-icon-md: 1.25rem;
+  --k-icon-sm: 1rem;
+  --k-icon-md: 1.25rem;
 
-  --o-focus-ring-width: 2px;
-  --o-focus-ring-offset: 2px;
-  --o-focus-ring-offset-inset: -2px;
-  --o-focus-ring: var(--o-focus-ring-width) solid var(--o-color-focus);
+  --k-focus-ring-width: 2px;
+  --k-focus-ring-offset: 2px;
+  --k-focus-ring-offset-inset: -2px;
+  --k-focus-ring: var(--k-focus-ring-width) solid var(--k-color-focus);
 }

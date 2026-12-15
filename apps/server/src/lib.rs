@@ -1,4 +1,4 @@
-//! `ocash-server`: the web mode of ocash (ADR 0007). A single-user server for encrypted
+//! `kuducash-server`: the web mode of KuduCash (ADR 0007). A single-user server for encrypted
 //! books; unlocking a book is the login (ADR 0010). It serves the built UI and the API
 //! under `/api/v1`.
 #![forbid(unsafe_code)]
@@ -27,13 +27,13 @@ use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware::{from_fn, from_fn_with_state};
 use axum::routing::{any, post};
-use ocash_app::import::{ImportSources, PendingImports};
-use ocash_app::library::Library;
-use ocash_app::statement::StatementSources;
-use ocash_app::{Clock, RandomIds};
-use ocash_import_bank::BankStatementReader;
-use ocash_import_gnucash::GnucashReader;
-use ocash_storage_sqlite::SqliteBookFiles;
+use kuducash_app::import::{ImportSources, PendingImports};
+use kuducash_app::library::Library;
+use kuducash_app::statement::StatementSources;
+use kuducash_app::{Clock, RandomIds};
+use kuducash_import_bank::BankStatementReader;
+use kuducash_import_gnucash::GnucashReader;
+use kuducash_storage_sqlite::SqliteBookFiles;
 use tower_http::services::{ServeDir, ServeFile};
 
 use crate::config::Config;
@@ -43,7 +43,7 @@ use crate::sessions::Sessions;
 pub const MAX_BODY: usize = 1024 * 1024;
 
 /// The journal of imports being written, in the books folder.
-pub const PENDING_IMPORTS: &str = ".ocash-pending-imports";
+pub const PENDING_IMPORTS: &str = ".kuducash-pending-imports";
 
 /// What every request handler shares.
 pub struct Inner {

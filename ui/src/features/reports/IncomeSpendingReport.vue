@@ -9,7 +9,7 @@ import type {
   ReportPeriodDto,
   SignModeDto,
 } from '@/api/generated/types'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 import { usePrefsStore } from '@/stores/prefs'
 import ChartFrame, { type ChartItem } from './charts/ChartFrame.vue'
 import ColumnChart from './charts/ColumnChart.vue'
@@ -207,7 +207,7 @@ const statementSection = computed<ReportSection>(() => {
           <span class="income-spending__part" :class="{ 'income-spending__part--main': i === 2 }">
             {{ h.text }}
           </span>
-          <OIcon
+          <KIcon
             v-if="h.marker !== null"
             :icon="TriangleAlert"
             class="income-spending__marker"
@@ -271,23 +271,23 @@ const statementSection = computed<ReportSection>(() => {
 .income-spending {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .income-spending__headline {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   margin: 0;
-  color: var(--o-color-text-muted);
-  font-variant-numeric: var(--o-font-numeric);
+  color: var(--k-color-text-muted);
+  font-variant-numeric: var(--k-font-numeric);
 }
 .income-spending__part--main {
-  color: var(--o-color-text);
-  font-size: var(--o-text-xl);
-  font-weight: var(--o-weight-semibold);
+  color: var(--k-color-text);
+  font-size: var(--k-text-xl);
+  font-weight: var(--k-weight-semibold);
 }
 .income-spending__marker {
-  color: var(--o-color-warning);
+  color: var(--k-color-warning);
 }
 </style>

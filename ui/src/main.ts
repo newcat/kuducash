@@ -6,9 +6,9 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { clientKey, createClient } from './api'
 import { createQueryClient } from './api/queries'
-import { createOcashI18n, setLanguage } from './i18n'
+import { createKuduCashI18n, setLanguage } from './i18n'
 import { createPlatform, platformKey } from './platform'
-import { createOcashRouter, installShellGuards } from './shell/router'
+import { createKuduCashRouter, installShellGuards } from './shell/router'
 import { useConnectionStore } from './stores/connection'
 import { useShellStore } from './stores/shell'
 import { installPrefsEffects, usePrefsStore } from './stores/prefs'
@@ -28,13 +28,13 @@ const prefs = usePrefsStore(pinia)
 prefs.preferred = platform.preferredLocales()
 // Theme and density apply before the first render; boot.js already set them for first paint.
 installPrefsEffects(prefs)
-const i18n = createOcashI18n(prefs.language)
+const i18n = createKuduCashI18n(prefs.language)
 setLanguage(i18n, prefs.language)
 app.use(i18n)
 app.provide(clientKey, client)
 app.provide(platformKey, platform)
 app.use(VueQueryPlugin, { queryClient: createQueryClient() })
-const router = createOcashRouter()
+const router = createKuduCashRouter()
 const shell = useShellStore(pinia)
 shell.attach(client, router)
 installShellGuards(router, shell, platform.mode)

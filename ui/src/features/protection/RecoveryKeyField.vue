@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import OFieldError from '@/design-system/components/OFieldError.vue'
+import KFieldError from '@/design-system/components/KFieldError.vue'
 import { checkRecoveryKey, formatRecoveryKeyInput, type RecoveryKeyCheck } from './recovery-key'
 
 /**
@@ -79,7 +79,7 @@ defineExpose({
       @keydown.enter.prevent="emit('submit')"
     />
     <div aria-live="polite">
-      <OFieldError v-if="error" :id="errorId" silent>{{ error }}</OFieldError>
+      <KFieldError v-if="error" :id="errorId" silent>{{ error }}</KFieldError>
     </div>
   </div>
 </template>
@@ -88,25 +88,25 @@ defineExpose({
 .recovery-field {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .recovery-field__label {
-  font-size: var(--o-text-body);
-  line-height: var(--o-text-body-lh);
-  font-weight: var(--o-weight-semibold);
+  font-size: var(--k-text-body);
+  line-height: var(--k-text-body-lh);
+  font-weight: var(--k-weight-semibold);
 }
 .recovery-field__input {
   box-sizing: border-box;
-  block-size: var(--o-control-height);
-  padding-inline: var(--o-control-padding-x);
-  border: 1px solid var(--o-color-border-strong);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-surface);
-  color: var(--o-color-text);
-  font-family: var(--o-font-mono);
-  font-size: var(--o-text-body);
+  block-size: var(--k-control-height);
+  padding-inline: var(--k-control-padding-x);
+  border: 1px solid var(--k-color-border-strong);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-surface);
+  color: var(--k-color-text);
+  font-family: var(--k-font-mono);
+  font-size: var(--k-text-body);
 }
 .recovery-field__input[aria-invalid='true'] {
-  border-color: var(--o-color-danger);
+  border-color: var(--k-color-danger);
 }
 </style>

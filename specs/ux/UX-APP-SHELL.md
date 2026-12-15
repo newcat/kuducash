@@ -18,7 +18,7 @@ depends_on:
 The frame every view lives in: which screens exist before and after a book is open,
 the sidebar with the main areas and the account tree, the main area and its view
 header, navigation and history, the command palette, the global keyboard shortcuts and
-the browser-reserved shortcuts ocash never binds, window titles, focus management, and
+the browser-reserved shortcuts KuduCash never binds, window titles, focus management, and
 where feedback (toasts, banners) appears. Features add their views and commands into
 this frame instead of inventing their own navigation.
 
@@ -42,7 +42,7 @@ shortcuts (UX-PRINCIPLES-AC1, AC16).
   without memorising menus, so that daily entry is fast.
 - As an expert, I want consistent shortcuts that work the same in every view, so that
   I can build muscle memory.
-- As a web-mode user, I want ocash to leave my browser's own shortcuts alone, so that I
+- As a web-mode user, I want KuduCash to leave my browser's own shortcuts alone, so that I
   can still close tabs, reload and use browser search.
 - As a user, I want back and forward to work like in a browser, so that I can jump to a
   transaction and return to where I was.
@@ -62,8 +62,8 @@ The shell is always in exactly one of these states:
 | **Fatal**            | The core can't continue (e.g. the book became unreadable, or a web session ended) | A full-window message following P8, with the next step (e.g. "Open another book", "Unlock again") |
 
 1. Outcomes of opening a book that aren't `Opened`, `NeedsKey` or `NeedsMigration`
-   (`WrongKey`, `NotFound`, `NotAnOcashBook`, `InUse`, `TooNew`, `Damaged`,
-   DOM-BOOK rule 11) are shown on the screen they came from, as an `OInlineMessage`
+   (`WrongKey`, `NotFound`, `NotAKuduCashBook`, `InUse`, `TooNew`, `Damaged`,
+   DOM-BOOK rule 11) are shown on the screen they came from, as an `KInlineMessage`
    with the next step. They never appear as a modal dialog or a raw error code.
 2. **Desktop:** each window shows at most one book. Opening a book that is already open
    in this process focuses its window (DOM-BOOK rule 13). Opening a different book from
@@ -74,13 +74,13 @@ The shell is always in exactly one of these states:
 
 ### 2. Start screen
 
-1. One calm column, centred: the ocash name, then the list of **recent books**, then
+1. One calm column, centred: the KuduCash name, then the list of **recent books**, then
    the actions **Create a book**, **Open a book…** (desktop only, native file dialog via
    the `Platform` interface) and **Import from GnuCash…**.
 2. **Desktop:** recent books are app preferences (DOM-BOOK rule 4), listed by book name
    with the folder path in `text-muted` beneath it. A missing file is shown as
    unavailable, with "Remove from list".
-3. **Web mode:** the list shows the `.ocash` files in the server's books directory by
+3. **Web mode:** the list shows the `.kuducash` files in the server's books directory by
    file name. Unencrypted books are listed as unavailable with the explanation from
    DOM-BOOK rule 22.
 4. Empty state (no recent books): "No books yet. Create one to get started, or import
@@ -112,8 +112,8 @@ The shell is always in exactly one of these states:
 └───────────────┴──────────────────────────────────────────────────────┘
 ```
 
-1. **Sidebar** (`nav` landmark) on `o-color-canvas`, and the **main area** (`main`
-   landmark) on `o-color-surface`. No top bar or status bar. The desktop window chrome
+1. **Sidebar** (`nav` landmark) on `k-color-canvas`, and the **main area** (`main`
+   landmark) on `k-color-surface`. No top bar or status bar. The desktop window chrome
    follows the OS (UX-DESIGN-SYSTEM 9.4).
 2. **Sidebar, top to bottom:**
    1. **Book menu**: the book name, followed by an icon button (`ellipsis-vertical`,
@@ -121,7 +121,7 @@ The shell is always in exactly one of these states:
       (Book settings, Check book, Lock book, Close book on desktop, Open another book…).
       The name itself is plain text, not a control: the icon shows that there is a menu.
    2. **Search field**: looks like a search input and opens the command palette
-      (section 6) when clicked or focused. Shows the `Mod+K` hint as `OKbd`.
+      (section 6) when clicked or focused. Shows the `Mod+K` hint as `KKbd`.
    3. **Main areas**: Overview, Reports, Import. A feature spec adds a main area only by
       changing this list.
    4. **Account tree** (section 3.1).
@@ -135,13 +135,13 @@ The shell is always in exactly one of these states:
    collapsed by default and opens as an overlay drawer above the main area, with a
    scrim. `Esc` or choosing an item closes it.
 6. **Main area:** one view at a time. Each view starts with a **view header**: the view
-   title as the page's only `h1` (`o-text-xl`); for an account, its parent path in
-   `text-muted` above the title; at most one primary action (`OButton primary`, at
-   most one per view, UX-DESIGN-SYSTEM); and an overflow `OMenu` (`⋯`) with the
+   title as the page's only `h1` (`k-text-xl`); for an account, its parent path in
+   `text-muted` above the title; at most one primary action (`KButton primary`, at
+   most one per view, UX-DESIGN-SYSTEM); and an overflow `KMenu` (`⋯`) with the
    view's other commands. View-specific toolbars sit below the header and are defined
    by feature specs.
 7. Views never open in a separate window or tab of their own. Secondary content uses a
-   **detail panel** inside the view, or an `ODialog` for short forms. Dialogs are never
+   **detail panel** inside the view, or an `KDialog` for short forms. Dialogs are never
    stacked more than one deep.
 
 #### 3.1 Account tree
@@ -155,7 +155,7 @@ The shell is always in exactly one of these states:
    accounts (kind `other`) appear in a third group, **Other**, after Categories. This
    group is shown only when such accounts exist. **Expert mode:** five groups named by class (Assets, Liabilities, Equity,
    Income, Expenses).
-3. Each row shows the account name and its balance as `OAmount` (right-aligned,
+3. Each row shows the account name and its balance as `KAmount` (right-aligned,
    tabular), using the balance definition and the sign rules of FEAT-ACCOUNTS. Group
    (placeholder) rows show their total, in semibold.
 4. **Hidden** accounts are left out unless "Show hidden accounts" is on (a command and
@@ -165,7 +165,7 @@ The shell is always in exactly one of these states:
    device.
 6. An account with an unfinished draft (UX-PRINCIPLES P5) shows a small "Draft" badge,
    so a draft is never silently forgotten.
-7. Each row has a context menu (`OContextMenu`) with the account commands defined in
+7. Each row has a context menu (`KContextMenu`) with the account commands defined in
    FEAT-ACCOUNTS.
 8. The tree is virtualised so that books with thousands of accounts stay responsive
    (NFR-PERFORMANCE).
@@ -182,7 +182,7 @@ The shell is always in exactly one of these states:
    - Desktop: `Alt+←`/`Alt+→` (Windows, Linux), `Cmd+[`/`Cmd+]` (macOS), and mouse
      buttons 4 and 5.
    - Web mode: the browser's own back and forward (buttons, shortcuts and gestures).
-     ocash binds no shortcut for them.
+     KuduCash binds no shortcut for them.
 3. **Web mode deep links:** reloading the page or opening a route URL in a new tab shows
    the same view, provided the session is unlocked. Otherwise the unlock screen
    appears first and then continues to that view. A new tab that doesn't know which
@@ -197,7 +197,7 @@ The shell is always in exactly one of these states:
    session; features decide what a draft contains.
 7. **Closing or locking with a draft.** A draft isn't in the change history and can't
    be undone once discarded. When the desktop window is closed, the book is locked by
-   command, or the web session is ended while a draft exists, an `OConfirmDialog` asks
+   command, or the web session is ended while a draft exists, an `KConfirmDialog` asks
    "Discard your unfinished transaction in Checking?" (naming the account; with
    several: "Discard 2 unfinished transactions?"), with **Discard** and **Go to
    draft** (which cancels and opens the draft). This is one of the confirmation cases
@@ -226,8 +226,8 @@ The shell is always in exactly one of these states:
 ### 6. Command palette
 
 1. Opened with `Mod+K` from anywhere in the open-book state (also while typing in a
-   field), or by activating the sidebar search field. It is a modal `ODialog`
-   containing an `OCombobox` (Reka `Dialog` + `Combobox`), centred near the top of
+   field), or by activating the sidebar search field. It is a modal `KDialog`
+   containing an `KCombobox` (Reka `Dialog` + `Combobox`), centred near the top of
    the window, 640 px wide (full width minus margins in narrow windows).
 2. With an empty query it shows, in order: **Recent** (the last 5 commands and
    destinations used in this book), then the commands available in the current view,
@@ -240,7 +240,7 @@ The shell is always in exactly one of these states:
      first results, plus "Search all transactions for '…'" which opens the search view.
 4. Results are grouped (Recent, Commands, Go to, Transactions). Each result shows its
    label, an icon, its location or account path in `text-muted`, and its shortcut as
-   `OKbd`. Unavailable commands aren't listed.
+   `KKbd`. Unavailable commands aren't listed.
 5. Matching is case- and accent-insensitive, matches word prefixes and initials (e.g.
    "ccard" finds "Credit card"), and ranks exact and prefix matches first. Results
    update within 100 ms of typing (P6), with the accounts of the NFR-PERFORMANCE reference
@@ -256,14 +256,14 @@ The shell is always in exactly one of these states:
 #### 7.1 Conventions
 
 1. `Mod` means `Cmd` on macOS and `Ctrl` elsewhere (UX-PRINCIPLES P4). Shortcuts are
-   shown with the platform's symbols via `OKbd`.
+   shown with the platform's symbols via `KKbd`.
 2. **Single-key shortcuts** (a letter, `/` or `?` with no modifier) only work when focus
    is not in a text field, combobox or other editable control. They can be turned off
    with the app preference "Single-key shortcuts" (WCAG 2.2 SC 2.1.4). Turning them off
    leaves every command reachable through the palette and its `Mod` shortcuts.
 3. **Sequences** (e.g. `G` then `O`) must be completed within 1 s and follow the same
    rules as single-key shortcuts.
-4. Shortcuts that are bound in a field (e.g. arrow keys in an `OAmountInput`) take
+4. Shortcuts that are bound in a field (e.g. arrow keys in an `KAmountInput`) take
    precedence over view and global shortcuts, except `Mod+K` and `Esc`.
 5. `Esc` closes the innermost open layer (menu, popover, palette, dialog, drawer), in
    that order. With nothing open, it does nothing at shell level.
@@ -294,13 +294,13 @@ The shell is always in exactly one of these states:
 
 #### 7.3 Shortcut help
 
-`?` opens an `ODialog` listing every command with a shortcut, from the registry,
+`?` opens an `KDialog` listing every command with a shortcut, from the registry,
 grouped as Global and Current view, with a filter field. It reflects the platform's
 modifier and whether single-key shortcuts are on.
 
 #### 7.4 Browser-reserved shortcuts (web mode)
 
-In web mode, ocash binds **none** of the following, in any view, and never calls
+In web mode, KuduCash binds **none** of the following, in any view, and never calls
 `preventDefault` on them (UX-PRINCIPLES-AC16). `Mod` as above; "1–9" means each digit.
 
 | Shortcut                                                                               | Browser use                                     |
@@ -323,9 +323,9 @@ In web mode, ocash binds **none** of the following, in any view, and never calls
 Notes:
 
 - **`F6`:** browsers use `F6` to cycle between the page and the browser chrome. In web
-  mode, ocash's region cycling (7.2) runs only while focus is already inside the page,
+  mode, KuduCash's region cycling (7.2) runs only while focus is already inside the page,
   and lets the browser handle the `F6` press that leaves the last region.
-- **`Mod+K`:** some browsers use it to focus the search bar. ocash deliberately binds
+- **`Mod+K`:** some browsers use it to focus the search bar. KuduCash deliberately binds
   `Mod+K` for the palette in both modes, because it's the widely known convention for
   command palettes and the browser's search bar has other shortcuts (`Mod+L`, `Alt+D`).
   This is the only exception to the list. See Open questions.
@@ -334,8 +334,8 @@ Notes:
 
 ### 8. Menus on desktop
 
-1. **macOS:** ocash has the native application menu bar (an OS convention), built from
-   the command registry: ocash (About, Settings, Quit), File (Open a book…, recent
+1. **macOS:** KuduCash has the native application menu bar (an OS convention), built from
+   the command registry: KuduCash (About, Settings, Quit), File (Open a book…, recent
    books, Close window, Lock book), Edit (Undo, Redo, Cut, Copy, Paste, Select all),
    View (Toggle sidebar, Zoom), Go (Back, Forward, Overview, Reports, Import, Go to
    account…), Window, Help (Keyboard shortcuts).
@@ -344,10 +344,10 @@ Notes:
 
 ### 9. Window and document titles
 
-1. Desktop window title: `<book name> — ocash`. Web mode document title:
-   `<view title> · <book name> — ocash`, so browser tabs and history entries are
+1. Desktop window title: `<book name> — KuduCash`. Web mode document title:
+   `<view title> · <book name> — KuduCash`, so browser tabs and history entries are
    meaningful.
-2. In the start, unlock and fatal states the title is `ocash`, because an encrypted
+2. In the start, unlock and fatal states the title is `KuduCash`, because an encrypted
    book's name isn't readable before unlock (DOM-BOOK rule 22).
 3. Titles contain no amounts.
 
@@ -366,14 +366,14 @@ Notes:
 ### 11. Feedback placement
 
 1. **Toasts** appear bottom inline-end of the main area, not over the sidebar
-   (UX-DESIGN-SYSTEM `OToast`), stacked newest on top, at most 3.
-2. **Banners** (`OInlineMessage` across the top of the main area, below the view
+   (UX-DESIGN-SYSTEM `KToast`), stacked newest on top, at most 3.
+2. **Banners** (`KInlineMessage` across the top of the main area, below the view
    header) are for conditions that affect the whole book and persist until resolved.
    The shell defines these:
-   - web mode: "Connection to the ocash server was lost. Trying again…", with progress
+   - web mode: "Connection to the KuduCash server was lost. Trying again…", with progress
      and a "Try now" action. Changes made while disconnected are not accepted: the
      view becomes read-only until the connection is back.
-   - "This book wasn't closed properly last time. ocash checked it and found no
+   - "This book wasn't closed properly last time. KuduCash checked it and found no
      problems." (success, dismissible) or the `Damaged` result (DOM-BOOK rule 20).
      Feature specs may add banners only for book-wide conditions.
 3. **Pending indicators** for operations over 300 ms (P6) appear where the result will
@@ -393,12 +393,12 @@ Notes:
 
 ## Acceptance criteria
 
-- **UX-APP-SHELL-AC1**: Given no book open on desktop, when ocash starts, then the start
+- **UX-APP-SHELL-AC1**: Given no book open on desktop, when KuduCash starts, then the start
   screen shows recent books, "Create a book", "Open a book…" and "Import from
   GnuCash…". Given no recent books, then the empty-state text and "Create a book" as the
   primary action are shown.
 - **UX-APP-SHELL-AC2**: Given opening a book returns `InUse`, `WrongKey`, `NotFound`,
-  `NotAnOcashBook`, `TooNew` or `Damaged`, then an inline message with a next step
+  `NotAKuduCashBook`, `TooNew` or `Damaged`, then an inline message with a next step
   appears on the originating screen, and no modal dialog opens.
 - **UX-APP-SHELL-AC3**: Given an open book in plain mode, then the sidebar shows the main
   areas (Overview, Reports, Import), an "Accounts" group with Asset and Liability
@@ -436,7 +436,7 @@ Notes:
   two commands available in the same context share a shortcut, and no command binds a
   shortcut from the reserved list in section 7.4 except `Mod+K`.
 - **UX-APP-SHELL-AC14**: Given web mode, when each shortcut from section 7.4 (except
-  `Mod+K`) is dispatched in every view, then ocash does not call `preventDefault` and
+  `Mod+K`) is dispatched in every view, then KuduCash does not call `preventDefault` and
   runs no command. (Extends UX-PRINCIPLES-AC16.)
 - **UX-APP-SHELL-AC15**: Given focus in a text field, when `N`, `/`, `?` or `G` then `O` is
   typed, then the characters are entered into the field and no command runs. Given
@@ -453,12 +453,12 @@ Notes:
   collapsed and opens as an overlay drawer. `Esc` closes it and returns focus to its
   toggle.
 - **UX-APP-SHELL-AC19**: Given an open book named "Household" in the Checking view, then
-  the desktop window title is "Household — ocash" and the web document title is
-  "Checking · Household — ocash". Given the unlock screen, then the title is "ocash".
+  the desktop window title is "Household — KuduCash" and the web document title is
+  "Checking · Household — KuduCash". Given the unlock screen, then the title is "KuduCash".
 - **UX-APP-SHELL-AC20**: Given an account with an unfinished draft transaction, then its
   sidebar row shows a "Draft" badge until the draft is saved or discarded.
 - **UX-APP-SHELL-AC21**: Given web mode and the server becoming unreachable, then within
-  2 s a banner says the connection was lost and that ocash is trying again, editing is
+  2 s a banner says the connection was lost and that KuduCash is trying again, editing is
   disabled, and navigation between already-loaded views still works. When the
   connection returns, then the banner disappears and editing is enabled again.
 - **UX-APP-SHELL-AC22**: Given the Settings view, when Density is changed to Compact, then
@@ -479,8 +479,8 @@ Notes:
 ## UX notes
 
 - The palette, tree, menus and dialogs are composed from UX-DESIGN-SYSTEM components
-  (`ODialog`, `OCombobox`, `OMenu`, `OContextMenu`, `OInlineMessage`, `OToast`,
-  `OKbd`, `OAmount`, `OBadge`, `OEmptyState`). The shell adds no new base components;
+  (`KDialog`, `KCombobox`, `KMenu`, `KContextMenu`, `KInlineMessage`, `KToast`,
+  `KKbd`, `KAmount`, `KBadge`, `KEmptyState`). The shell adds no new base components;
   the account tree and the resize handle are shell compositions of them.
 - Copy, plain mode: "Accounts", "Categories", "Starting balances", "Show hidden
   accounts", "Search or jump to…" (palette placeholder), "No results for '…'. Try
@@ -508,11 +508,11 @@ None.
 ## Resolved questions
 
 1. **`Mod+K` in web mode.** Some browsers use `Ctrl+K`/`Cmd+K` to focus their search bar.
-   Should ocash bind it anyway (section 7.4 note)? (Proposal: yes. It's the
+   Should KuduCash bind it anyway (section 7.4 note)? (Proposal: yes. It's the
    established command-palette shortcut, browsers offer `Mod+L`/`Alt+D` instead, and
    the sidebar search field is a mouse alternative.)
    _Proposal accepted_
-2. **Single-key shortcuts.** Should ocash use single-key shortcuts (`N`, `/`, `?`,
+2. **Single-key shortcuts.** Should KuduCash use single-key shortcuts (`N`, `/`, `?`,
    `G` sequences) at all? `Mod` combinations for "new transaction" are almost all taken
    by browsers (`Mod+N`, `Mod+T`, `Mod+E`…). (Proposal: yes, outside text fields only,
    with a preference to turn them off, on by default, as WCAG 2.1.4 requires.)
@@ -523,7 +523,7 @@ None.
    _Proposal accepted_
 4. **Draft on close or lock.** Drafts last for the session (UX-PRINCIPLES P5). What
    happens to an unfinished draft when the window is closed or the book is locked?
-   (Proposal: show an `OConfirmDialog` "Discard your unfinished transaction in
+   (Proposal: show an `KConfirmDialog` "Discard your unfinished transaction in
    Checking?" with "Discard" and "Go to draft". This adds a fifth case to the
    confirmation list in P5, because a draft isn't in the history and can't be undone.
    The alternative is to keep drafts in the book across sessions, which needs a

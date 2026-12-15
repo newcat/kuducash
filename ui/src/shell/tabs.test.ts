@@ -31,16 +31,16 @@ describe('tab sync', () => {
   it('FEAT-UNLOCK-AC13: a locked broadcast moves this tab to unlock; unlocked brings it back', () => {
     const factory = fakeChannels()
     const shell = useShellStore()
-    shell.opened(BOOK, { mode: 'web', file: 'Household.ocash' })
+    shell.opened(BOOK, { mode: 'web', file: 'Household.kuducash' })
     const boot = vi.spyOn(shell, 'boot').mockResolvedValue()
     const stop = installTabSync(factory)
     // Tab A, in another pinia: its channel is a second instance of the same name.
-    const tabA = factory('ocash.session')
+    const tabA = factory('kuducash.session')
     tabA.postMessage({ type: 'locked', reason: 'session.locked_elsewhere' })
     expect(shell.state).toMatchObject({
       kind: 'unlock',
       reason: 'session.locked_elsewhere',
-      target: { mode: 'web', file: 'Household.ocash' },
+      target: { mode: 'web', file: 'Household.kuducash' },
     })
     tabA.postMessage({ type: 'unlocked' })
     expect(boot).toHaveBeenCalledOnce()
@@ -55,7 +55,7 @@ describe('tab sync', () => {
   it('broadcast reaches other tabs only', () => {
     const factory = fakeChannels()
     const stop = installTabSync(factory)
-    const other = factory('ocash.session')
+    const other = factory('kuducash.session')
     const seen: unknown[] = []
     other.onmessage = (e) => seen.push(e.data)
     broadcast({ type: 'unlocked' })

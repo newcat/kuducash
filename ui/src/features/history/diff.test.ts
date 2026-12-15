@@ -8,11 +8,11 @@ import type {
   SplitDto,
   TransactionDto,
 } from '@/api/generated/types'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import type { FormatContext, Translate } from '@/i18n/context'
 import { diffChange, fieldText, type DiffContext, type FieldDiff } from './diff'
 
-const i18n = createOcashI18n('en')
+const i18n = createKuduCashI18n('en')
 const t: Translate = (key, params) => i18n.global.t(key, params ?? {})
 const fmt: FormatContext = {
   language: 'en',
@@ -168,7 +168,7 @@ describe('field diffs', () => {
       ctx(),
     )
     expect(rows(d)).toEqual(['Note: – → Weekly', 'changed Groceries: Memo – → milk'])
-    const de = createOcashI18n('de')
+    const de = createKuduCashI18n('de')
     expect(de.global.t('history.field.notes')).toBe('Notiz')
     expect(de.global.t('history.field.memo')).toBe('Memo')
   })

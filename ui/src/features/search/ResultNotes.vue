@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { TextSegmentDto } from '@/api/generated/types'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import { notesPreview } from './present'
 import ResultText from './ResultText.vue'
 
@@ -17,9 +17,9 @@ const preview = computed(() => notesPreview(props.segments))
 <template>
   <span v-if="preview && !preview.more"><ResultText :segments="preview.first" /></span>
   <span v-else-if="preview">
-    <OTooltip :text="preview.text">
+    <KTooltip :text="preview.text">
       <span aria-hidden="true"><ResultText :segments="preview.first" />…</span>
-    </OTooltip>
-    <span class="o-visually-hidden">{{ preview.text }}</span>
+    </KTooltip>
+    <span class="k-visually-hidden">{{ preview.text }}</span>
   </span>
 </template>

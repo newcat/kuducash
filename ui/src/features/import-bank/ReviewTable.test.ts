@@ -27,7 +27,7 @@ async function review(
   mount: { expert?: boolean } = {},
 ) {
   const fake = fakeStatement(lines, opts)
-  if (mount.expert) localStorage.setItem('ocash.prefs.v1', JSON.stringify({ expert: true }))
+  if (mount.expert) localStorage.setItem('kuducash.prefs.v1', JSON.stringify({ expert: true }))
   const m = await mountShell({
     mode: 'desktop',
     path: '/accounts/checking/import',
@@ -60,13 +60,13 @@ describe('the review table', () => {
       aLine({ id: 1, description: 'Sammler', payment_text: 'Collective debit\nPart 2' }),
       aLine({ id: 2, description: 'Plain', payment_text: '' }),
     ])
-    expect(rowOf('REWE Markt GmbH').querySelector('.o-note-line')?.textContent).toBe(
+    expect(rowOf('REWE Markt GmbH').querySelector('.k-note-line')?.textContent).toBe(
       'REWE SAGT DANKE 4711',
     )
-    const note = rowOf('Sammler').querySelector('.o-note-line')
+    const note = rowOf('Sammler').querySelector('.k-note-line')
     expect(note?.querySelector('[aria-hidden="true"]')?.textContent).toBe('Collective debit…')
-    expect(note?.querySelector('.o-visually-hidden')?.textContent).toBe('Collective debit\nPart 2')
-    expect(rowOf('Plain').querySelector('.o-note-line')).toBeNull()
+    expect(note?.querySelector('.k-visually-hidden')?.textContent).toBe('Collective debit\nPart 2')
+    expect(rowOf('Plain').querySelector('.k-note-line')).toBeNull()
   })
 
   it('FEAT-IMPORT-BANK-AC12: Import is disabled until a line has a category; K sets one for the selected lines', async () => {
@@ -393,14 +393,14 @@ describe('suggestions in the review', () => {
     expect(within(rowOf('Fahrradladen')).queryByText('Suggested')).toBeNull()
   })
 
-  it('the badge uses the neutral OBadge tone', async () => {
+  it('the badge uses the neutral KBadge tone', async () => {
     await review(suggested())
     for (const [row, text] of [
       ['REWE Markt', 'Suggested'],
       ['dm drogerie', 'Check'],
     ] as const) {
-      const badge = within(rowOf(row)).getByText(text).closest('.o-badge')!
-      expect(badge.className).toContain('o-badge--neutral')
+      const badge = within(rowOf(row)).getByText(text).closest('.k-badge')!
+      expect(badge.className).toContain('k-badge--neutral')
       expect(badge.className).not.toContain('warning')
     }
   })
@@ -412,8 +412,8 @@ describe('suggestions in the review', () => {
     await userEvent.keyboard('a')
     await settle()
     expect(callsOf(m, 'statement_accept_suggestions')).toEqual([{ source: 's1', lines: [0, 1] }])
-    expect(screen.queryByText('Suggested', { selector: '.o-badge' })).toBeNull()
-    expect(screen.queryByText('Check', { selector: '.o-badge' })).toBeNull()
+    expect(screen.queryByText('Suggested', { selector: '.k-badge' })).toBeNull()
+    expect(screen.queryByText('Check', { selector: '.k-badge' })).toBeNull()
   })
 
   it('FEAT-IMPORT-RULES-AC15: Accept suggestion is in the row context menu', async () => {

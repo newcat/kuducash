@@ -3,7 +3,7 @@ import { TriangleAlert } from '@lucide/vue'
 import Decimal from 'decimal.js'
 import { computed } from 'vue'
 import type { BucketDto, BucketKindDto } from '@/api/generated/types'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 import ChartGrid from './ChartGrid.vue'
 import ChartTooltip from './ChartTooltip.vue'
 import type { ColumnSeries } from './columnTypes'
@@ -54,7 +54,7 @@ const plot = computed(() => ({
   h: Math.max(props.height - MARGIN.top - MARGIN.bottom, 1),
 }))
 
-const colour = (s: { colour: number }) => `var(--o-color-chart-${String(s.colour)})`
+const colour = (s: { colour: number }) => `var(--k-color-chart-${String(s.colour)})`
 
 /** Stacked: running totals per bucket, so segment `s` spans `from[b][s]` to `to[b][s]`. */
 const spans = computed(() =>
@@ -161,7 +161,7 @@ const tip = computed(() => {
 </script>
 
 <template>
-  <g class="o-column">
+  <g class="k-column">
     <ChartGrid
       :ticks="scale.ticks"
       :left="MARGIN.left"
@@ -179,10 +179,10 @@ const tip = computed(() => {
       @mouseenter="hovered = b"
       @mouseleave="hovered = -1"
     >
-      <rect class="o-column__hit" :x="bandX(b)" :y="MARGIN.top" :width="band" :height="plot.h" />
+      <rect class="k-column__hit" :x="bandX(b)" :y="MARGIN.top" :width="band" :height="plot.h" />
       <rect
         v-if="focused && active === b"
-        class="o-column__focus"
+        class="k-column__focus"
         :x="bandX(b) + 1"
         :y="MARGIN.top"
         :width="band - 2"
@@ -193,8 +193,8 @@ const tip = computed(() => {
     </g>
     <g v-for="bar in bars" :key="`${String(bar.b)}-${String(bar.i)}`">
       <rect
-        class="o-chart__mark o-column__bar"
-        :class="{ 'o-column__bar--click': bar.click }"
+        class="k-chart__mark k-column__bar"
+        :class="{ 'k-column__bar--click': bar.click }"
         :x="bar.x"
         :y="bar.y"
         :width="barWidth"
@@ -205,7 +205,7 @@ const tip = computed(() => {
         @click="bar.click && emit('activate', bar.b, bar.i)"
       />
       <rect
-        class="o-chart__pattern o-column__bar"
+        class="k-chart__pattern k-column__bar"
         :x="bar.x"
         :y="bar.y"
         :width="barWidth"
@@ -218,7 +218,7 @@ const tip = computed(() => {
     <rect
       v-for="bar in bars.filter((x) => focused && x.b === active && x.i === segment)"
       :key="`focus-${String(bar.b)}-${String(bar.i)}`"
-      class="o-column__focus"
+      class="k-column__focus"
       :x="bar.x - 2"
       :y="bar.y - 2"
       :width="barWidth + 4"
@@ -227,11 +227,11 @@ const tip = computed(() => {
       stroke-width="2"
     />
 
-    <OIcon
+    <KIcon
       v-for="w in warnings"
       :key="w.key"
       :icon="TriangleAlert"
-      class="o-chart__warn"
+      class="k-chart__warn"
       :data-key="w.key"
       :x="w.x - ICON / 2"
       :y="w.y - ICON - 4"
@@ -250,17 +250,17 @@ const tip = computed(() => {
 </template>
 
 <style scoped>
-.o-column__bar {
-  stroke: var(--o-color-surface);
+.k-column__bar {
+  stroke: var(--k-color-surface);
   stroke-width: 1px;
 }
-.o-column__bar--click {
+.k-column__bar--click {
   cursor: pointer;
 }
-.o-column__hit {
+.k-column__hit {
   fill: transparent;
 }
-.o-column__focus {
-  stroke: var(--o-color-focus);
+.k-column__focus {
+  stroke: var(--k-color-focus);
 }
 </style>

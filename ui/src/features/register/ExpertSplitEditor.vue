@@ -4,12 +4,12 @@ import Decimal from 'decimal.js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountDto, CommodityDto, DecimalText, ReconcileDto } from '@/api/generated/types'
-import OAmountInput from '@/design-system/components/OAmountInput.vue'
-import OCombobox from '@/design-system/components/OCombobox.vue'
-import OField from '@/design-system/components/OField.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OSelect from '@/design-system/components/OSelect.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KAmountInput from '@/design-system/components/KAmountInput.vue'
+import KCombobox from '@/design-system/components/KCombobox.vue'
+import KField from '@/design-system/components/KField.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KSelect from '@/design-system/components/KSelect.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatMoney } from '@/i18n/format/money'
@@ -117,18 +117,18 @@ const balanced = computed(() => new Decimal(off.value).isZero())
 
 <template>
   <div class="expert-splits" :class="`expert-splits--${layout}`">
-    <OField
+    <KField
       v-if="!columns"
       :label="t('register.split.currency.expert')"
       class="expert-splits__currency"
     >
-      <OSelect
+      <KSelect
         :model-value="state.currency"
         :label="t('register.split.currency.expert')"
         :options="currencyOptions"
         @update:model-value="(c) => edit((s) => ({ ...s, currency: c }))"
       />
-    </OField>
+    </KField>
     <div
       v-for="(l, i) in state.lines"
       :key="l.key"
@@ -137,33 +137,33 @@ const balanced = computed(() => new Decimal(off.value).isZero())
       :aria-label="t('register.split.line', { n: String(i + 1) })"
       :data-line="l.key"
     >
-      <OField
+      <KField
         :label="t('register.split.action.expert')"
         :hide-label="columns"
         class="expert-splits__cell"
         data-part="action"
         :style="at(grid.action, 1)"
       >
-        <OTextInput
+        <KTextInput
           :model-value="l.action"
           @update:model-value="(a) => updateLine(l.key, { action: a })"
         />
-      </OField>
-      <OField
+      </KField>
+      <KField
         :label="t('register.split.memo.expert')"
         :hide-label="columns"
         class="expert-splits__cell"
         data-part="memo"
         :style="at(grid.description, 1)"
       >
-        <OTextInput
+        <KTextInput
           :model-value="l.memo"
           v-bind="columns ? { placeholder: t('register.split.memo.expert') } : {}"
           @update:model-value="(m) => updateLine(l.key, { memo: m })"
         />
-      </OField>
+      </KField>
       <div class="expert-splits__cell" data-part="category" :style="at(grid.category, 1)">
-        <OCombobox
+        <KCombobox
           :model-value="l.account"
           :label="t('register.column.account')"
           :options="options"
@@ -177,7 +177,7 @@ const balanced = computed(() => new Decimal(off.value).isZero())
         >{{ t(R[l.reconcile.kind]) }}</span
       >
       <div class="expert-splits__cell" data-part="debit" :style="at(grid.debit, 1)">
-        <OAmountInput
+        <KAmountInput
           :model-value="l.side === 'debit' ? l.value : null"
           :commodity="money"
           :label="t('register.entry.debit.expert')"
@@ -185,7 +185,7 @@ const balanced = computed(() => new Decimal(off.value).isZero())
         />
       </div>
       <div class="expert-splits__cell" data-part="credit" :style="at(grid.credit, 1)">
-        <OAmountInput
+        <KAmountInput
           :model-value="l.side === 'credit' ? l.value : null"
           :commodity="money"
           :label="t('register.entry.credit.expert')"
@@ -198,7 +198,7 @@ const balanced = computed(() => new Decimal(off.value).isZero())
         data-part="amount"
         :style="at(sides, 2)"
       >
-        <OAmountInput
+        <KAmountInput
           :model-value="l.amount"
           :commodity="commodityView(otherCommodity(l) as CommodityDto)"
           :label="
@@ -208,7 +208,7 @@ const balanced = computed(() => new Decimal(off.value).isZero())
         />
       </div>
       <div class="expert-splits__cell" :style="removePlace">
-        <OIconButton
+        <KIconButton
           v-if="i < state.lines.length - 1"
           :label="t('register.split.remove')"
           :icon="X"
@@ -217,19 +217,19 @@ const balanced = computed(() => new Decimal(off.value).isZero())
       </div>
     </div>
     <div class="expert-splits__line">
-      <OField
+      <KField
         v-if="columns"
         :label="t('register.split.currency.expert')"
         class="expert-splits__cell expert-splits__currency"
         :style="at(grid.description, 1)"
       >
-        <OSelect
+        <KSelect
           :model-value="state.currency"
           :label="t('register.split.currency.expert')"
           :options="currencyOptions"
           @update:model-value="(c) => edit((s) => ({ ...s, currency: c }))"
         />
-      </OField>
+      </KField>
       <p
         class="expert-splits__cell expert-splits__footer"
         :class="{ 'expert-splits__footer--warning': !balanced }"
@@ -252,44 +252,44 @@ const balanced = computed(() => new Decimal(off.value).isZero())
 .expert-splits {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   inline-size: 100%;
 }
 .expert-splits--stacked {
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .expert-splits--stacked .expert-splits__line {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 /* Each split is a row of the register's columns (FEAT-REGISTER 7.3). */
 .expert-splits--columns .expert-splits__line {
   display: grid;
-  grid-template-columns: var(--o-table-columns);
+  grid-template-columns: var(--k-table-columns);
   align-items: start;
-  row-gap: var(--o-space-2);
+  row-gap: var(--k-space-2);
 }
 .expert-splits--columns .expert-splits__cell {
   min-inline-size: 0;
-  padding-inline: var(--o-cell-padding-x);
+  padding-inline: var(--k-cell-padding-x);
 }
 .expert-splits__r {
-  min-inline-size: var(--o-space-5);
-  padding-block: var(--o-space-2);
+  min-inline-size: var(--k-space-5);
+  padding-block: var(--k-space-2);
   text-align: center;
 }
 .expert-splits__footer {
   margin: 0;
-  padding-block: var(--o-space-2);
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  padding-block: var(--k-space-2);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .expert-splits--columns .expert-splits__footer {
   text-align: end;
 }
 .expert-splits__footer--warning {
-  color: var(--o-color-warning);
+  color: var(--k-color-warning);
 }
 </style>

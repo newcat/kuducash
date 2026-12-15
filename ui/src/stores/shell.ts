@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { markRaw } from 'vue'
 import type { Router } from 'vue-router'
-import type { OcashClient } from '@/api/client'
-import { OcashError } from '@/api/errors'
+import type { KuduCashClient } from '@/api/client'
+import { KuduCashError } from '@/api/errors'
 import type { BookInfoDto, FailedAttemptsDto, OpenResultDto } from '@/api/generated/types'
 
 /**
@@ -31,10 +31,10 @@ export type ShellState =
       recoveryUnlock?: boolean
       failedAttempts?: FailedAttemptsDto | null
     }
-  | { kind: 'fatal'; error: OcashError }
+  | { kind: 'fatal'; error: KuduCashError }
 
 /** The last unlocked web file of this tab: a file name, never a secret (plan decision 13). */
-export const WEB_BOOK_KEY = 'ocash.web.book.v1'
+export const WEB_BOOK_KEY = 'kuducash.web.book.v1'
 
 export function rememberWebFile(file: string): void {
   try {
@@ -55,7 +55,7 @@ export function storedWebFile(): string | null {
 /** Windows narrower than this show the sidebar as a drawer (UX-APP-SHELL 3.5). */
 export const NARROW_MAX = 1023
 
-function isFatal(e: OcashError): boolean {
+function isFatal(e: KuduCashError): boolean {
   return e.code === 'app.book_closed' || e.code.startsWith('storage.')
 }
 
@@ -68,7 +68,7 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
 }
 
 // Kept outside the state: pinia would unwrap the router's refs. attach() sets them.
-let deps: { client: OcashClient; router: Router } | null = null
+let deps: { client: KuduCashClient; router: Router } | null = null
 
 const start = (): ShellState => ({ kind: 'start' })
 
@@ -96,7 +96,7 @@ export const useShellStore = defineStore('shell', {
     openProblem: null as { path: string; problem: OpenResultDto } | null,
   }),
   actions: {
-    attach(client: OcashClient, router: Router) {
+    attach(client: KuduCashClient, router: Router) {
       deps = { client, router }
     },
 
@@ -119,7 +119,7 @@ export const useShellStore = defineStore('shell', {
         }
         this.opened(overview.book, file === null ? undefined : { mode: 'web', file })
       } catch (e) {
-        this.sessionLost(OcashError.from(e))
+        this.sessionLost(KuduCashError.from(e))
       } finally {
         this.booted = true
         this.ready.resolve()
@@ -127,7 +127,7 @@ export const useShellStore = defineStore('shell', {
     },
 
     /** A session error from any call; other errors make the shell fatal only when they're fatal. */
-    sessionLost(e: OcashError): void {
+    sessionLost(e: KuduCashError): void {
       // A pending import session (a reload during a web import) has no book either.
       if (e.code === 'session.missing' || e.code === 'session.import_pending') {
         // Already locked: a request that was in flight when the lock cleared the cookie

@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { testGlobal } from '@/test/global'
-import OConfirmDialog from './OConfirmDialog.vue'
-import OContextMenu from './OContextMenu.vue'
-import ODialog from './ODialog.vue'
-import OMenu from './OMenu.vue'
+import KConfirmDialog from './KConfirmDialog.vue'
+import KContextMenu from './KContextMenu.vue'
+import KDialog from './KDialog.vue'
+import KMenu from './KMenu.vue'
 
 afterEach(() => {
   // Unmount before emptying the body, so teleported content leaves cleanly.
@@ -16,8 +16,8 @@ afterEach(() => {
 })
 
 describe('overlays', () => {
-  it('UX-DESIGN-SYSTEM-AC13: OConfirmDialog focuses cancel, labels confirm with the action, Esc cancels', async () => {
-    const w = mount(OConfirmDialog, {
+  it('UX-DESIGN-SYSTEM-AC13: KConfirmDialog focuses cancel, labels confirm with the action, Esc cancels', async () => {
+    const w = mount(KConfirmDialog, {
       props: {
         open: true,
         title: 'Discard drafts?',
@@ -41,8 +41,8 @@ describe('overlays', () => {
     w.unmount()
   })
 
-  it('OConfirmDialog emits confirm, not cancel, for the action', async () => {
-    const w = mount(OConfirmDialog, {
+  it('KConfirmDialog emits confirm, not cancel, for the action', async () => {
+    const w = mount(KConfirmDialog, {
       props: {
         open: true,
         title: 'Discard drafts?',
@@ -62,8 +62,8 @@ describe('overlays', () => {
     w.unmount()
   })
 
-  it('ODialog traps focus, closes on Esc and returns update:open', async () => {
-    const w = mount(ODialog, {
+  it('KDialog traps focus, closes on Esc and returns update:open', async () => {
+    const w = mount(KDialog, {
       props: { open: true, title: 'Rename book' },
       slots: { default: () => h('input', { 'aria-label': 'Name' }) },
       attachTo: document.body,
@@ -76,9 +76,9 @@ describe('overlays', () => {
     w.unmount()
   })
 
-  it('OMenu runs an item and shows its shortcut', async () => {
+  it('KMenu runs an item and shows its shortcut', async () => {
     const run = vi.fn()
-    render(OMenu, {
+    render(KMenu, {
       props: {
         label: 'More',
         items: [{ id: 'lock', label: 'Lock book', shortcut: 'Mod+Shift+L', run }],
@@ -92,8 +92,8 @@ describe('overlays', () => {
     expect(run).toHaveBeenCalledOnce()
   })
 
-  it('OContextMenu opens with Shift+F10', async () => {
-    render(OContextMenu, {
+  it('KContextMenu opens with Shift+F10', async () => {
+    render(KContextMenu, {
       props: { items: [{ id: 'open', label: 'Open', run: () => undefined }] },
       slots: { default: '<div tabindex="0">Row</div>' },
       global: testGlobal(),

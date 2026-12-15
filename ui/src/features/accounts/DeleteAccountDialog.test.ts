@@ -188,5 +188,5 @@ describe('Delete account… and Merge into…', () => {
 })
 
 function usePrefsStoreExpert(): void {
-  localStorage.setItem('ocash.prefs.v1', JSON.stringify({ expert: true }))
+  localStorage.setItem('kuducash.prefs.v1', JSON.stringify({ expert: true }))
 }

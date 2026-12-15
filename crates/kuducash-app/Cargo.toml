@@ -1,0 +1,30 @@
+[package]
+name = "kuducash-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+kuducash-domain = { path = "../kuducash-domain" }
+jiff.workspace = true
+uuid.workspace = true
+thiserror.workspace = true
+rust_decimal.workspace = true
+getrandom.workspace = true
+zeroize.workspace = true
+icu_normalizer.workspace = true
+icu_collator.workspace = true
+icu_locale_core.workspace = true
+sha2.workspace = true
+zxcvbn.workspace = true
+
+[dev-dependencies]
+kuducash-storage-sqlite = { path = "../kuducash-storage-sqlite" }
+kuducash-import-bank = { path = "../kuducash-import-bank" }
+tempfile.workspace = true
+rust_decimal_macros.workspace = true
+proptest.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

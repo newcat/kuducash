@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { MockHandlers } from '@/api/mock'
 import type { ImportCheckDto, ProblemDto } from '@/api/generated/types'
 import { resetToasts } from '@/design-system/components/toast'
@@ -26,7 +26,7 @@ async function flow(
     path: opts.path ?? '/start/import?source=s1',
     handlers: {
       book_overview: () => {
-        throw new OcashError('session.missing')
+        throw new KuduCashError('session.missing')
       },
       book_files_exist: (r) => ({ exists: r.paths.map(() => true) }),
       import_check: () => (opts.check ?? (() => aCheck()))(),
@@ -67,17 +67,17 @@ describe('import steps 1 and 2', () => {
   })
 
   it('FEAT-IMPORT-GNUCASH-AC3: not a GnuCash book and unreadable messages; nothing is created', async () => {
-    let path = '/home/anna/Old.ocash'
+    let path = '/home/anna/Old.kuducash'
     const { client } = await flow({
       path: '/start/import',
       platform: { chooseImportFile: () => Promise.resolve(path) },
       handlers: {
         import_source_from_path: (r) => {
-          if (r.path.endsWith('.ocash')) throw new OcashError('import.not_a_gnucash_book')
+          if (r.path.endsWith('.kuducash')) throw new KuduCashError('import.not_a_gnucash_book')
           return { source: 's2', file_name: 'Broken.gnucash', format: 'gnucash_xml' }
         },
         import_check: () => {
-          throw new OcashError('import.unreadable')
+          throw new KuduCashError('import.unreadable')
         },
       },
     })
@@ -131,7 +131,7 @@ describe('import steps 1 and 2', () => {
     await flow({ check: () => blockedCheck(problems), problems })
     expect(screen.getByText("This book can't be imported yet. Nothing was changed.")).toBeTruthy()
     expect(
-      screen.getByText("This book uses currencies ocash doesn't support yet: DEM."),
+      screen.getByText("This book uses currencies KuduCash doesn't support yet: DEM."),
     ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull()
   })

@@ -3,9 +3,9 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import type { AccountDto, ImportBankFileDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import ImportProgressView from '@/features/import-gnucash/ImportProgressView.vue'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useAllAccounts } from '@/api/queries'
@@ -130,16 +130,16 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
         {{ t('import_bank.propose.text', { account: nameOf(state.account) }) }}
       </p>
       <div class="import-bank__actions">
-        <OButton variant="primary" @click="flow.useProposed()">{{
+        <KButton variant="primary" @click="flow.useProposed()">{{
           t('import_bank.propose.use', { account: nameOf(state.account) })
-        }}</OButton>
-        <OButton @click="flow.keepAccount()">{{
+        }}</KButton>
+        <KButton @click="flow.keepAccount()">{{
           t('import_bank.propose.keep', { account: target.name })
-        }}</OButton>
+        }}</KButton>
       </div>
     </div>
     <div v-else-if="state.kind === 'wrong_currency'" class="import-bank__stack">
-      <OInlineMessage tone="danger">
+      <KInlineMessage tone="danger">
         {{
           t('import_bank.wrong_currency', {
             statement: state.statement,
@@ -147,12 +147,12 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
             currency: state.currency,
           })
         }}
-      </OInlineMessage>
+      </KInlineMessage>
       <div class="import-bank__actions">
-        <OButton variant="primary" @click="choosingAccount = true">{{
+        <KButton variant="primary" @click="choosingAccount = true">{{
           t('import_bank.choose_other_account')
-        }}</OButton>
-        <OButton @click="flow.chooseAnother()">{{ t('import_bank.choose_other_file') }}</OButton>
+        }}</KButton>
+        <KButton @click="flow.chooseAnother()">{{ t('import_bank.choose_other_file') }}</KButton>
       </div>
       <TargetAccountDialog
         v-if="choosingAccount"
@@ -162,14 +162,14 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
       />
     </div>
     <div v-else-if="state.kind === 'error'" class="import-bank__stack">
-      <OInlineMessage tone="danger">{{ state.message }}</OInlineMessage>
+      <KInlineMessage tone="danger">{{ state.message }}</KInlineMessage>
       <div class="import-bank__actions">
-        <OButton variant="primary" @click="flow.chooseAnother()">{{
+        <KButton variant="primary" @click="flow.chooseAnother()">{{
           t('import_bank.choose_other_file')
-        }}</OButton>
+        }}</KButton>
       </div>
     </div>
-    <OEmptyState
+    <KEmptyState
       v-else-if="state.kind === 'empty'"
       :title="
         state.why === 'no_lines'
@@ -179,11 +179,11 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
       text=""
     >
       <template #actions>
-        <OButton variant="primary" @click="flow.chooseAnother()">{{
+        <KButton variant="primary" @click="flow.chooseAnother()">{{
           t('import_bank.choose_other_file')
-        }}</OButton>
+        }}</KButton>
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <StepColumns
       v-else-if="state.kind === 'columns'"
       :key="state.source"
@@ -195,14 +195,14 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
     />
     <div v-else-if="state.kind === 'review'" class="import-bank__stack">
       <div v-if="state.csv !== null" class="import-bank__actions import-bank__csv">
-        <OButton @click="flow.changeColumns()">{{ t('import_bank.csv.back') }}</OButton>
+        <KButton @click="flow.changeColumns()">{{ t('import_bank.csv.back') }}</KButton>
         <template v-if="state.csv.saved">
-          <OInlineMessage tone="info">
+          <KInlineMessage tone="info">
             {{ t('import_bank.csv.saved_layout', { account: target.name }) }}
-          </OInlineMessage>
-          <OButton variant="ghost" @click="flow.changeColumns()">{{
+          </KInlineMessage>
+          <KButton variant="ghost" @click="flow.changeColumns()">{{
             t('import_bank.csv.change_columns')
-          }}</OButton>
+          }}</KButton>
         </template>
       </div>
       <ReviewTable
@@ -228,12 +228,12 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
 .import-bank {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .import-bank__stack {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .import-bank__text {
   margin: 0;
@@ -244,6 +244,6 @@ const phaseLabel = (phase: string) => t(`import_bank.phase.${phase}`)
 .import-bank__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

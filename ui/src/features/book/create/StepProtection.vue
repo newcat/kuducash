@@ -2,13 +2,13 @@
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { CreateBookDto, ProtectionDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
-import OCheckbox from '@/design-system/components/OCheckbox.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import ORadioGroup from '@/design-system/components/ORadioGroup.vue'
-import OPassphraseFields from '@/features/protection/OPassphraseFields.vue'
+import KCheckbox from '@/design-system/components/KCheckbox.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KRadioGroup from '@/design-system/components/KRadioGroup.vue'
+import KPassphraseFields from '@/features/protection/KPassphraseFields.vue'
 import { usePlatform } from '@/platform/platform'
 
 /**
@@ -101,7 +101,7 @@ async function create(): Promise<void> {
     emit('created', book, remembered)
   } catch (e) {
     error.value = presentError(
-      OcashError.from(e),
+      KuduCashError.from(e),
       (k, p) => t(k, p ?? {}),
       (k) => i18n.te(k),
     ).message
@@ -123,16 +123,16 @@ onMounted(async () => {
 
 <template>
   <form class="setup-step" novalidate @submit.prevent="create">
-    <ORadioGroup v-model="choice" :options="options" :label="t('setup.steps.protection')" />
+    <KRadioGroup v-model="choice" :options="options" :label="t('setup.steps.protection')" />
     <template v-if="choice === 'passphrase'">
-      <OPassphraseFields
+      <KPassphraseFields
         ref="fields"
         v-model:valid="valid"
         :book-name="name"
         :file-name="fileName"
       />
       <template v-if="desktop">
-        <OCheckbox
+        <KCheckbox
           v-model="remember"
           :label="t('unlock.remember')"
           :disabled="!keychainAvailable"
@@ -141,7 +141,7 @@ onMounted(async () => {
       </template>
     </template>
     <div aria-live="polite">
-      <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+      <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
     </div>
     <slot name="actions" :pending="pending" />
   </form>
@@ -151,11 +151,11 @@ onMounted(async () => {
 .setup-step {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .setup-step__hint {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 </style>

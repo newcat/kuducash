@@ -5,10 +5,10 @@ import { useRoute } from 'vue-router'
 import type { ChangeViewDto, SignModeDto } from '@/api/generated/types'
 import { useClient } from '@/api'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OLink from '@/design-system/components/OLink.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KLink from '@/design-system/components/KLink.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import { useFormat } from '@/i18n/context'
 import { numberFormat } from '@/i18n/format/cache'
 import { formatTimestamp } from '@/i18n/format/date'
@@ -140,27 +140,27 @@ onBeforeUnmount(() => {
   <NotFoundView v-if="notFound" />
   <section v-else class="entry-view">
     <ViewHeader :title="title" />
-    <OSkeleton v-if="entry.isPending.value" :rows="4" />
-    <OInlineMessage v-else-if="entry.isError.value || changes.isError.value" tone="danger">
+    <KSkeleton v-if="entry.isPending.value" :rows="4" />
+    <KInlineMessage v-else-if="entry.isError.value || changes.isError.value" tone="danger">
       {{ t('history.entry.error') }}
       <template #action>
-        <OButton
+        <KButton
           @click="
             () => {
               void entry.refetch()
               void changes.retry()
             }
           "
-          >{{ t('shell.fatal.retry') }}</OButton
+          >{{ t('shell.fatal.retry') }}</KButton
         >
       </template>
-    </OInlineMessage>
+    </KInlineMessage>
     <template v-if="row">
       <div class="entry-view__meta">
         <p>{{ when }}</p>
         <p v-if="expertLine">{{ expertLine }}</p>
         <p v-if="original">
-          <OLink :to="original">{{ t('history.entry.original') }}</OLink>
+          <KLink :to="original">{{ t('history.entry.original') }}</KLink>
         </p>
         <ul v-if="countLines.length > 0" class="entry-view__counts">
           <li v-for="line in countLines" :key="line">{{ line }}</li>
@@ -168,10 +168,10 @@ onBeforeUnmount(() => {
       </div>
       <p v-if="row.kind === 'audit'" class="entry-view__audit">{{ t('history.entry.audit') }}</p>
       <div v-if="row.has_details" class="entry-view__details">
-        <OButton @click="saveReport">{{ t('history.entry.save_import_report') }}</OButton>
+        <KButton @click="saveReport">{{ t('history.entry.save_import_report') }}</KButton>
         <p class="entry-view__note">{{ t('import.result.plaintext_note') }}</p>
       </div>
-      <OSkeleton v-else-if="changes.isPending.value" :rows="4" />
+      <KSkeleton v-else-if="changes.isPending.value" :rows="4" />
       <div v-else class="entry-view__blocks">
         <ChangeBlock
           v-for="b in blocks"
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
           :collapsed="many"
         />
         <div v-if="changes.hasMore.value" ref="sentinel" class="entry-view__more">
-          <OButton @click="changes.loadMore()">{{ t('history.entry.more') }}</OButton>
+          <KButton @click="changes.loadMore()">{{ t('history.entry.more') }}</KButton>
         </div>
       </div>
     </template>
@@ -191,16 +191,16 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .entry-view__meta {
-  color: var(--o-color-text-muted);
-  margin-block-end: var(--o-space-4);
+  color: var(--k-color-text-muted);
+  margin-block-end: var(--k-space-4);
 }
 .entry-view__meta p {
-  margin: 0 0 var(--o-space-1);
+  margin: 0 0 var(--k-space-1);
 }
 .entry-view__counts {
-  margin: var(--o-space-2) 0 0;
-  padding-inline-start: var(--o-space-5);
-  color: var(--o-color-text);
+  margin: var(--k-space-2) 0 0;
+  padding-inline-start: var(--k-space-5);
+  color: var(--k-color-text);
 }
 .entry-view__audit {
   margin: 0;
@@ -209,15 +209,15 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--o-space-2);
-  margin-block-start: var(--o-space-4);
+  gap: var(--k-space-2);
+  margin-block-start: var(--k-space-4);
 }
 .entry-view__note {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .entry-view__more {
-  padding-block: var(--o-space-4);
+  padding-block: var(--k-space-4);
 }
 </style>

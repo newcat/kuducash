@@ -11,7 +11,7 @@ export interface CallOptions {
 }
 
 /** The UI's only way to the core (ADR 0003). */
-export interface OcashClient {
+export interface KuduCashClient {
   readonly mode: 'desktop' | 'web'
   call<K extends OperationName>(
     name: K,

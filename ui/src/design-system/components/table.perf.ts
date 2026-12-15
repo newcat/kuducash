@@ -1,13 +1,13 @@
 /**
  * @vitest-environment jsdom
  *
- * OTable at 100,000 rows (UX-DESIGN-SYSTEM-AC18), run by `just perf`, not by `just check`
+ * KTable at 100,000 rows (UX-DESIGN-SYSTEM-AC18), run by `just perf`, not by `just check`
  * (NFR-PERFORMANCE 4.1, the maintainer's choice in M7b).
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testGlobal } from '@/test/global'
-import OTable from './OTable.vue'
+import KTable from './KTable.vue'
 import { columns, frames, makeRows, ROW, stubTableLayout, VIEWPORT, type Row } from './testing'
 
 const rows = makeRows(100_000)
@@ -20,9 +20,9 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-describe('OTable at scale', () => {
+describe('KTable at scale', () => {
   it('UX-DESIGN-SYSTEM-AC18: 100,000 rows render a bounded number of row elements; keys move the active cell', async () => {
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: { rows, columns, rowKey: (r: Row) => r.id, label: 'Transactions', rowHeight: ROW },
       attachTo: document.body,
       global: testGlobal(),
@@ -58,13 +58,13 @@ describe('OTable at scale', () => {
 
   it('UX-DESIGN-SYSTEM-AC18: 100,000 placeholder rows still render a bounded number', async () => {
     const empty: (Row | null)[] = Array.from({ length: 100_000 }, () => null)
-    const w = mount(OTable<Row>, {
+    const w = mount(KTable<Row>, {
       props: { rows: empty, columns, rowKey: (r: Row) => r.id, label: 'T', rowHeight: ROW },
       attachTo: document.body,
       global: testGlobal(),
     })
     await flushPromises()
-    const rendered = w.findAll('.o-table__body [role="row"]').length
+    const rendered = w.findAll('.k-table__body [role="row"]').length
     expect(rendered).toBeGreaterThan(1)
     expect(rendered).toBeLessThanOrEqual(Math.ceil(VIEWPORT / ROW) + 2 * 8)
   })

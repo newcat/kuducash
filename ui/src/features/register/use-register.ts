@@ -1,7 +1,7 @@
 import { useQueries, useQuery, type UseQueryReturnType } from '@tanstack/vue-query'
 import { computed, ref, watch, type Ref } from 'vue'
 import { useClient } from '@/api/index'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import type {
   DateText,
   RegisterEntryDto,
@@ -135,7 +135,7 @@ export function useRegister(query: Ref<RegisterQueryDto>) {
 export function useRegisterSummary(
   scope: Ref<RegisterScopeDto>,
   sign: Ref<SignModeDto>,
-): UseQueryReturnType<RegisterSummaryDto, OcashError> {
+): UseQueryReturnType<RegisterSummaryDto, KuduCashError> {
   const client = useClient()
   return useQuery({
     queryKey: computed(() => queryKeys.registerSummary(scope.value, sign.value, localToday())),

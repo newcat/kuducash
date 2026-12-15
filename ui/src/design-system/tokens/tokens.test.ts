@@ -95,10 +95,10 @@ describe('design tokens', () => {
 
   it('UX-DESIGN-SYSTEM-AC1: the colour values are the spec values', () => {
     for (const [token, [light, dark]] of Object.entries(COLORS)) {
-      expect(resolve(`--o-color-${token}`, { theme: 'light' })?.toLowerCase(), token).toBe(
+      expect(resolve(`--k-color-${token}`, { theme: 'light' })?.toLowerCase(), token).toBe(
         light.toLowerCase(),
       )
-      expect(resolve(`--o-color-${token}`, { theme: 'dark' })?.toLowerCase(), token).toBe(
+      expect(resolve(`--k-color-${token}`, { theme: 'dark' })?.toLowerCase(), token).toBe(
         dark.toLowerCase(),
       )
     }
@@ -121,34 +121,34 @@ describe('design tokens', () => {
   })
 
   it('UX-DESIGN-SYSTEM-AC5: density changes control and row height 36 → 28 px', () => {
-    for (const t of ['--o-control-height', '--o-row-height']) {
+    for (const t of ['--k-control-height', '--k-row-height']) {
       expect(resolve(t, { density: 'comfortable' })).toBe('2.25rem')
       expect(resolve(t, { density: 'compact' })).toBe('1.75rem')
     }
-    expect(resolve('--o-text-body', { density: 'compact' })).toBe('0.8125rem')
+    expect(resolve('--k-text-body', { density: 'compact' })).toBe('0.8125rem')
   })
 
   it('reduced motion zeroes base and slow durations only', () => {
     const reduced = media.get('(prefers-reduced-motion: reduce)|:root')
     expect(reduced && Object.fromEntries(reduced)).toEqual({
-      '--o-duration-base': '0ms',
-      '--o-duration-slow': '0ms',
+      '--k-duration-base': '0ms',
+      '--k-duration-slow': '0ms',
     })
-    expect(resolve('--o-duration-fast')).toBe('100ms')
+    expect(resolve('--k-duration-fast')).toBe('100ms')
   })
 
   it('layers stack sticky < dialog < popover < toast < tooltip (§5.4)', () => {
     // A popover opened from inside a dialog (date picker, combobox) must sit above it.
     const layers = ['sticky', 'dialog', 'popover', 'toast', 'tooltip'].map((l) =>
-      resolve(`--o-layer-${l}`),
+      resolve(`--k-layer-${l}`),
     )
     expect(layers).toEqual(['10', '100', '200', '300', '400'])
   })
 
   it('sizes are in rem at the 16 px root (§2.5)', () => {
-    expect(resolve('--o-text-md')).toBe('0.875rem')
-    expect(resolve('--o-text-md-lh')).toBe('1.25rem')
-    expect(resolve('--o-space-3')).toBe('0.5rem')
-    expect(resolve('--o-space-9')).toBe('4rem')
+    expect(resolve('--k-text-md')).toBe('0.875rem')
+    expect(resolve('--k-text-md-lh')).toBe('1.25rem')
+    expect(resolve('--k-space-3')).toBe('0.5rem')
+    expect(resolve('--k-space-9')).toBe('4rem')
   })
 })

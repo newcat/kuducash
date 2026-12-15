@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import type { FieldDiff } from './diff'
 import FieldChanges from './FieldChanges.vue'
 
@@ -17,7 +17,7 @@ describe('FieldChanges', () => {
       ],
       lines: [],
     }
-    render(FieldChanges, { props: { diff }, global: { plugins: [createOcashI18n('en')] } })
+    render(FieldChanges, { props: { diff }, global: { plugins: [createKuduCashI18n('en')] } })
     const before = screen.getByText('Food')
     expect(before.closest('del')).not.toBeNull()
     expect(screen.getByText('was Food, now Groceries')).toBeTruthy()

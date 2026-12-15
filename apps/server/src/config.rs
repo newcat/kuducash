@@ -1,4 +1,4 @@
-//! The server's settings: a TOML file plus `OCASH_<KEY>` environment variables, which
+//! The server's settings: a TOML file plus `KUDUCASH_<KEY>` environment variables, which
 //! override the file (ADR 0007, NFR-SECURITY UX notes).
 
 use std::net::{IpAddr, SocketAddr};
@@ -11,7 +11,7 @@ use serde::Deserialize;
 pub struct Config {
     /// Where to listen; loopback by default (ADR 0007).
     pub listen: SocketAddr,
-    /// The folder whose `.ocash` files are served (DOM-BOOK rule 22).
+    /// The folder whose `.kuducash` files are served (DOM-BOOK rule 22).
     pub books_folder: PathBuf,
     /// The built UI; without it, only the API is served.
     pub ui_folder: Option<PathBuf>,
@@ -83,7 +83,7 @@ fn env_value<T: std::str::FromStr>(
     env: &dyn Fn(&str) -> Option<String>,
     key: &'static str,
 ) -> Result<Option<T>, ConfigError> {
-    let var = format!("OCASH_{}", key.to_ascii_uppercase());
+    let var = format!("KUDUCASH_{}", key.to_ascii_uppercase());
     match env(&var) {
         None => Ok(None),
         Some(text) => text
@@ -157,7 +157,7 @@ impl Config {
                 toml::from_str(&text).map_err(|e| ConfigError::File(e.message().to_owned()))?
             }
         };
-        let trusted_proxies = match env("OCASH_TRUSTED_PROXIES") {
+        let trusted_proxies = match env("KUDUCASH_TRUSTED_PROXIES") {
             None => f.trusted_proxies.unwrap_or_default(),
             Some(list) => list
                 .split(',')
@@ -169,7 +169,7 @@ impl Config {
                 })
                 .collect::<Result<_, _>>()?,
         };
-        let public_origin = env("OCASH_PUBLIC_ORIGIN").or(f.public_origin);
+        let public_origin = env("KUDUCASH_PUBLIC_ORIGIN").or(f.public_origin);
         if let Some(o) = &public_origin
             && !(o.starts_with("https://") || o.starts_with("http://"))
         {
@@ -182,11 +182,11 @@ impl Config {
             listen: env_value(env, "listen")?
                 .or(f.listen)
                 .unwrap_or_else(|| SocketAddr::from(([127, 0, 0, 1], 7342))),
-            books_folder: env("OCASH_BOOKS_FOLDER")
+            books_folder: env("KUDUCASH_BOOKS_FOLDER")
                 .map(PathBuf::from)
                 .or(f.books_folder)
                 .unwrap_or_else(|| PathBuf::from("books")),
-            ui_folder: env("OCASH_UI_FOLDER").map(PathBuf::from).or(f.ui_folder),
+            ui_folder: env("KUDUCASH_UI_FOLDER").map(PathBuf::from).or(f.ui_folder),
             idle_timeout_minutes: in_range(
                 "idle_timeout_minutes",
                 env_value(env, "idle_timeout_minutes")?

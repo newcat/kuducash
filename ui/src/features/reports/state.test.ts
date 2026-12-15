@@ -33,7 +33,7 @@ describe('report state', () => {
 
   it('ignores a stored report or period it cannot read', () => {
     localStorage.setItem(
-      'ocash.book.book-1.v1',
+      'kuducash.book.book-1.v1',
       JSON.stringify({ lastReport: 'evil', reportPeriod: { period: 'custom', from: 'x' } }),
     )
     expect(lastReportRoute('book-1')).toBe('/reports/net-worth?period=last_12_months')

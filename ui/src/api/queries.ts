@@ -8,7 +8,7 @@ import {
 } from '@tanstack/vue-query'
 import { useConnectionStore } from '@/stores/connection'
 import type { Ref } from 'vue'
-import { OcashError } from './errors'
+import { KuduCashError } from './errors'
 import type {
   AccountDto,
   BookOverviewDto,
@@ -40,7 +40,7 @@ export const queryKeys = {
 
 /** Session and contract errors don't heal by retrying; network errors may. */
 export function retryPolicy(failures: number, error: unknown): boolean {
-  if (error instanceof OcashError && (error.isSession || !error.code.startsWith('client.'))) {
+  if (error instanceof KuduCashError && (error.isSession || !error.code.startsWith('client.'))) {
     return false
   }
   return failures < 2
@@ -59,15 +59,15 @@ export function createQueryClient(): QueryClient {
  * A mutation that refuses to start while the server is unreachable (UX-APP-SHELL 11.2):
  * it rejects with `client.offline` and sends nothing. Every edit goes through it.
  */
-export function useOcashMutation<TData, TVariables = void>(
+export function useKuduCashMutation<TData, TVariables = void>(
   options: { mutationFn: MutationFunction<TData, TVariables> },
   queryClient?: QueryClient,
-): UseMutationReturnType<TData, OcashError, TVariables, unknown> {
+): UseMutationReturnType<TData, KuduCashError, TVariables, unknown> {
   const connection = useConnectionStore()
-  return useMutation<TData, OcashError, TVariables>(
+  return useMutation<TData, KuduCashError, TVariables>(
     {
       mutationFn: async (variables, context) => {
-        if (connection.readOnly) throw new OcashError(connection.blockedCode)
+        if (connection.readOnly) throw new KuduCashError(connection.blockedCode)
         return await options.mutationFn(variables, context)
       },
     },
@@ -87,7 +87,7 @@ async function allPages<T>(
   }
 }
 
-export function useBookOverview(): UseQueryReturnType<BookOverviewDto, OcashError> {
+export function useBookOverview(): UseQueryReturnType<BookOverviewDto, KuduCashError> {
   const client = useClient()
   return useQuery({
     queryKey: queryKeys.overview,
@@ -95,7 +95,7 @@ export function useBookOverview(): UseQueryReturnType<BookOverviewDto, OcashErro
   })
 }
 
-export function useAllAccounts(): UseQueryReturnType<AccountDto[], OcashError> {
+export function useAllAccounts(): UseQueryReturnType<AccountDto[], KuduCashError> {
   const client = useClient()
   return useQuery({
     queryKey: queryKeys.accounts,
@@ -106,7 +106,7 @@ export function useAllAccounts(): UseQueryReturnType<AccountDto[], OcashError> {
   })
 }
 
-export function useAllCommodities(): UseQueryReturnType<CommodityDto[], OcashError> {
+export function useAllCommodities(): UseQueryReturnType<CommodityDto[], KuduCashError> {
   const client = useClient()
   return useQuery({
     queryKey: queryKeys.commodities,
@@ -126,7 +126,7 @@ export function localToday(now: Date = new Date()): string {
 export function useSidebarBalances(
   period: Ref<CategoryPeriodDto>,
   sign: Ref<SignModeDto>,
-): UseQueryReturnType<SidebarBalancesDto, OcashError> {
+): UseQueryReturnType<SidebarBalancesDto, KuduCashError> {
   const client = useClient()
   return useQuery({
     queryKey: ['sidebar', period, sign] as const,

@@ -6,15 +6,15 @@ import { vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import App from '@/App.vue'
 import { clientKey } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { AccountDto, AccountClassDto, AccountKindDto } from '@/api/generated/types'
-import type { OcashClient } from '@/api/client'
+import type { KuduCashClient } from '@/api/client'
 import { createMockClient, type MockHandlers } from '@/api/mock'
 import { createQueryClient } from '@/api/queries'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import { createFakePlatform } from '@/platform/fake'
 import { platformKey, type Platform } from '@/platform/platform'
-import { createOcashRouter, installShellGuards } from '@/shell/router'
+import { createKuduCashRouter, installShellGuards } from '@/shell/router'
 import { useShellStore, WEB_BOOK_KEY } from '@/stores/shell'
 import { flushDebounced } from './debounce'
 
@@ -132,7 +132,7 @@ export function openBookHandlers(over: MockHandlers = {}): MockHandlers {
 export const failWith =
   (code: string, params: Record<string, string> = {}) =>
   () => {
-    throw new OcashError(code, params)
+    throw new KuduCashError(code, params)
   }
 
 /** Mounts the whole app on memory history, booted against `handlers`. */
@@ -140,7 +140,7 @@ export async function mountShell(
   opts: {
     handlers?: MockHandlers
     /** A client of its own instead of the mock built from `handlers`. */
-    client?: OcashClient
+    client?: KuduCashClient
     mode?: 'desktop' | 'web'
     path?: string
     platform?: Partial<Platform>
@@ -149,7 +149,7 @@ export async function mountShell(
   } = {},
 ) {
   const mode = opts.mode ?? 'web'
-  const webFile = opts.webFile === undefined ? 'household.ocash' : opts.webFile
+  const webFile = opts.webFile === undefined ? 'household.kuducash' : opts.webFile
   if (mode === 'web' && webFile !== null) sessionStorage.setItem(WEB_BOOK_KEY, webFile)
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -162,12 +162,12 @@ export async function mountShell(
   const client = (opts.client ?? createMockClient(handlers, mode)) as ReturnType<
     typeof createMockClient
   >
-  const router = createOcashRouter(createMemoryHistory())
+  const router = createKuduCashRouter(createMemoryHistory())
   const shell = useShellStore(pinia)
   shell.attach(client, router)
   installShellGuards(router, shell, mode)
   const platform = createFakePlatform({ mode, ...opts.platform })
-  const i18n = createOcashI18n('en')
+  const i18n = createKuduCashI18n('en')
   const queryClient = createQueryClient()
   void shell.boot()
   // Navigate before installing the router: installing it starts a navigation of its own.

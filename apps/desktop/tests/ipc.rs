@@ -3,8 +3,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use ocash_desktop::keychain::{KeyStore, MemoryKeyStore};
-use ocash_desktop::windows::Desktop;
+use kuducash_desktop::keychain::{KeyStore, MemoryKeyStore};
+use kuducash_desktop::windows::Desktop;
 use serde_json::{Value, json};
 use tauri::test::{INVOKE_KEY, MockRuntime, mock_builder, mock_context, noop_assets};
 use tauri::webview::InvokeRequest;
@@ -24,7 +24,7 @@ impl Harness {
         let dir = tempfile::tempdir().unwrap();
         let keys = Arc::new(MemoryKeyStore::default());
         let desktop = Desktop::new(Box::new(keys.clone()));
-        let app = ocash_desktop::configure(mock_builder(), desktop)
+        let app = kuducash_desktop::configure(mock_builder(), desktop)
             .build(mock_context(noop_assets()))
             .unwrap();
         Harness {
@@ -81,17 +81,17 @@ fn code(w: &WebviewWindow<MockRuntime>, name: &str, request: Value) -> String {
 }
 
 fn plain_book(dir: &Path) -> String {
-    use ocash_storage_sqlite::{Encryption, NewBook, create_book};
-    let path = dir.join("plain.ocash");
+    use kuducash_storage_sqlite::{Encryption, NewBook, create_book};
+    let path = dir.join("plain.kuducash");
     create_book(
         NewBook {
             path: &path,
             name: None,
             default_currency: "EUR",
             encryption: Encryption::None,
-            origin: ocash_app::Origin::Desktop,
+            origin: kuducash_app::Origin::Desktop,
         },
-        &ocash_app::SystemClock,
+        &kuducash_app::SystemClock,
     )
     .unwrap()
     .close()
@@ -101,21 +101,21 @@ fn plain_book(dir: &Path) -> String {
 
 /// An encrypted book; returns (path, recovery key, raw key bytes, book id).
 fn encrypted_book(dir: &Path) -> (String, String, Vec<u8>, String) {
-    use ocash_storage_sqlite::{Encryption, NewBook, Passphrase, create_book};
-    let path = dir.join("enc.ocash");
+    use kuducash_storage_sqlite::{Encryption, NewBook, Passphrase, create_book};
+    let path = dir.join("enc.kuducash");
     let book = create_book(
         NewBook {
             path: &path,
             name: None,
             default_currency: "EUR",
             encryption: Encryption::Passphrase(Passphrase::new(PASSPHRASE).unwrap()),
-            origin: ocash_app::Origin::Desktop,
+            origin: kuducash_app::Origin::Desktop,
         },
-        &ocash_app::SystemClock,
+        &kuducash_app::SystemClock,
     )
     .unwrap();
     let raw = book.raw_key().unwrap().as_bytes().to_vec();
-    let recovery = ocash_app::recovery_key::encode(book.raw_key().unwrap()).to_string();
+    let recovery = kuducash_app::recovery_key::encode(book.raw_key().unwrap()).to_string();
     let id = book.book_id().unwrap().to_string();
     book.close().unwrap();
     (path.display().to_string(), recovery, raw, id)
@@ -245,7 +245,7 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
             json!({"source": "none", "filter": "all", "text": "", "offset": 0, "limit": 501}),
         ),
     ];
-    let lists: Vec<_> = ocash_api::OPERATIONS
+    let lists: Vec<_> = kuducash_api::OPERATIONS
         .iter()
         .filter(|o| o.list)
         .map(|o| o.name)
@@ -319,7 +319,7 @@ fn web_operations_are_not_exposed() {
     let r = ok(
         &w,
         "estimate_passphrase",
-        json!({"passphrase": "correcthorse", "book_name": "b", "file_name": "b.ocash"}),
+        json!({"passphrase": "correcthorse", "book_name": "b", "file_name": "b.kuducash"}),
     );
     assert_eq!(r["weak"], true);
 }

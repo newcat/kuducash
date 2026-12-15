@@ -1,5 +1,5 @@
 //! CSRF protection for the API (NFR-SECURITY 5.5): every request must be a JSON `POST`
-//! with `X-Ocash-Request: 1` from the server's own origin. Rejected requests run nothing.
+//! with `X-KuduCash-Request: 1` from the server's own origin. Rejected requests run nothing.
 
 use std::net::SocketAddr;
 
@@ -8,7 +8,7 @@ use axum::http::header::{CONTENT_TYPE, HOST, ORIGIN};
 use axum::http::{HeaderMap, Method};
 use axum::middleware::Next;
 use axum::response::Response;
-use ocash_api::ApiError;
+use kuducash_api::ApiError;
 
 use crate::AppState;
 use crate::api::error_response;
@@ -94,7 +94,7 @@ async fn run(
     };
     let ok = req.method() == Method::POST
         && content_type_ok(headers)
-        && headers.get("x-ocash-request").is_some_and(|v| v == "1")
+        && headers.get("x-kuducash-request").is_some_and(|v| v == "1")
         && origin_ok;
     if !ok {
         return error_response(&ApiError::new("api.csrf"));

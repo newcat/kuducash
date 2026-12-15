@@ -14,12 +14,12 @@ must handle large registers smoothly.
   menus, popovers, comboboxes and similar.
 - **Our own design system** on top: design tokens (colour, spacing, type, radius,
   motion) as CSS custom properties, with light and dark themes, plus a small set of
-  ocash components (`OButton`, `OAmountInput`, `ODateInput`, `ORegister`, …).
+  KuduCash components (`KButton`, `KAmountInput`, `KDateInput`, `KRegister`, …).
   Specified in `specs/ux/UX-DESIGN-SYSTEM.md`.
 - **Styling:** scoped CSS in SFCs using the tokens. No utility-CSS framework.
 - **Large tables:** TanStack Table and TanStack Virtual (Vue adapters) for registers and
   reports.
-- **Server state:** TanStack Query (Vue) over `OcashClient`. **UI state:** Pinia, only
+- **Server state:** TanStack Query (Vue) over `KuduCashClient`. **UI state:** Pinia, only
   where component state is not enough.
 - **i18n:** vue-i18n. Number, currency and date formatting via `Intl` with the user's
   locale.
@@ -27,9 +27,9 @@ must handle large registers smoothly.
 
 ## Alternatives considered
 
-- *Full component library (Vuetify, PrimeVue, Element Plus):* fast start, but a generic
+- _Full component library (Vuetify, PrimeVue, Element Plus):_ fast start, but a generic
   look, and customisation fights the library.
-- *Tailwind with copy-in components:* fast, but a common look and harder to keep
+- _Tailwind with copy-in components:_ fast, but a common look and harder to keep
   consistent with tokens defined in specs.
 
 ## Consequences

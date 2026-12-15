@@ -21,6 +21,6 @@ defineProps<{ segments: readonly TextSegmentDto[] }>()
 .result-text__mark {
   background: transparent;
   color: inherit;
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
 }
 </style>

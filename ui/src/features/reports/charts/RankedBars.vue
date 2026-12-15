@@ -3,7 +3,7 @@ import { TriangleAlert } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AggregateValuationDto, ShareDto } from '@/api/generated/types'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 import { useFormat } from '@/i18n/context'
 import { shareText } from '../share'
 import ChartTooltip from './ChartTooltip.vue'
@@ -95,32 +95,32 @@ const tip = computed(() => {
     y: Math.min(r.top, Math.max(props.height - 80, 0)),
   }
 })
-const fill = (b: RankedBar) => (b.muted ? 'var(--o-color-text-muted)' : 'var(--o-color-chart-1)')
+const fill = (b: RankedBar) => (b.muted ? 'var(--k-color-text-muted)' : 'var(--k-color-chart-1)')
 </script>
 
 <template>
-  <g class="o-ranked">
+  <g class="k-ranked">
     <g
       v-for="r in rows"
       :key="r.i"
-      class="o-ranked__row"
+      class="k-ranked__row"
       @mouseenter="hovered = r.i"
       @mouseleave="hovered = -1"
     >
-      <rect class="o-ranked__hit" x="0" :y="r.top" :width="width" :height="row" />
+      <rect class="k-ranked__hit" x="0" :y="r.top" :width="width" :height="row" />
       <svg x="0" :y="r.top" :width="labelWidth" :height="row">
-        <text x="0" :y="row / 2" dy="0.32em" class="o-ranked__label">{{ r.b.label }}</text>
+        <text x="0" :y="row / 2" dy="0.32em" class="k-ranked__label">{{ r.b.label }}</text>
       </svg>
-      <OIcon
+      <KIcon
         v-if="r.incomplete"
         :icon="TriangleAlert"
-        class="o-chart__warn"
+        class="k-chart__warn"
         :x="labelWidth + GAP / 2"
         :y="r.mid - ICON / 2"
       />
       <rect
-        class="o-chart__mark o-ranked__bar"
-        :class="{ 'o-ranked__bar--click': r.b.activatable }"
+        class="k-chart__mark k-ranked__bar"
+        :class="{ 'k-ranked__bar--click': r.b.activatable }"
         :x="barX"
         :y="r.y"
         :width="r.length"
@@ -131,7 +131,7 @@ const fill = (b: RankedBar) => (b.muted ? 'var(--o-color-text-muted)' : 'var(--o
       <!-- Every bar has the one chart colour, so one hatching (index 0) tells it in forced colours. -->
       <rect
         v-if="!r.b.muted"
-        class="o-chart__pattern o-ranked__bar"
+        class="k-chart__pattern k-ranked__bar"
         :x="barX"
         :y="r.y"
         :width="r.length"
@@ -139,12 +139,12 @@ const fill = (b: RankedBar) => (b.muted ? 'var(--o-color-text-muted)' : 'var(--o
         :fill="`url(#${patternId(0)})`"
         pointer-events="none"
       />
-      <text :x="width" :y="r.mid" dy="0.32em" text-anchor="end" class="o-ranked__value">
+      <text :x="width" :y="r.mid" dy="0.32em" text-anchor="end" class="k-ranked__value">
         {{ r.value }}
       </text>
       <rect
         v-if="focused && active === r.i"
-        class="o-ranked__focus"
+        class="k-ranked__focus"
         x="1"
         :y="r.top + 1"
         :width="width - 2"
@@ -166,25 +166,25 @@ const fill = (b: RankedBar) => (b.muted ? 'var(--o-color-text-muted)' : 'var(--o
 </template>
 
 <style scoped>
-.o-ranked__label,
-.o-ranked__value {
-  fill: var(--o-color-text);
-  font-size: var(--o-text-sm);
+.k-ranked__label,
+.k-ranked__value {
+  fill: var(--k-color-text);
+  font-size: var(--k-text-sm);
 }
-.o-ranked__value {
-  font-variant-numeric: var(--o-font-numeric);
+.k-ranked__value {
+  font-variant-numeric: var(--k-font-numeric);
 }
-.o-ranked__bar {
-  stroke: var(--o-color-surface);
+.k-ranked__bar {
+  stroke: var(--k-color-surface);
   stroke-width: 1px;
 }
-.o-ranked__bar--click {
+.k-ranked__bar--click {
   cursor: pointer;
 }
-.o-ranked__hit {
+.k-ranked__hit {
   fill: transparent;
 }
-.o-ranked__focus {
-  stroke: var(--o-color-focus);
+.k-ranked__focus {
+  stroke: var(--k-color-focus);
 }
 </style>

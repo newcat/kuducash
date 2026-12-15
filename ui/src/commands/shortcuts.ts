@@ -93,7 +93,7 @@ export function normalise(s: Shortcut, isMac: boolean): string {
 const digits = Array.from({ length: 9 }, (_, i) => `Mod+${String(i + 1)}`)
 
 /**
- * Browser-reserved shortcuts (UX-APP-SHELL 7.4), every row. ocash binds none of them in web
+ * Browser-reserved shortcuts (UX-APP-SHELL 7.4), every row. KuduCash binds none of them in web
  * mode, except `Mod+K` and the region cycling of `F6` (both explained in the spec's notes).
  * `Mod+Y` is `Cmd+Y` here: on Windows and Linux `Ctrl+Y` stays Redo (spec note).
  */
@@ -160,7 +160,7 @@ export const RESERVED_WEB: readonly string[] = [
   'Mod+K',
 ]
 
-/** Exceptions to RESERVED_WEB that ocash binds anyway (spec notes to 7.4). */
+/** Exceptions to RESERVED_WEB that KuduCash binds anyway (spec notes to 7.4). */
 export const RESERVED_EXCEPTIONS: readonly string[] = ['Mod+K', 'F6']
 
 /**

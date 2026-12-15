@@ -6,17 +6,17 @@ import { useRoute, useRouter } from 'vue-router'
 import type { AccountDto, SearchCriteriaDto, SearchResultRowDto } from '@/api/generated/types'
 import { localToday, useAllAccounts, useAllCommodities, useBookOverview } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
-import OButton from '@/design-system/components/OButton.vue'
-import OContextMenu from '@/design-system/components/OContextMenu.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OMenu from '@/design-system/components/OMenu.vue'
-import OPending from '@/design-system/components/OPending.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
-import OTable from '@/design-system/components/OTable.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KContextMenu from '@/design-system/components/KContextMenu.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KMenu from '@/design-system/components/KMenu.vue'
+import KPending from '@/design-system/components/KPending.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import KTable from '@/design-system/components/KTable.vue'
 import type { MenuItem } from '@/design-system/components/menu'
 import { useDelayedFlag } from '@/design-system/components/pending'
-import type { OColumn } from '@/design-system/components/table'
+import type { KColumn } from '@/design-system/components/table'
 import { fullName } from '@/features/register/present'
 import { parseFiscalStart, periodRange } from '@/features/register/period'
 import { useFormat } from '@/i18n/context'
@@ -180,18 +180,18 @@ const scope = computed<ReadonlySet<string>>(() => {
 const { header, cell } = useResultCells({ filtered, scope })
 
 const SORTABLE_IDS: readonly SearchColumn[] = ['date', 'description', 'amount']
-const columns = computed<OColumn<SearchResultRowDto>[]>(() =>
+const columns = computed<KColumn<SearchResultRowDto>[]>(() =>
   searchColumns({ filtered: filtered.value, category: category.value }).map((c) => ({
     id: c,
     header: header(c),
     cell: (r) => cell(c, r),
     sortable: SORTABLE_IDS.includes(c),
-    ...(c === 'date' ? { width: 'calc(var(--o-space-9) * 2)' } : {}),
-    ...(c === 'status' ? { width: 'var(--o-space-9)' } : {}),
-    ...(c === 'amount' ? { numeric: true, width: 'calc(var(--o-space-9) * 2)' } : {}),
-    ...(c === 'description' ? { minWidth: 'calc(var(--o-space-9) * 4)' } : {}),
+    ...(c === 'date' ? { width: 'calc(var(--k-space-9) * 2)' } : {}),
+    ...(c === 'status' ? { width: 'var(--k-space-9)' } : {}),
+    ...(c === 'amount' ? { numeric: true, width: 'calc(var(--k-space-9) * 2)' } : {}),
+    ...(c === 'description' ? { minWidth: 'calc(var(--k-space-9) * 4)' } : {}),
     ...(c === 'from' || c === 'to' || c === 'other'
-      ? { minWidth: 'calc(var(--o-space-9) * 2)' }
+      ? { minWidth: 'calc(var(--k-space-9) * 2)' }
       : {}),
   })),
 )
@@ -400,36 +400,36 @@ const addTransaction = computed(() => registry.byId('transaction.new'))
       @update="update"
       @clear="clearFilters"
     />
-    <OPending v-if="showPending" />
-    <OInlineMessage v-if="pages.isError.value" tone="danger">
+    <KPending v-if="showPending" />
+    <KInlineMessage v-if="pages.isError.value" tone="danger">
       {{ t('search.error') }}
       <template #action>
-        <OButton @click="pages.retry()">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="pages.retry()">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
-    <OSkeleton v-if="pages.isPending.value" :rows="8" />
-    <OEmptyState v-else-if="emptyBook" :title="t('search.empty_book')" text="">
+    </KInlineMessage>
+    <KSkeleton v-if="pages.isPending.value" :rows="8" />
+    <KEmptyState v-else-if="emptyBook" :title="t('search.empty_book')" text="">
       <template #actions>
-        <OButton
+        <KButton
           :disabled="!(addTransaction?.available() ?? false)"
           @click="void addTransaction?.run()"
-          >{{ t('command.transaction.new') }}</OButton
+          >{{ t('command.transaction.new') }}</KButton
         >
       </template>
-    </OEmptyState>
-    <OEmptyState v-else-if="noMatches" :title="noMatchTitle" :text="noMatchHint">
+    </KEmptyState>
+    <KEmptyState v-else-if="noMatches" :title="noMatchTitle" :text="noMatchHint">
       <template #actions>
-        <OButton v-if="filtersSet" @click="clearFilters">{{
+        <KButton v-if="filtersSet" @click="clearFilters">{{
           t('command.search.clear_filters')
-        }}</OButton>
-        <OButton v-if="hasText && !url.close" @click="update({ close: true })">{{
+        }}</KButton>
+        <KButton v-if="hasText && !url.close" @click="update({ close: true })">{{
           t('search.close_matches')
-        }}</OButton>
-        <OButton v-if="!filtersSet && (!hasText || url.close)" @click="focusText">{{
+        }}</KButton>
+        <KButton v-if="!filtersSet && (!hasText || url.close)" @click="focusText">{{
           t('command.search.focus_text')
-        }}</OButton>
+        }}</KButton>
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <template v-else-if="rows.length > 0">
       <div class="search-view__strip">
         <SearchTotal
@@ -441,7 +441,7 @@ const addTransaction = computed(() => registry.byId('transaction.new'))
         <span class="search-view__count">{{ countText }}</span>
       </div>
       <div class="search-view__table">
-        <OMenu v-model:open="otherMenu.open" :items="otherItems" :label="t('register.other.label')">
+        <KMenu v-model:open="otherMenu.open" :items="otherItems" :label="t('register.other.label')">
           <template #trigger
             ><button
               type="button"
@@ -449,9 +449,9 @@ const addTransaction = computed(() => registry.byId('transaction.new'))
               tabindex="-1"
               :aria-label="t('register.other.label')"
           /></template>
-        </OMenu>
-        <OContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
-          <OTable
+        </KMenu>
+        <KContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
+          <KTable
             ref="table"
             :rows="display"
             :columns="columns"
@@ -465,7 +465,7 @@ const addTransaction = computed(() => registry.byId('transaction.new'))
             @activate="onActivate"
             @sort="onSort"
           />
-        </OContextMenu>
+        </KContextMenu>
       </div>
     </template>
   </section>
@@ -482,11 +482,11 @@ const addTransaction = computed(() => registry.byId('transaction.new'))
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-space-4);
-  padding-block: var(--o-space-2);
+  gap: var(--k-space-4);
+  padding-block: var(--k-space-2);
 }
 .search-view__count {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .search-view__table {
   flex: 1;

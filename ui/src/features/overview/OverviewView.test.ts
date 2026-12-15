@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type {
   OverviewAttentionDto,
   OverviewFigureDto,
@@ -53,7 +53,7 @@ afterEach(() => {
 })
 
 const never = () => new Promise<never>(() => {})
-const failure = new OcashError('internal.unexpected', {})
+const failure = new KuduCashError('internal.unexpected', {})
 
 describe('OverviewView', () => {
   it('FEAT-OVERVIEW-AC10: a book without transactions shows the empty state with Add transaction and Import…, and no key figures', async () => {
@@ -89,7 +89,7 @@ describe('OverviewView', () => {
   })
 
   it('FEAT-OVERVIEW-AC16: with Category totals This year the figures are asked for the year and read "This year"', async () => {
-    localStorage.setItem('ocash.prefs.v1', JSON.stringify({ categoryTotals: 'this_year' }))
+    localStorage.setItem('kuducash.prefs.v1', JSON.stringify({ categoryTotals: 'this_year' }))
     const { client, router } = await mountShell({
       path: '/overview',
       handlers: overviewHandlers({
@@ -154,7 +154,7 @@ describe('OverviewView', () => {
   })
 
   it('FEAT-OVERVIEW-AC17: with Category totals None the figures are those of This month', async () => {
-    localStorage.setItem('ocash.prefs.v1', JSON.stringify({ categoryTotals: 'none' }))
+    localStorage.setItem('kuducash.prefs.v1', JSON.stringify({ categoryTotals: 'none' }))
     const { client } = await mountShell({
       path: '/overview',
       handlers: overviewHandlers({ figures, recent }),

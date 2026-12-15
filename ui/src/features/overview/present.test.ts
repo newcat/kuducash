@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import type { AggregateValuationDto } from '@/api/generated/types'
 import { outcomeText } from '@/features/reports/present'
 import {
@@ -16,7 +16,7 @@ import {
 import { searchQuery } from '@/features/search/url'
 
 const t = (key: string, params?: Record<string, string>, plural?: number) => {
-  const i18n = createOcashI18n('en')
+  const i18n = createKuduCashI18n('en')
   return plural === undefined
     ? i18n.global.t(key, params ?? {})
     : i18n.global.t(key, params ?? {}, plural)

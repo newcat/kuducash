@@ -1,4 +1,4 @@
-import type { OcashClient } from '@/api/client'
+import type { KuduCashClient } from '@/api/client'
 import type { StatementTextsDto } from '@/api/generated/types'
 import type { Translate } from '@/i18n/context'
 import { runImportJob, type ImportJob } from '@/features/import-gnucash/queries'
@@ -16,7 +16,7 @@ export function statementTexts(t: Translate): StatementTextsDto {
 
 /** Runs a statement operation on `source`, polling `statement_progress` until it ends. */
 export function runStatementJob<T>(
-  client: OcashClient,
+  client: KuduCashClient,
   source: string,
   start: () => Promise<T>,
 ): ImportJob<T> {

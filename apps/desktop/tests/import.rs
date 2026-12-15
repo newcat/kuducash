@@ -117,9 +117,9 @@ fn feat_import_gnucash_ac22_restart_cleans_temp() {
     let state = tempfile::tempdir().unwrap();
     let journal = state.path().join("pending-imports");
     let books = tempfile::tempdir().unwrap();
-    let stray = books.path().join(".ocash-import-crashed.tmp");
+    let stray = books.path().join(".kuducash-import-crashed.tmp");
     std::fs::write(&stray, b"half a book").unwrap();
-    ocash_app::import::PendingImports::new(journal.clone())
+    kuducash_app::import::PendingImports::new(journal.clone())
         .begin(&stray)
         .unwrap();
     let h = Harness::new();
@@ -163,7 +163,7 @@ fn feat_import_gnucash_ac25_desktop_unprotected_and_protected() {
         ),
     );
     assert_eq!(out["book"]["encrypted"], true);
-    assert_eq!(out["file_name"], "Household (2).ocash");
+    assert_eq!(out["file_name"], "Household (2).kuducash");
     assert!(out["recovery_key"].is_string());
     assert_eq!(ok(&w2, "device_status", json!({}))["remembered"], true);
 }

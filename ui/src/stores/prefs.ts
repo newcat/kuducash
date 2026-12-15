@@ -34,7 +34,7 @@ export interface Prefs {
 /** Remembered "Include sub-accounts" choices kept at most; the oldest go first. */
 const MAX_INCLUDE_ENTRIES = 500
 
-export const PREFS_KEY = 'ocash.prefs.v1'
+export const PREFS_KEY = 'kuducash.prefs.v1'
 
 export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   theme: 'system',

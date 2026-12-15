@@ -99,7 +99,7 @@ describe('NetWorthReport', () => {
         ),
       '/reports/net-worth?period=custom&from=2026-01&to=2026-04',
     )
-    const icons = [...document.querySelectorAll('.o-chart__warn')]
+    const icons = [...document.querySelectorAll('.k-chart__warn')]
     expect(icons.map((i) => i.getAttribute('data-first'))).toEqual([
       '2026-01-01',
       '2026-02-01',
@@ -148,7 +148,7 @@ describe('NetWorthReport', () => {
 
   it('FEAT-REPORTS-BASIC-AC18: series named What you own, What you owe, Net worth, no forbidden term', async () => {
     await open()
-    const labels = document.querySelector('.o-line')?.textContent ?? ''
+    const labels = document.querySelector('.k-line')?.textContent ?? ''
     for (const name of ['What you own', 'What you owe', 'Net worth']) expect(labels).toContain(name)
     expectNoForbiddenTerm(document.body.textContent)
     const user = userEvent.setup()
@@ -183,10 +183,10 @@ describe('NetWorthReport', () => {
         nwPoint('2026-12', agg('3200.00'), agg('-300.00'), agg('2900.00'), true),
       ]),
     )
-    expect(document.querySelectorAll('.o-chart__warn')).toHaveLength(0)
+    expect(document.querySelectorAll('.k-chart__warn')).toHaveLength(0)
     chart().focus()
     await settle()
-    expect(document.querySelectorAll('.o-chart__tip-icon')).toHaveLength(1)
+    expect(document.querySelectorAll('.k-chart__tip-icon')).toHaveLength(1)
     expect(tip()).toContain('The price is from Nov 20, 2026.')
     const user = userEvent.setup()
     await user.click(screen.getByRole('radio', { name: 'Table' }))

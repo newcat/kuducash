@@ -18,9 +18,9 @@ depends_on:
 
 ## Summary
 
-Reconciling confirms that an account in ocash matches a statement from the bank or card
+Reconciling confirms that an account in KuduCash matches a statement from the bank or card
 issuer. The user enters the statement's date and ending balance, ticks the transactions
-that appear on the statement, and ocash shows the remaining **difference**. At zero, the
+that appear on the statement, and KuduCash shows the remaining **difference**. At zero, the
 ticked transactions become **Reconciled** in one undoable step. A reconciliation can be
 paused and resumed (also on another device), missing transactions can be added on the
 spot, and a remaining difference can be booked explicitly as an adjustment.
@@ -35,13 +35,13 @@ Out"), accounting signs, and a "Postpone" button. Users struggle with three thin
 - finding why the difference isn't zero, made worse when an earlier reconciled
   transaction was changed without notice.
 
-ocash uses one list in register order, the register's plain labels, an ending-balance
+KuduCash uses one list in register order, the register's plain labels, an ending-balance
 field that asks the question in the bank's terms ("Amount owed"), and an explicit hint
 when the reconciled starting point has changed since last time.
 
 ## User stories
 
-- As a user, I want to check my bank statement against ocash once a month, quickly, with
+- As a user, I want to check my bank statement against KuduCash once a month, quickly, with
   the keyboard.
 - As a credit-card user, I want to type the statement balance exactly as printed.
 - As a user, I want to stop halfway and continue later, even on another device.
@@ -72,11 +72,11 @@ when the reconciled starting point has changed since last time.
 
 ### 3. Starting a reconciliation
 
-1. **Reconcile…** opens a short `ODialog`, "Reconcile {account}", with:
-   - **Statement date** (`ODateInput`). Default: the pending statement's date, otherwise
+1. **Reconcile…** opens a short `KDialog`, "Reconcile {account}", with:
+   - **Statement date** (`KDateInput`). Default: the pending statement's date, otherwise
      the last day of the previous calendar month, if that is after the last statement
      date, otherwise today.
-   - **Ending balance** (`OAmountInput`), with a label from the account's class:
+   - **Ending balance** (`KAmountInput`), with a label from the account's class:
      - Asset: "Balance on statement". A leading minus is allowed (overdraft).
      - Liability: "Amount owed on statement". A positive number means debt and is stored
        as a negative balance (DOM-ACCOUNT rule 17). A leading minus means a credit
@@ -87,7 +87,7 @@ when the reconciled starting point has changed since last time.
    - **Starting point** (text): "Starting from €2,840.10, reconciled on 31 Oct 2026",
      or "Starting from €0.00, not reconciled before".
 2. **Changed starting point:** if `last_statement` exists and its ending balance differs from
-   the current reconciled balance, a `warning` `OInlineMessage` in the dialog says:
+   the current reconciled balance, a `warning` `KInlineMessage` in the dialog says:
    "Since your last reconciliation, reconciled transactions changed: the reconciled
    balance was €2,840.10 and is now €2,790.10." It offers **Show changes**, which opens
    the history of this account's reconciled transactions changed since the last
@@ -110,14 +110,14 @@ when the reconciled starting point has changed since last time.
    | Ending balance   | From the statement                                                                           |
    | **Difference**   | Ending balance − (starting balance + ticked sum)                                             |
 
-   The **Difference** is the most prominent figure (`--o-text-xl`, semibold):
+   The **Difference** is the most prominent figure (`--k-text-xl`, semibold):
    - When it isn't zero, it uses `text` with the label "Difference". Typical differences
      are expected while working, so this isn't a warning colour.
    - At zero, it shows `success` with the `circle-check` icon and the text "Balanced".
 
 4. **List:** one row per transaction with at least one non-reconciled split in this account
    and a post date **on or before the statement date**, in date order (oldest first, like
-   a statement). It's virtualised (`OTable`). Voided transactions aren't listed.
+   a statement). It's virtualised (`KTable`). Voided transactions aren't listed.
    - Columns: tick box, Date, Description, Category, Amount (the register's sign and
      colour rules, FEAT-REGISTER 4).
    - **Initially ticked:** rows whose splits in this account are `Cleared`.
@@ -143,14 +143,14 @@ when the reconciled starting point has changed since last time.
 2. **Editing a row:** `Enter` on a focused row opens the register's edit row in place
    (FEAT-REGISTER 10.2). Saving updates the list and the sums.
 3. **Add an adjustment…:** while the difference isn't zero, a button next to it opens a
-   short `ODialog` titled "Add an adjustment":
+   short `KDialog` titled "Add an adjustment":
    - "Book the difference of €4.20 as a transaction?"
    - a **Category** picker (no default);
    - the description, pre-filled with "Reconciliation adjustment" and editable;
    - the date, which is the statement date, shown as "Dated {date}, the statement date";
    - the button **Book the difference**.
      Saving creates a ticked transaction for exactly the difference, so the difference
-     becomes zero. ocash never books a difference automatically.
+     becomes zero. KuduCash never books a difference automatically.
 
 ### 6. Finishing, pausing, stopping
 
@@ -163,13 +163,13 @@ when the reconciled starting point has changed since last time.
      **Undo**, which restores the previous states and statement information.
 2. **Finish later** (a secondary button, and Back or leaving the view in any other way)
    keeps `pending_statement` and every tick. **Reconcile…** later, on any device, resumes
-   with the dialog pre-filled. The register shows a subtle `OBadge` "Reconciliation in
+   with the dialog pre-filled. The register shows a subtle `KBadge` "Reconciliation in
    progress" in its summary strip, with a **Continue** action. **Continue** opens the
    reconcile view directly; **Reconcile…** / **Continue reconciling** always opens the
    statement dialog, pre-filled.
 3. **Stop reconciling** (in the overflow menu) clears `pending_statement`, after an
-   explanation in a short `ODialog`: "Your ticks stay as 'cleared'. Only the statement
-   details are forgotten." This is undoable, so no `OConfirmDialog` is used. A toast
+   explanation in a short `KDialog`: "Your ticks stay as 'cleared'. Only the statement
+   details are forgotten." This is undoable, so no `KConfirmDialog` is used. A toast
    "Stopped reconciling {account}." offers **Undo**.
 
 ### 7. Expert mode

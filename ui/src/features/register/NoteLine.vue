@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import { notePreview } from './note'
 
 /**
@@ -13,18 +13,18 @@ const preview = computed(() => notePreview(props.text))
 </script>
 
 <template>
-  <span v-if="preview && !preview.more" class="o-note-line">{{ preview.first }}</span>
-  <span v-else-if="preview" class="o-note-line">
-    <OTooltip :text="text ?? ''">
+  <span v-if="preview && !preview.more" class="k-note-line">{{ preview.first }}</span>
+  <span v-else-if="preview" class="k-note-line">
+    <KTooltip :text="text ?? ''">
       <span aria-hidden="true">{{ preview.first }}…</span>
-    </OTooltip>
-    <span class="o-visually-hidden">{{ text }}</span>
+    </KTooltip>
+    <span class="k-visually-hidden">{{ text }}</span>
   </span>
 </template>
 
 <style scoped>
-.o-note-line {
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+.k-note-line {
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 </style>

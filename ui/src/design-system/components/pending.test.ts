@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { testGlobal } from '@/test/global'
-import OPending from './OPending.vue'
+import KPending from './KPending.vue'
 import { usePending } from './pending'
 
 afterEach(() => {
@@ -41,8 +41,8 @@ describe('pending', () => {
     expect(p.state.value).toBe('idle')
   })
 
-  it('OPending shows a progress bar and a Cancel button', async () => {
-    const w = mount(OPending, { props: { progress: 40, cancellable: true }, global: testGlobal() })
+  it('KPending shows a progress bar and a Cancel button', async () => {
+    const w = mount(KPending, { props: { progress: 40, cancellable: true }, global: testGlobal() })
     expect(w.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('40')
     await w.get('button').trigger('click')
     expect(w.emitted('cancel')).toHaveLength(1)

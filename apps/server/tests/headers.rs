@@ -5,7 +5,7 @@ mod common;
 use axum::body::Body;
 use axum::http::Request;
 use common::{TestApp, api_request, config};
-use ocash_api::security::CONTENT_SECURITY_POLICY;
+use kuducash_api::security::CONTENT_SECURITY_POLICY;
 
 #[tokio::test]
 async fn nfr_security_ac16_headers_on_every_response() {
@@ -13,7 +13,7 @@ async fn nfr_security_ac16_headers_on_every_response() {
     let ui = tempfile::tempdir().unwrap();
     std::fs::write(
         ui.path().join("index.html"),
-        "<!doctype html><title>ocash</title>",
+        "<!doctype html><title>KuduCash</title>",
     )
     .unwrap();
     std::fs::write(ui.path().join("app.js"), "console.log(1)").unwrap();

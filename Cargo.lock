@@ -2482,6 +2482,199 @@ dependencies = [
 ]
 
 [[package]]
+name = "kuducash-api"
+version = "0.1.0"
+dependencies = [
+ "jiff 1.1.0",
+ "kuducash-app",
+ "kuducash-domain",
+ "kuducash-import-bank",
+ "kuducash-import-gnucash",
+ "kuducash-storage-sqlite",
+ "regex",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ts-rs",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "kuducash-app"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.3",
+ "icu_collator",
+ "icu_locale_core",
+ "icu_normalizer",
+ "jiff 1.1.0",
+ "kuducash-domain",
+ "kuducash-import-bank",
+ "kuducash-storage-sqlite",
+ "proptest",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "zeroize",
+ "zxcvbn",
+]
+
+[[package]]
+name = "kuducash-desktop"
+version = "0.1.0"
+dependencies = [
+ "jiff 1.1.0",
+ "keyring",
+ "kuducash-api",
+ "kuducash-app",
+ "kuducash-domain",
+ "kuducash-import-bank",
+ "kuducash-import-gnucash",
+ "kuducash-storage-sqlite",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-subscriber",
+ "zeroize",
+]
+
+[[package]]
+name = "kuducash-devtools"
+version = "0.1.0"
+dependencies = [
+ "jiff 1.1.0",
+ "kuducash-app",
+ "kuducash-domain",
+ "kuducash-import-bank",
+ "kuducash-storage-sqlite",
+ "rust_decimal",
+ "tempfile",
+ "uuid",
+]
+
+[[package]]
+name = "kuducash-domain"
+version = "0.1.0"
+dependencies = [
+ "icu_casemap",
+ "icu_normalizer",
+ "jiff 1.1.0",
+ "proptest",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "kuducash-import-bank"
+version = "0.1.0"
+dependencies = [
+ "jiff 1.1.0",
+ "kuducash-app",
+ "kuducash-domain",
+ "quick-xml 0.42.0",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "kuducash-import-gnucash"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "jiff 1.1.0",
+ "kuducash-app",
+ "kuducash-domain",
+ "kuducash-import-bank",
+ "kuducash-storage-sqlite",
+ "proptest",
+ "quick-xml 0.42.0",
+ "rusqlite",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "kuducash-server"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "futures-util",
+ "getrandom 0.4.3",
+ "http-body-util",
+ "jiff 1.1.0",
+ "kuducash-api",
+ "kuducash-app",
+ "kuducash-domain",
+ "kuducash-import-bank",
+ "kuducash-import-gnucash",
+ "kuducash-storage-sqlite",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "toml",
+ "tower",
+ "tower-http 0.7.1",
+ "tracing",
+ "tracing-subscriber",
+ "zeroize",
+]
+
+[[package]]
+name = "kuducash-storage-sqlite"
+version = "0.1.0"
+dependencies = [
+ "fs4",
+ "getrandom 0.4.3",
+ "icu_normalizer",
+ "jiff 1.1.0",
+ "kuducash-app",
+ "kuducash-domain",
+ "pbkdf2",
+ "proptest",
+ "regex",
+ "rusqlite",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3082,199 +3275,6 @@ dependencies = [
  "objc2-app-kit",
  "objc2-core-foundation",
  "objc2-foundation",
-]
-
-[[package]]
-name = "ocash-api"
-version = "0.1.0"
-dependencies = [
- "jiff 1.1.0",
- "ocash-app",
- "ocash-domain",
- "ocash-import-bank",
- "ocash-import-gnucash",
- "ocash-storage-sqlite",
- "regex",
- "rust_decimal",
- "rust_decimal_macros",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "ts-rs",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "ocash-app"
-version = "0.1.0"
-dependencies = [
- "getrandom 0.4.3",
- "icu_collator",
- "icu_locale_core",
- "icu_normalizer",
- "jiff 1.1.0",
- "ocash-domain",
- "ocash-import-bank",
- "ocash-storage-sqlite",
- "proptest",
- "rust_decimal",
- "rust_decimal_macros",
- "sha2 0.11.3",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "tracing-subscriber",
- "uuid",
- "zeroize",
- "zxcvbn",
-]
-
-[[package]]
-name = "ocash-desktop"
-version = "0.1.0"
-dependencies = [
- "jiff 1.1.0",
- "keyring",
- "ocash-api",
- "ocash-app",
- "ocash-domain",
- "ocash-import-bank",
- "ocash-import-gnucash",
- "ocash-storage-sqlite",
- "rustix",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tauri",
- "tauri-build",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "tracing-subscriber",
- "zeroize",
-]
-
-[[package]]
-name = "ocash-devtools"
-version = "0.1.0"
-dependencies = [
- "jiff 1.1.0",
- "ocash-app",
- "ocash-domain",
- "ocash-import-bank",
- "ocash-storage-sqlite",
- "rust_decimal",
- "tempfile",
- "uuid",
-]
-
-[[package]]
-name = "ocash-domain"
-version = "0.1.0"
-dependencies = [
- "icu_casemap",
- "icu_normalizer",
- "jiff 1.1.0",
- "proptest",
- "rust_decimal",
- "rust_decimal_macros",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "ocash-import-bank"
-version = "0.1.0"
-dependencies = [
- "jiff 1.1.0",
- "ocash-app",
- "ocash-domain",
- "quick-xml 0.42.0",
- "rust_decimal",
- "rust_decimal_macros",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "ocash-import-gnucash"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "jiff 1.1.0",
- "ocash-app",
- "ocash-domain",
- "ocash-import-bank",
- "ocash-storage-sqlite",
- "proptest",
- "quick-xml 0.42.0",
- "rusqlite",
- "rust_decimal",
- "rust_decimal_macros",
- "tempfile",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "ocash-server"
-version = "0.1.0"
-dependencies = [
- "axum",
- "futures-util",
- "getrandom 0.4.3",
- "http-body-util",
- "jiff 1.1.0",
- "ocash-api",
- "ocash-app",
- "ocash-domain",
- "ocash-import-bank",
- "ocash-import-gnucash",
- "ocash-storage-sqlite",
- "rustix",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "toml",
- "tower",
- "tower-http 0.7.1",
- "tracing",
- "tracing-subscriber",
- "zeroize",
-]
-
-[[package]]
-name = "ocash-storage-sqlite"
-version = "0.1.0"
-dependencies = [
- "fs4",
- "getrandom 0.4.3",
- "icu_normalizer",
- "jiff 1.1.0",
- "ocash-app",
- "ocash-domain",
- "pbkdf2",
- "proptest",
- "regex",
- "rusqlite",
- "rust_decimal",
- "rust_decimal_macros",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "thiserror 2.0.21",
- "uuid",
- "zeroize",
 ]
 
 [[package]]

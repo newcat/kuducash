@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RewritePhaseDto } from '@/api/generated/types'
-import OPending from '@/design-system/components/OPending.vue'
+import KPending from '@/design-system/components/KPending.vue'
 
 /** A rewrite in progress (FEAT-BOOK-ENCRYPTION 7.2): its phase, and Cancel until replacing. */
 const props = defineProps<{ phase: RewritePhaseDto | null }>()
@@ -20,7 +20,7 @@ const cancellable = computed(() => props.phase !== 'replacing' && props.phase !=
     <p class="rewrite__phase" aria-live="polite">
       {{ t(`protection.phase.${phase ?? 'checking_space'}`) }}
     </p>
-    <OPending :progress="progress" :cancellable="cancellable" @cancel="emit('cancel')" />
+    <KPending :progress="progress" :cancellable="cancellable" @cancel="emit('cancel')" />
   </div>
 </template>
 
@@ -28,7 +28,7 @@ const cancellable = computed(() => props.phase !== 'replacing' && props.phase !=
 .rewrite {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .rewrite__phase {
   margin: 0;

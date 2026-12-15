@@ -1,0 +1,20 @@
+[package]
+name = "kuducash-devtools"
+description = "Development tools: the v1 fixture, the reference-book generator and hot-path tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+kuducash-app = { path = "../kuducash-app" }
+kuducash-storage-sqlite = { path = "../kuducash-storage-sqlite" }
+kuducash-domain = { path = "../kuducash-domain" }
+jiff.workspace = true
+uuid.workspace = true
+rust_decimal.workspace = true
+
+[dev-dependencies]
+kuducash-import-bank = { path = "../kuducash-import-bank" }
+tempfile.workspace = true

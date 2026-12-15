@@ -6,12 +6,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { clientKey } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { OverviewAttentionDto, SearchResultRowDto } from '@/api/generated/types'
 import { createMockClient, type MockHandlers } from '@/api/mock'
 import { createQueryClient } from '@/api/queries'
 import { formatKey } from '@/i18n/context'
-import { createOcashI18n } from '@/i18n'
+import { createKuduCashI18n } from '@/i18n'
 import { EUR, settle } from '@/test/shell'
 import NeedsAttention from './NeedsAttention.vue'
 import { noAttention, overviewHandlers } from './testing'
@@ -84,7 +84,7 @@ async function mountAttention(
       plugins: [
         router,
         createPinia(),
-        createOcashI18n('en'),
+        createKuduCashI18n('en'),
         [VueQueryPlugin, { queryClient: createQueryClient() }],
       ],
       provide: { [clientKey as symbol]: client, [formatKey as symbol]: ctx },
@@ -101,7 +101,7 @@ describe('NeedsAttention', () => {
     const { container } = await mountAttention(full())
     expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeTruthy()
     expect(screen.getByText('No price for VWCE, so your net worth is incomplete.')).toBeTruthy()
-    expect(container.querySelectorAll('.o-inline-message--warning')).toHaveLength(1)
+    expect(container.querySelectorAll('.k-inline-message--warning')).toHaveLength(1)
     expect(href('Add a price')).toBe('/prices?focus=vwce-id')
   })
 
@@ -109,7 +109,7 @@ describe('NeedsAttention', () => {
     const { container } = await mountAttention(full())
     expect(screen.getByText('1 price is out of date: USD (5 days).')).toBeTruthy()
     expect(href('Update prices')).toBe('/prices')
-    expect(container.querySelectorAll('.o-inline-message--warning')).toHaveLength(1)
+    expect(container.querySelectorAll('.k-inline-message--warning')).toHaveLength(1)
   })
 
   it('FEAT-OVERVIEW-AC6: "Reconciling Checking (statement of 30 Nov 2026) isn\'t finished." with Continue to /accounts/<id>/reconcile', async () => {
@@ -202,7 +202,7 @@ describe('NeedsAttention', () => {
   })
 
   it('a failed query shows a message with Try again in place of the section', async () => {
-    await mountAttention(new OcashError('internal'))
+    await mountAttention(new KuduCashError('internal'))
     expect(screen.getByText("This section couldn't be loaded.")).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })

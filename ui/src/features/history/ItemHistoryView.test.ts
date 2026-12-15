@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type {
   AccountDto,
   ChangeViewDto,
@@ -80,7 +80,7 @@ async function open(path: string, h: MockHandlers) {
 /** The visible text of an element, without screen-reader-only parts. */
 function visible(el: Element): string {
   const copy = el.cloneNode(true) as Element
-  copy.querySelectorAll('.o-visually-hidden').forEach((e) => {
+  copy.querySelectorAll('.k-visually-hidden').forEach((e) => {
     e.remove()
   })
   return copy.textContent.replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -220,7 +220,7 @@ describe('ItemHistoryView', () => {
     await open(
       '/history/transactions/nope',
       handlers(() => {
-        throw new OcashError('app.not_found')
+        throw new KuduCashError('app.not_found')
       }),
     )
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Not found')

@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BucketDto, BucketKindDto, MissingPriceDto } from '@/api/generated/types'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OLink from '@/design-system/components/OLink.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KLink from '@/design-system/components/KLink.vue'
 import { useFormat } from '@/i18n/context'
 import { missingMessage } from '../present'
 
@@ -23,12 +23,12 @@ const firstMissing = computed(() => props.missing[0]?.commodity)
 </script>
 
 <template>
-  <OInlineMessage v-if="missing.length > 0" tone="warning">
+  <KInlineMessage v-if="missing.length > 0" tone="warning">
     {{ t('reports.incomplete.message', { list }) }}
     <template #action>
-      <OLink :to="{ path: '/prices', query: { focus: firstMissing } }">
+      <KLink :to="{ path: '/prices', query: { focus: firstMissing } }">
         {{ t('reports.incomplete.add_price') }}
-      </OLink>
+      </KLink>
     </template>
-  </OInlineMessage>
+  </KInlineMessage>
 </template>

@@ -1,11 +1,11 @@
 import type { Router } from 'vue-router'
-import type { OcashClient } from '@/api/client'
+import type { KuduCashClient } from '@/api/client'
 import { defineCommand, type Command } from '@/commands/registry'
 import type { useShellStore } from '@/stores/shell'
 import { deviceStatus, openDialog, refreshDeviceStatus, type ProtectionDialog } from './dialogs'
 
 export interface ProtectionDeps {
-  client: OcashClient
+  client: KuduCashClient
   router: Router
   shell: ReturnType<typeof useShellStore>
   mode: 'desktop' | 'web'

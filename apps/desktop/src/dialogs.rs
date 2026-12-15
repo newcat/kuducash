@@ -4,7 +4,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use ocash_api::ApiError;
+use kuducash_api::ApiError;
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder, FilePath};
 
@@ -36,7 +36,7 @@ pub fn choose_folder<R: Runtime>(
     Ok(to_path(b.blocking_pick_folder()))
 }
 
-/// A book file: `*.ocash`, or any file; `None` when cancelled.
+/// A book file: `*.kuducash`, or any file; `None` when cancelled.
 pub fn choose_book_file<R: Runtime>(
     app: &AppHandle<R>,
     label: &str,
@@ -44,7 +44,7 @@ pub fn choose_book_file<R: Runtime>(
     all_files: &str,
 ) -> Result<Option<String>, ApiError> {
     let b = builder(app, label)?
-        .add_filter(book_files, &["ocash"])
+        .add_filter(book_files, &["kuducash"])
         .add_filter(all_files, &["*"]);
     Ok(to_path(b.blocking_pick_file()))
 }

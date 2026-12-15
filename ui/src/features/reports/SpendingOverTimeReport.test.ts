@@ -57,8 +57,8 @@ async function open(result: () => SpendingOverTimeResultDto = book, path = PATH)
 const chart = () => screen.getByRole('group', { name: /^Spending over time, / })
 const tip = () => document.querySelector('[data-testid="column-tip"]')?.textContent ?? ''
 const segments = () =>
-  [...document.querySelectorAll('rect.o-chart__mark')].filter(
-    (e) => !e.classList.contains('o-chart__pattern'),
+  [...document.querySelectorAll('rect.k-chart__mark')].filter(
+    (e) => !e.classList.contains('k-chart__pattern'),
   )
 
 describe('SpendingOverTimeReport', () => {
@@ -75,10 +75,10 @@ describe('SpendingOverTimeReport', () => {
   it('FEAT-REPORTS-BASIC-AC10: colours 1–7 follow the series, Other uses colour 8 in every column', async () => {
     await open()
     expect(segments().map((s) => s.getAttribute('fill'))).toEqual(
-      ['1', '2', '3', '8', '1', '2', '3', '8'].map((n) => `var(--o-color-chart-${n})`),
+      ['1', '2', '3', '8', '1', '2', '3', '8'].map((n) => `var(--k-color-chart-${n})`),
     )
     // The legend names the categories in stacking order, Other included.
-    const legend = [...document.querySelectorAll('.o-chart__legend-item')].map((e) =>
+    const legend = [...document.querySelectorAll('.k-chart__legend-item')].map((e) =>
       e.textContent.trim(),
     )
     expect(legend).toEqual(['Rent', 'Food', 'Fun', 'Other'])
@@ -157,7 +157,7 @@ describe('SpendingOverTimeReport', () => {
         ),
       '/reports/spending-over-time?period=custom&from=2026-11&to=2026-11',
     )
-    const legend = [...document.querySelectorAll('.o-chart__legend-item')].map((e) =>
+    const legend = [...document.querySelectorAll('.k-chart__legend-item')].map((e) =>
       e.textContent.trim(),
     )
     expect(legend).toHaveLength(8)
@@ -193,7 +193,7 @@ describe('SpendingOverTimeReport', () => {
     await user.keyboard('{End}{ArrowUp}')
     await settle()
     expect(announcement.value).toBe('Rent: €400.00')
-    expect(document.querySelectorAll('.o-column__focus')).toHaveLength(2)
+    expect(document.querySelectorAll('.k-column__focus')).toHaveLength(2)
     await user.keyboard('{ArrowUp}{Enter}')
     await settle()
     const q = router.currentRoute.value.query

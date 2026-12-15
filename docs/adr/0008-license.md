@@ -5,13 +5,13 @@
 
 ## Context
 
-ocash continues GnuCash's tradition of free software, and it also has a network-served
+KuduCash continues GnuCash's tradition of free software, and it also has a network-served
 mode (ADR 0007). Under the plain GPL, someone could run a modified version as a hosted
 service without sharing their changes.
 
 ## Decision
 
-ocash is licensed under the **GNU Affero General Public License v3.0 or later**
+KuduCash is licensed under the **GNU Affero General Public License v3.0 or later**
 (SPDX: `AGPL-3.0-or-later`). Use that identifier in every `Cargo.toml` and
 `package.json`.
 

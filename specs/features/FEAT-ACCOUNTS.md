@@ -33,7 +33,7 @@ Starting balances need a separate "Opening Balance" transaction against an equit
 account most users don't understand. Deleting an account with transactions asks
 cryptic questions about where its splits should go.
 
-ocash offers one **Type** list in plain words (DOM-ACCOUNT's class and kind behind the
+KuduCash offers one **Type** list in plain words (DOM-ACCOUNT's class and kind behind the
 scenes), sets up starting balances in the same dialog, and makes delete, move and
 merge undoable single actions.
 
@@ -72,19 +72,19 @@ merge undoable single actions.
 
 2. **Expert mode** shows _Class_ and _Kind_ as two fields instead of Type, and also allows
    creating Equity accounts (kind `other`), with the icon `scale`. Opening-balance accounts
-   are created only by ocash (section 4).
+   are created only by KuduCash (section 4).
 3. A **Group** isn't a type. It's the placeholder option (section 2.1) available for
    every type: "Use only to group other accounts".
 
 ### 2. Add / Edit account dialog
 
-1. A short-form `ODialog` (UX-APP-SHELL 3.7) with these fields, in order:
+1. A short-form `KDialog` (UX-APP-SHELL 3.7) with these fields, in order:
 
    | Field                    | Plain label                      | Rules                                                                                                                                                         |
    | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
    | Name                     | Name                             | DOM-ACCOUNT rules 1 and 6. Duplicate check while typing: "There's already an account called 'Groceries' here."                                                |
    | Type                     | Type                             | Section 1. Expert: Class + Kind                                                                                                                               |
-   | Parent                   | Inside                           | `OCombobox` of accounts of the **same class**, plus "Top level". Placeholder and non-placeholder parents are both allowed                                     |
+   | Parent                   | Inside                           | `KCombobox` of accounts of the **same class**, plus "Top level". Placeholder and non-placeholder parents are both allowed                                     |
    | Currency                 | Currency                         | Currencies (ISO list), plus securities for types that allow them (DOM-ACCOUNT rule 3). Default: the parent's commodity, otherwise the book's default currency |
    | Starting balance         | Starting balance                 | Asset and Liability types only, and only when creating. Section 4                                                                                             |
    | Group                    | Use only to group other accounts | Placeholder flag (DOM-ACCOUNT rule 11)                                                                                                                        |
@@ -158,7 +158,7 @@ merge undoable single actions.
 ### 4. Starting balances
 
 1. When creating an Asset or Liability account, users may enter a **Starting balance**
-   (an `OAmountInput` with the direction labels of FEAT-REGISTER 4.1, defaulting to
+   (an `KAmountInput` with the direction labels of FEAT-REGISTER 4.1, defaulting to
    "Money in" for assets and "Borrowed" or "Charge" for debts) and an **As of** date
    (default: today). Accounts holding a security have no Starting balance field: an
    opening position needs a price and a value, which belong to FEAT-INVESTMENTS.
@@ -187,7 +187,7 @@ merge undoable single actions.
    giving the reason. Dropping between top-level rows of a group moves the account to the
    top level.
 2. **Keyboard and screen-reader alternative:** the command **Move to…** opens a small
-   `ODialog` with an "Inside" picker that offers the valid targets only.
+   `KDialog` with an "Inside" picker that offers the valid targets only.
 3. A name collision at the target is reported inline ("There's already an account called
    'Groceries' inside Food."), and the move isn't performed.
 4. After a move, a toast "Moved 'Coffee' into Food" offers **Undo**.
@@ -207,7 +207,7 @@ merge undoable single actions.
 1. **An account without transactions and without sub-accounts** is deleted immediately
    with **Delete account** (`Delete` on the focused tree row, or the context menu). A
    toast "Deleted 'Coffee'" offers **Undo** (DOM-HISTORY).
-2. **Any other account** opens **Delete account…**, a short `ODialog`:
+2. **Any other account** opens **Delete account…**, a short `KDialog`:
    - **Transactions** (shown when it has any): "Move its 214 transactions to:", with an
      account picker of non-placeholder accounts with the **same commodity**, excluding
      the account itself and its descendants.
@@ -220,7 +220,7 @@ merge undoable single actions.
      rule 10).
    - Moving a split into an account that already has another split of the same
      transaction is allowed (DOM-TRANSACTION rule 7). Reconcile states are kept.
-3. The dialog is an `ODialog` (a form), not an `OConfirmDialog`, because the action can
+3. The dialog is an `KDialog` (a form), not an `KConfirmDialog`, because the action can
    be undone (UX-PRINCIPLES P5).
 4. **Merging** two accounts is the same flow: "Delete account…" on the account to remove,
    with its transactions moved to the account to keep. The palette also offers it as
@@ -245,7 +245,7 @@ merge undoable single actions.
 | `account.showHidden`              | Show hidden accounts / Hide hidden accounts | —        | Global (shell command, UX-APP-SHELL 3.1.4)                       |
 | `settings.startingBalances`       | Starting balances                           | —        | Global                                                           |
 
-The tree row's context menu (`OContextMenu`, also opened with `Shift+F10`) lists, in
+The tree row's context menu (`KContextMenu`, also opened with `Shift+F10`) lists, in
 order: Open, Add sub-account…, Edit account…, Show history (FEAT-HISTORY), Reconcile… (FEAT-RECONCILE,
 only for accounts it offers it for), Rename, Move to…, Merge into…, Hide, Delete account…. `Delete` and `F2` aren't browser-reserved (UX-APP-SHELL 7.4).
 
@@ -323,7 +323,7 @@ only for accounts it offers it for), Rename, Move to…, Merge into…, Hide, De
   "Move and delete", "Merge into…", "Categories · This month".
 - Empty states: the tree's "No accounts yet." with **Add account** (UX-APP-SHELL UX
   notes). Settings → Starting balances with none: "No starting balances yet. Add one for
-  any account that had money in it before you started using ocash."
+  any account that had money in it before you started using KuduCash."
 - Large data: the tree is virtualised (UX-APP-SHELL 3.1.8). Sidebar balances are computed
   by the core in one query per tree refresh, not per row.
 

@@ -3,15 +3,15 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { CommodityDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
-import { queryKeys, useOcashMutation } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import { queryKeys, useKuduCashMutation } from '@/api/queries'
+import KButton from '@/design-system/components/KButton.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 
 /** Expert mode's "Add security…" (FEAT-ACCOUNTS resolved question 5; DOM-MONEY rule 1). */
 const emit = defineEmits<{ close: []; created: [commodity: CommodityDto] }>()
@@ -32,7 +32,7 @@ const open = computed({
     if (!v) emit('close')
   },
 })
-const create = useOcashMutation({
+const create = useKuduCashMutation({
   mutationFn: (draft: { namespace: string; symbol: string; name: string; scale: number }) =>
     client.call('create_security', { draft }),
 })
@@ -57,7 +57,7 @@ async function submit(): Promise<void> {
     emit('created', done.value)
   } catch (e) {
     error.value = presentError(
-      OcashError.from(e),
+      KuduCashError.from(e),
       (k, p) => t(k, p ?? {}),
       (k) => i18n.te(k),
     ).message
@@ -66,42 +66,42 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <ODialog v-model:open="open" :title="t('accounts.security.title')">
+  <KDialog v-model:open="open" :title="t('accounts.security.title')">
     <form class="security-dialog" novalidate @submit.prevent="submit">
-      <OField :label="t('accounts.security.namespace')">
-        <OTextInput v-model="namespace" />
-      </OField>
-      <OField :label="t('accounts.security.symbol')">
-        <OTextInput v-model="symbol" />
-      </OField>
-      <OField :label="t('accounts.security.name')">
-        <OTextInput v-model="name" />
-      </OField>
-      <OField :label="t('accounts.security.scale')">
-        <OTextInput v-model="scale" />
-      </OField>
+      <KField :label="t('accounts.security.namespace')">
+        <KTextInput v-model="namespace" />
+      </KField>
+      <KField :label="t('accounts.security.symbol')">
+        <KTextInput v-model="symbol" />
+      </KField>
+      <KField :label="t('accounts.security.name')">
+        <KTextInput v-model="name" />
+      </KField>
+      <KField :label="t('accounts.security.scale')">
+        <KTextInput v-model="scale" />
+      </KField>
       <div aria-live="polite">
-        <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+        <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
       </div>
       <footer class="security-dialog__footer">
-        <OButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</OButton>
-        <OButton variant="primary" type="submit" :pending="create.isPending.value">
+        <KButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</KButton>
+        <KButton variant="primary" type="submit" :pending="create.isPending.value">
           {{ t('accounts.security.title') }}
-        </OButton>
+        </KButton>
       </footer>
     </form>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .security-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--o-gap-stack);
+  gap: var(--k-gap-stack);
 }
 .security-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

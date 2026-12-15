@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { StartingBalanceRowDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { useCommandRegistry } from '@/commands/registry'
@@ -138,7 +138,7 @@ describe('Settings → Book → Starting balances', () => {
   it('empty state text', async () => {
     await open({ starting_balances: () => [] })
     expect(section().textContent).toContain(
-      'No starting balances yet. Add one for any account that had money in it before you started using ocash.',
+      'No starting balances yet. Add one for any account that had money in it before you started using KuduCash.',
     )
     expect(within(section()).getByRole('button', { name: 'Add' })).toBeTruthy()
   })
@@ -148,7 +148,7 @@ describe('Settings → Book → Starting balances', () => {
     await open({
       starting_balances: () => {
         // A core error isn't retried, so the error state shows at once.
-        if (fail) throw new OcashError('api.internal')
+        if (fail) throw new KuduCashError('api.internal')
         return ROWS
       },
     })
@@ -159,7 +159,7 @@ describe('Settings → Book → Starting balances', () => {
     expect(rowOf('Checking')).toBeTruthy()
     cleanup()
     await open({ starting_balances: () => new Promise(() => undefined) })
-    expect(section().querySelector('.o-skeleton, [data-skeleton]')).not.toBeNull()
+    expect(section().querySelector('.k-skeleton, [data-skeleton]')).not.toBeNull()
   })
 
   it('settings.startingBalances opens /settings/book and focuses the Starting balances heading', async () => {

@@ -11,10 +11,10 @@ struct Setup {
     wrong: String,
 }
 
-fn books() -> (Setup, ocash_server::config::Config) {
+fn books() -> (Setup, kuducash_server::config::Config) {
     let dir = tempfile::tempdir().unwrap();
-    let right = encrypted_book(dir.path(), "enc.ocash", "A");
-    let wrong = encrypted_book(dir.path(), "other.ocash", "B");
+    let right = encrypted_book(dir.path(), "enc.kuducash", "A");
+    let wrong = encrypted_book(dir.path(), "other.kuducash", "B");
     let mut c = config(dir.path());
     c.listen = "0.0.0.0:7342".parse().unwrap();
     (
@@ -37,7 +37,7 @@ async fn nfr_security_ac13_untrusted_forwarded_for_is_ignored() {
         let r = app
             .api_with(
                 "unlock",
-                recovery("enc.ocash", &s.wrong),
+                recovery("enc.kuducash", &s.wrong),
                 &[("x-forwarded-for", &format!("1.2.3.{n}"))],
             )
             .await;
@@ -46,7 +46,7 @@ async fn nfr_security_ac13_untrusted_forwarded_for_is_ignored() {
     let r = app
         .api_with(
             "unlock",
-            recovery("enc.ocash", &s.wrong),
+            recovery("enc.kuducash", &s.wrong),
             &[("x-forwarded-for", "9.9.9.9")],
         )
         .await;
@@ -56,7 +56,7 @@ async fn nfr_security_ac13_untrusted_forwarded_for_is_ignored() {
     let r = app
         .api_with(
             "unlock",
-            recovery("enc.ocash", &s.right),
+            recovery("enc.kuducash", &s.right),
             &[("x-forwarded-proto", "https")],
         )
         .await;
@@ -68,7 +68,7 @@ async fn nfr_security_ac13_untrusted_forwarded_for_is_ignored() {
     let r = strict
         .api_with(
             "unlock",
-            recovery("enc.ocash", &s2.right),
+            recovery("enc.kuducash", &s2.right),
             &[("x-forwarded-proto", "https")],
         )
         .await;
@@ -88,12 +88,12 @@ async fn trusted_proxy_headers_are_used() {
     ];
     for _ in 0..5 {
         let r = app
-            .api_with("unlock", recovery("enc.ocash", &s.wrong), &https)
+            .api_with("unlock", recovery("enc.kuducash", &s.wrong), &https)
             .await;
         assert_eq!(r.json()["kind"], "wrong_key", "{}", r.text());
     }
     let r = app
-        .api_with("unlock", recovery("enc.ocash", &s.wrong), &https)
+        .api_with("unlock", recovery("enc.kuducash", &s.wrong), &https)
         .await;
     assert_eq!(r.status, 429, "keyed on 1.2.3.4");
     // Another client behind the same proxy isn't limited; the proxy's own entry is skipped.
@@ -102,7 +102,7 @@ async fn trusted_proxy_headers_are_used() {
         ("x-forwarded-proto", "https"),
     ];
     let r = app
-        .api_with("unlock", recovery("enc.ocash", &s.right), &other)
+        .api_with("unlock", recovery("enc.kuducash", &s.right), &other)
         .await;
     assert_eq!(r.json()["kind"], "unlocked", "{}", r.text());
     assert!(
@@ -117,13 +117,13 @@ async fn nfr_security_ac14_plain_http_from_another_machine_is_refused() {
     let (s, c) = books();
     let app = TestApp::new(c.clone()).from("192.168.1.20:4000");
     let before = app.state.gate.entered();
-    let r = app.api("unlock", recovery("enc.ocash", &s.right)).await;
+    let r = app.api("unlock", recovery("enc.kuducash", &s.right)).await;
     assert_eq!(r.status, 403);
     assert_eq!(r.code(), "unlock.insecure_http");
     let r = app
         .api(
             "estimate_passphrase",
-            json!({"passphrase": "x y z", "book_name": "b", "file_name": "b.ocash"}),
+            json!({"passphrase": "x y z", "book_name": "b", "file_name": "b.kuducash"}),
         )
         .await;
     assert_eq!(r.code(), "unlock.insecure_http");
@@ -138,13 +138,13 @@ async fn nfr_security_ac14_plain_http_from_another_machine_is_refused() {
         local.api("server_info", json!({})).await.json()["unlock_allowed"],
         true
     );
-    local.unlock("enc.ocash", &s.right).await;
+    local.unlock("enc.kuducash", &s.right).await;
 
     // A second server needs its own book: the first one holds the file.
     let (s3, mut open) = books();
     open.allow_insecure_http = true;
     let allowed = TestApp::new(open).from("192.168.1.20:4000");
-    allowed.unlock("enc.ocash", &s3.right).await;
+    allowed.unlock("enc.kuducash", &s3.right).await;
 }
 
 #[tokio::test]
@@ -152,13 +152,13 @@ async fn a_local_proxy_without_forwarded_headers_gets_no_loopback_exemption() {
     let (s, mut c) = books();
     c.trusted_proxies = vec!["127.0.0.1".parse().unwrap()];
     let app = TestApp::new(c);
-    let r = app.api("unlock", recovery("enc.ocash", &s.right)).await;
+    let r = app.api("unlock", recovery("enc.kuducash", &s.right)).await;
     assert_eq!(r.status, 403, "{}", r.text());
     assert_eq!(r.code(), "unlock.insecure_http");
     let r = app
         .api_with(
             "unlock",
-            recovery("enc.ocash", &s.right),
+            recovery("enc.kuducash", &s.right),
             &[("x-forwarded-for", "127.0.0.1")],
         )
         .await;

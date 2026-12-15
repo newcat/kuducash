@@ -11,7 +11,7 @@ const run = (dist: string) =>
   spawnSync(process.execPath, [script, '--dist', dist], { encoding: 'utf8' })
 
 function dist(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'ocash-dist-'))
+  const dir = mkdtempSync(join(tmpdir(), 'kuducash-dist-'))
   for (const [name, content] of Object.entries(files)) {
     mkdirSync(join(dir, name, '..'), { recursive: true })
     writeFileSync(join(dir, name), content)

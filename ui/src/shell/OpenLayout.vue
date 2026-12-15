@@ -6,8 +6,8 @@ import { useI18n } from 'vue-i18n'
 import { RouterView } from 'vue-router'
 import type { BookInfoDto } from '@/api/generated/types'
 import { useAllCommodities, useBookOverview } from '@/api/queries'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OToastHost from '@/design-system/components/OToastHost.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KToastHost from '@/design-system/components/KToastHost.vue'
 import AccountDialogHost from '@/features/accounts/AccountDialogHost.vue'
 import TargetAccountDialogHost from '@/features/import-bank/TargetAccountDialogHost.vue'
 import PriceDialogHost from '@/features/prices/PriceDialogHost.vue'
@@ -91,14 +91,14 @@ function skipToMain(e: Event) {
           @open-auto-focus="focusDrawer"
           @close-auto-focus="returnFocus"
         >
-          <DialogTitle class="o-visually-hidden">{{ t('shell.sidebar') }}</DialogTitle>
+          <DialogTitle class="k-visually-hidden">{{ t('shell.sidebar') }}</DialogTitle>
           <Sidebar :book="book" @navigate="shell.drawerOpen = false" />
         </DialogContent>
       </DialogPortal>
     </DialogRoot>
     <main id="main" ref="mainEl" data-region="main" class="open-layout__main" tabindex="-1">
       <div v-if="!inline" class="open-layout__bar">
-        <OIconButton
+        <KIconButton
           data-sidebar-toggle
           :icon="PanelLeft"
           :label="t('shell.toggle_sidebar')"
@@ -108,7 +108,7 @@ function skipToMain(e: Event) {
         />
       </div>
       <RouterView />
-      <OToastHost />
+      <KToastHost />
     </main>
     <AccountDialogHost />
     <StatementDialogHost />
@@ -121,17 +121,17 @@ function skipToMain(e: Event) {
 .open-layout {
   display: flex;
   block-size: 100%;
-  background: var(--o-color-canvas);
+  background: var(--k-color-canvas);
 }
 .open-layout__skip {
   position: absolute;
-  inset-block-start: var(--o-space-2);
-  inset-inline-start: var(--o-space-2);
-  z-index: var(--o-layer-toast);
-  padding: var(--o-space-2) var(--o-space-4);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-surface-raised);
-  color: var(--o-color-text);
+  inset-block-start: var(--k-space-2);
+  inset-inline-start: var(--k-space-2);
+  z-index: var(--k-layer-toast);
+  padding: var(--k-space-2) var(--k-space-4);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-surface-raised);
+  color: var(--k-color-text);
 }
 /* Visible only on focus (UX-APP-SHELL 10.1). */
 .open-layout__skip:not(:focus) {
@@ -143,45 +143,45 @@ function skipToMain(e: Event) {
   white-space: nowrap;
 }
 .open-layout__skip:focus {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 .open-layout__sidebar {
   position: relative;
-  outline-offset: calc(var(--o-focus-ring-offset) * -1);
+  outline-offset: calc(var(--k-focus-ring-offset) * -1);
   flex: none;
   min-block-size: 0;
-  border-inline-end: 1px solid var(--o-color-border-subtle);
+  border-inline-end: 1px solid var(--k-color-border-subtle);
 }
 .open-layout__main {
   flex: 1;
   min-inline-size: 0;
   overflow: auto;
-  padding: var(--o-space-6) var(--o-space-7);
-  background: var(--o-color-surface);
+  padding: var(--k-space-6) var(--k-space-7);
+  background: var(--k-color-surface);
 }
 .open-layout__main:focus:not(:focus-visible) {
   outline: none;
 }
 .open-layout__main:focus-visible {
-  outline-offset: calc(var(--o-focus-ring-offset) * -1);
+  outline-offset: calc(var(--k-focus-ring-offset) * -1);
 }
 .open-layout__bar {
-  margin-block-end: var(--o-space-3);
+  margin-block-end: var(--k-space-3);
 }
 .open-layout__scrim {
   position: fixed;
   inset: 0;
-  z-index: var(--o-layer-dialog);
-  background: var(--o-color-scrim);
+  z-index: var(--k-layer-dialog);
+  background: var(--k-color-scrim);
 }
 .open-layout__drawer {
   position: fixed;
   inset-block: 0;
   inset-inline-start: 0;
-  z-index: var(--o-layer-dialog);
-  inline-size: min(calc(var(--o-space-9) * 7), 100%);
-  box-shadow: var(--o-shadow-dialog);
+  z-index: var(--k-layer-dialog);
+  inline-size: min(calc(var(--k-space-9) * 7), 100%);
+  box-shadow: var(--k-shadow-dialog);
 }
 .open-layout__drawer:focus {
   outline: none;

@@ -2,14 +2,14 @@
 
 - **Status:** accepted (amended by ADR 0011: the recovery key can be shown again on request)
 - **Date:** 2026-12-05
-- **Amends:** ADR 0004 (storage engine), and supersedes the *Authentication* part of
+- **Amends:** ADR 0004 (storage engine), and supersedes the _Authentication_ part of
   ADR 0007
 
 ## Context
 
 Financial data is sensitive. Book files end up on laptops that get stolen, on NAS disks,
 and in cloud backups. In web mode we don't want the server to store a password or
-password hash at all. Instead, being able to decrypt the book should *be* the
+password hash at all. Instead, being able to decrypt the book should _be_ the
 authentication.
 
 Because the Rust core runs the accounting on the server (ADR 0003), the server process
@@ -52,7 +52,7 @@ The docs and UI state this honestly.
 - The **recovery key is the raw 256-bit database key**, shown once as grouped base32
   text (for printing or a password manager). It unlocks the book without the
   passphrase (SQLCipher raw-key mode).
-- When encrypting, ocash offers the recovery key and asks the user to confirm they saved
+- When encrypting, KuduCash offers the recovery key and asks the user to confirm they saved
   it. Users may skip it after a clear warning that a lost passphrase means lost data.
 - Changing the passphrase changes the key, so it **invalidates the old recovery key**
   and offers a new one. The UI says so explicitly.
@@ -60,7 +60,7 @@ The docs and UI state this honestly.
 ### Desktop
 
 - Opening an encrypted book prompts for the passphrase (or recovery key).
-- **Opt-in per book, per device:** "Remember on this device" stores the *derived key*
+- **Opt-in per book, per device:** "Remember on this device" stores the _derived key_
   (never the passphrase) in the OS keychain (`keyring` crate: Windows Credential
   Manager, macOS Keychain, Linux Secret Service). Users can forget it at any time.
 
@@ -91,17 +91,17 @@ The docs and UI state this honestly.
 
 ## Alternatives considered
 
-- *Zero-knowledge, client-side core (WASM) with an encrypted blob store on the server:*
+- _Zero-knowledge, client-side core (WASM) with an encrypted blob store on the server:_
   strongest guarantee, but a different architecture. Recorded as a possible future
   direction, not planned.
-- *Argon2id-derived raw key:* better resistance to GPU attacks than PBKDF2, but it
+- _Argon2id-derived raw key:_ better resistance to GPU attacks than PBKDF2, but it
   needs plaintext KDF parameters stored outside SQLCipher's format (sidecar or custom
   container) and breaks compatibility with standard SQLCipher tools. Could be revisited
   by a later ADR if SQLCipher adds native support.
-- *Data key wrapped by several key slots (LUKS style):* recovery keys would survive a
+- _Data key wrapped by several key slots (LUKS style):_ recovery keys would survive a
   passphrase change, but the slots need storage outside the encrypted file (sidecar or
   custom container), which risks unrecoverable data loss if the files get separated.
-- *Application-level field encryption:* leaks structure and metadata, and is far more
+- _Application-level field encryption:_ leaks structure and metadata, and is far more
   complex.
 
 ## Consequences

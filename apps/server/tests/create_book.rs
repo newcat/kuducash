@@ -45,14 +45,14 @@ async fn feat_book_create_ac4_web_create_sets_session_and_returns_recovery_key()
         .await;
     assert_eq!(r.status, 200, "{}", r.text());
     let body = r.json();
-    assert_eq!(body["file_name"], "Haus- 2026.ocash");
+    assert_eq!(body["file_name"], "Haus- 2026.kuducash");
     assert_eq!(body["book"]["encrypted"], true);
     assert_eq!(body["recovery_key"].as_str().unwrap().len(), 69);
     let cookie = r.session_cookie();
     assert_eq!(cookie.len(), 64);
     let r = app.call(&cookie, "book_overview", json!({})).await;
     assert_eq!(r.status, 200, "{}", r.text());
-    assert!(dir.path().join("Haus- 2026.ocash").exists());
+    assert!(dir.path().join("Haus- 2026.kuducash").exists());
 }
 
 #[tokio::test]

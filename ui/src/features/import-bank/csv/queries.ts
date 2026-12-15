@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, type Ref } from 'vue'
 import { useClient } from '@/api/index'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import type { CsvColumnsDto, CsvLayoutDto, CsvPreviewDto } from '@/api/generated/types'
 
 export const csvKeys = {
@@ -23,7 +23,7 @@ export function useCsvPreview(
   initial: CsvColumnsDto,
 ) {
   const client = useClient()
-  return useQuery<CsvPreviewDto, OcashError>({
+  return useQuery<CsvPreviewDto, KuduCashError>({
     queryKey: computed(() => csvKeys.preview(source.value, layout.value)),
     queryFn: () =>
       client.call('statement_csv_preview', {

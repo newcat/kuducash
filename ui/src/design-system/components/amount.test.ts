@@ -2,30 +2,30 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { testGlobal } from '@/test/global'
-import OAmount from './OAmount.vue'
-import OAmountInput from './OAmountInput.vue'
+import KAmount from './KAmount.vue'
+import KAmountInput from './KAmountInput.vue'
 
 const eur: CommodityView = { kind: 'currency', code: 'EUR', scale: 2 }
 const usd: CommodityView = { kind: 'currency', code: 'USD', scale: 2 }
 
 const amount = (value: string, role: 'flow' | 'balance' | 'headline' | 'expert' = 'flow') =>
-  mount(OAmount, { props: { value, commodity: eur, role }, global: testGlobal() })
+  mount(KAmount, { props: { value, commodity: eur, role }, global: testGlobal() })
 const visible = (w: VueWrapper) => w.get('[aria-hidden="true"]').text()
-const spoken = (w: VueWrapper) => w.get('.o-visually-hidden').text()
+const spoken = (w: VueWrapper) => w.get('.k-visually-hidden').text()
 
-describe('OAmount', () => {
+describe('KAmount', () => {
   it('UX-DESIGN-SYSTEM-AC7: money in, money out and zero', () => {
     const a = amount('1250.00')
     expect(visible(a)).toBe('+€1,250.00')
-    expect(a.classes()).toContain('o-amount--positive')
+    expect(a.classes()).toContain('k-amount--positive')
     expect(spoken(a)).toBe('plus 1,250 euros')
     const b = amount('-42.50')
     expect(visible(b)).toBe('−€42.50')
-    expect(b.classes()).not.toContain('o-amount--positive')
+    expect(b.classes()).not.toContain('k-amount--positive')
     expect(spoken(b)).toBe('minus 42 euros 50')
     const z = amount('0.00')
     expect(visible(z)).toBe('€0.00')
-    expect(z.classes()).not.toContain('o-amount--positive')
+    expect(z.classes()).not.toContain('k-amount--positive')
   })
 
   it('balances, headlines and expert columns', () => {
@@ -33,26 +33,26 @@ describe('OAmount', () => {
     expect(visible(amount('-120.00', 'balance'))).toBe('−€120.00')
     const headline = amount('48210.00', 'headline')
     expect(visible(headline)).toBe('€48,210.00')
-    expect(headline.classes()).not.toContain('o-amount--positive')
+    expect(headline.classes()).not.toContain('k-amount--positive')
     expect(visible(amount('-42.50', 'expert'))).toBe('€42.50')
   })
 
   it('has the data-amount marker and the tabular class', () => {
     const a = amount('1.00', 'balance')
     expect(a.attributes('data-amount')).toBeDefined()
-    expect(a.classes()).toContain('o-amount')
+    expect(a.classes()).toContain('k-amount')
   })
 })
 
-describe('OAmountInput', () => {
+describe('KAmountInput', () => {
   const input = (format = {}, commodity = eur) =>
-    mount(OAmountInput, {
+    mount(KAmountInput, {
       props: { modelValue: null, commodity, label: 'Amount' },
       global: testGlobal({ format }),
     })
 
-  it('OAmountInput with signDisplay exceptZero shows the sign of its model once left', async () => {
-    const w = mount(OAmountInput, {
+  it('KAmountInput with signDisplay exceptZero shows the sign of its model once left', async () => {
+    const w = mount(KAmountInput, {
       props: { modelValue: '-42.50', commodity: eur, label: 'Amount', signDisplay: 'exceptZero' },
       global: testGlobal(),
     })
@@ -61,7 +61,7 @@ describe('OAmountInput', () => {
     expect((w.get('input').element as HTMLInputElement).value).toBe('+2,400.00')
   })
 
-  it('UX-DESIGN-SYSTEM-AC8: OAmountInput emits a string, never a number', async () => {
+  it('UX-DESIGN-SYSTEM-AC8: KAmountInput emits a string, never a number', async () => {
     const w = input()
     await w.get('input').setValue('1234.5')
     await w.get('input').trigger('blur')
@@ -75,14 +75,14 @@ describe('OAmountInput', () => {
 
   it('UX-DESIGN-SYSTEM-AC19: in price mode, scale is free, typed decimals stay, zero is refused', async () => {
     const price = (modelValue: string | null = null) =>
-      mount(OAmountInput, {
+      mount(KAmountInput, {
         props: { modelValue, commodity: eur, label: 'Price', price: true },
         global: testGlobal(),
       })
     const field = (w: VueWrapper) => w.get('input').element as HTMLInputElement
     const a = price()
     // The default currency is still shown by its code: "1 VWCE = [98.41] EUR".
-    expect(a.get('.o-amount-input__affix').text()).toBe('EUR')
+    expect(a.get('.k-amount-input__affix').text()).toBe('EUR')
     await a.get('input').setValue('0.9234')
     await a.get('input').trigger('blur')
     expect(a.emitted('update:modelValue')?.at(-1)).toEqual(['0.9234'])
@@ -124,7 +124,7 @@ describe('OAmountInput', () => {
   })
 
   it('a valid value reaches the model while typing, so a save without leaving the field sees it', async () => {
-    const w = mount(OAmountInput, {
+    const w = mount(KAmountInput, {
       props: { modelValue: '12.50', commodity: eur, label: 'Amount' },
       global: testGlobal({ format: { formats: 'de-DE' } }),
     })
@@ -135,7 +135,7 @@ describe('OAmountInput', () => {
   })
 
   it('invalid text tells the parent the field is invalid, so a save can be refused', async () => {
-    const w = mount(OAmountInput, {
+    const w = mount(KAmountInput, {
       props: { modelValue: '12.50', commodity: eur, label: 'Amount' },
       global: testGlobal({ format: { formats: 'de-DE' } }),
     })
@@ -165,7 +165,7 @@ describe('OAmountInput', () => {
   })
 
   it('an empty field emits null; the affix shows the marker', async () => {
-    const w = mount(OAmountInput, {
+    const w = mount(KAmountInput, {
       props: { modelValue: '5.00', commodity: usd, label: 'Amount' },
       global: testGlobal(),
     })

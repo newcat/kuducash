@@ -54,30 +54,30 @@ e2e *args: ui-install
 
 # Regenerate the TypeScript types of the API contract (ADR 0003).
 gen:
-    cargo run -q -p ocash-api --bin gen-ts
+    cargo run -q -p kuducash-api --bin gen-ts
 
 # Fail when the committed TypeScript types are out of date.
 gen-check:
-    cargo test -q -p ocash-api --test generated
+    cargo test -q -p kuducash-api --test generated
 
 # Run the desktop app (it embeds the built UI).
 dev: ui-install
     pnpm -C ui build
-    cargo run -p ocash-desktop
+    cargo run -p kuducash-desktop
 
-# Run the web server (`just serve --config ocash.toml`).
+# Run the web server (`just serve --config kuducash.toml`).
 serve *ARGS:
-    cargo run -p ocash-server -- {{ARGS}}
+    cargo run -p kuducash-server -- {{ARGS}}
 
 # Generate the reference book of NFR-PERFORMANCE (deterministic from the seed).
 gen-reference-book *ARGS:
-    cargo run --release -p ocash-devtools --bin gen-reference-book -- {{ARGS}}
+    cargo run --release -p kuducash-devtools --bin gen-reference-book -- {{ARGS}}
 
 # The hot-path tests P1-P4, the reference-book check (NFR-PERFORMANCE 4), the bank
 # statement import (FEAT-IMPORT-BANK-AC29) and the
 # GnuCash import check (FEAT-IMPORT-GNUCASH), in release mode. Run it once at the end of a
 # feature branch (AGENTS.md 4.3).
 perf:
-    cargo test --release -p ocash-devtools --test hot_paths --test refbook --test statement_perf -- --ignored --nocapture --test-threads=1
-    cargo test --release -p ocash-import-gnucash --test perf -- --ignored --nocapture
+    cargo test --release -p kuducash-devtools --test hot_paths --test refbook --test statement_perf -- --ignored --nocapture --test-threads=1
+    cargo test --release -p kuducash-import-gnucash --test perf -- --ignored --nocapture
     pnpm -C ui test:perf

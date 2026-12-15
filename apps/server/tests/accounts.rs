@@ -8,9 +8,9 @@ use serde_json::json;
 #[tokio::test]
 async fn m6b_account_operations_are_routed() {
     let books = tempfile::tempdir().unwrap();
-    let key = encrypted_book(books.path(), "enc.ocash", "A");
+    let key = encrypted_book(books.path(), "enc.kuducash", "A");
     let app = TestApp::new(config(books.path()));
-    let s = app.unlock("enc.ocash", &key).await;
+    let s = app.unlock("enc.kuducash", &key).await;
     let (checking, _, _) = app.accounts(&s).await;
     let r = app
         .call(

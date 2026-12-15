@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ImportPhaseDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
+import KButton from '@/design-system/components/KButton.vue'
 
 /**
  * The progress of a check or an import (FEAT-IMPORT-GNUCASH 2.6): the phase in a live
@@ -48,9 +48,9 @@ const percent = computed(() => {
       />
     </div>
     <div>
-      <OButton :disabled="!cancellable" @click="emit('cancel')">{{
+      <KButton :disabled="!cancellable" @click="emit('cancel')">{{
         t('import.progress.cancel')
-      }}</OButton>
+      }}</KButton>
     </div>
   </div>
 </template>
@@ -59,20 +59,20 @@ const percent = computed(() => {
 .progress {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .progress__phase {
   margin: 0;
 }
 .progress__track {
-  block-size: var(--o-space-2);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-border-subtle);
+  block-size: var(--k-space-2);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-border-subtle);
   overflow: hidden;
 }
 .progress__bar {
   block-size: 100%;
-  background: var(--o-color-accent);
+  background: var(--k-color-accent);
 }
 .progress__bar--unknown {
   inline-size: calc(100% / 3);

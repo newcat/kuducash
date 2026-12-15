@@ -34,7 +34,7 @@ to the place where the user can act: a report, Update prices, a register.
 ## Context & motivation
 
 GnuCash opens on the account tree, which shows balances but no trend, no hint of what
-needs doing, and nothing about the current month. ocash already shows balances in the
+needs doing, and nothing about the current month. KuduCash already shows balances in the
 sidebar. So Overview shows what the sidebar can't: the trend, the current month, and
 open tasks. It stays small and calm (UX-PRINCIPLES P3): no tips, no badges, and nothing
 that isn't the result of the user's own data.
@@ -92,7 +92,7 @@ that reads its content.
      year), or "−…", with no colour other than the subtle positive tint for an increase
      (UX-PRINCIPLES P3).
    - A **sparkline** of the last 12 monthly points (FEAT-REPORTS-BASIC 4.2 with period
-     Last 12 months), one line in `--o-color-chart-1`, without axes or labels,
+     Last 12 months), one line in `--k-color-chart-1`, without axes or labels,
      `aria-hidden` because the value and context carry the meaning.
    - Opens Net worth with period Last 12 months.
 2. **This month** (or **This year**, after the period)
@@ -102,7 +102,7 @@ that reads its content.
    - Opens Income and spending with period Last 12 months.
 3. **Top spending this month** (or **Top spending this year**)
    - Up to 3 top-level Expense categories with the largest spending in the period, each
-     with a thin bar (one hue, `--o-color-chart-1`, lengths relative to the largest),
+     with a thin bar (one hue, `--k-color-chart-1`, lengths relative to the largest),
      its name and its amount. Categories with zero or negative spending aren't shown. A
      category counts by its known part, if that is positive, and the list follows Where
      the money goes' order. The warning icon follows the period's whole spending total, so
@@ -124,7 +124,7 @@ that reads its content.
 4. **Incomplete values:** a tile whose value is incomplete or stale shows the
    `triangle-alert` icon next to the value, with a tooltip like the reports'
    (FEAT-REPORTS-BASIC 3.5). The missing prices also appear in Needs attention (3.1).
-5. **Loading:** each tile shows an `OSkeleton` until its value arrives. Tiles load
+5. **Loading:** each tile shows an `KSkeleton` until its value arrives. Tiles load
    independently of each other and of the rest of the view (resolved question 3).
 
 ### 3. Needs attention
@@ -156,7 +156,7 @@ never listed (resolved question 7).
    badge (resolved question 11).
 5. Other features may add items here (for example FEAT-IMPORT-BANK), each with an icon,
    one sentence and one action, by listing them in their own spec.
-6. Items use `OInlineMessage` styling only for missing prices (`warning`). The others are
+6. Items use `KInlineMessage` styling only for missing prices (`warning`). The others are
    neutral (P3: nothing here is an error).
 
 ### 4. Recent transactions
@@ -166,7 +166,7 @@ never listed (resolved question 7).
    recently, including back-dated entries.
 2. Each row shows the date, description, From → To, and the amount, as in Search's
    results (FEAT-SEARCH 4.2, 4.3), with the Voided badge where it applies. It's an
-   `OTable` with grid keyboard navigation.
+   `KTable` with grid keyboard navigation.
 3. `Enter` or a click opens the transaction in its register, selected (FEAT-SEARCH 4.7
    rule for the account).
 4. A link **Show all transactions** opens Search with no criteria (FEAT-SEARCH 3.7).
@@ -176,14 +176,14 @@ never listed (resolved question 7).
 ### 5. Empty and other states
 
 1. **New book without transactions:** the key figures and Recently added are replaced by
-   `OEmptyState`: "Add your first transaction, or import a bank statement." with **Add
+   `KEmptyState`: "Add your first transaction, or import a bank statement." with **Add
    transaction** (1.3). The "or import a bank statement" part and an **Import…** action
    appear only once FEAT-IMPORT-BANK is implemented (as in FEAT-REGISTER resolved
    question 7). Needs attention still shows if it has items.
 2. **Only starting balances:** the Net worth tile shows them. This month (or This year)
    shows "Saved €0.00" with "Income €0.00 · Spending €0.00". Top spending shows "No
    spending this month yet." (or "… this year yet."). Recently added lists the starting-balance transactions.
-3. **Errors:** a tile or section whose query fails shows a compact `OInlineMessage` with
+3. **Errors:** a tile or section whose query fails shows a compact `KInlineMessage` with
    **Try again** in its place. The other parts stay usable.
 4. **Large data:** Needs attention and Recently added appear within 1 s with the
    reference book (NFR-PERFORMANCE 2, "opening a view"). The key figures follow the

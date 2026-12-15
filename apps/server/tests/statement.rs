@@ -38,7 +38,7 @@ struct Web {
 fn web_with(limit: Option<u64>) -> Web {
     let books = tempfile::tempdir().unwrap();
     let uploads = tempfile::tempdir().unwrap();
-    encrypted_book(books.path(), "h.ocash", "Household");
+    encrypted_book(books.path(), "h.kuducash", "Household");
     let mut c = config(books.path());
     c.upload_folder = uploads.path().to_owned();
     if let Some(l) = limit {
@@ -67,10 +67,10 @@ fn upload_request(kind: &str) -> axum::http::request::Builder {
         .uri("/api/v1/upload")
         .header("host", HOST)
         .header("content-type", "application/octet-stream")
-        .header("x-ocash-request", "1")
+        .header("x-kuducash-request", "1")
         .header("origin", ORIGIN)
-        .header("x-ocash-upload-kind", kind)
-        .header("x-ocash-file-name", "Kontoauszug%20November.xml")
+        .header("x-kuducash-upload-kind", kind)
+        .header("x-kuducash-file-name", "Kontoauszug%20November.xml")
 }
 
 impl Web {
@@ -80,7 +80,7 @@ impl Web {
             .app
             .api(
                 "unlock",
-                json!({"file_name": "h.ocash", "key": {"kind": "passphrase", "passphrase": "glacier tulip mortar violin"}}),
+                json!({"file_name": "h.kuducash", "key": {"kind": "passphrase", "passphrase": "glacier tulip mortar violin"}}),
             )
             .await;
         assert_eq!(r.json()["kind"], "unlocked", "{}", r.text());
@@ -90,7 +90,7 @@ impl Web {
     async fn upload(&self, cookie: Option<&str>, bytes: Vec<u8>) -> Reply {
         let mut b = upload_request("statement");
         if let Some(c) = cookie {
-            b = b.header("cookie", format!("ocash_session={c}"));
+            b = b.header("cookie", format!("kuducash_session={c}"));
         }
         self.app.send(b.body(Body::from(bytes)).unwrap()).await
     }
@@ -221,7 +221,7 @@ async fn statement_upload_over_the_limit_is_too_large() {
         .app
         .send(
             upload_request("statement")
-                .header("cookie", format!("ocash_session={cookie}"))
+                .header("cookie", format!("kuducash_session={cookie}"))
                 .header("content-length", "5000")
                 .body(Body::from(vec![b'<'; 5000]))
                 .unwrap(),
@@ -231,7 +231,7 @@ async fn statement_upload_over_the_limit_is_too_large() {
     assert!(files(&w.uploads).is_empty());
     // The real limit is 64 MiB.
     assert_eq!(
-        ocash_server::config::MAX_STATEMENT_UPLOAD_BYTES,
+        kuducash_server::config::MAX_STATEMENT_UPLOAD_BYTES,
         64 * 1024 * 1024
     );
 }
@@ -303,7 +303,7 @@ fn capture() -> &'static Capture {
     CAPTURE.get_or_init(|| {
         let capture = Capture::default();
         let sink = capture.clone();
-        ocash_server::logging::init_with_writer(move || sink.clone(), "debug");
+        kuducash_server::logging::init_with_writer(move || sink.clone(), "debug");
         capture
     })
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createMockClient } from '@/api/mock'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import { dropStatement, startStatementImport } from './commands'
 
 const Empty = { render: () => null }
@@ -66,7 +66,7 @@ describe('dropStatement', () => {
   it('drop_gnucash_book_still_starts_gnucash_import: a file that is no statement is not handled', async () => {
     const client = createMockClient({
       statement_source_from_path: () => {
-        throw new OcashError('import.not_a_statement')
+        throw new KuduCashError('import.not_a_statement')
       },
     })
     const d = deps(client, 'checking')
@@ -78,7 +78,7 @@ describe('dropStatement', () => {
   it('reports other errors and counts the drop as handled', async () => {
     const client = createMockClient({
       statement_source_from_path: () => {
-        throw new OcashError('import.too_large')
+        throw new KuduCashError('import.too_large')
       },
     })
     const d = deps(client, 'checking')

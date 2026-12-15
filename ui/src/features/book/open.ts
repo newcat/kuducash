@@ -1,5 +1,5 @@
 import type { Router } from 'vue-router'
-import type { OcashClient } from '@/api/client'
+import type { KuduCashClient } from '@/api/client'
 import type { OpenResultDto } from '@/api/generated/types'
 import { routeAfterOpen } from '@/stores/book-storage'
 import type { useRecentBooks } from '@/stores/recent'
@@ -12,7 +12,7 @@ export type OpenProblem = Exclude<
 >
 
 export interface OpenDeps {
-  client: OcashClient
+  client: KuduCashClient
   router: Router
   shell: ReturnType<typeof useShellStore>
   recent: ReturnType<typeof useRecentBooks>

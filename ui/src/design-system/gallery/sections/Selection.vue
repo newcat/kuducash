@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import OCheckbox from '../../components/OCheckbox.vue'
-import OCombobox from '../../components/OCombobox.vue'
-import ORadioGroup from '../../components/ORadioGroup.vue'
-import OSelect from '../../components/OSelect.vue'
-import OSwitch from '../../components/OSwitch.vue'
-import OTabs from '../../components/OTabs.vue'
+import KCheckbox from '../../components/KCheckbox.vue'
+import KCombobox from '../../components/KCombobox.vue'
+import KRadioGroup from '../../components/KRadioGroup.vue'
+import KSelect from '../../components/KSelect.vue'
+import KSwitch from '../../components/KSwitch.vue'
+import KTabs from '../../components/KTabs.vue'
 
 const lang = ref<'system' | 'en' | 'de'>('system')
 const category = ref<string | null>('food')
@@ -62,9 +62,9 @@ const tab = ref<'general' | 'appearance'>('general')
 <template>
   <section class="gallery-section" data-section="Selection">
     <h2>Selection</h2>
-    <section class="gallery-component" data-component="OSelect">
-      <h3>OSelect</h3>
-      <OSelect
+    <section class="gallery-component" data-component="KSelect">
+      <h3>KSelect</h3>
+      <KSelect
         v-model="lang"
         label="Language"
         :options="[
@@ -74,10 +74,10 @@ const tab = ref<'general' | 'appearance'>('general')
         ]"
       />
     </section>
-    <section class="gallery-component" data-component="OCombobox">
-      <h3>OCombobox</h3>
+    <section class="gallery-component" data-component="KCombobox">
+      <h3>KCombobox</h3>
       <div class="gallery-row">
-        <OCombobox
+        <KCombobox
           v-model="category"
           label="Category"
           :options="[
@@ -88,14 +88,14 @@ const tab = ref<'general' | 'appearance'>('general')
             { value: 'old', label: 'Old category', group: 'Income', disabled: true },
           ]"
         />
-        <OCombobox v-model="treeChoice" label="Category (tree options)" :options="treeOptions" />
-        <OCombobox
+        <KCombobox v-model="treeChoice" label="Category (tree options)" :options="treeOptions" />
+        <KCombobox
           v-model="big"
           label="Account (500 options)"
           placeholder="Search accounts"
           :options="bigOptions"
         />
-        <OCombobox
+        <KCombobox
           v-model="described"
           label="Description (free text)"
           free-text
@@ -109,7 +109,7 @@ const tab = ref<'general' | 'appearance'>('general')
               .map((d) => ({ value: d, label: d }))
           "
         />
-        <OCombobox
+        <KCombobox
           v-model="withCreate"
           label="Category (with create)"
           :options="[
@@ -122,17 +122,17 @@ const tab = ref<'general' | 'appearance'>('general')
         />
       </div>
     </section>
-    <section class="gallery-component" data-component="OCheckbox">
-      <h3>OCheckbox</h3>
+    <section class="gallery-component" data-component="KCheckbox">
+      <h3>KCheckbox</h3>
       <div class="gallery-row">
-        <OCheckbox v-model="checked" label="Checked" />
-        <OCheckbox v-model="unchecked" label="Unchecked" />
-        <OCheckbox v-model="mixed" label="Some selected" />
+        <KCheckbox v-model="checked" label="Checked" />
+        <KCheckbox v-model="unchecked" label="Unchecked" />
+        <KCheckbox v-model="mixed" label="Some selected" />
       </div>
     </section>
-    <section class="gallery-component" data-component="ORadioGroup">
-      <h3>ORadioGroup</h3>
-      <ORadioGroup
+    <section class="gallery-component" data-component="KRadioGroup">
+      <h3>KRadioGroup</h3>
+      <KRadioGroup
         v-model="theme"
         label="Theme"
         :options="[
@@ -142,18 +142,18 @@ const tab = ref<'general' | 'appearance'>('general')
         ]"
       />
     </section>
-    <section class="gallery-component" data-component="OSwitch">
-      <h3>OSwitch</h3>
-      <OSwitch v-model="compact" label="Compact density" />
-      <OSwitch
+    <section class="gallery-component" data-component="KSwitch">
+      <h3>KSwitch</h3>
+      <KSwitch v-model="compact" label="Compact density" />
+      <KSwitch
         v-model="expert"
         label="Show accounting details"
         description="Debit and credit columns, splits"
       />
     </section>
-    <section class="gallery-component" data-component="OTabs">
-      <h3>OTabs</h3>
-      <OTabs
+    <section class="gallery-component" data-component="KTabs">
+      <h3>KTabs</h3>
+      <KTabs
         v-model="tab"
         :tabs="[
           { value: 'general', label: 'General' },
@@ -162,7 +162,7 @@ const tab = ref<'general' | 'appearance'>('general')
       >
         <template #general><p>General settings</p></template>
         <template #appearance><p>Appearance settings</p></template>
-      </OTabs>
+      </KTabs>
     </section>
   </section>
 </template>

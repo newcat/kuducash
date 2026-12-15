@@ -6,7 +6,7 @@ import {
 } from '@tanstack/vue-query'
 import { computed, type Ref } from 'vue'
 import { useClient } from '@/api'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import type {
   DateText,
   SearchCriteriaDto,
@@ -32,7 +32,7 @@ export function useSearchPages(criteria: Ref<SearchCriteriaDto | null>, today: D
   const client = useClient()
   const query = useInfiniteQuery<
     SearchPageDto,
-    OcashError,
+    KuduCashError,
     { pages: SearchPageDto[] },
     readonly unknown[],
     number
@@ -76,9 +76,9 @@ export function useSearchPages(criteria: Ref<SearchCriteriaDto | null>, today: D
 export function useSearchTotal(
   criteria: Ref<SearchCriteriaDto | null>,
   today: DateText,
-): UseQueryReturnType<SearchTotalDto, OcashError> {
+): UseQueryReturnType<SearchTotalDto, KuduCashError> {
   const client = useClient()
-  return useQuery<SearchTotalDto, OcashError>({
+  return useQuery<SearchTotalDto, KuduCashError>({
     queryKey: computed(() => searchKeys.total(criteria.value, today)),
     enabled: computed(() => criteria.value !== null),
     queryFn: () =>

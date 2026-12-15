@@ -1,9 +1,9 @@
 /* Document defaults, focus rings and forced colours (UX-DESIGN-SYSTEM §3.5, §4, §8). */
 html {
-  font-family: var(--o-font-sans);
+  font-family: var(--k-font-sans);
   font-size: 100%;
-  color: var(--o-color-text);
-  background: var(--o-color-canvas);
+  color: var(--k-color-text);
+  background: var(--k-color-canvas);
 }
 
 /* The app fills the window; the shell's main area scrolls, not the document. */
@@ -15,14 +15,14 @@ body,
 
 body {
   margin: 0;
-  font-size: var(--o-text-body);
-  line-height: var(--o-text-body-lh);
-  font-weight: var(--o-weight-regular);
+  font-size: var(--k-text-body);
+  line-height: var(--k-text-body-lh);
+  font-weight: var(--k-weight-regular);
 }
 
 :focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 
 @media (forced-colors: active) {
@@ -32,7 +32,7 @@ body {
 }
 
 /* Text for assistive technology only. */
-.o-visually-hidden {
+.k-visually-hidden {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -47,35 +47,35 @@ body {
 /* Options in lists (UX-DESIGN-SYSTEM 8.4): the highlighted option, the one Enter or a click
    would take, looks like a selected row; the chosen option carries a check mark. Reka also
    highlights a disabled item (a heading) under the pointer, which Enter can't take: unpainted. */
-.o-select__item[data-highlighted]:not([data-disabled]),
-.o-combobox__item[data-highlighted]:not([data-disabled]),
-.o-menu__item[data-highlighted]:not([data-disabled]) {
-  background: var(--o-color-surface-selected);
-  box-shadow: inset var(--o-space-1) 0 0 var(--o-color-accent);
+.k-select__item[data-highlighted]:not([data-disabled]),
+.k-combobox__item[data-highlighted]:not([data-disabled]),
+.k-menu__item[data-highlighted]:not([data-disabled]) {
+  background: var(--k-color-surface-selected);
+  box-shadow: inset var(--k-space-1) 0 0 var(--k-color-accent);
 }
 /* Every item reserves the check's width, so labels line up whether chosen or not. */
-.o-option-check-slot {
+.k-option-check-slot {
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
-  inline-size: var(--o-icon-sm);
-  margin-inline-end: var(--o-space-2);
+  inline-size: var(--k-icon-sm);
+  margin-inline-end: var(--k-space-2);
 }
-.o-option-check {
+.k-option-check {
   display: inline-grid;
-  color: var(--o-color-accent);
+  color: var(--k-color-accent);
 }
 
 @media (forced-colors: active) {
-  .o-select__item[data-highlighted]:not([data-disabled]),
-  .o-combobox__item[data-highlighted]:not([data-disabled]),
-  .o-menu__item[data-highlighted]:not([data-disabled]) {
+  .k-select__item[data-highlighted]:not([data-disabled]),
+  .k-combobox__item[data-highlighted]:not([data-disabled]),
+  .k-menu__item[data-highlighted]:not([data-disabled]) {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
   }
-  .o-select__item[data-highlighted]:not([data-disabled]) .o-option-check,
-  .o-combobox__item[data-highlighted]:not([data-disabled]) .o-option-check {
+  .k-select__item[data-highlighted]:not([data-disabled]) .k-option-check,
+  .k-combobox__item[data-highlighted]:not([data-disabled]) .k-option-check {
     color: HighlightText;
   }
 }

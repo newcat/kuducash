@@ -3,18 +3,18 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import { createMockClient, type MockHandlers } from '@/api/mock'
 import type { OpenResultDto } from '@/api/generated/types'
-import { createOcashRouter } from '@/shell/router'
+import { createKuduCashRouter } from '@/shell/router'
 import { writeBookState } from '@/stores/book-storage'
 import { useRecentBooks } from '@/stores/recent'
 import { useShellStore } from '@/stores/shell'
 import { BOOK } from '@/test/shell'
 import { openBookAt } from './open'
 
-const PATH = '/books/Household.ocash'
+const PATH = '/books/Household.kuducash'
 
 function setup(handlers: MockHandlers) {
   const client = createMockClient(handlers, 'desktop')
-  const router = createOcashRouter(createMemoryHistory())
+  const router = createKuduCashRouter(createMemoryHistory())
   const shell = useShellStore()
   shell.attach(client, router)
   const recent = useRecentBooks()
@@ -99,24 +99,24 @@ describe('openBookAt', () => {
       opens({
         kind: 'needs_migration',
         format_version: 1,
-        backup_file_name: 'Household.before-upgrade.ocash',
+        backup_file_name: 'Household.before-upgrade.kuducash',
       }),
     )
     await openBookAt(PATH, deps)
     expect(shell.state).toEqual({
       kind: 'migration',
       target: { mode: 'desktop', path: PATH, name: null },
-      backupFileName: 'Household.before-upgrade.ocash',
+      backupFileName: 'Household.before-upgrade.kuducash',
       formatVersion: 1,
     })
   })
 
-  it('UX-APP-SHELL-AC2: in_use, wrong_key, not_found, not_an_ocash_book, too_new, damaged come back as inline problems', async () => {
+  it('UX-APP-SHELL-AC2: in_use, wrong_key, not_found, not_a_kuducash_book, too_new, damaged come back as inline problems', async () => {
     const problems: OpenResultDto[] = [
       { kind: 'in_use' },
       { kind: 'wrong_key' },
       { kind: 'not_found' },
-      { kind: 'not_an_ocash_book' },
+      { kind: 'not_a_kuducash_book' },
       { kind: 'too_new', format_version: 9 },
       { kind: 'damaged', problems: [], latest_backup: null },
     ]

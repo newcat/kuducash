@@ -1,6 +1,6 @@
 import { watch, type Ref } from 'vue'
-import type { OcashClient } from '@/api/client'
-import { OcashError } from '@/api/errors'
+import type { KuduCashClient } from '@/api/client'
+import { KuduCashError } from '@/api/errors'
 import type { useToast } from '@/design-system/components/toast'
 
 const ACTIVITY = ['keydown', 'pointerdown', 'touchstart'] as const
@@ -23,16 +23,16 @@ function onActivity(handler: () => void): () => void {
  * session at most once a minute.
  */
 export function installWebIdleWarning(opts: {
-  client: OcashClient
+  client: KuduCashClient
   toast: ReturnType<typeof useToast>
   t: (key: string) => string
   /** A poll or touch found the session ended (idle or maximum age): the shell shows Unlock. */
-  sessionLost: (error: OcashError) => void
+  sessionLost: (error: KuduCashError) => void
 }): () => void {
   const { client, toast, t } = opts
   // These are direct calls, not queries, so the session watch doesn't see their errors.
   const failed = (e: unknown) => {
-    const error = OcashError.from(e)
+    const error = KuduCashError.from(e)
     if (error.isSession) opts.sessionLost(error)
   }
   let lastTouch = -Infinity

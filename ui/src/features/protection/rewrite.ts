@@ -1,5 +1,5 @@
 import { ref, type Ref } from 'vue'
-import type { OcashClient } from '@/api/client'
+import type { KuduCashClient } from '@/api/client'
 import type { RewritePhaseDto } from '@/api/generated/types'
 import type { useConnectionStore } from '@/stores/connection'
 
@@ -7,7 +7,7 @@ import type { useConnectionStore } from '@/stores/connection'
 export const PROGRESS_MS = 300
 
 export interface RewriteDeps {
-  client: OcashClient
+  client: KuduCashClient
   connection: ReturnType<typeof useConnectionStore>
 }
 

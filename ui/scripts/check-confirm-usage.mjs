@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// UX-DESIGN-SYSTEM-AC13: OConfirmDialog is only for the irreversible operations of
+// UX-DESIGN-SYSTEM-AC13: KConfirmDialog is only for the irreversible operations of
 // UX-PRINCIPLES P5. A feature that needs it adds its file here, in review.
 // Usage: node scripts/check-confirm-usage.mjs [--root <ui folder>]
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -21,7 +21,7 @@ const args = process.argv.slice(2)
 const rootArg = args.indexOf('--root')
 const root = rootArg >= 0 ? args[rootArg + 1] : fileURLToPath(new URL('..', import.meta.url))
 const SELF = [
-  'src/design-system/components/OConfirmDialog.vue',
+  'src/design-system/components/KConfirmDialog.vue',
   'src/design-system/components/index.ts',
 ]
 
@@ -38,9 +38,9 @@ const failures = []
 for (const file of files(join(root, 'src'))) {
   const rel = relative(root, file).split('\\').join('/')
   if (SELF.includes(rel) || ALLOWED_CONFIRM_USERS.includes(rel)) continue
-  if (/\bOConfirmDialog\b/.test(readFileSync(file, 'utf8'))) {
+  if (/\bKConfirmDialog\b/.test(readFileSync(file, 'utf8'))) {
     failures.push(
-      `confirm: ${rel}: OConfirmDialog is reserved for the operations in ALLOWED_CONFIRM_USERS`,
+      `confirm: ${rel}: KConfirmDialog is reserved for the operations in ALLOWED_CONFIRM_USERS`,
     )
   }
 }

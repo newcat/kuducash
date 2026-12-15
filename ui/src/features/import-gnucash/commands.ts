@@ -1,6 +1,6 @@
 import type { Router } from 'vue-router'
-import type { OcashClient } from '@/api/client'
-import { OcashError } from '@/api/errors'
+import type { KuduCashClient } from '@/api/client'
+import { KuduCashError } from '@/api/errors'
 import type { ImportSourceDto } from '@/api/generated/types'
 import { defineCommand, type Command } from '@/commands/registry'
 import type { Platform } from '@/platform/platform'
@@ -42,22 +42,22 @@ export function importGnucashCommand(d: ImportCommandDeps): Command {
 /** The import source for a dropped or chosen path; null when the file isn't a GnuCash
  * book (the FEAT-BOOK-CREATE 4.4 message applies). Other errors are thrown. */
 export async function sourceForPath(
-  client: OcashClient,
+  client: KuduCashClient,
   path: string,
 ): Promise<ImportSourceDto | null> {
   try {
     return await client.createImportSource({ path })
   } catch (e) {
-    if (e instanceof OcashError && e.code === 'import.not_a_gnucash_book') return null
+    if (e instanceof KuduCashError && e.code === 'import.not_a_gnucash_book') return null
     throw e
   }
 }
 
-/** Whether a dropped file is an ocash book, which opens as before. */
-export const isOcashFile = (path: string) => /\.ocash$/i.test(path)
+/** Whether a dropped file is a KuduCash book, which opens as before. */
+export const isKuduCashFile = (path: string) => /\.kuducash$/i.test(path)
 
 /**
- * A file other than an ocash book dropped on a window with an open book (section 1.2): a
+ * A file other than a KuduCash book dropped on a window with an open book (section 1.2): a
  * GnuCash book opens the flow in a new window, which reads it again, so the source made
  * here is discarded. Returns false for a file that isn't a GnuCash book, after calling
  * `notBook` if given (FEAT-BOOK-CREATE 4.4); the caller may then try another reader, such
@@ -66,7 +66,7 @@ export const isOcashFile = (path: string) => /\.ocash$/i.test(path)
 export async function dropOnOpenWindow(
   path: string,
   d: {
-    client: OcashClient
+    client: KuduCashClient
     platform: Platform
     notBook?: () => void
     report: (error: unknown) => void

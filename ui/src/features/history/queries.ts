@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { useClient } from '@/api'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import type {
   ChangePageDto,
   EntityRefDto,
@@ -42,7 +42,7 @@ export function useHistoryPages(filter: Ref<HistoryFilterDto>) {
   const queryClient = useQueryClient()
   const query = useInfiniteQuery<
     HistoryRowDto[],
-    OcashError,
+    KuduCashError,
     { pages: HistoryRowDto[][] },
     readonly unknown[],
     number | null
@@ -104,7 +104,7 @@ export function useHistoryPages(filter: Ref<HistoryFilterDto>) {
 
 export function useHistoryFloor() {
   const client = useClient()
-  return useQuery<HistoryFloorDto | null, OcashError>({
+  return useQuery<HistoryFloorDto | null, KuduCashError>({
     queryKey: historyKeys.floor,
     queryFn: () => client.call('history_floor', {}),
   })
@@ -112,7 +112,7 @@ export function useHistoryFloor() {
 
 export function useLastReconciliation(account: Ref<string | null>) {
   const client = useClient()
-  return useQuery<ReconciliationPointDto | null, OcashError>({
+  return useQuery<ReconciliationPointDto | null, KuduCashError>({
     queryKey: computed(() => historyKeys.lastReconciliation(account.value ?? '')),
     queryFn: () => client.call('last_reconciliation', { account: account.value ?? '' }),
     enabled: computed(() => account.value !== null),
@@ -121,7 +121,7 @@ export function useLastReconciliation(account: Ref<string | null>) {
 
 export function useHistoryEntry(seq: Ref<number>) {
   const client = useClient()
-  return useQuery<EntryHeaderDto, OcashError>({
+  return useQuery<EntryHeaderDto, KuduCashError>({
     queryKey: computed(() => historyKeys.entry(seq.value)),
     queryFn: () => client.call('history_entry', { seq: seq.value }),
   })
@@ -132,7 +132,7 @@ export function useEntryChanges(seq: Ref<number>, sign: Ref<SignModeDto>) {
   const client = useClient()
   const query = useInfiniteQuery<
     ChangePageDto,
-    OcashError,
+    KuduCashError,
     { pages: ChangePageDto[] },
     readonly unknown[],
     number
@@ -170,7 +170,7 @@ export function useItemHistory(entity: Ref<EntityRefDto>, sign: Ref<SignModeDto>
   const client = useClient()
   const query = useInfiniteQuery<
     ItemHistoryDto,
-    OcashError,
+    KuduCashError,
     { pages: ItemHistoryDto[] },
     readonly unknown[],
     number | null

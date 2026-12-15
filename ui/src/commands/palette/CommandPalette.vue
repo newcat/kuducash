@@ -26,14 +26,14 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import type { SearchResultRowDto } from '@/api/generated/types'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OKbd from '@/design-system/components/OKbd.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KKbd from '@/design-system/components/KKbd.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatMoney } from '@/i18n/format/money'
 import { usePlatform } from '@/platform/platform'
-import ODate from '@/design-system/components/ODate.vue'
+import KDate from '@/design-system/components/KDate.vue'
 import ResultText from '@/features/search/ResultText.vue'
 import { useTransactionsGroup } from '@/features/search/palette'
 import { openPath, sideCell, sideNames } from '@/features/search/present'
@@ -296,7 +296,7 @@ function onOpenChange(open: boolean) {
     <DialogPortal>
       <DialogOverlay class="palette__scrim" />
       <DialogContent class="palette" :aria-describedby="undefined">
-        <DialogTitle class="o-visually-hidden">{{ t('palette.title') }}</DialogTitle>
+        <DialogTitle class="k-visually-hidden">{{ t('palette.title') }}</DialogTitle>
         <ComboboxRoot
           :open="true"
           ignore-filter
@@ -331,12 +331,12 @@ function onOpenChange(open: boolean) {
                   :data-palette-id="item.id"
                   class="palette__item"
                 >
-                  <OIcon :icon="item.icon" size="sm" />
+                  <KIcon :icon="item.icon" size="sm" />
                   <template v-if="item.row">
                     <span class="palette__label palette__label--grow"
                       ><ResultText :segments="item.row.description"
                     /></span>
-                    <ODate :value="item.row.post_date" />
+                    <KDate :value="item.row.post_date" />
                     <span class="palette__amount">{{
                       formatMoney(item.row.amount.amount, viewOf(item.row.amount.commodity), ctx)
                     }}</span>
@@ -348,8 +348,8 @@ function onOpenChange(open: boolean) {
                   <span v-if="item.path && item.path !== item.label" class="palette__path">{{
                     item.path
                   }}</span>
-                  <OBadge v-if="item.hidden">{{ t('palette.hidden') }}</OBadge>
-                  <OKbd v-if="item.shortcut" :shortcut="item.shortcut" />
+                  <KBadge v-if="item.hidden">{{ t('palette.hidden') }}</KBadge>
+                  <KKbd v-if="item.shortcut" :shortcut="item.shortcut" />
                 </ComboboxItem>
               </ComboboxGroup>
             </div>
@@ -364,43 +364,43 @@ function onOpenChange(open: boolean) {
 .palette__scrim {
   position: fixed;
   inset: 0;
-  z-index: var(--o-layer-dialog);
-  background: var(--o-color-scrim);
-  animation: o-fade-in var(--o-duration-fast) linear;
+  z-index: var(--k-layer-dialog);
+  background: var(--k-color-scrim);
+  animation: k-fade-in var(--k-duration-fast) linear;
 }
 .palette {
   position: fixed;
-  inset-block-start: var(--o-space-9);
+  inset-block-start: var(--k-space-9);
   inset-inline: 0;
-  z-index: var(--o-layer-dialog);
+  z-index: var(--k-layer-dialog);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  inline-size: min(calc(var(--o-space-9) * 10), calc(100% - var(--o-space-5) * 2));
-  max-block-size: calc(100% - var(--o-space-9) * 2);
+  inline-size: min(calc(var(--k-space-9) * 10), calc(100% - var(--k-space-5) * 2));
+  max-block-size: calc(100% - var(--k-space-9) * 2);
   margin-inline: auto;
-  border: 1px solid var(--o-color-border);
-  border-radius: var(--o-radius-lg);
-  background: var(--o-color-surface-raised);
-  box-shadow: var(--o-shadow-dialog);
+  border: 1px solid var(--k-color-border);
+  border-radius: var(--k-radius-lg);
+  background: var(--k-color-surface-raised);
+  box-shadow: var(--k-shadow-dialog);
   overflow: hidden;
-  animation: o-fade-in var(--o-duration-fast) linear;
+  animation: k-fade-in var(--k-duration-fast) linear;
 }
 .palette__input {
   box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: calc(var(--o-control-height) + var(--o-space-3));
-  padding-inline: var(--o-space-5);
+  min-block-size: calc(var(--k-control-height) + var(--k-space-3));
+  padding-inline: var(--k-space-5);
   border: 0;
-  border-block-end: 1px solid var(--o-color-border-subtle);
+  border-block-end: 1px solid var(--k-color-border-subtle);
   background: transparent;
-  color: var(--o-color-text);
+  color: var(--k-color-text);
   font: inherit;
-  font-size: var(--o-text-md);
+  font-size: var(--k-text-md);
 }
 .palette__input:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: calc(var(--o-focus-ring-offset) * -1);
+  outline: var(--k-focus-ring);
+  outline-offset: calc(var(--k-focus-ring-offset) * -1);
 }
 .palette__content {
   min-block-size: 0;
@@ -408,34 +408,34 @@ function onOpenChange(open: boolean) {
 }
 .palette__viewport {
   /* Plain element: ComboboxViewport injects an inline <style> the CSP blocks. */
-  padding: var(--o-space-2);
+  padding: var(--k-space-2);
 }
 .palette__hint,
 .palette__note {
   margin: 0;
-  padding: var(--o-space-3);
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
+  padding: var(--k-space-3);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
 }
 .palette__group-label {
-  padding: var(--o-space-3) var(--o-space-3) var(--o-space-1);
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-xs);
-  font-weight: var(--o-weight-semibold);
+  padding: var(--k-space-3) var(--k-space-3) var(--k-space-1);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-xs);
+  font-weight: var(--k-weight-semibold);
 }
 .palette__item {
   display: flex;
   align-items: center;
-  gap: var(--o-space-3);
-  min-block-size: var(--o-row-height);
-  padding-inline: var(--o-space-3);
-  border-radius: var(--o-radius-sm);
-  color: var(--o-color-text);
-  font-size: var(--o-text-sm);
+  gap: var(--k-space-3);
+  min-block-size: var(--k-row-height);
+  padding-inline: var(--k-space-3);
+  border-radius: var(--k-radius-sm);
+  color: var(--k-color-text);
+  font-size: var(--k-text-sm);
   cursor: pointer;
 }
 .palette__item[data-highlighted] {
-  background: var(--o-color-surface-selected);
+  background: var(--k-color-surface-selected);
 }
 .palette__label {
   flex: none;
@@ -448,18 +448,18 @@ function onOpenChange(open: boolean) {
   white-space: nowrap;
 }
 .palette__amount {
-  font-variant-numeric: var(--o-font-numeric);
+  font-variant-numeric: var(--k-font-numeric);
   white-space: nowrap;
 }
 .palette__path--sides {
   flex: none;
-  max-inline-size: calc(var(--o-space-9) * 4);
+  max-inline-size: calc(var(--k-space-9) * 4);
 }
 .palette__path {
   flex: 1;
   min-inline-size: 0;
   overflow: hidden;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

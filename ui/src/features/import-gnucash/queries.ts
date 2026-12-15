@@ -1,5 +1,5 @@
 import { ref, type Ref } from 'vue'
-import type { OcashClient } from '@/api/client'
+import type { KuduCashClient } from '@/api/client'
 import type {
   ImportItemDto,
   ImportListDto,
@@ -50,7 +50,7 @@ const GNUCASH_JOB: JobOperations = { progress: 'import_progress', cancel: 'cance
 
 /** Runs a check or an import on `source`, polling its progress until it ends. */
 export function runImportJob<T>(
-  client: OcashClient,
+  client: KuduCashClient,
   source: string,
   start: () => Promise<T>,
   ops: JobOperations = GNUCASH_JOB,
@@ -86,7 +86,7 @@ export function runImportJob<T>(
 
 /** Every item of one list of the last check, page by page. */
 export async function allItems(
-  client: OcashClient,
+  client: KuduCashClient,
   source: string,
   list: ImportListDto,
 ): Promise<ImportItemDto[]> {

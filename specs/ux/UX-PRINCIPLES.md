@@ -7,7 +7,7 @@ depends_on: [DOM-GLOSSARY, DOM-HISTORY]
 
 ## Summary
 
-Who ocash is designed for, the principles every screen follows, the voice of its
+Who KuduCash is designed for, the principles every screen follows, the voice of its
 copy, and cross-cutting rules for money display, modes, feedback, errors and
 accessibility. Feature specs reference these rules instead of repeating them. Where a
 feature needs to deviate, it says so explicitly and gives a reason.
@@ -16,7 +16,7 @@ feature needs to deviate, it says so explicitly and gives a reason.
 
 GnuCash's biggest weakness is its UX. It assumes accounting knowledge, hides important
 state, confirms trivial things while letting harmful ones happen silently, and looks
-different depending on toolkit and platform. ocash competes on UX, so these rules are
+different depending on toolkit and platform. KuduCash competes on UX, so these rules are
 as binding as the domain invariants.
 
 ## Audience
@@ -79,7 +79,7 @@ Each principle has rules (**must**) that feature specs and reviews check against
 - A **command palette** (`Ctrl/Cmd+K`) lists every command available in the current
   context, with its shortcut.
 - Shortcuts use `Cmd` on macOS and `Ctrl` elsewhere, are shown in menus, tooltips and
-  the palette, and are consistent across views. In web mode, ocash doesn't bind
+  the palette, and are consistent across views. In web mode, KuduCash doesn't bind
   shortcuts the browser reserves (UX-APP-SHELL lists them).
 - Data entry never forces a switch to the mouse. Tab, Shift+Tab and Enter move through
   forms and register rows predictably.
@@ -154,15 +154,15 @@ Each principle has rules (**must**) that feature specs and reviews check against
 
 Calm, precise, friendly. Like a competent colleague, not a salesperson or a robot.
 
-| Rule                                 | Do                                                                         | Don't                                   |
-| ------------------------------------ | -------------------------------------------------------------------------- | --------------------------------------- |
-| Sentence case                        | "Add transaction"                                                          | "Add Transaction"                       |
-| Address the user as "you", concisely | "You can undo this."                                                       | "The user may revert this operation."   |
-| No blame                             | "That passphrase doesn't unlock this book."                                | "Wrong password!"                       |
-| Say what to do next                  | "This book is open in another ocash window. Close it there and try again." | "Error: database locked (SQLITE_BUSY)." |
-| Plain words in plain mode            | "Money out"                                                                | "Credit"                                |
-| Calm, no exclamation marks           | "Import finished: 214 transactions added."                                 | "Awesome! 214 transactions imported!"   |
-| Specific numbers                     | "3 transactions couldn't be imported."                                     | "Some transactions failed."             |
+| Rule                                 | Do                                                                            | Don't                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------- | --------------------------------------- |
+| Sentence case                        | "Add transaction"                                                             | "Add Transaction"                       |
+| Address the user as "you", concisely | "You can undo this."                                                          | "The user may revert this operation."   |
+| No blame                             | "That passphrase doesn't unlock this book."                                   | "Wrong password!"                       |
+| Say what to do next                  | "This book is open in another KuduCash window. Close it there and try again." | "Error: database locked (SQLITE_BUSY)." |
+| Plain words in plain mode            | "Money out"                                                                   | "Credit"                                |
+| Calm, no exclamation marks           | "Import finished: 214 transactions added."                                    | "Awesome! 214 transactions imported!"   |
+| Specific numbers                     | "3 transactions couldn't be imported."                                        | "Some transactions failed."             |
 
 ## Layout and navigation (summary)
 
@@ -218,7 +218,7 @@ views. Some are also checked globally by automated tooling.
   navigates to another view and back, then the draft is restored unchanged.
 - ~~**UX-PRINCIPLES-AC15**: privacy mode~~ (retired: privacy mode was removed during
   review)
-- **UX-PRINCIPLES-AC16**: Given web mode, then ocash binds none of the browser-reserved
+- **UX-PRINCIPLES-AC16**: Given web mode, then KuduCash binds none of the browser-reserved
   shortcuts listed in UX-APP-SHELL.
 - **UX-PRINCIPLES-AC17**: Given the app running without user-initiated network features,
   then it makes no outgoing network requests other than (in web mode) to its own server.

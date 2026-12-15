@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 import type { LineTip } from './lineTypes'
 
 /**
@@ -27,19 +27,19 @@ const box = computed(() => {
 </script>
 
 <template>
-  <g class="o-tip" :data-testid="testid">
+  <g class="k-tip" :data-testid="testid">
     <slot />
-    <rect class="o-tip__box" :x="box.x" :y="y" :width="box.w" :height="box.h" rx="4" />
-    <text :x="box.x + 12" :y="y + 22" class="o-tip__title">{{ tip.title }}</text>
+    <rect class="k-tip__box" :x="box.x" :y="y" :width="box.w" :height="box.h" rx="4" />
+    <text :x="box.x + 12" :y="y + 22" class="k-tip__title">{{ tip.title }}</text>
     <g v-for="(l, i) in tip.lines" :key="i">
-      <OIcon
+      <KIcon
         v-if="l.marker"
         :icon="TriangleAlert"
-        class="o-chart__tip-icon"
+        class="k-chart__tip-icon"
         :x="box.x + 12"
         :y="y + 22 + (i + 1) * 18 - 12"
       />
-      <text :x="box.x + (l.marker ? 32 : 12)" :y="y + 22 + (i + 1) * 18" class="o-tip__line">
+      <text :x="box.x + (l.marker ? 32 : 12)" :y="y + 22 + (i + 1) * 18" class="k-tip__line">
         {{ l.text }}
       </text>
     </g>
@@ -47,19 +47,19 @@ const box = computed(() => {
 </template>
 
 <style scoped>
-.o-tip__box {
-  fill: var(--o-color-surface);
-  stroke: var(--o-color-border);
+.k-tip__box {
+  fill: var(--k-color-surface);
+  stroke: var(--k-color-border);
   stroke-width: 1px;
 }
-.o-tip__title {
-  fill: var(--o-color-text);
-  font-size: var(--o-text-sm);
-  font-weight: var(--o-weight-semibold);
+.k-tip__title {
+  fill: var(--k-color-text);
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-weight-semibold);
 }
-.o-tip__line {
-  fill: var(--o-color-text);
-  font-size: var(--o-text-sm);
-  font-variant-numeric: var(--o-font-numeric);
+.k-tip__line {
+  fill: var(--k-color-text);
+  font-size: var(--k-text-sm);
+  font-variant-numeric: var(--k-font-numeric);
 }
 </style>

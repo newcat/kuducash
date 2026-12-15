@@ -11,11 +11,11 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import type { BookInfoDto } from '@/api/generated/types'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OIconButton from '@/design-system/components/OIconButton.vue'
-import OKbd from '@/design-system/components/OKbd.vue'
-import OMenu from '@/design-system/components/OMenu.vue'
-import OTooltip from '@/design-system/components/OTooltip.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KIconButton from '@/design-system/components/KIconButton.vue'
+import KKbd from '@/design-system/components/KKbd.vue'
+import KMenu from '@/design-system/components/KMenu.vue'
+import KTooltip from '@/design-system/components/KTooltip.vue'
 import { toMenuItem, useCommandRegistry } from '@/commands/registry'
 import { usePlatform } from '@/platform/platform'
 import { useShellStore } from '@/stores/shell'
@@ -56,25 +56,25 @@ const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' 
   >
     <div class="sidebar__book">
       <span class="sidebar__book-name">{{ props.book.name }}</span>
-      <OMenu :items="bookItems" :label="t('shell.book_menu', { name: props.book.name })">
+      <KMenu :items="bookItems" :label="t('shell.book_menu', { name: props.book.name })">
         <template #trigger>
-          <OIconButton
+          <KIconButton
             class="sidebar__book-menu"
             :label="t('shell.book_menu', { name: props.book.name })"
             :icon="EllipsisVertical"
           />
         </template>
-      </OMenu>
+      </KMenu>
     </div>
     <button type="button" class="sidebar__search" @click="shell.paletteOpen = true">
-      <OIcon :icon="Search" size="sm" />
+      <KIcon :icon="Search" size="sm" />
       <span class="sidebar__search-text">{{ t('shell.search') }}</span>
-      <OKbd shortcut="Mod+K" />
+      <KKbd shortcut="Mod+K" />
     </button>
     <ul class="sidebar__areas" :aria-label="t('shell.areas')">
       <li>
         <RouterLink to="/overview" class="sidebar__area" active-class="sidebar__area--current">
-          <OIcon :icon="LayoutDashboard" size="sm" />{{ t('shell.area.overview') }}
+          <KIcon :icon="LayoutDashboard" size="sm" />{{ t('shell.area.overview') }}
         </RouterLink>
       </li>
       <li>
@@ -84,16 +84,16 @@ const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' 
           class="sidebar__area"
           :class="{ 'sidebar__area--current': route.path.startsWith('/reports') }"
         >
-          <OIcon :icon="BarChart3" size="sm" />{{ t('shell.area.reports') }}
+          <KIcon :icon="BarChart3" size="sm" />{{ t('shell.area.reports') }}
         </RouterLink>
       </li>
       <!-- Import is listed (UX-APP-SHELL 3.2.3) but unavailable until its spec. -->
       <li v-for="area in unavailable" :key="area.id">
-        <OTooltip :text="t('shell.area_coming')">
+        <KTooltip :text="t('shell.area_coming')">
           <button type="button" class="sidebar__area" aria-disabled="true">
-            <OIcon :icon="area.icon" size="sm" />{{ t(area.label) }}
+            <KIcon :icon="area.icon" size="sm" />{{ t(area.label) }}
           </button>
-        </OTooltip>
+        </KTooltip>
       </li>
     </ul>
     <AccountTree :book-id="props.book.book_id" />
@@ -102,7 +102,7 @@ const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' 
       class="sidebar__area sidebar__settings"
       active-class="sidebar__area--current"
     >
-      <OIcon :icon="Settings" size="sm" />{{ t('shell.settings') }}
+      <KIcon :icon="Settings" size="sm" />{{ t('shell.settings') }}
     </RouterLink>
   </nav>
 </template>
@@ -111,23 +111,23 @@ const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' 
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   block-size: 100%;
   box-sizing: border-box;
-  padding: var(--o-space-4) var(--o-space-3);
-  background: var(--o-color-canvas);
+  padding: var(--k-space-4) var(--k-space-3);
+  background: var(--k-color-canvas);
 }
 /* The book name, with the book menu behind the icon button after it (UX-APP-SHELL 3.2.1). */
 .sidebar__book {
   display: flex;
   align-items: center;
-  gap: var(--o-space-2);
-  padding-inline-start: var(--o-control-padding-x);
+  gap: var(--k-space-2);
+  padding-inline-start: var(--k-control-padding-x);
 }
 .sidebar__book-name {
   flex: 1;
   min-inline-size: 0;
-  font-weight: var(--o-weight-semibold);
+  font-weight: var(--k-weight-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -135,15 +135,15 @@ const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' 
 .sidebar__search {
   display: flex;
   align-items: center;
-  gap: var(--o-space-2);
-  min-block-size: var(--o-control-height);
-  padding-inline: var(--o-space-3);
-  border: 1px solid var(--o-color-border);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-surface);
-  color: var(--o-color-text-muted);
+  gap: var(--k-space-2);
+  min-block-size: var(--k-control-height);
+  padding-inline: var(--k-space-3);
+  border: 1px solid var(--k-color-border);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-surface);
+  color: var(--k-color-text-muted);
   font: inherit;
-  font-size: var(--o-text-sm);
+  font-size: var(--k-text-sm);
   cursor: text;
 }
 .sidebar__search-text {
@@ -156,7 +156,7 @@ const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' 
 .sidebar__areas {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-1);
+  gap: var(--k-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -165,34 +165,34 @@ const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' 
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   inline-size: 100%;
-  min-block-size: var(--o-row-height);
-  padding-inline: var(--o-space-3);
+  min-block-size: var(--k-row-height);
+  padding-inline: var(--k-space-3);
   border: 0;
-  border-radius: var(--o-radius-sm);
+  border-radius: var(--k-radius-sm);
   background: transparent;
-  color: var(--o-color-text);
+  color: var(--k-color-text);
   font: inherit;
-  font-size: var(--o-text-sm);
+  font-size: var(--k-text-sm);
   text-decoration: none;
   cursor: pointer;
 }
 .sidebar__area:hover {
-  background: var(--o-color-surface-hover);
+  background: var(--k-color-surface-hover);
 }
 .sidebar__area[aria-disabled='true'] {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
   cursor: default;
 }
 .sidebar__area--current {
-  background: var(--o-color-surface-selected);
-  box-shadow: inset var(--o-space-1) 0 0 var(--o-color-accent);
+  background: var(--k-color-surface-selected);
+  box-shadow: inset var(--k-space-1) 0 0 var(--k-color-accent);
 }
 .sidebar__search:focus-visible,
 .sidebar__area:focus-visible {
-  outline: var(--o-focus-ring);
-  outline-offset: var(--o-focus-ring-offset);
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset);
 }
 .sidebar__settings {
   margin-block-start: auto;

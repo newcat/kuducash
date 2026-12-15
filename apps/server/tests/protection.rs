@@ -10,10 +10,10 @@ const PASS: &str = "glacier tulip mortar violin";
 #[tokio::test]
 async fn feat_book_encryption_ac10_change_ends_other_sessions_and_keeps_current() {
     let dir = tempfile::tempdir().unwrap();
-    let key = encrypted_book(dir.path(), "enc.ocash", "Book");
+    let key = encrypted_book(dir.path(), "enc.kuducash", "Book");
     let app = TestApp::new(config(dir.path()));
-    let a = app.unlock("enc.ocash", &key).await;
-    let b = app.unlock("enc.ocash", &key).await;
+    let a = app.unlock("enc.kuducash", &key).await;
+    let b = app.unlock("enc.kuducash", &key).await;
     let r = app
         .call(
             &a,
@@ -33,9 +33,9 @@ async fn feat_book_encryption_ac10_change_ends_other_sessions_and_keeps_current(
 #[tokio::test]
 async fn feat_book_encryption_ac13_protect_and_remove_are_404_in_web_mode() {
     let dir = tempfile::tempdir().unwrap();
-    let key = encrypted_book(dir.path(), "enc.ocash", "Book");
+    let key = encrypted_book(dir.path(), "enc.kuducash", "Book");
     let app = TestApp::new(config(dir.path()));
-    let a = app.unlock("enc.ocash", &key).await;
+    let a = app.unlock("enc.kuducash", &key).await;
     let r = app
         .call(
             &a,
@@ -58,9 +58,9 @@ async fn feat_book_encryption_ac13_protect_and_remove_are_404_in_web_mode() {
 #[tokio::test]
 async fn verify_key_wrong_counts_toward_rate_limit() {
     let dir = tempfile::tempdir().unwrap();
-    let key = encrypted_book(dir.path(), "enc.ocash", "Book");
+    let key = encrypted_book(dir.path(), "enc.kuducash", "Book");
     let app = TestApp::new(config(dir.path()));
-    let a = app.unlock("enc.ocash", &key).await;
+    let a = app.unlock("enc.kuducash", &key).await;
     let wrong = json!({"current": {"kind": "passphrase", "passphrase": "not it"}});
     for _ in 0..5 {
         let r = app.call(&a, "verify_key", wrong.clone()).await;
@@ -78,9 +78,9 @@ async fn verify_key_wrong_counts_toward_rate_limit() {
 #[tokio::test]
 async fn show_recovery_key_returns_the_key() {
     let dir = tempfile::tempdir().unwrap();
-    let key = encrypted_book(dir.path(), "enc.ocash", "Book");
+    let key = encrypted_book(dir.path(), "enc.kuducash", "Book");
     let app = TestApp::new(config(dir.path()));
-    let a = app.unlock("enc.ocash", &key).await;
+    let a = app.unlock("enc.kuducash", &key).await;
     let r = app
         .call(&a, "show_recovery_key", json!({"passphrase": PASS}))
         .await;

@@ -14,7 +14,7 @@ for creating, changing, moving and deleting them.
 ## Context & motivation
 
 GnuCash has about 13 flat account types that mix accounting meaning (asset vs.
-liability) with presentation (bank vs. cash). ocash separates the two. A small,
+liability) with presentation (bank vs. cash). KuduCash separates the two. A small,
 stable **class** is all the math and reports need, and a **kind** carries UX behaviour
 that can grow without touching the core. Income and Expense accounts appear as
 **categories** in the plain-language UI.

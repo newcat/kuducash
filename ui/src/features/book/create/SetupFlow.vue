@@ -3,7 +3,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import type { BookInfoDto, CreateBookDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
+import KButton from '@/design-system/components/KButton.vue'
 import RecoveryKeyStep from '@/features/protection/RecoveryKeyStep.vue'
 import { defaultCurrency } from '@/i18n/region-currency'
 import { usePlatform } from '@/platform/platform'
@@ -69,7 +69,7 @@ const number = computed(() => stepNumber(step.value))
 const indicator = computed(() =>
   t('setup.step', { n: String(number.value), step: t(STEP_TITLE[step.value]) }),
 )
-const fileName = computed(() => previewName.value ?? `${name.value.trim()}.ocash`)
+const fileName = computed(() => previewName.value ?? `${name.value.trim()}.kuducash`)
 
 function advance(): void {
   const to = next(step.value, ctx.value)
@@ -158,8 +158,8 @@ function finish(): void {
     >
       <template #actions>
         <div class="setup__actions">
-          <OButton type="submit" variant="primary">{{ t('setup.continue') }}</OButton>
-          <OButton variant="ghost" @click="cancel">{{ t('setup.cancel') }}</OButton>
+          <KButton type="submit" variant="primary">{{ t('setup.continue') }}</KButton>
+          <KButton variant="ghost" @click="cancel">{{ t('setup.cancel') }}</KButton>
         </div>
       </template>
     </StepBook>
@@ -173,13 +173,13 @@ function finish(): void {
     >
       <template #actions="{ pending }">
         <div class="setup__actions">
-          <OButton type="submit" variant="primary" :pending="pending">{{
+          <KButton type="submit" variant="primary" :pending="pending">{{
             t('setup.protection.create')
-          }}</OButton>
-          <OButton :disabled="pending" @click="back">{{ t('setup.back') }}</OButton>
-          <OButton variant="ghost" :disabled="pending" @click="cancel">{{
+          }}</KButton>
+          <KButton :disabled="pending" @click="back">{{ t('setup.back') }}</KButton>
+          <KButton variant="ghost" :disabled="pending" @click="cancel">{{
             t('setup.cancel')
-          }}</OButton>
+          }}</KButton>
         </div>
       </template>
     </StepProtection>
@@ -198,27 +198,27 @@ function finish(): void {
     >
       <template #actions="{ pending }">
         <div class="setup__actions">
-          <OButton type="submit" variant="primary" :pending="pending">{{
+          <KButton type="submit" variant="primary" :pending="pending">{{
             t('setup.continue')
-          }}</OButton>
-          <OButton variant="ghost" :disabled="pending" @click="accountsDone(false)">{{
+          }}</KButton>
+          <KButton variant="ghost" :disabled="pending" @click="accountsDone(false)">{{
             t('setup.skip')
-          }}</OButton>
+          }}</KButton>
         </div>
       </template>
     </StepAccounts>
     <StepCategories v-else-if="step === 'categories'" @done="finish">
       <template #actions="{ pending }">
         <div class="setup__actions">
-          <OButton type="submit" variant="primary" :pending="pending">{{
+          <KButton type="submit" variant="primary" :pending="pending">{{
             t('setup.finish')
-          }}</OButton>
-          <OButton v-if="canGoBack(step, ctx)" :disabled="pending" @click="back">{{
+          }}</KButton>
+          <KButton v-if="canGoBack(step, ctx)" :disabled="pending" @click="back">{{
             t('setup.back')
-          }}</OButton>
-          <OButton variant="ghost" :disabled="pending" @click="finish">{{
+          }}</KButton>
+          <KButton variant="ghost" :disabled="pending" @click="finish">{{
             t('setup.skip')
-          }}</OButton>
+          }}</KButton>
         </div>
       </template>
     </StepCategories>
@@ -229,37 +229,37 @@ function finish(): void {
 .setup {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
-  max-inline-size: var(--o-measure);
+  gap: var(--k-space-5);
+  max-inline-size: var(--k-measure);
   margin-inline: auto;
 }
 .setup__indicator {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
 }
 .setup__step {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .setup__track {
-  block-size: var(--o-space-1);
-  border-radius: var(--o-radius-md);
-  background: var(--o-color-border-subtle);
+  block-size: var(--k-space-1);
+  border-radius: var(--k-radius-md);
+  background: var(--k-color-border-subtle);
   overflow: hidden;
 }
 .setup__bar {
   block-size: 100%;
-  background: var(--o-color-accent);
+  background: var(--k-color-accent);
 }
 .setup__title {
   margin: 0;
-  font-size: var(--o-text-lg);
+  font-size: var(--k-text-lg);
 }
 .setup__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

@@ -3,8 +3,8 @@ import { CircleCheck } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DecimalText, ReconcileSummaryDto } from '@/api/generated/types'
-import OButton from '@/design-system/components/OButton.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
 import { useFormat } from '@/i18n/context'
 import type { CommodityView } from '@/i18n/format/commodity'
 import { formatMoney } from '@/i18n/format/money'
@@ -51,9 +51,9 @@ const ticked = computed(() =>
         aria-live="polite"
       >
         <template v-if="summary.balanced">
-          <dt class="o-visually-hidden">{{ t('reconcile.summary.difference') }}</dt>
+          <dt class="k-visually-hidden">{{ t('reconcile.summary.difference') }}</dt>
           <dd>
-            <OIcon :icon="CircleCheck" size="md" />
+            <KIcon :icon="CircleCheck" size="md" />
             <span>{{ t('reconcile.summary.balanced') }}</span>
           </dd>
         </template>
@@ -63,9 +63,9 @@ const ticked = computed(() =>
         </template>
       </div>
     </dl>
-    <OButton v-if="!summary.balanced" variant="ghost" :disabled="busy" @click="$emit('adjust')">
+    <KButton v-if="!summary.balanced" variant="ghost" :disabled="busy" @click="$emit('adjust')">
       {{ t('reconcile.adjust') }}
-    </OButton>
+    </KButton>
   </section>
 </template>
 
@@ -73,25 +73,25 @@ const ticked = computed(() =>
 .reconcile-summary {
   position: sticky;
   inset-block-start: 0;
-  z-index: var(--o-layer-sticky);
+  z-index: var(--k-layer-sticky);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--o-space-4);
-  padding-block: var(--o-space-4);
-  background: var(--o-color-canvas);
+  gap: var(--k-space-4);
+  padding-block: var(--k-space-4);
+  background: var(--k-color-canvas);
 }
 .reconcile-summary__figures {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-4) var(--o-space-7);
+  gap: var(--k-space-4) var(--k-space-7);
   margin: 0;
 }
 .reconcile-summary__figure dt {
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
-  line-height: var(--o-text-sm-lh);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-text-sm-lh);
 }
 .reconcile-summary__figure dd {
   margin: 0;
@@ -100,12 +100,12 @@ const ticked = computed(() =>
 .reconcile-summary__difference dd {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-space-2);
-  font-size: var(--o-text-xl);
-  line-height: var(--o-text-xl-lh);
-  font-weight: var(--o-weight-semibold);
+  gap: var(--k-space-2);
+  font-size: var(--k-text-xl);
+  line-height: var(--k-text-xl-lh);
+  font-weight: var(--k-weight-semibold);
 }
 .reconcile-summary__difference--balanced dd {
-  color: var(--o-color-success);
+  color: var(--k-color-success);
 }
 </style>

@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use zeroize::Zeroizing;
 
 /// The keychain service every entry is filed under.
-pub const SERVICE: &str = "ocash";
+pub const SERVICE: &str = "KuduCash";
 
 #[derive(Debug, thiserror::Error)]
 pub enum KeyStoreError {
@@ -16,7 +16,7 @@ pub enum KeyStoreError {
     Failed,
 }
 
-/// Secrets stored by account name under the service `ocash`.
+/// Secrets stored by account name under the service `KuduCash`.
 pub trait KeyStore: Send + Sync {
     fn available(&self) -> bool;
     fn get(&self, account: &str) -> Result<Option<Zeroizing<Vec<u8>>>, KeyStoreError>;
@@ -155,12 +155,12 @@ mod tests {
     fn os_keychain_round_trip() {
         let k = OsKeyStore;
         assert!(k.available());
-        k.set("ocash-test-entry", b"secret").unwrap();
+        k.set("kuducash-test-entry", b"secret").unwrap();
         assert_eq!(
-            k.get("ocash-test-entry").unwrap().unwrap().as_slice(),
+            k.get("kuducash-test-entry").unwrap().unwrap().as_slice(),
             b"secret"
         );
-        k.delete("ocash-test-entry").unwrap();
-        assert!(k.get("ocash-test-entry").unwrap().is_none());
+        k.delete("kuducash-test-entry").unwrap();
+        assert!(k.get("kuducash-test-entry").unwrap().is_none());
     }
 }

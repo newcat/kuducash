@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { ImportGnucashDto, ImportGnucashRequest } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { resetToasts } from '@/design-system/components/toast'
@@ -15,7 +15,7 @@ function done(over: Partial<Extract<ImportGnucashDto, { kind: 'done' }>> = {}): 
   return {
     kind: 'done',
     book: { ...BOOK, name: 'Household', encrypted: false },
-    file_name: 'Household.ocash',
+    file_name: 'Household.kuducash',
     recovery_key: null,
     report: aReport({
       counts: { ...aReport().counts, transactions: 12412 },
@@ -42,7 +42,7 @@ async function flow(
     handlers: {
       ...book,
       book_overview: (r) => {
-        if (!opened || !book.book_overview) throw new OcashError('session.missing')
+        if (!opened || !book.book_overview) throw new KuduCashError('session.missing')
         return book.book_overview(r)
       },
       list_books: () => ({ books: [] }),
@@ -54,7 +54,7 @@ async function flow(
       }),
       book_files_exist: (r) => ({ exists: r.paths.map(() => true) }),
       create_defaults: () => ({ folder: '/home/anna/Dokumente' }),
-      preview_book_file: (r) => ({ file_name: `${r.name}.ocash` }),
+      preview_book_file: (r) => ({ file_name: `${r.name}.kuducash` }),
       keychain_available: () => ({ available: true }),
       estimate_passphrase: () => STRONG,
       import_check: () =>
@@ -178,8 +178,8 @@ describe('import steps 3 and 4, the import and its result', () => {
     await settle()
     expect(shell.state.kind).toBe('open')
     expect(router.currentRoute.value.path).toBe('/overview')
-    expect(JSON.parse(localStorage.getItem('ocash.recent.v1') ?? '[]')).toEqual([
-      expect.objectContaining({ path: '/home/anna/Dokumente/Household.ocash' }),
+    expect(JSON.parse(localStorage.getItem('kuducash.recent.v1') ?? '[]')).toEqual([
+      expect.objectContaining({ path: '/home/anna/Dokumente/Household.kuducash' }),
     ])
   })
 
@@ -218,7 +218,7 @@ describe('import steps 3 and 4, the import and its result', () => {
     await settle()
     expect(
       screen.getByText(
-        "ocash made a mistake importing this book, so it didn't keep the result. Your GnuCash file is unchanged. Please report this problem.",
+        "KuduCash made a mistake importing this book, so it didn't keep the result. Your GnuCash file is unchanged. Please report this problem.",
       ),
     ).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Save details…' }))
@@ -250,7 +250,7 @@ describe('import steps 3 and 4, the import and its result', () => {
 
   it('a cancelled import returns to step 4 with its message', async () => {
     await flow('desktop', () => {
-      throw new OcashError('import.cancelled')
+      throw new KuduCashError('import.cancelled')
     })
     await cont()
     await cont()

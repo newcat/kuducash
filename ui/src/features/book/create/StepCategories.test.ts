@@ -71,7 +71,7 @@ describe('setup step 4: categories, and after setup', () => {
   })
 
   it('FEAT-BOOK-CREATE-AC9: German UI sends German category names', async () => {
-    localStorage.setItem('ocash.prefs.v1', JSON.stringify({ language: 'de', formats: 'de-DE' }))
+    localStorage.setItem('kuducash.prefs.v1', JSON.stringify({ language: 'de', formats: 'de-DE' }))
     const { client } = await toCategories()
     expect(screen.getByRole('heading', { name: 'Mit einigen Kategorien beginnen?' })).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Fertig' }))
@@ -118,14 +118,14 @@ describe('setup step 4: categories, and after setup', () => {
     ])
   })
 
-  it('FEAT-BOOK-CREATE-AC11: Finish opens Overview, toasts "Your book is ready.", title "<name> — ocash"', async () => {
+  it('FEAT-BOOK-CREATE-AC11: Finish opens Overview, toasts "Your book is ready.", title "<name> — KuduCash"', async () => {
     const { router, shell } = await toCategories()
     await userEvent.click(screen.getByRole('button', { name: 'Finish' }))
     await settle()
     expect(router.currentRoute.value.path).toBe('/overview')
     expect(useToast().toasts.value.map((t) => t.text)).toContain('Your book is ready.')
-    expect(windowTitle(shell.state)).toBe('Meine Finanzen — ocash')
-    expect(document.title).toContain('Meine Finanzen — ocash')
+    expect(windowTitle(shell.state)).toBe('Meine Finanzen — KuduCash')
+    expect(document.title).toContain('Meine Finanzen — KuduCash')
   })
 
   it('FEAT-BOOK-CREATE-AC10: leaving after step 2 and reopening the book shows no setup flow', async () => {

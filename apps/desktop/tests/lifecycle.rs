@@ -4,8 +4,8 @@
 mod common;
 
 use common::{Harness, PASSPHRASE, call, code, ok};
-use ocash_app::secret::BookKey;
-use ocash_desktop::windows::PendingMigration;
+use kuducash_app::secret::BookKey;
+use kuducash_desktop::windows::PendingMigration;
 use serde_json::json;
 use tauri::Manager;
 
@@ -59,15 +59,15 @@ fn feat_book_create_ac3_preview_does_not_create_files() {
         "preview_book_file",
         json!({"folder": folder, "name": "Haus: 2026"}),
     );
-    assert_eq!(out["file_name"], "Haus- 2026.ocash");
+    assert_eq!(out["file_name"], "Haus- 2026.kuducash");
     assert!(std::fs::read_dir(&h.dir).unwrap().next().is_none());
-    std::fs::write(h.dir.join("Haus- 2026.ocash"), b"x").unwrap();
+    std::fs::write(h.dir.join("Haus- 2026.kuducash"), b"x").unwrap();
     let out = ok(
         &main,
         "preview_book_file",
         json!({"folder": folder, "name": "Haus: 2026"}),
     );
-    assert_eq!(out["file_name"], "Haus- 2026 (2).ocash");
+    assert_eq!(out["file_name"], "Haus- 2026 (2).kuducash");
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn create_book_registers_window_handle_and_remembers_when_asked() {
     );
     assert_eq!(out["book"]["encrypted"], true);
     assert_eq!(out["recovery_key"].as_str().unwrap().len(), 69);
-    assert_eq!(out["file_name"], "Safe.ocash");
+    assert_eq!(out["file_name"], "Safe.kuducash");
     assert_eq!(
         ok(&main, "book_overview", json!({}))["book"]["name"],
         "Safe",
@@ -106,11 +106,12 @@ fn create_book_registers_window_handle_and_remembers_when_asked() {
 fn window_start_returns_pending_path_once() {
     let h = Harness::new();
     let main = h.window("main");
-    h.desktop().set_pending_path("main", h.dir.join("A.ocash"));
+    h.desktop()
+        .set_pending_path("main", h.dir.join("A.kuducash"));
     let first = ok(&main, "window_start", json!({}));
     assert_eq!(
         first["pending_path"],
-        json!(h.dir.join("A.ocash").to_str().unwrap())
+        json!(h.dir.join("A.kuducash").to_str().unwrap())
     );
     assert_eq!(
         ok(&main, "window_start", json!({}))["pending_path"],

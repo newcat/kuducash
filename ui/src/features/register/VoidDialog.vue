@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import OButton from '@/design-system/components/OButton.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 
 /** Void… (FEAT-REGISTER 10.7): a reason is required (DOM-TRANSACTION rule 13). */
 const emit = defineEmits<{ confirm: [reason: string]; close: [] }>()
@@ -23,30 +23,30 @@ function onOpen(value: boolean) {
 </script>
 
 <template>
-  <ODialog :open="open" :title="t('register.void.title')" @update:open="onOpen">
+  <KDialog :open="open" :title="t('register.void.title')" @update:open="onOpen">
     <form class="void-dialog" novalidate @submit.prevent="submit">
-      <OField :label="t('register.void.reason')">
-        <OTextInput v-model="reason" />
-      </OField>
+      <KField :label="t('register.void.reason')">
+        <KTextInput v-model="reason" />
+      </KField>
       <footer class="void-dialog__footer">
-        <OButton @click="emit('close')">{{ t('register.void.cancel') }}</OButton>
-        <OButton variant="primary" type="submit" :disabled="!ready">
+        <KButton @click="emit('close')">{{ t('register.void.cancel') }}</KButton>
+        <KButton variant="primary" type="submit" :disabled="!ready">
           {{ t('register.void.submit') }}
-        </OButton>
+        </KButton>
       </footer>
     </form>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .void-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .void-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

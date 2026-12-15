@@ -3,16 +3,16 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountDto, DateText, DecimalText, SignModeDto } from '@/api/generated/types'
 import { useClient } from '@/api'
-import type { OcashError } from '@/api/errors'
+import type { KuduCashError } from '@/api/errors'
 import { presentError } from '@/api/present'
-import { useAllCommodities, useOcashMutation } from '@/api/queries'
-import OButton from '@/design-system/components/OButton.vue'
-import OAmountInput from '@/design-system/components/OAmountInput.vue'
-import ODateInput from '@/design-system/components/ODateInput.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OSkeleton from '@/design-system/components/OSkeleton.vue'
+import { useAllCommodities, useKuduCashMutation } from '@/api/queries'
+import KButton from '@/design-system/components/KButton.vue'
+import KAmountInput from '@/design-system/components/KAmountInput.vue'
+import KDateInput from '@/design-system/components/KDateInput.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
@@ -84,7 +84,7 @@ const hint = computed(() =>
     : undefined,
 )
 
-const save = useOcashMutation({
+const save = useKuduCashMutation({
   mutationFn: (input: { date: DateText; balance: DecimalText }) =>
     client.call('start_reconciliation', {
       account: props.account.id,
@@ -106,7 +106,7 @@ async function submit() {
     emit('continued')
   } catch (e) {
     error.value = presentError(
-      e as OcashError,
+      e as KuduCashError,
       (k, p) => t(k, p ?? {}),
       (k) => i18n.te(k),
     ).message
@@ -126,60 +126,60 @@ const title = computed(() => t('reconcile.heading', { account: props.account.nam
 </script>
 
 <template>
-  <ODialog :open="open" :title="title" @update:open="onOpen">
-    <OSkeleton v-if="start.isPending.value" :rows="3" />
-    <OInlineMessage v-else-if="start.isError.value" tone="danger">
+  <KDialog :open="open" :title="title" @update:open="onOpen">
+    <KSkeleton v-if="start.isPending.value" :rows="3" />
+    <KInlineMessage v-else-if="start.isError.value" tone="danger">
       {{
         presentError(
-          start.error.value as OcashError,
+          start.error.value as KuduCashError,
           (k, p) => t(k, p ?? {}),
           (k) => i18n.te(k),
         ).message
       }}
-    </OInlineMessage>
+    </KInlineMessage>
     <form v-else class="statement" novalidate @submit.prevent="submit">
-      <OInlineMessage v-if="changed" tone="warning">
+      <KInlineMessage v-if="changed" tone="warning">
         {{ changed }}
         <template v-if="start.data.value?.since !== null" #action>
-          <OButton @click="showChanges">{{ t('reconcile.show_changes') }}</OButton>
+          <KButton @click="showChanges">{{ t('reconcile.show_changes') }}</KButton>
         </template>
-      </OInlineMessage>
-      <OField :label="t('reconcile.dialog.date')">
-        <ODateInput v-model="date" :label="t('reconcile.dialog.date')" />
-      </OField>
-      <OField :label="label" v-bind="hint ? { hint } : {}">
-        <OAmountInput
+      </KInlineMessage>
+      <KField :label="t('reconcile.dialog.date')">
+        <KDateInput v-model="date" :label="t('reconcile.dialog.date')" />
+      </KField>
+      <KField :label="label" v-bind="hint ? { hint } : {}">
+        <KAmountInput
           v-model="balance"
           :commodity="view"
           :label="label"
           @update:valid="balanceValid = $event"
         />
-      </OField>
+      </KField>
       <p class="statement__start">{{ startingPoint }}</p>
-      <OInlineMessage v-if="error" tone="danger">{{ error }}</OInlineMessage>
+      <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
       <footer class="statement__footer">
-        <OButton @click="onOpen(false)">{{ t('reconcile.dialog.cancel') }}</OButton>
-        <OButton variant="primary" type="submit" :disabled="!ready">
+        <KButton @click="onOpen(false)">{{ t('reconcile.dialog.cancel') }}</KButton>
+        <KButton variant="primary" type="submit" :disabled="!ready">
           {{ t('reconcile.dialog.continue') }}
-        </OButton>
+        </KButton>
       </footer>
     </form>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .statement {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .statement__start {
   margin: 0;
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .statement__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

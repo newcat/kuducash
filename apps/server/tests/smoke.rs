@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use ocash_app::SystemClock;
-use ocash_server::{AppState, config::Config, serve};
+use kuducash_app::SystemClock;
+use kuducash_server::{AppState, config::Config, serve};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 #[tokio::test]
@@ -18,7 +18,7 @@ async fn serves_on_a_real_socket() {
     let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
     let body = "{}";
     let request = format!(
-        "POST /api/v1/server_info HTTP/1.1\r\nHost: {addr}\r\nOrigin: http://{addr}\r\nContent-Type: application/json\r\nX-Ocash-Request: 1\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        "POST /api/v1/server_info HTTP/1.1\r\nHost: {addr}\r\nOrigin: http://{addr}\r\nContent-Type: application/json\r\nX-KuduCash-Request: 1\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     );
     stream.write_all(request.as_bytes()).await.unwrap();

@@ -41,7 +41,7 @@ What users love about it:
 - **QuickFill**: typing a known description fills in the rest.
 - One place to see and fix everything.
 
-ocash keeps the speed and QuickFill and drops the rest:
+KuduCash keeps the speed and QuickFill and drops the rest:
 
 - Plain labels that match the account's kind.
 - One row per transaction, with a split editor that opens in place.
@@ -53,7 +53,7 @@ ocash keeps the speed and QuickFill and drops the rest:
 
 - As a primary user, I want to record "42.50 at REWE for groceries from Checking" in a
   few seconds, using only the keyboard.
-- As a primary user, I want ocash to remember how I recorded a payee last time, so that
+- As a primary user, I want KuduCash to remember how I recorded a payee last time, so that
   repeated entries are almost automatic.
 - As a primary user, I want to split one receipt across several categories and see
   how much is still left to assign.
@@ -74,7 +74,7 @@ ocash keeps the speed and QuickFill and drops the rest:
    account name as `h1`; the primary action **Add transaction**; and an overflow menu with
    _Reconcile…_ (FEAT-RECONCILE), _Edit account…_ (FEAT-ACCOUNTS), _Include
    sub-accounts_ (toggle, section 8), _Show history_ (DOM-HISTORY), _Go to date…_.
-3. **Summary strip** below the header, with `OAmount` values and plain labels:
+3. **Summary strip** below the header, with `KAmount` values and plain labels:
    - **Balance**: the account's balance as of today (post dates up to and including
      today).
    - **Cleared**: the sum of splits that are `Cleared` or `Reconciled` (accounts only,
@@ -83,7 +83,7 @@ ocash keeps the speed and QuickFill and drops the rest:
      only when such transactions exist.
      All values come from the core. The UI does no accounting (CLAUDE.md §5.4).
 4. **Filter bar** (section 9) below the summary strip, then the register table
-   (`ORegister`, built on `OTable`, UX-DESIGN-SYSTEM).
+   (`KRegister`, built on `KTable`, UX-DESIGN-SYSTEM).
 
 ### 2. Rows
 
@@ -99,7 +99,7 @@ ocash keeps the speed and QuickFill and drops the rest:
 4. **Upcoming transactions** (post date after today, in the device's local date) are
    separated from the rest by a labelled divider, "Upcoming", and their text uses
    `text-muted`.
-5. **Voided transactions** stay in place with an `OBadge` "Voided". The original amount
+5. **Voided transactions** stay in place with an `KBadge` "Voided". The original amount
    is shown struck through, with the screen-reader text "voided, was minus 42 euros 50".
    They contribute zero to the running balance (DOM-TRANSACTION rule 13).
 6. **Reconcile state** is shown as an icon with a tooltip and accessible name: empty for
@@ -109,13 +109,13 @@ ocash keeps the speed and QuickFill and drops the rest:
    cell reads "Several categories (3)"), in expert mode more than two splits ("– split
    transaction –"), or when **any of its splits has a memo** (resolved question 20).
    Voided rows don't expand.
-   - A disclosure button (`OIconButton`, chevron) at the start of the Category cell
+   - A disclosure button (`KIconButton`, chevron) at the start of the Category cell
      expands and collapses the row. Its accessible name is "Show categories" or "Hide
      categories" ("Show splits" or "Hide splits" in expert mode), and it carries
      `aria-expanded`.
    - With such a row selected, `Space` expands or collapses it (command
      `transaction.toggleLines`). The arrow keys keep moving between cells
-     (UX-DESIGN-SYSTEM, `OTable`), so they don't expand.
+     (UX-DESIGN-SYSTEM, `KTable`), so they don't expand.
    - Expanded, the row shows one read-only **line** per split below its main line, in
      the register's columns: the memo in the Description column (indented, `text-muted`),
      the account in the Category (Transfer) column with its path in a tooltip as in 3.1,
@@ -217,21 +217,21 @@ Credit.
    - From another view, `N` opens the last used account's register, or Overview's quick
      entry if there isn't one (Overview is out of scope here).
 2. **Fields, in Tab order:**
-   1. **Date** (`ODateInput`). Default: the date of the last transaction entered in this
+   1. **Date** (`KDateInput`). Default: the date of the last transaction entered in this
       register during this session, otherwise today. That way a batch of old receipts
       keeps its date.
    2. **Number**: only in expert mode, or when the Number column is visible.
-   3. **Description** (`OCombobox` with free text), with QuickFill suggestions (section 6).
-   4. **Category / account** (`OCombobox`): every non-placeholder account except this
+   3. **Description** (`KCombobox` with free text), with QuickFill suggestions (section 6).
+   4. **Category / account** (`KCombobox`): every non-placeholder account except this
       one. Categories are listed first in plain mode, grouped as in the sidebar, as
-      `OCombobox` tree options (UX-DESIGN-SYSTEM 11): a tree of names, with
+      `KCombobox` tree options (UX-DESIGN-SYSTEM 11): a tree of names, with
       placeholder accounts and the parents of listed accounts as heading rows that
       can't be chosen, while nothing is typed; name and parent path while searching;
       the closed field shows the account's name. Hidden accounts are listed only when the typed text matches them, and
       are marked as hidden. A "Create category '…'" option is offered when nothing
       matches (section 5.7).
-   5. **Amount** (`OAmountInput`, NFR-I18N 4), followed by the **direction control**: a
-      two-option `ORadioGroup` with the labels from section 4.1, defaulting to the
+   5. **Amount** (`KAmountInput`, NFR-I18N 4), followed by the **direction control**: a
+      two-option `KRadioGroup` with the labels from section 4.1, defaulting to the
       account's default direction.
    6. **Split**: a button (in plain mode labelled "Split", described as "Split across
       several categories") that opens the split editor (section 7).
@@ -245,7 +245,7 @@ Credit.
    - What you type matches what you'll see: `+2400` is shown as `+2,400.00`, and `42.50`
      with the default direction "Money out" is shown as `−42.50`.
 4. **Direction control keyboard:** arrow keys switch between the two options, per
-   `ORadioGroup`. It is in the Tab order.
+   `KRadioGroup`. It is in the Tab order.
 5. **Saving:** `Enter` in any field of the entry row saves, when the transaction is
    valid, in the Note field too (`Shift+Enter` starts a new line there). On success:
    - the new row appears in order,
@@ -267,7 +267,7 @@ Credit.
    top-level Expense category (when the direction is the `−` side of an asset or
    liability account) or a top-level Income category (when it's the `+` side) named
    "Coffee", in the transaction currency. It's then selected in the field.
-   "Create category…" (with an ellipsis) opens a short `ODialog` to pick the parent and
+   "Create category…" (with an ellipsis) opens a short `KDialog` to pick the parent and
    class instead. Account creation is its own command and its own history entry
    (DOM-HISTORY rule 4).
 8. **Different commodities:** when the chosen other account's commodity differs from this
@@ -360,7 +360,7 @@ Credit.
      the same direction convention as this account's total. A line's amount can be
      entered with the opposite direction (e.g. a refund within a receipt), using the
      line's sign rules from section 5.3: typing `+` or `−`, or the line's **direction
-     button** after the amount (an `OIconButton` named after the direction it switches
+     button** after the amount (an `KIconButton` named after the direction it switches
      to, e.g. "Switch to Money in"). The line shows its amount signed. The line's remove
      button follows it.
    - A footer, right-aligned with the Amount column, shows **"Left to assign"**: total minus the sum of the lines. When it isn't
@@ -379,9 +379,9 @@ Credit.
 4. **Saving requires balance.** `Enter` with a non-zero "left to assign" doesn't save.
    It shows the inline error "Assign the remaining €12.00, or change the total." with a
    quick action **"Put the rest in…"**, which focuses a category picker that adds a line
-   for the remainder. ocash never creates an imbalance account (DOM-TRANSACTION, Out
+   for the remainder. KuduCash never creates an imbalance account (DOM-TRANSACTION, Out
    of scope).
-5. Removing a line: the line's remove button (an `OIconButton` "Remove line", in the Tab
+5. Removing a line: the line's remove button (an `KIconButton` "Remove line", in the Tab
    order after the line's amount) or the palette command. There is no shortcut, because
    `Mod+Delete` and `Cmd+Backspace` already edit text inside fields. A transaction can't
    be reduced to fewer than two splits: the editor then collapses back to the simple
@@ -420,7 +420,7 @@ Credit.
 ### 10. Editing, voiding, deleting
 
 1. **Selecting:** arrow keys, Home and End, and Page Up and Page Down move the selected
-   row (`OTable` grid navigation). A single click selects.
+   row (`KTable` grid navigation). A single click selects.
 2. **Editing:** `Enter` or a double click on a selected row turns it into an edit row with
    the same fields as the entry row (section 5) and the split editor if needed.
    - `Enter` focuses the Description field.
@@ -450,7 +450,7 @@ Credit.
 6. **Delete:** `Delete` (Windows, Linux) or `Cmd+Backspace` (macOS) on a selected row,
    or via the menu. The transaction is deleted immediately, and a toast "Deleted
    transaction 'REWE Markt'" offers **Undo** (UX-PRINCIPLES P5, DOM-HISTORY).
-7. **Void…** opens a short `ODialog` with a required **Reason** field ("Why are you
+7. **Void…** opens a short `KDialog` with a required **Reason** field ("Why are you
    voiding this transaction?"). Confirming voids it (DOM-TRANSACTION rule 13), and the
    toast offers **Undo**. **Unvoid** runs immediately. Voided rows can't be edited until
    they're unvoided (rule 15); the edit command is unavailable, with the explanation
@@ -470,7 +470,7 @@ Credit.
 
 ### 11. Large registers
 
-1. The register is virtualised (`OTable`). The core delivers rows in pages, **with the
+1. The register is virtualised (`KTable`). The core delivers rows in pages, **with the
    running balance already computed for each row**, for any position in the
    account's history. Jumping to a date or to a transaction loads only the pages
    around it. "Go to date…" lands on the last transaction on or before that date in
@@ -479,11 +479,11 @@ Credit.
 2. With the reference book of NFR-PERFORMANCE, opening the register shows the first rows
    within 1 s, scrolling stays smooth, and "Go to date…" lands within 1 s
    (NFR-PERFORMANCE budgets).
-3. While a page loads, `OSkeleton` rows are shown in its place (UX-DESIGN-SYSTEM).
+3. While a page loads, `KSkeleton` rows are shown in its place (UX-DESIGN-SYSTEM).
 
 ### 12. States
 
-1. **Empty account** (`OEmptyState`): "No transactions yet. Add one, or import a bank
+1. **Empty account** (`KEmptyState`): "No transactions yet. Add one, or import a bank
    statement." with **Add transaction** (primary) and **Import…** (FEAT-IMPORT-BANK).
    **Import…** opens the statement import for this account.
 2. **Filter with no results:** "No transactions match these filters." with **Clear
@@ -764,7 +764,7 @@ The same transaction in the edit row: every value stays where it was.
 - Attachments (receipts), tags, and payee management.
 - Quick entry on the Overview.
 - Date-field keyboard tricks (e.g. `+`/`-` to change the day), because they conflict with
-  typing separators in `ODateInput`.
+  typing separators in `KDateInput`.
 - Printing the register, and exporting it (FEAT-EXPORT).
 
 ## Open questions
@@ -791,7 +791,7 @@ None.
    _Proposal accepted_
 4. **Saving when leaving a row.** Should a valid edit save automatically when focus leaves
    the row (section 10.3), like GnuCash, or only on `Enter`? (Proposal: save on leaving.
-   There's no Save button anywhere else in ocash, and undo covers mistakes.)
+   There's no Save button anywhere else in KuduCash, and undo covers mistakes.)
    _Proposal accepted_
 5. **One draft per register.** Is it acceptable to block a second edit while a draft
    exists (section 10.4), instead of allowing several drafts? (Proposal: yes. It's
@@ -839,7 +839,7 @@ None.
     with the typed name, returning to the entry with the new category selected.)
     _Proposal accepted_
 14. **A Save button on the entry row.** Resolved question 4 says there's no Save button
-    anywhere in ocash, but a mouse user can't finish a new entry without one: only `Enter`
+    anywhere in KuduCash, but a mouse user can't finish a new entry without one: only `Enter`
     saves it, and leaving the entry row keeps it unsaved. (Proposal: keep a visible
     **Save** button at the end of the entry row and the edit row, beside `Enter`. "No Save
     button" in the motivation then means no Save for the book, as DOM-BOOK rule 16 says.)
@@ -881,7 +881,7 @@ None.
     who know GnuCash expect "Note" to be the transaction's **notes**, which GnuCash's
     double-line mode shows on the second line. A GnuCash import fills the notes, so a
     note from GnuCash is stored but shown nowhere in the register, while a "note" typed in
-    ocash is really a memo. (Proposal:
+    KuduCash is really a memo. (Proposal:
     - **Row:** the second line under Description shows the transaction's notes in
       `text-muted`. Notes with several lines show their first line, ending in "…", with
       the full text in a tooltip and in the cell's accessible text. The memo of this

@@ -2,8 +2,8 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import OButton from '@/design-system/components/OButton.vue'
-import ODialog from '@/design-system/components/ODialog.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
 import CurrentKeyField from './CurrentKeyField.vue'
 import { openDialog } from './dialogs'
 import { useProtectionError } from './errors'
@@ -61,7 +61,7 @@ async function show(): Promise<void> {
 </script>
 
 <template>
-  <ODialog
+  <KDialog
     v-model:open="open"
     :title="recoveryKey ? t('protection.step.title') : t('protection.show.title')"
     v-bind="recoveryKey ? { description: t('protection.show.current') } : {}"
@@ -75,12 +75,12 @@ async function show(): Promise<void> {
         :readonly="pending"
       />
       <div class="dialog-form__actions">
-        <OButton type="submit" variant="primary" :pending="pending">{{
+        <KButton type="submit" variant="primary" :pending="pending">{{
           t('protection.show.submit')
-        }}</OButton>
-        <OButton variant="ghost" :disabled="pending" @click="close">{{
+        }}</KButton>
+        <KButton variant="ghost" :disabled="pending" @click="close">{{
           t('protection.cancel')
-        }}</OButton>
+        }}</KButton>
       </div>
     </form>
     <RecoveryKeyStep
@@ -91,23 +91,23 @@ async function show(): Promise<void> {
       @done="close"
       @skipped="close"
     />
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .dialog-form {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .dialog-form__hint {
   margin: 0;
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .dialog-form__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 </style>

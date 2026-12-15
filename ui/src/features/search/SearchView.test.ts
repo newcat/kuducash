@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { SearchPageRequest, SearchTotalRequest } from '@/api/generated/types'
 import { useConnectionStore } from '@/stores/connection'
 import { PREFS_KEY } from '@/stores/prefs'
@@ -20,7 +20,7 @@ const squash = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim()
 /** The text a sighted user reads: without the screen-reader duplicates. */
 const visible = (el: Element): string => {
   const clone = el.cloneNode(true) as Element
-  for (const hidden of clone.querySelectorAll('.o-visually-hidden')) hidden.remove()
+  for (const hidden of clone.querySelectorAll('.k-visually-hidden')) hidden.remove()
   return squash(clone.textContent)
 }
 const rowTexts = () =>
@@ -157,7 +157,7 @@ describe('SearchView', () => {
     expect(visible(cell.querySelector('.search-view__line') as Element)).toBe('REWE Markt')
     expect([...cell.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['shop', 'milk'])
     // The full notes are in the cell's accessible text (and its tooltip).
-    expect(squash(cell.querySelector('.o-visually-hidden')?.textContent ?? null)).toBe(
+    expect(squash(cell.querySelector('.k-visually-hidden')?.textContent ?? null)).toBe(
       'Weekly shop Receipt in drawer',
     )
     // The notes line comes before the matched memo.
@@ -173,7 +173,7 @@ describe('SearchView', () => {
     const cell = row.querySelectorAll('[role="gridcell"]')[1] as HTMLElement
     const lines = [...cell.querySelectorAll('.search-view__note')].map((l) => visible(l))
     expect(lines).toEqual(['Weekly shop'])
-    expect(cell.querySelector('.o-visually-hidden')).toBeNull()
+    expect(cell.querySelector('.k-visually-hidden')).toBeNull()
   })
 
   it('FEAT-SEARCH-AC4: Spent · Received without an account; choosing Groceries sends it and shows Total … spent with its signed amounts', async () => {
@@ -459,13 +459,13 @@ describe('SearchView', () => {
     expect(v.querySelector('s')?.textContent).toBe('€42.50')
     expect(v.textContent).toContain('voided, was')
     const u = rows.find((r) => r.textContent.includes('Rent next month')) as HTMLElement
-    expect(u.className).toContain('o-table__row--muted')
-    expect(v.className).not.toContain('o-table__row--muted')
+    expect(u.className).toContain('k-table__row--muted')
+    expect(v.className).not.toContain('k-table__row--muted')
   })
 
   it('FEAT-SEARCH-AC20: the count is announced politely, and the From and To columns are labelled in plain mode', async () => {
     await open('/search', BOOK)
-    const live = document.querySelector('[aria-live="polite"].o-visually-hidden') as HTMLElement
+    const live = document.querySelector('[aria-live="polite"].k-visually-hidden') as HTMLElement
     await waitFor(() => {
       expect(live.textContent).toBe('2 transactions')
     })
@@ -527,7 +527,7 @@ describe('SearchView', () => {
   it('disconnected keeps results and sends no new queries', async () => {
     const mounted = await open('/search', BOOK, {
       session_status: () => {
-        throw new OcashError('client.network')
+        throw new KuduCashError('client.network')
       },
     })
     const before = mounted.client.calls.filter((c) => c.name.startsWith('search_')).length
@@ -541,11 +541,11 @@ describe('SearchView', () => {
     expect(searchBox().matches(':disabled')).toBe(false)
   })
 
-  it('error shows OInlineMessage with Try again and keeps the criteria', async () => {
+  it('error shows KInlineMessage with Try again and keeps the criteria', async () => {
     let broken = true
     const mounted = await open('/search?period=this_year', BOOK, {
       search_page: (r: SearchPageRequest) => {
-        if (broken) throw new OcashError('app.failed')
+        if (broken) throw new KuduCashError('app.failed')
         const found = matching(BOOK(), r.criteria)
         return { total: found.length, offset: r.offset, rows: found }
       },

@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import Decimal from 'decimal.js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type {
   AccountDto,
   CommodityDto,
@@ -552,7 +552,7 @@ describe('entry row', () => {
   it('a core error keeps the row in edit state with the message inline', async () => {
     const { handlers } = book({
       save_entry: () => {
-        throw new OcashError('entry.unassigned')
+        throw new KuduCashError('entry.unassigned')
       },
     })
     await open('/accounts/checking', handlers)
@@ -846,7 +846,7 @@ describe('entry row', () => {
             (acc, l) => acc.minus(l.portion.value),
             new Decimal(r.form.total.value),
           )
-          if (!rest.isZero()) throw new OcashError('entry.unassigned')
+          if (!rest.isZero()) throw new KuduCashError('entry.unassigned')
           return {
             seq: 1,
             value: {

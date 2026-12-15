@@ -4,9 +4,9 @@ import { useI18n } from 'vue-i18n'
 import type { OverviewPeriodDto } from '@/api/generated/types'
 import { localToday, useAllAccounts } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
-import OButton from '@/design-system/components/OButton.vue'
-import OEmptyState from '@/design-system/components/OEmptyState.vue'
-import OPending from '@/design-system/components/OPending.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KEmptyState from '@/design-system/components/KEmptyState.vue'
+import KPending from '@/design-system/components/KPending.vue'
 import { useDelayedFlag } from '@/design-system/components/pending'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { usePrefsStore } from '@/stores/prefs'
@@ -60,25 +60,25 @@ const showPending = useDelayedFlag(computed(() => fetching.value > 0))
 <template>
   <ViewHeader :title="t('overview.title')">
     <template #primary>
-      <OButton variant="primary" :disabled="!canAdd" @click="void addTransaction?.run()">{{
+      <KButton variant="primary" :disabled="!canAdd" @click="void addTransaction?.run()">{{
         addLabel
-      }}</OButton>
+      }}</KButton>
     </template>
   </ViewHeader>
   <div class="overview">
-    <OPending v-if="showPending" />
-    <OEmptyState v-if="emptyBook" :title="t('overview.empty_hint')" text="">
+    <KPending v-if="showPending" />
+    <KEmptyState v-if="emptyBook" :title="t('overview.empty_hint')" text="">
       <template #actions>
-        <OButton variant="primary" :disabled="!canAdd" @click="void addTransaction?.run()">{{
+        <KButton variant="primary" :disabled="!canAdd" @click="void addTransaction?.run()">{{
           addLabel
-        }}</OButton>
-        <OButton
+        }}</KButton>
+        <KButton
           v-if="importStatement?.available() ?? false"
           @click="void importStatement?.run()"
-          >{{ t('command.account.import_statement') }}</OButton
+          >{{ t('command.account.import_statement') }}</KButton
         >
       </template>
-    </OEmptyState>
+    </KEmptyState>
     <template v-else>
       <div class="overview__tiles">
         <NetWorthTile :today="today" :period="period" />
@@ -97,14 +97,14 @@ const showPending = useDelayedFlag(computed(() => fetching.value > 0))
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-6);
-  padding: var(--o-space-4);
+  gap: var(--k-space-6);
+  padding: var(--k-space-4);
 }
 /* Three tiles in a row; they stack when the view is narrow. */
 .overview__tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 @container (max-inline-size: 48rem) {
   .overview__tiles {

@@ -81,14 +81,14 @@ const label = computed(() => {
 
 <style scoped>
 .top-spending__empty {
-  font-size: var(--o-text-md);
-  font-weight: var(--o-weight-regular);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-md);
+  font-weight: var(--k-weight-regular);
+  color: var(--k-color-text-muted);
 }
 .top-spending {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -96,19 +96,19 @@ const label = computed(() => {
 .top-spending__row {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: var(--o-space-2) var(--o-space-3);
+  gap: var(--k-space-2) var(--k-space-3);
 }
 .top-spending__amount {
-  font-variant-numeric: var(--o-font-numeric);
+  font-variant-numeric: var(--k-font-numeric);
 }
 .top-spending__track {
   grid-column: 1 / -1;
-  block-size: var(--o-space-3);
+  block-size: var(--k-space-3);
 }
 .top-spending__bar {
   display: block;
   block-size: 100%;
-  background: var(--o-color-chart-1);
-  border-radius: var(--o-radius-sm);
+  background: var(--k-color-chart-1);
+  border-radius: var(--k-radius-sm);
 }
 </style>

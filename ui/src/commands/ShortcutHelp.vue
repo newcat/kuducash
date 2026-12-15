@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ODialog from '@/design-system/components/ODialog.vue'
-import OField from '@/design-system/components/OField.vue'
-import OKbd from '@/design-system/components/OKbd.vue'
-import OTextInput from '@/design-system/components/OTextInput.vue'
+import KDialog from '@/design-system/components/KDialog.vue'
+import KField from '@/design-system/components/KField.vue'
+import KKbd from '@/design-system/components/KKbd.vue'
+import KTextInput from '@/design-system/components/KTextInput.vue'
 import { usePlatform } from '@/platform/platform'
 import { usePrefsStore } from '@/stores/prefs'
 import { useShellStore } from '@/stores/shell'
@@ -44,11 +44,11 @@ const entries = computed(() => {
 </script>
 
 <template>
-  <ODialog v-model:open="shell.helpOpen" :title="t('command.help.title')">
+  <KDialog v-model:open="shell.helpOpen" :title="t('command.help.title')">
     <div class="shortcut-help">
-      <OField :label="t('command.help.filter')">
-        <OTextInput v-model="filter" type="search" />
-      </OField>
+      <KField :label="t('command.help.filter')">
+        <KTextInput v-model="filter" type="search" />
+      </KField>
       <p v-if="!prefs.prefs.singleKeyShortcuts" class="shortcut-help__note">
         {{ t('command.help.single_key_off_hint') }}
       </p>
@@ -65,7 +65,7 @@ const entries = computed(() => {
             >
               <dt>{{ e.label }}</dt>
               <dd>
-                <OKbd v-for="s in e.shortcuts" :key="s" :shortcut="s" />
+                <KKbd v-for="s in e.shortcuts" :key="s" :shortcut="s" />
                 <span v-if="e.off" class="shortcut-help__off">{{
                   t('command.help.single_key_off')
                 }}</span>
@@ -76,26 +76,26 @@ const entries = computed(() => {
       </template>
       <p v-if="entries.global.length + entries.view.length === 0">{{ t('command.help.none') }}</p>
     </div>
-  </ODialog>
+  </KDialog>
 </template>
 
 <style scoped>
 .shortcut-help {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-4);
-  max-block-size: calc(var(--o-space-9) * 8);
+  gap: var(--k-space-4);
+  max-block-size: calc(var(--k-space-9) * 8);
   overflow: auto;
 }
 .shortcut-help__note {
   margin: 0;
-  color: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
+  color: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
 }
 .shortcut-help__section h3 {
-  margin: 0 0 var(--o-space-2);
-  font-size: var(--o-text-sm);
-  color: var(--o-color-text-muted);
+  margin: 0 0 var(--k-space-2);
+  font-size: var(--k-text-sm);
+  color: var(--k-color-text-muted);
 }
 .shortcut-help__section dl {
   margin: 0;
@@ -104,19 +104,19 @@ const entries = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-space-4);
-  padding-block: var(--o-space-2);
-  border-block-end: 1px solid var(--o-color-border-subtle);
+  gap: var(--k-space-4);
+  padding-block: var(--k-space-2);
+  border-block-end: 1px solid var(--k-color-border-subtle);
 }
 .shortcut-help__row dd {
   display: flex;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   margin: 0;
 }
 .shortcut-help__row--off dd {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .shortcut-help__off {
-  font-size: var(--o-text-sm);
+  font-size: var(--k-text-sm);
 }
 </style>

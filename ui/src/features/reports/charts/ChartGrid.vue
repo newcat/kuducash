@@ -18,16 +18,16 @@ defineProps<{
 </script>
 
 <template>
-  <g class="o-grid">
+  <g class="k-grid">
     <g v-for="tick in ticks" :key="tick">
       <line
         :x1="left"
         :x2="right"
         :y1="y(tick)"
         :y2="y(tick)"
-        :class="{ 'o-grid__zero': y(tick) === zeroY }"
+        :class="{ 'k-grid__zero': y(tick) === zeroY }"
       />
-      <text :x="left - 8" :y="y(tick)" class="o-grid__tick" text-anchor="end" dy="0.32em">
+      <text :x="left - 8" :y="y(tick)" class="k-grid__tick" text-anchor="end" dy="0.32em">
         {{ format(tick) }}
       </text>
     </g>
@@ -36,7 +36,7 @@ defineProps<{
       :key="a.i"
       :x="a.x"
       :y="axisY"
-      class="o-grid__tick"
+      class="k-grid__tick"
       text-anchor="middle"
     >
       {{ a.text }}
@@ -45,16 +45,16 @@ defineProps<{
 </template>
 
 <style scoped>
-.o-grid line {
-  stroke: var(--o-color-border-subtle);
+.k-grid line {
+  stroke: var(--k-color-border-subtle);
   stroke-width: 1px;
 }
-.o-grid .o-grid__zero {
-  stroke: var(--o-color-border);
+.k-grid .k-grid__zero {
+  stroke: var(--k-color-border);
 }
-.o-grid__tick {
-  fill: var(--o-color-text-muted);
-  font-size: var(--o-text-sm);
-  font-variant-numeric: var(--o-font-numeric);
+.k-grid__tick {
+  fill: var(--k-color-text-muted);
+  font-size: var(--k-text-sm);
+  font-variant-numeric: var(--k-font-numeric);
 }
 </style>

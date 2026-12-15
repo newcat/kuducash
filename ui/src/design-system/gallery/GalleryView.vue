@@ -3,8 +3,8 @@ import { provide, ref, watchEffect } from 'vue'
 import { clientKey } from '@/api'
 import { createMockClient } from '@/api/mock'
 import { formatKey, type FormatContext } from '@/i18n/context'
-import OSelect from '../components/OSelect.vue'
-import OToastHost from '../components/OToastHost.vue'
+import KSelect from '../components/KSelect.vue'
+import KToastHost from '../components/KToastHost.vue'
 import Actions from './sections/Actions.vue'
 import Data from './sections/Data.vue'
 import Feedback from './sections/Feedback.vue'
@@ -43,7 +43,7 @@ watchEffect(() => {
     <header class="gallery__header">
       <h1>Component gallery</h1>
       <div class="gallery__controls">
-        <OSelect
+        <KSelect
           v-model="theme"
           label="Theme"
           :options="[
@@ -51,7 +51,7 @@ watchEffect(() => {
             { value: 'dark', label: 'Dark' },
           ]"
         />
-        <OSelect
+        <KSelect
           v-model="density"
           label="Density"
           :options="[
@@ -68,7 +68,7 @@ watchEffect(() => {
     <Overlays />
     <Feedback />
     <Data />
-    <OToastHost />
+    <KToastHost />
   </main>
 </template>
 
@@ -76,17 +76,17 @@ watchEffect(() => {
 .gallery {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-7);
+  gap: var(--k-space-7);
   min-block-size: 100vh;
   box-sizing: border-box;
-  padding: var(--o-space-6);
-  background: var(--o-color-canvas);
-  color: var(--o-color-text);
+  padding: var(--k-space-6);
+  background: var(--k-color-canvas);
+  color: var(--k-color-text);
 }
 .gallery h1 {
   margin: 0;
-  font-size: var(--o-text-xl);
-  line-height: var(--o-text-xl-lh);
+  font-size: var(--k-text-xl);
+  line-height: var(--k-text-xl-lh);
 }
 .gallery__header,
 .gallery__controls,
@@ -94,7 +94,7 @@ watchEffect(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-space-4);
+  gap: var(--k-space-4);
 }
 .gallery__header {
   justify-content: space-between;
@@ -102,38 +102,38 @@ watchEffect(() => {
 .gallery-section {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-5);
+  gap: var(--k-space-5);
 }
 .gallery-section > h2 {
   margin: 0;
-  font-size: var(--o-text-lg);
-  line-height: var(--o-text-lg-lh);
-  border-block-end: 1px solid var(--o-color-border-subtle);
+  font-size: var(--k-text-lg);
+  line-height: var(--k-text-lg-lh);
+  border-block-end: 1px solid var(--k-color-border-subtle);
 }
 .gallery-component {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
-  padding: var(--o-space-5);
-  border: 1px solid var(--o-color-border-subtle);
-  border-radius: var(--o-radius-lg);
-  background: var(--o-color-surface);
+  gap: var(--k-space-3);
+  padding: var(--k-space-5);
+  border: 1px solid var(--k-color-border-subtle);
+  border-radius: var(--k-radius-lg);
+  background: var(--k-color-surface);
 }
 .gallery-component > h3 {
   margin: 0;
-  font-size: var(--o-text-md);
-  line-height: var(--o-text-md-lh);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-md);
+  line-height: var(--k-text-md-lh);
+  color: var(--k-color-text-muted);
 }
 .gallery-state {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-2);
+  gap: var(--k-space-2);
   min-inline-size: 0;
   max-inline-size: 100%;
 }
 .gallery-state > span {
-  font-size: var(--o-text-xs);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-xs);
+  color: var(--k-color-text-muted);
 }
 </style>

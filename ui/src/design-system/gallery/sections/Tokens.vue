@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { SEMANTIC_TOKENS } from '../../tokens/names'
 
-const colours = SEMANTIC_TOKENS.filter((t) => t.startsWith('--o-color-'))
-const spaces = SEMANTIC_TOKENS.filter((t) => t.startsWith('--o-space-'))
-const texts = SEMANTIC_TOKENS.filter((t) => /^--o-text-[a-z0-9]+$/.test(t) && t !== '--o-text-body')
+const colours = SEMANTIC_TOKENS.filter((t) => t.startsWith('--k-color-'))
+const spaces = SEMANTIC_TOKENS.filter((t) => t.startsWith('--k-space-'))
+const texts = SEMANTIC_TOKENS.filter((t) => /^--k-text-[a-z0-9]+$/.test(t) && t !== '--k-text-body')
 </script>
 
 <template>
@@ -41,8 +41,8 @@ const texts = SEMANTIC_TOKENS.filter((t) => /^--o-text-[a-z0-9]+$/.test(t) && t 
 <style scoped>
 .tokens__swatches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--o-space-9) * 4), 1fr));
-  gap: var(--o-space-3);
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--k-space-9) * 4), 1fr));
+  gap: var(--k-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -50,26 +50,26 @@ const texts = SEMANTIC_TOKENS.filter((t) => /^--o-text-[a-z0-9]+$/.test(t) && t 
 .tokens__swatch {
   display: flex;
   align-items: center;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   min-inline-size: 0;
 }
 .tokens__swatch code {
   overflow-wrap: anywhere;
-  font-size: var(--o-text-xs);
+  font-size: var(--k-text-xs);
 }
 .tokens__chip {
   flex: none;
-  inline-size: var(--o-space-7);
-  block-size: var(--o-space-7);
-  border: 1px solid var(--o-color-border);
-  border-radius: var(--o-radius-sm);
+  inline-size: var(--k-space-7);
+  block-size: var(--k-space-7);
+  border: 1px solid var(--k-color-border);
+  border-radius: var(--k-radius-sm);
 }
 .tokens__name {
-  inline-size: calc(var(--o-space-9) * 2);
-  font-size: var(--o-text-xs);
+  inline-size: calc(var(--k-space-9) * 2);
+  font-size: var(--k-text-xs);
 }
 .tokens__bar {
-  block-size: var(--o-space-3);
-  background: var(--o-color-accent);
+  block-size: var(--k-space-3);
+  background: var(--k-color-accent);
 }
 </style>

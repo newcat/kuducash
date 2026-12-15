@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type {
   AccountDto,
   CommodityDto,
@@ -306,7 +306,7 @@ describe('edit rows', () => {
   it('a failed save on route leave keeps a draft with the error', async () => {
     const { handlers } = book({
       save_entry: () => {
-        throw new OcashError('app.book_busy')
+        throw new KuduCashError('app.book_busy')
       },
     })
     const { router } = await open('/accounts/checking', handlers)
@@ -593,7 +593,7 @@ describe('edit rows', () => {
     /** The store probes the server every 2 s; it stays unreachable until the test says so. */
     const unreachable = {
       session_status: () => {
-        throw new OcashError('client.network')
+        throw new KuduCashError('client.network')
       },
     }
 

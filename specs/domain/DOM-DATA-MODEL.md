@@ -16,7 +16,7 @@ depends_on:
 
 ## Summary
 
-The contract for what a `.ocash` file contains. It defines:
+The contract for what a `.kuducash` file contains. It defines:
 
 - the tables, columns and constraints that store the domain model,
 - the connection settings every open book uses,
@@ -31,7 +31,7 @@ document. Every schema change starts as a change to this spec.
 ## Context & motivation
 
 GnuCash's SQL backend stores amounts as numerator/denominator integer pairs, and its
-schema has grown by accretion. ocash keeps the file **open and inspectable**: any SQLite
+schema has grown by accretion. KuduCash keeps the file **open and inspectable**: any SQLite
 or SQLCipher tool can read it, column values are human-readable, and the schema is
 documented here. The domain layer is the source of truth for every rule. The database
 adds cheap structural safety nets (types, foreign keys, enumerations, uniqueness) so
@@ -41,7 +41,7 @@ that a bug can't silently corrupt a book.
 
 - As a user, I want my book to stay readable by standard tools, so that my data is never
   locked in.
-- As a user upgrading ocash, I want my book to be upgraded safely and completely,
+- As a user upgrading KuduCash, I want my book to be upgraded safely and completely,
   including its undo history.
 - As a developer, I want one documented schema and clear rules for changing it.
 
@@ -81,7 +81,7 @@ Columns are `NOT NULL` unless marked _null_.
 | `book_id`           | TEXT    | DOM-BOOK rule 1                                                                                |
 | `name`              | TEXT    |                                                                                                |
 | `created_at`        | TEXT    | Timestamp                                                                                      |
-| `created_with`      | TEXT    | ocash version                                                                                  |
+| `created_with`      | TEXT    | KuduCash version                                                                               |
 | `clean_close`       | INTEGER | Boolean. Set to 1 on clean close, set to 0 right after opening (DOM-BOOK rule 20)              |
 | `history_floor_seq` | INTEGER | Lowest `seq` still in the history after compaction; 0 if never compacted (DOM-HISTORY rule 15) |
 
@@ -291,8 +291,8 @@ where `reconciled = 1`.
 ### 5. Format version and migrations
 
 1. `PRAGMA user_version` holds the **format version**, which starts at **1**. Unencrypted
-   books also carry `PRAGMA application_id = 0x4F434153` (DOM-BOOK rule 6).
-2. Each ocash release knows the highest format version it supports, _Vmax_. A book with
+   books also carry `PRAGMA application_id = 0x4B554455` (DOM-BOOK rule 6).
+2. Each KuduCash release knows the highest format version it supports, _Vmax_. A book with
    `user_version` > _Vmax_ is `TooNew`, and one with a lower version is `NeedsMigration`
    (DOM-BOOK rule 11).
 3. **Migrations** are numbered steps _N → N+1_, written in Rust, and embedded in the
@@ -304,7 +304,7 @@ where `reconciled = 1`.
 4. All pending steps run in **one SQL transaction**, after the backup (DOM-BOOK rule 17).
    Afterwards, `user_version` is set to the new version and the integrity check runs.
 5. Migrations are **forward only**. There are no downgrades.
-6. **Fixtures:** for every format version _N_, `tests/fixtures/books/v<N>.ocash` (synthetic
+6. **Fixtures:** for every format version _N_, `tests/fixtures/books/v<N>.kuducash` (synthetic
    data covering every table, including voids, prices of every source, undo/redo and audit
    entries) is committed when _N_ is introduced and never changed afterwards. Tests
    migrate each fixture to _Vmax_ and verify data, history states and undo (ADR 0004).
@@ -341,7 +341,7 @@ App preferences (DOM-BOOK rule 4), passphrases, keys, recovery keys, session dat
 ## Acceptance criteria
 
 - **DOM-DATA-MODEL-AC1**: Given a newly created unencrypted book, then `user_version` is 1,
-  `application_id` is `0x4F434153`, every table in section 2 exists as `STRICT` with the
+  `application_id` is `0x4B554455`, every table in section 2 exists as `STRICT` with the
   listed columns, and `book_meta` and `book_settings` have exactly one row.
 - **DOM-DATA-MODEL-AC2**: Given an open book, then `foreign_keys`, `journal_mode`,
   `synchronous`, `locking_mode`, `temp_store` and `secure_delete` report the values of
@@ -375,7 +375,7 @@ App preferences (DOM-BOOK rule 4), passphrases, keys, recovery keys, session dat
   `history_change` rows hold canonical JSON states: the edit's `before` equals the
   creation's `after` byte for byte, decimals are strings, and the splits are in
   position order.
-- **DOM-DATA-MODEL-AC11**: Given each committed fixture `v<N>.ocash`, when it is opened by the
+- **DOM-DATA-MODEL-AC11**: Given each committed fixture `v<N>.kuducash`, when it is opened by the
   current build, then it migrates to _Vmax_, the integrity check passes, all domain data is
   preserved, and undoing the fixture's most recent command works.
 - **DOM-DATA-MODEL-AC12**: Given a book with `user_version` = _Vmax_ + 1, when opened, then
@@ -399,7 +399,7 @@ n/a (domain spec).
 
 ## Out of scope
 
-- The API contract and DTOs (`ocash-api`, ADR 0003). They may mirror these shapes, but
+- The API contract and DTOs (`kuducash-api`, ADR 0003). They may mirror these shapes, but
   are defined by code generation, not here.
 - Attachments, scheduled transactions, budgets and other future data. Each future spec
   that needs storage extends this spec with a migration.

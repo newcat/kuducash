@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { h } from 'vue'
 import type { CommodityView } from '@/i18n/format/commodity'
-import OAmount from '../../components/OAmount.vue'
-import ODate from '../../components/ODate.vue'
-import OTable from '../../components/OTable.vue'
-import type { OColumn } from '../../components/table'
+import KAmount from '../../components/KAmount.vue'
+import KDate from '../../components/KDate.vue'
+import KTable from '../../components/KTable.vue'
+import type { KColumn } from '../../components/table'
 
 interface Row {
   id: string
@@ -21,14 +21,14 @@ const rows: Row[] = Array.from({ length: 1000 }, (_, i) => ({
   payee: i % 2 === 0 ? 'Bakery' : 'Salary',
   amount: i % 2 === 0 ? `-${String(i % 90)}.50` : `${String(1000 + i)}.00`,
 }))
-const columns: OColumn<Row>[] = [
-  { id: 'date', header: 'Date', cell: (r) => h(ODate, { value: r.date }) },
+const columns: KColumn<Row>[] = [
+  { id: 'date', header: 'Date', cell: (r) => h(KDate, { value: r.date }) },
   { id: 'payee', header: 'Payee', cell: (r) => r.payee },
   {
     id: 'amount',
     header: 'Amount',
     numeric: true,
-    cell: (r) => h(OAmount, { value: r.amount, commodity: eur, role: 'flow' }),
+    cell: (r) => h(KAmount, { value: r.amount, commodity: eur, role: 'flow' }),
   },
 ]
 </script>
@@ -36,30 +36,30 @@ const columns: OColumn<Row>[] = [
 <template>
   <section class="gallery-section" data-section="Data">
     <h2>Data</h2>
-    <section class="gallery-component" data-component="OAmount">
-      <h3>OAmount</h3>
+    <section class="gallery-component" data-component="KAmount">
+      <h3>KAmount</h3>
       <div class="gallery-row">
-        <OAmount value="1250.00" :commodity="eur" role="flow" />
-        <OAmount value="-42.50" :commodity="eur" role="flow" />
-        <OAmount value="0.00" :commodity="eur" role="flow" />
-        <OAmount value="-120.00" :commodity="eur" role="balance" />
-        <OAmount value="1250.00" :commodity="usd" role="balance" />
-        <OAmount value="12.375" :commodity="vwce" role="balance" />
-        <OAmount value="48210.00" :commodity="eur" role="headline" class="data__headline" />
+        <KAmount value="1250.00" :commodity="eur" role="flow" />
+        <KAmount value="-42.50" :commodity="eur" role="flow" />
+        <KAmount value="0.00" :commodity="eur" role="flow" />
+        <KAmount value="-120.00" :commodity="eur" role="balance" />
+        <KAmount value="1250.00" :commodity="usd" role="balance" />
+        <KAmount value="12.375" :commodity="vwce" role="balance" />
+        <KAmount value="48210.00" :commodity="eur" role="headline" class="data__headline" />
       </div>
     </section>
-    <section class="gallery-component" data-component="ODate">
-      <h3>ODate</h3>
+    <section class="gallery-component" data-component="KDate">
+      <h3>KDate</h3>
       <div class="gallery-row">
-        <ODate value="2026-11-28" />
-        <ODate value="2026-11-28" date-style="medium" />
-        <ODate value="2026-11-28" date-style="long" />
+        <KDate value="2026-11-28" />
+        <KDate value="2026-11-28" date-style="medium" />
+        <KDate value="2026-11-28" date-style="long" />
       </div>
     </section>
-    <section class="gallery-component" data-component="OTable">
-      <h3>OTable</h3>
+    <section class="gallery-component" data-component="KTable">
+      <h3>KTable</h3>
       <div class="data__table">
-        <OTable
+        <KTable
           :rows="rows"
           :columns="columns"
           :row-key="(r: Row) => r.id"
@@ -73,11 +73,11 @@ const columns: OColumn<Row>[] = [
 
 <style scoped>
 .data__headline {
-  font-size: var(--o-text-display);
-  line-height: var(--o-text-display-lh);
-  font-weight: var(--o-weight-semibold);
+  font-size: var(--k-text-display);
+  line-height: var(--k-text-display-lh);
+  font-weight: var(--k-weight-semibold);
 }
 .data__table {
-  block-size: calc(var(--o-row-height) * 8);
+  block-size: calc(var(--k-row-height) * 8);
 }
 </style>

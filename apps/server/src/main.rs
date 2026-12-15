@@ -1,12 +1,12 @@
-//! Starts `ocash-server`:
-//! `ocash-server [--config <file>] [--books-folder <dir>]` (or `OCASH_CONFIG`).
+//! Starts `kuducash-server`:
+//! `kuducash-server [--config <file>] [--books-folder <dir>]` (or `KUDUCASH_CONFIG`).
 
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use ocash_app::SystemClock;
-use ocash_server::config::{CliArgs, Config};
-use ocash_server::{AppState, hardening, logging, serve};
+use kuducash_app::SystemClock;
+use kuducash_server::config::{CliArgs, Config};
+use kuducash_server::{AppState, hardening, logging, serve};
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -16,17 +16,17 @@ async fn main() -> ExitCode {
     let cli = match CliArgs::parse(std::env::args().skip(1)) {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("ocash-server: {e}");
+            eprintln!("kuducash-server: {e}");
             return ExitCode::FAILURE;
         }
     };
     let config_file = cli
         .config
-        .or_else(|| std::env::var_os("OCASH_CONFIG").map(Into::into));
+        .or_else(|| std::env::var_os("KUDUCASH_CONFIG").map(Into::into));
     let mut config = match Config::load(config_file.as_deref(), &|k| std::env::var(k).ok()) {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("ocash-server: {e}");
+            eprintln!("kuducash-server: {e}");
             return ExitCode::FAILURE;
         }
     };
@@ -35,18 +35,21 @@ async fn main() -> ExitCode {
     }
     if !config.listen.ip().is_loopback() {
         tracing::warn!(
-            "listening on a non-loopback address: serve ocash behind an HTTPS reverse proxy, \
+            "listening on a non-loopback address: serve KuduCash behind an HTTPS reverse proxy, \
              and set trusted_proxies and public_origin (NFR-SECURITY 5)"
         );
     }
     let listener = match tokio::net::TcpListener::bind(config.listen).await {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("ocash-server: can't listen on {}: {e}", config.listen);
+            eprintln!("kuducash-server: can't listen on {}: {e}", config.listen);
             return ExitCode::FAILURE;
         }
     };
-    tracing::info!(version = env!("CARGO_PKG_VERSION"), "ocash-server started");
+    tracing::info!(
+        version = env!("CARGO_PKG_VERSION"),
+        "kuducash-server started"
+    );
     let state = AppState::new(config, Arc::new(SystemClock));
     // Imports and uploads a crash interrupted leave files listed in the journal.
     if state.clean_up_imports().is_err() {
@@ -55,7 +58,7 @@ async fn main() -> ExitCode {
     match serve(listener, state).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("ocash-server: {e}");
+            eprintln!("kuducash-server: {e}");
             ExitCode::FAILURE
         }
     }

@@ -1,14 +1,14 @@
 import type { VNode } from 'vue'
 
-/** A column of OTable. Cells come back as text or a node; numbers are decimal strings. */
-export interface OColumn<Row> {
+/** A column of KTable. Cells come back as text or a node; numbers are decimal strings. */
+export interface KColumn<Row> {
   id: string
   header: string
   cell: (row: Row) => string | VNode
   numeric?: boolean
   /** Opt-in (FEAT-SEARCH 4.6): the header is a button that emits the table's `sort` event. */
   sortable?: boolean
-  /** A CSS width from a token, e.g. `var(--o-space-9)`; columns share the rest. */
+  /** A CSS width from a token, e.g. `var(--k-space-9)`; columns share the rest. */
   width?: string
   /**
    * The narrowest the column gets, from tokens. When the columns don't fit, the table

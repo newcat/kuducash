@@ -1,6 +1,6 @@
 # Architecture overview
 
-This document summarises how ocash is put together. The reasoning behind it lives in the
+This document summarises how KuduCash is put together. The reasoning behind it lives in the
 ADRs in [`adr/`](adr/); if this document and an accepted ADR disagree, the ADR wins and
 this document needs fixing.
 
@@ -9,14 +9,14 @@ this document needs fixing.
 ```
           Desktop (Tauri)                         Web mode (self-hosted)
 ┌────────────────────────────────┐      ┌──────────────┐      ┌──────────────────────┐
-│ Vue UI  ──OcashClient(Tauri)──┐│      │ Browser:     │ HTTP │ ocash-server (axum)  │
+│ Vue UI  ──KuduCashClient(Tauri)──┐│      │ Browser:     │ HTTP │ kuducash-server (axum)  │
 │                               ▼│      │ Vue UI ──────┼─────►│  /api/v1/<command>   │
-│        Tauri commands          │      │ OcashClient  │      │  serves UI assets    │
+│        Tauri commands          │      │ KuduCashClient  │      │  serves UI assets    │
 │              │                 │      │   (HTTP)     │      │         │            │
-│      ocash-app + domain        │      └──────────────┘      │  ocash-app + domain  │
-│      ocash-storage-sqlite      │                            │  ocash-storage-sqlite│
+│      kuducash-app + domain        │      └──────────────┘      │  kuducash-app + domain  │
+│      kuducash-storage-sqlite      │                            │  kuducash-storage-sqlite│
 │              │                 │                            │         │            │
-│        book.ocash (SQLite)     │                            │  book.ocash (SQLite) │
+│        book.kuducash (SQLite)     │                            │  book.kuducash (SQLite) │
 └────────────────────────────────┘                            └──────────────────────┘
 ```
 
@@ -28,18 +28,18 @@ adapter differs.
 ```
 .
 ├── crates/                    # Rust libraries (Cargo workspace members)
-│   ├── ocash-domain/          # pure domain model and invariants. No I/O.
-│   ├── ocash-app/             # commands, queries, ports (traits), undo/audit
-│   ├── ocash-storage-sqlite/  # SQLite implementation of the ports, migrations
-│   ├── ocash-api/             # API contract: DTOs, errors, TS type export
-│   ├── ocash-import-*/        # importers (gnucash, csv, ofx, camt), added per spec
-│   └── ocash-devtools/        # not shipped: v1 fixture builder, reference-book generator, hot-path tests
+│   ├── kuducash-domain/          # pure domain model and invariants. No I/O.
+│   ├── kuducash-app/             # commands, queries, ports (traits), undo/audit
+│   ├── kuducash-storage-sqlite/  # SQLite implementation of the ports, migrations
+│   ├── kuducash-api/             # API contract: DTOs, errors, TS type export
+│   ├── kuducash-import-*/        # importers (gnucash, csv, ofx, camt), added per spec
+│   └── kuducash-devtools/        # not shipped: v1 fixture builder, reference-book generator, hot-path tests
 ├── apps/
-│   ├── desktop/               # Tauri 2 shell: wires Tauri commands to ocash-api
-│   └── server/                # axum binary `ocash-server`: HTTP, auth, static UI
+│   ├── desktop/               # Tauri 2 shell: wires Tauri commands to kuducash-api
+│   └── server/                # axum binary `kuducash-server`: HTTP, auth, static UI
 ├── ui/                        # Vue 3 + TS app, shared by desktop and web
 │   └── src/
-│       ├── api/               # OcashClient interface, Tauri and HTTP impls, generated types
+│       ├── api/               # KuduCashClient interface, Tauri and HTTP impls, generated types
 │       ├── platform/          # Platform interface (file dialogs, ...), desktop and web impls
 │       ├── design-system/     # tokens and O* base components, gallery
 │       ├── shell/             # app shell: states, routes, layout, sidebar, sessions
@@ -56,17 +56,17 @@ adapter differs.
 
 ## Dependency rules
 
-| Crate / package        | May depend on                                                                                                                                            | Must not depend on                                                                                                             |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `ocash-domain`         | std, `rust_decimal`, small pure crates                                                                                                                   | I/O, clock, SQL, serde-for-transport, Tauri, axum                                                                              |
-| `ocash-app`            | `ocash-domain`                                                                                                                                           | concrete storage, Tauri, axum                                                                                                  |
-| `ocash-storage-sqlite` | `ocash-app` (ports), `ocash-domain`, rusqlite                                                                                                            | Tauri, axum                                                                                                                    |
-| `ocash-api`            | `ocash-app`, `ocash-domain`, serde, ts-rs                                                                                                                | Tauri, axum, rusqlite                                                                                                          |
-| `ocash-import-*`       | `ocash-app` (ports and the import model), `ocash-domain`, parsing crates (`quick-xml`, `flate2`), `rusqlite` (read-only use of foreign files) (ADR 0012) | Tauri, axum, `ocash-storage-sqlite`, `ocash-api`                                                                               |
-| `ocash-devtools`       | `ocash-app`, `ocash-storage-sqlite`, `ocash-domain` (nothing depends on it)                                                                              | Tauri, axum                                                                                                                    |
-| `apps/desktop`         | `ocash-api`, `ocash-storage-sqlite`, `ocash-import-*`, Tauri                                                                                             | axum                                                                                                                           |
-| `apps/server`          | `ocash-api`, `ocash-storage-sqlite`, `ocash-import-*`, axum                                                                                              | Tauri                                                                                                                          |
-| `ui`                   | generated API types, Vue ecosystem                                                                                                                       | Tauri APIs outside `api/` and `platform/` (ESLint `no-restricted-imports`); floats for amounts (ESLint `no-restricted-syntax`) |
+| Crate / package           | May depend on                                                                                                                                                  | Must not depend on                                                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `kuducash-domain`         | std, `rust_decimal`, small pure crates                                                                                                                         | I/O, clock, SQL, serde-for-transport, Tauri, axum                                                                              |
+| `kuducash-app`            | `kuducash-domain`                                                                                                                                              | concrete storage, Tauri, axum                                                                                                  |
+| `kuducash-storage-sqlite` | `kuducash-app` (ports), `kuducash-domain`, rusqlite                                                                                                            | Tauri, axum                                                                                                                    |
+| `kuducash-api`            | `kuducash-app`, `kuducash-domain`, serde, ts-rs                                                                                                                | Tauri, axum, rusqlite                                                                                                          |
+| `kuducash-import-*`       | `kuducash-app` (ports and the import model), `kuducash-domain`, parsing crates (`quick-xml`, `flate2`), `rusqlite` (read-only use of foreign files) (ADR 0012) | Tauri, axum, `kuducash-storage-sqlite`, `kuducash-api`                                                                         |
+| `kuducash-devtools`       | `kuducash-app`, `kuducash-storage-sqlite`, `kuducash-domain` (nothing depends on it)                                                                           | Tauri, axum                                                                                                                    |
+| `apps/desktop`            | `kuducash-api`, `kuducash-storage-sqlite`, `kuducash-import-*`, Tauri                                                                                          | axum                                                                                                                           |
+| `apps/server`             | `kuducash-api`, `kuducash-storage-sqlite`, `kuducash-import-*`, axum                                                                                           | Tauri                                                                                                                          |
+| `ui`                      | generated API types, Vue ecosystem                                                                                                                             | Tauri APIs outside `api/` and `platform/` (ESLint `no-restricted-imports`); floats for amounts (ESLint `no-restricted-syntax`) |
 
 Changing these rules requires an ADR.
 
@@ -85,8 +85,8 @@ lives in TanStack Query, never in a store.
 
 ## Book lifecycle
 
-`ocash-app` owns the books open in a process. Its `BookFiles` port opens, probes and
-closes book files; `ocash-storage-sqlite` implements it as `SqliteBookFiles`. On top of
+`kuducash-app` owns the books open in a process. Its `BookFiles` port opens, probes and
+closes book files; `kuducash-storage-sqlite` implements it as `SqliteBookFiles`. On top of
 it, `Library` keeps one `BookSession` per open book, keyed by canonical path, and hands out
 `BookHandle`s: every desktop window, browser tab and web session on a book holds a handle
 to the same session, so they share one history (DOM-HISTORY rule 12). An open encrypted
@@ -95,30 +95,30 @@ everywhere, desktop Lock book), closes the book cleanly, which drops its key.
 
 ### Statement import
 
-Bank statements (FEAT-IMPORT-BANK) are read by `ocash-import-bank`, a pure parser crate
+Bank statements (FEAT-IMPORT-BANK) are read by `kuducash-import-bank`, a pure parser crate
 behind the `BankStatementReader` port: OFX 1.x and 2.x, QFX and CAMT.053 versions 02 to 13
-become raw statements, and `ocash-app::statement` turns those into candidates, matches them
+become raw statements, and `kuducash-app::statement` turns those into candidates, matches them
 against the target account's splits and keeps the **review state** (categories, match
 choices, skips) per window (desktop) or session (web). The review state lives in the core,
 not in the UI: the UI asks for pages of lines and sends decisions. A file is held by a
 `StatementSources` registry (at most two per owner) until it is imported or discarded; on the
-web, `POST /api/v1/upload` with `X-Ocash-Upload-Kind: statement` stores it in the upload
+web, `POST /api/v1/upload` with `X-KuduCash-Upload-Kind: statement` stores it in the upload
 folder and the temp file goes with the source. `import_bank_file` writes all ready lines in
 one transaction and one history entry, so Undo takes the whole import back. Both transports
-expose the same `statement_*` operations through `ocash_api::statement::statement_call`.
+expose the same `statement_*` operations through `kuducash_api::statement::statement_call`.
 
-CSV (FEAT-IMPORT-CSV) is a fourth statement format behind the same port. `ocash-import-bank`
+CSV (FEAT-IMPORT-CSV) is a fourth statement format behind the same port. `kuducash-import-bank`
 decodes, splits (RFC 4180) and guesses (`src/csv/`); the layout half, which turns a table and
 a `CsvLayout` into raw lines, derives `csv:` references and runs the Columns step's preview,
-lives in `ocash-app/src/statement/csv/`. The layout is saved on the account in the same
+lives in `kuducash-app/src/statement/csv/`. The layout is saved on the account in the same
 change as the import, so Undo restores the earlier one.
 
 ### Reports
 
 The four basic reports (FEAT-REPORTS-BASIC) are read-only queries in
-`ocash-app/src/queries/report/`: one module per report plus a shared `mod.rs` that resolves the
+`kuducash-app/src/queries/report/`: one module per report plus a shared `mod.rs` that resolves the
 period, finds out whether the book or the period is empty and values amounts with the price
-policy. Calculation, ranking, shares and rounding live in `ocash-domain/src/report/`; the UI
+policy. Calculation, ranking, shares and rounding live in `kuducash-domain/src/report/`; the UI
 only formats and draws. `ui/src/features/reports/` holds the Reports view (tabs, period
 control, Chart / Table toggle), one body component per report (`REPORT_BODIES`), the shared
 state wrapper `ReportState.vue` (empty book, empty period, loading, error), and the chart
@@ -126,7 +126,7 @@ components, which are plain SVG with no charting dependency.
 
 ### Overview
 
-The Overview (FEAT-OVERVIEW) is three read-only queries in `ocash-app/src/queries/overview.rs`:
+The Overview (FEAT-OVERVIEW) is three read-only queries in `kuducash-app/src/queries/overview.rs`:
 the key figures (net worth, income and spending, top spending, for the month or the year, one request each so a slow one doesn't
 hold back the others), what needs attention, and the recent transactions, which reuse Search's
 result rows. Valuation, ranking and rounding stay in the core. `ui/src/features/overview/`
@@ -136,7 +136,7 @@ account `N` opens while no register has been shown.
 
 ### Operation scopes
 
-Each operation in `ocash-api` has a scope that says who runs it:
+Each operation in `kuducash-api` has a scope that says who runs it:
 
 - **Book**: commands and queries on one open book. Both transports pass them to
   `call_book` with the caller's `BookHandle`.
@@ -187,22 +187,22 @@ the same CSRF, plain-HTTP and rate-limit gate as `create_book`. An upload withou
 session starts a _pending import session_, which accepts only the import operations,
 `lock` and `session_status`; a session that ends deletes its uploads, and a successful
 import turns the session into one on the new book. The import operations are
-`lifecycle` scope; both transports call the shared helper `ocash_api::import`.
+`lifecycle` scope; both transports call the shared helper `kuducash_api::import`.
 `Library::import_book` writes the new book to a temporary file listed in the
 `PendingImports` journal, verifies it and renames it into place; the journal is cleaned
 up at start-up, so a crash leaves nothing behind.
 
 ## Request flow (example: create a transaction)
 
-1. The UI calls `client.call('create_transaction', dto)` on its `OcashClient`, inside a
-   `useOcashMutation` (which refuses while the web server is unreachable).
+1. The UI calls `client.call('create_transaction', dto)` on its `KuduCashClient`, inside a
+   `useKuduCashMutation` (which refuses while the web server is unreachable).
 2. The transport receives the call: the Tauri command `api` (desktop) or
    `POST /api/v1/create_transaction` (web). The web server first checks CSRF, then
    resolves the session cookie to the session's `BookHandle`, applying the idle and
    maximum-age limits; the desktop shell looks up the window's `BookHandle`. Both then
-   call `ocash_api::call_book` on that book's session, which deserialises the DTO and
-   calls `ocash-app`.
-3. `ocash-app` maps the DTO to domain types. The domain validates its invariants
+   call `kuducash_api::call_book` on that book's session, which deserialises the DTO and
+   calls `kuducash-app`.
+3. `kuducash-app` maps the DTO to domain types. The domain validates its invariants
    (balanced splits, valid commodities and scales).
 4. The repository persists the change in one SQL transaction and records an undo/audit
    entry.

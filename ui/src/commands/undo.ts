@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
-import { OcashError } from '@/api/errors'
+import { KuduCashError } from '@/api/errors'
 import type { PreviewDto } from '@/api/generated/types'
 import { queryKeys } from '@/api/queries'
 import { useToast } from '@/design-system/components/toast'
@@ -30,7 +30,7 @@ export function useUndoRedo(enabled: () => boolean = () => true): UndoRedo {
   const connection = useConnectionStore()
   const report = useFailureReport()
   const peek = (op: 'peek_undo' | 'peek_redo', key: readonly string[]) =>
-    useQuery<PreviewDto | null, OcashError>({
+    useQuery<PreviewDto | null, KuduCashError>({
       queryKey: key,
       queryFn: () => client.call(op, {}, { background: true }),
       enabled: computed(enabled),
@@ -51,7 +51,7 @@ export function useUndoRedo(enabled: () => boolean = () => true): UndoRedo {
   // failure is reported, never left as an unhandled rejection.
   const change = async (op: 'undo' | 'redo') => {
     try {
-      if (connection.readOnly) throw new OcashError(connection.blockedCode)
+      if (connection.readOnly) throw new KuduCashError(connection.blockedCode)
       await client.call(op, {})
       await refresh()
     } catch (e) {

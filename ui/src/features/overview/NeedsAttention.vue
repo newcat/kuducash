@@ -4,12 +4,12 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DateText, SearchResultRowDto } from '@/api/generated/types'
 import { useAllAccounts, useAllCommodities } from '@/api/queries'
-import OBadge from '@/design-system/components/OBadge.vue'
-import OButton from '@/design-system/components/OButton.vue'
-import OIcon from '@/design-system/components/OIcon.vue'
-import OInlineMessage from '@/design-system/components/OInlineMessage.vue'
-import OLink from '@/design-system/components/OLink.vue'
-import ODate from '@/design-system/components/ODate.vue'
+import KBadge from '@/design-system/components/KBadge.vue'
+import KButton from '@/design-system/components/KButton.vue'
+import KIcon from '@/design-system/components/KIcon.vue'
+import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KLink from '@/design-system/components/KLink.vue'
+import KDate from '@/design-system/components/KDate.vue'
 import ResultText from '@/features/search/ResultText.vue'
 import { fullName } from '@/features/register/present'
 import { useSearchSession } from '@/features/search/session'
@@ -113,27 +113,27 @@ function showAll(): void {
     <h2 id="needs-attention-title" class="attention__title">
       {{ t('overview.attention.title') }}
     </h2>
-    <OInlineMessage v-if="failed" tone="info">
+    <KInlineMessage v-if="failed" tone="info">
       {{ t('overview.attention.error') }}
       <template #action>
-        <OButton @click="retry">{{ t('shell.fatal.retry') }}</OButton>
+        <KButton @click="retry">{{ t('shell.fatal.retry') }}</KButton>
       </template>
-    </OInlineMessage>
+    </KInlineMessage>
     <ul v-else-if="data" class="attention__list">
       <li v-if="data.missing_prices.length > 0" data-attention="missing">
-        <OInlineMessage tone="warning">
+        <KInlineMessage tone="warning">
           {{ missing }}
           <template #action>
-            <OLink :to="{ path: '/prices', query: { focus: data.missing_prices[0] } }">{{
+            <KLink :to="{ path: '/prices', query: { focus: data.missing_prices[0] } }">{{
               t('overview.attention.add_price')
-            }}</OLink>
+            }}</KLink>
           </template>
-        </OInlineMessage>
+        </KInlineMessage>
       </li>
       <li v-if="data.stale_prices.length > 0" class="attention__item" data-attention="stale">
-        <OIcon :icon="Clock" class="attention__icon" />
+        <KIcon :icon="Clock" class="attention__icon" />
         <p class="attention__text">{{ stale }}</p>
-        <OLink to="/prices">{{ t('overview.attention.update_prices') }}</OLink>
+        <KLink to="/prices">{{ t('overview.attention.update_prices') }}</KLink>
       </li>
       <li
         v-for="r in reconciliations"
@@ -141,12 +141,12 @@ function showAll(): void {
         class="attention__item"
         data-attention="reconciliation"
       >
-        <OIcon :icon="ListChecks" class="attention__icon" />
+        <KIcon :icon="ListChecks" class="attention__icon" />
         <p class="attention__text">{{ r.text }}</p>
-        <OLink :to="`/accounts/${r.id}/reconcile`">{{ t('overview.attention.continue') }}</OLink>
+        <KLink :to="`/accounts/${r.id}/reconcile`">{{ t('overview.attention.continue') }}</KLink>
       </li>
       <li v-if="data.coming_up_total > 0" class="attention__item" data-attention="coming_up">
-        <OIcon :icon="CalendarClock" class="attention__icon" />
+        <KIcon :icon="CalendarClock" class="attention__icon" />
         <div class="attention__text">
           <p class="attention__heading">
             {{
@@ -164,14 +164,14 @@ function showAll(): void {
               class="attention__line"
               data-testid="coming-up-line"
             >
-              <ODate :value="r.post_date" />
+              <KDate :value="r.post_date" />
               <ResultText :segments="r.description" />
-              <OBadge v-if="r.voided">{{ t('register.voided') }}</OBadge>
+              <KBadge v-if="r.voided">{{ t('register.voided') }}</KBadge>
               <span class="attention__amount">{{ amount(r) }}</span>
             </li>
           </ul>
         </div>
-        <OButton variant="ghost" @click="showAll">{{ t('overview.attention.show_all') }}</OButton>
+        <KButton variant="ghost" @click="showAll">{{ t('overview.attention.show_all') }}</KButton>
       </li>
     </ul>
   </section>
@@ -181,13 +181,13 @@ function showAll(): void {
 .attention {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .attention__title {
   margin: 0;
-  font-size: var(--o-text-sm);
-  font-weight: var(--o-weight-medium);
-  color: var(--o-color-text-muted);
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-weight-medium);
+  color: var(--k-color-text-muted);
 }
 .attention__list,
 .attention__lines {
@@ -198,20 +198,20 @@ function showAll(): void {
 .attention__list {
   display: flex;
   flex-direction: column;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
 }
 .attention__item {
   display: flex;
   align-items: flex-start;
-  gap: var(--o-space-3);
-  padding: var(--o-space-3) var(--o-space-4);
-  background: var(--o-color-surface);
-  border: 1px solid var(--o-color-border-subtle);
-  border-radius: var(--o-radius-md);
+  gap: var(--k-space-3);
+  padding: var(--k-space-3) var(--k-space-4);
+  background: var(--k-color-surface);
+  border: 1px solid var(--k-color-border-subtle);
+  border-radius: var(--k-radius-md);
 }
 .attention__icon {
-  color: var(--o-color-text-muted);
-  margin-block-start: var(--o-space-1);
+  color: var(--k-color-text-muted);
+  margin-block-start: var(--k-space-1);
 }
 .attention__text {
   flex: 1;
@@ -222,15 +222,15 @@ function showAll(): void {
   margin: 0;
 }
 .attention__lines {
-  color: var(--o-color-text-muted);
+  color: var(--k-color-text-muted);
 }
 .attention__line {
   display: flex;
-  gap: var(--o-space-3);
+  gap: var(--k-space-3);
   align-items: baseline;
 }
 .attention__amount {
   margin-inline-start: auto;
-  font-variant-numeric: var(--o-font-numeric);
+  font-variant-numeric: var(--k-font-numeric);
 }
 </style>
