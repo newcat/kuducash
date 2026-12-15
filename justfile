@@ -18,9 +18,14 @@ test:
 # The quality gate: the UI gate, then formatting, lints, tests, dependency policy. Slow: run
 # it once at the end of a feature branch; while working, check only the files you changed
 # (AGENTS.md 4.3).
-check: ui-check
+check: ui-check rust-lint rust-test
+
+# The Rust half of the gate, split so CI can run each part in its own job.
+rust-lint:
     cargo fmt --all --check
     cargo clippy --workspace --all-targets -- -D warnings
+
+rust-test:
     cargo test --workspace
     just gen-check
     cargo deny check
@@ -28,6 +33,10 @@ check: ui-check
 # Install the UI dependencies exactly as locked.
 ui-install:
     pnpm install --frozen-lockfile
+
+# Build ui/dist, which the desktop crate embeds (Rust builds need it).
+ui-build: ui-install
+    pnpm -C ui build
 
 # The UI gate (ADR 0009). It builds ui/dist, which the desktop crate embeds.
 ui-check: ui-install
