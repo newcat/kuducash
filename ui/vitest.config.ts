@@ -21,5 +21,26 @@ export default defineConfig({
     // so one worker per core keeps the cores busy (2 cores: about 370 s down to 240 s). Capped
     // at 8, as each jsdom worker takes several hundred MB.
     maxWorkers: Math.min(availableParallelism(), 8),
+    // Each test file starts with a fresh module graph, so every file loaded these libraries'
+    // hundreds of modules again. Bundled into one file each, the suite's import time halves.
+    deps: {
+      optimizer: {
+        client: {
+          enabled: true,
+          include: [
+            '@internationalized/date',
+            '@lucide/vue',
+            '@tanstack/vue-query',
+            '@tanstack/vue-table',
+            '@tanstack/vue-virtual',
+            'decimal.js',
+            'pinia',
+            'reka-ui',
+            'vue-i18n',
+            'vue-router',
+          ],
+        },
+      },
+    },
   },
 })
