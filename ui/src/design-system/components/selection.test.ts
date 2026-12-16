@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import { SelectItem } from 'reka-ui'
 import { afterEach, describe, expect, it } from 'vitest'
+import { defineComponent, h, ref } from 'vue'
 import { testGlobal } from '@/test/global'
 import { stubLayout } from '@/test/shell'
 import KCheckbox from './KCheckbox.vue'
@@ -333,6 +335,52 @@ describe('selection', () => {
     const selectChecks = document.querySelectorAll('.k-option-check')
     expect(selectChecks).toHaveLength(1)
     expect(selectChecks[0]?.closest('[role="option"]')?.textContent.trim()).toBe('Groceries')
+  })
+
+  it('KSelect mounts its options only while the list is open', async () => {
+    // Reka mounts a closed list's items out of view; a long list then costs on every render.
+    const options = Array.from({ length: 50 }, (_, i) => ({
+      value: `v${String(i)}`,
+      label: `Option ${String(i)}`,
+    }))
+    const wrapper = mount(KSelect, {
+      props: { modelValue: 'v0', label: 'Pick', options },
+      global: testGlobal(),
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(wrapper.findAllComponents(SelectItem)).toHaveLength(0)
+    expect(wrapper.text()).toContain('Option 0')
+    await userEvent.click(screen.getByRole('combobox', { name: 'Pick' }))
+    expect(screen.getAllByRole('option')).toHaveLength(50)
+    wrapper.unmount()
+  })
+
+  it('KSelect: letters typed on the closed field pick the next option that starts with them', async () => {
+    const months = ['January', 'February', 'March', 'April', 'May', 'June']
+    const options = months.map((m) => ({ value: m.toLowerCase(), label: m }))
+    const model = ref('january')
+    const Host = defineComponent({
+      setup: () => () =>
+        h(KSelect, {
+          modelValue: model.value,
+          'onUpdate:modelValue': (v: string) => (model.value = v),
+          label: 'Month',
+          options,
+        }),
+    })
+    render(Host, { global: testGlobal() })
+    await flushPromises()
+    const trigger = screen.getByRole('combobox', { name: 'Month' })
+    trigger.focus()
+    const user = userEvent.setup()
+    await user.keyboard('m')
+    expect(model.value).toBe('march')
+    // The same letter again moves on to the next match, as in a native select.
+    await user.keyboard('m')
+    expect(model.value).toBe('may')
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(trigger.textContent).toContain('May')
   })
 
   describe('UX-DESIGN-SYSTEM-AC24: lists fit their longest option', () => {

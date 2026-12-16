@@ -10,26 +10,55 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'reka-ui'
-import { computed, inject } from 'vue'
+import { computed, inject, onBeforeUnmount, ref } from 'vue'
 import { fieldKey } from './field'
 import KIcon from './KIcon.vue'
+import { nextTypeaheadMatch } from './typeahead'
 
 const props = defineProps<{ options: readonly { value: T; label: string }[]; label: string }>()
 const model = defineModel<T>({ required: true })
 const field = inject(fieldKey, null)
 // The trigger shows the label even before the list was ever opened.
 const selected = computed(() => props.options.find((o) => o.value === model.value)?.label ?? '')
+
+// Reka mounts a closed list's items out of view, so that letters typed on the closed field can
+// find them. A long list (the reports' 240 months) then costs on every render, so the items are
+// mounted only while the list is open, and the closed field's typeahead is done here.
+const open = ref(false)
+const TYPEAHEAD_MS = 1000
+let search = ''
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+function typeahead(e: KeyboardEvent) {
+  if (open.value || e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey) return
+  // Space opens the list, unless it continues a search ("Last y").
+  if (e.key === ' ' && search === '') return
+  search += e.key
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    search = ''
+  }, TYPEAHEAD_MS)
+  const current = props.options.findIndex((o) => o.value === model.value)
+  const next = nextTypeaheadMatch(
+    props.options.map((o) => o.label),
+    current,
+    search,
+  )
+  if (next !== undefined) model.value = (props.options[next] as { value: T }).value
+}
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer)
+})
 </script>
 
 <template>
-  <SelectRoot v-model="model">
-    <SelectTrigger :id="field?.id" class="k-select" :aria-label="label">
+  <SelectRoot v-model="model" v-model:open="open">
+    <SelectTrigger :id="field?.id" class="k-select" :aria-label="label" @keydown="typeahead">
       <SelectValue>{{ selected }}</SelectValue>
       <KIcon :icon="ChevronDown" />
     </SelectTrigger>
     <SelectPortal>
       <SelectContent class="k-select__content" position="popper" align="start" :side-offset="4">
-        <div data-viewport class="k-select__viewport">
+        <div v-if="open" data-viewport class="k-select__viewport">
           <SelectItem v-for="o in options" :key="o.value" :value="o.value" class="k-select__item">
             <span class="k-option-check-slot">
               <SelectItemIndicator class="k-option-check"
