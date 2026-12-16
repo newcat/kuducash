@@ -1,1 +1,7 @@
+# Every text file is LF on every OS: the generated-file tests compare bytes, and Windows
+# checkouts otherwise turn LF into CRLF.
+* text=auto eol=lf
 *.kuducash binary
+# Fixtures are test inputs: keep their bytes exactly, line endings included (some bank
+# exports are CRLF on purpose).
+tests/fixtures/** -text

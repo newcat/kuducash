@@ -1,0 +1,4 @@
+# The vendored OpenSSL (rusqlite's bundled SQLCipher) is built without its PDB, so the MSVC
+# linker warns LNK4099 once per object file in every binary: thousands of harmless lines.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "link-arg=/IGNORE:4099"]
