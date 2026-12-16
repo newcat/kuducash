@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { SearchTermDto } from '@/api/generated/types'
 import { searchTerms } from './search-terms'

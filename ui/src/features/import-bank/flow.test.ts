@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { afterOpen, sourceOf } from './flow'
 import { anInfo, aSummary } from './testing'

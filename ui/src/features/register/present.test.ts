@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { AccountDto, RegisterEntryDto, SplitDto } from '@/api/generated/types'
 import en from '@/i18n/locales/en.json'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { AccountDto, AccountClassDto, AccountKindDto } from '@/api/generated/types'
 import { buildTree, flattenVisible } from './tree'

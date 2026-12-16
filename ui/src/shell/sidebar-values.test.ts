@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { SidebarValueDto } from '@/api/generated/types'
 import { presentValue } from './sidebar-values'

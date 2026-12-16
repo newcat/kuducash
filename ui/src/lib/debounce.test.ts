@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // The other tests replace the helper with one `settle` flushes (src/test/setup.ts); this file

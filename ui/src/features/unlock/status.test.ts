@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { createKuduCashI18n } from '@/i18n'
 import { statusMessage } from './status'

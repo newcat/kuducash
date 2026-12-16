@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createPinia, setActivePinia } from 'pinia'
 import { computed } from 'vue'
 import { createMemoryHistory } from 'vue-router'

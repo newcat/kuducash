@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { canLeave, initial, sourceOf, stepOf, transition, type FlowState } from './flow'
 import { aCheck, aReport } from './testing'

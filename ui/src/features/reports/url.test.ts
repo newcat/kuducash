@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { ReportPeriodDto } from '@/api/generated/types'
 import { parseReportUrl, periodChoices, reportQuery, type ReportId, type ReportUrl } from './url'

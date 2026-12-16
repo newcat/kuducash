@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { currencyOptions } from './currencies'
 import { beforeCreation, canGoBack, next, previous, stepNumber, type SetupContext } from './setup'

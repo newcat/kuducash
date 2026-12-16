@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { AccountDto } from '@/api/generated/types'
 import { createKuduCashI18n } from '@/i18n'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { CommodityDto } from '@/api/generated/types'
 import { ACCOUNTS } from '@/test/book'

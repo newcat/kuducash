@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { ShellState } from '@/stores/shell'
 import { documentTitle, windowTitle } from './title'

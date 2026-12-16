@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import currencies from '@/api/generated/currencies.json'
 import { defaultCurrency, REGION_CURRENCY } from './region-currency'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
 import { createKuduCashI18n } from '@/i18n'
 import type { FormatContext } from '../context'

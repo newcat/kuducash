@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { CsvLayoutDto, CsvRoleDto } from '@/api/generated/types'
 import type { FormatContext } from '@/i18n/context'
