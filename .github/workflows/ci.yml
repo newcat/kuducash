@@ -62,6 +62,10 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # The key holds the job id but not the matrix value: without this, both recipes
+          # share one cache, clippy's saves first, and the test build restores clippy's
+          # check-only artifacts and rebuilds every dependency.
+          key: ${{ matrix.recipe }}
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # The desktop crate embeds ui/dist, so every Rust build needs it.
