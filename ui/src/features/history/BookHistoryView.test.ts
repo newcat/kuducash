@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryRowDto, HistoryQueryDto } from '@/api/generated/types'
 import { localToday } from '@/api/queries'
 import { PREFS_KEY } from '@/stores/prefs'
@@ -39,12 +39,18 @@ async function open(path: string, rows: () => HistoryRowDto[], over = {}) {
 describe('BookHistoryView', () => {
   let restore: () => void = () => undefined
   beforeEach(() => {
+    // The rows are minutes or days before now: with the clock started at noon, "5 minutes
+    // ago" is today whenever the tests run (just after midnight it was yesterday). The clock
+    // keeps running, as some of the view's logic needs time to pass; timers aren't faked.
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true })
+    vi.setSystemTime(new Date(2026, 11, 16, 12, 0, 0))
     localStorage.clear()
     restore = stubLayout()
   })
   afterEach(() => {
     cleanup()
     restore()
+    vi.useRealTimers()
   })
 
   it('FEAT-HISTORY-AC1: rows under Today, newest first; the last row is the creation', async () => {
