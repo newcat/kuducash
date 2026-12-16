@@ -19,7 +19,7 @@ import type {
   WhereMoneyGoesResultDto,
 } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
-import { BOOK, EUR, openBookHandlers } from '@/test/shell'
+import { BOOK, EUR, openBookHandlers } from '@/test/book'
 
 export const resolvedPeriod = (first: DateText, last: DateText): ResolvedPeriodDto => ({
   first,

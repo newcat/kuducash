@@ -6,7 +6,7 @@ import type {
   SearchResultRowDto,
 } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
-import { openBookHandlers } from '@/test/shell'
+import { openBookHandlers } from '@/test/book'
 
 /** Nothing needs attention. */
 export const noAttention: OverviewAttentionDto = {

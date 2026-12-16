@@ -2,7 +2,7 @@
 import { KuduCashError } from '@/api/errors'
 import type { ChangeViewDto, EntryHeaderDto, HistoryRowDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
-import { EUR, openBookHandlers } from '@/test/shell'
+import { EUR, openBookHandlers } from '@/test/book'
 
 /** An instant `minutes` before now, as the API sends it. */
 export const ago = (minutes: number): string =>

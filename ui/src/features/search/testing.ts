@@ -7,7 +7,7 @@ import type {
   TextSegmentDto,
 } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
-import { EUR, openBookHandlers } from '@/test/shell'
+import { EUR, openBookHandlers } from '@/test/book'
 
 export const seg = (text: string, marked = false): TextSegmentDto => ({ text, marked })
 

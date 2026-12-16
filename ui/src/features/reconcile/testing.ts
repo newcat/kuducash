@@ -8,7 +8,7 @@ import type {
 } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { entry } from '@/features/register/testing'
-import { ACCOUNTS, EUR, openBookHandlers } from '@/test/shell'
+import { ACCOUNTS, EUR, openBookHandlers } from '@/test/book'
 
 export function startDto(over: Partial<ReconcileStartDto> = {}): ReconcileStartDto {
   return {
