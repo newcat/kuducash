@@ -92,21 +92,35 @@ fn parse_backup_name<'a>(name: &'a str, stem: &str) -> Option<(&'a str, BackupRe
     stamp_ok.then_some((stamp, reason))
 }
 
+/// The path as text without the verbatim prefix that `fs::canonicalize` adds on Windows
+/// (`\\?\C:\x` is `C:\x`, `\\?\UNC\srv\share` is `\\srv\share`): a file URI cannot carry it.
+fn plain_path_text(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
+        rest.to_owned()
+    } else {
+        text.into_owned()
+    }
+}
+
 /// A URI that opens a closed file read-only and immutable: no locks, and no `-wal` or
 /// `-shm` files are created next to it.
 fn immutable_uri(path: &Path) -> String {
-    let mut uri = String::from("file:");
-    for c in path.to_string_lossy().chars() {
+    let mut encoded = String::new();
+    for c in plain_path_text(path).chars() {
         match c {
-            '%' => uri.push_str("%25"),
-            '?' => uri.push_str("%3f"),
-            '#' => uri.push_str("%23"),
-            '\\' => uri.push('/'),
-            c => uri.push(c),
+            '%' => encoded.push_str("%25"),
+            '?' => encoded.push_str("%3f"),
+            '#' => encoded.push_str("%23"),
+            '\\' => encoded.push('/'),
+            c => encoded.push(c),
         }
     }
-    uri.push_str("?immutable=1");
-    uri
+    // A share path (`//srv/share`) needs an empty host first, or `srv` would read as one.
+    let host = if encoded.starts_with("//") { "//" } else { "" };
+    format!("file:{host}{encoded}?immutable=1")
 }
 
 /// Whether `path` is a copy of the book `book_id`, i.e. a backup KuduCash wrote.
@@ -159,4 +173,42 @@ pub(crate) fn kuducash_backups(
     }
     found.sort_by(|a, b| b.0.cmp(&a.0));
     Ok(found.into_iter().map(|(_, p)| p).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::immutable_uri;
+    use std::path::Path;
+
+    #[test]
+    fn a_unix_path_becomes_a_file_uri() {
+        assert_eq!(
+            immutable_uri(Path::new("/tmp/a b/Book%1#?.kuducash")),
+            "file:/tmp/a b/Book%251%23%3f.kuducash?immutable=1"
+        );
+    }
+
+    // On Windows `fs::canonicalize` returns `\\?\C:\…`: the prefix must not reach the URI,
+    // where `//?` would read as a host name SQLite refuses.
+    #[test]
+    fn a_verbatim_windows_drive_path_loses_its_prefix() {
+        assert_eq!(
+            immutable_uri(Path::new(r"\\?\C:\Users\me\Book.kuducash")),
+            "file:C:/Users/me/Book.kuducash?immutable=1"
+        );
+        assert_eq!(
+            immutable_uri(Path::new(r"C:\Users\me\Book.kuducash")),
+            "file:C:/Users/me/Book.kuducash?immutable=1"
+        );
+    }
+
+    #[test]
+    fn a_windows_share_path_keeps_an_empty_host() {
+        let want = "file:////srv/share/Book.kuducash?immutable=1";
+        assert_eq!(
+            immutable_uri(Path::new(r"\\?\UNC\srv\share\Book.kuducash")),
+            want
+        );
+        assert_eq!(immutable_uri(Path::new(r"\\srv\share\Book.kuducash")), want);
+    }
 }

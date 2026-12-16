@@ -109,9 +109,22 @@ fn has_gnucash_tables(conn: &Connection) -> Result<bool, ImportError> {
     Ok(n == 2)
 }
 
+/// The path as text without the verbatim prefix that `fs::canonicalize` adds on Windows
+/// (`\\?\C:\x` is `C:\x`, `\\?\UNC\srv\share` is `\\srv\share`): a file URI cannot carry it.
+fn plain_path_text(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
+        rest.to_owned()
+    } else {
+        text.into_owned()
+    }
+}
+
 /// The path percent-encoded for an SQLite URI.
 fn uri_path(path: &Path) -> String {
-    let text = path.to_string_lossy().replace('\\', "/");
+    let text = plain_path_text(path).replace('\\', "/");
     let mut out = String::with_capacity(text.len());
     for b in text.bytes() {
         if b.is_ascii_alphanumeric() || b"/-_.~:".contains(&b) {
@@ -123,6 +136,10 @@ fn uri_path(path: &Path) -> String {
     // A Windows drive path needs a leading slash in a file URI.
     if !out.starts_with('/') {
         out.insert(0, '/');
+    }
+    // A share path (`//srv/share`) needs an empty host first, or `srv` would read as one.
+    if out.starts_with("//") {
+        out.insert_str(0, "//");
     }
     out
 }
@@ -222,5 +239,45 @@ impl<R: Read> Read for Limited<R> {
         }
         self.left -= n64;
         Ok(n)
+    }
+}
+
+#[cfg(test)]
+mod uri_tests {
+    use super::uri_path;
+    use std::path::Path;
+
+    #[test]
+    fn a_unix_path_is_percent_encoded() {
+        assert_eq!(
+            uri_path(Path::new("/tmp/a b/x?.gnucash")),
+            "/tmp/a%20b/x%3F.gnucash"
+        );
+    }
+
+    // On Windows `fs::canonicalize` returns `\\?\C:\…`: the prefix must not reach the URI,
+    // where `//?` would read as a host name SQLite refuses.
+    #[test]
+    fn a_verbatim_windows_drive_path_loses_its_prefix() {
+        assert_eq!(
+            uri_path(Path::new(r"\\?\C:\Users\me\b.gnucash")),
+            "/C:/Users/me/b.gnucash"
+        );
+        assert_eq!(
+            uri_path(Path::new(r"C:\Users\me\b.gnucash")),
+            "/C:/Users/me/b.gnucash"
+        );
+    }
+
+    #[test]
+    fn a_windows_share_path_keeps_an_empty_host() {
+        assert_eq!(
+            uri_path(Path::new(r"\\?\UNC\srv\share\b.gnucash")),
+            "////srv/share/b.gnucash"
+        );
+        assert_eq!(
+            uri_path(Path::new(r"\\srv\share\b.gnucash")),
+            "////srv/share/b.gnucash"
+        );
     }
 }
