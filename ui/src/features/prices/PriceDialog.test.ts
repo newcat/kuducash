@@ -3,8 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PREFS_KEY } from '@/stores/prefs'
 import { expectNoForbiddenTerm } from '@/test/terms'
-import { EUR, failWith, mountShell, settle, stubLayout } from '@/test/shell'
+import { EUR, failWith } from '@/test/book'
+import { settle, stubLayout } from '@/test/dom'
+import { mountComponent } from '@/test/mount'
 import { usePriceDialog } from './dialog'
+import PriceDialogHost from './PriceDialogHost.vue'
 import { ACME, VWCE, listRow, price, pricesBook } from './testing'
 
 // A frozen Date would make Vue skip bubbling listeners; the dialog's "today" is replaced instead.
@@ -41,8 +44,7 @@ async function open(over = {}, path = '/overview') {
       ...over,
     },
   })
-  const m = await mountShell({ path, handlers: book.handlers })
-  await settle()
+  const m = await mountComponent(PriceDialogHost, { path, handlers: book.handlers })
   return { ...m, book }
 }
 const calls = (m: Awaited<ReturnType<typeof open>>, name: string) =>
@@ -183,5 +185,22 @@ describe('Add a price dialog', () => {
     usePriceDialog().openAdd()
     await settle()
     expect(within(dialog()).getByRole('combobox', { name: 'Commodity' })).toBeTruthy()
+  })
+
+  it('waits for the commodities before showing the form, also when editing a price', async () => {
+    let loaded: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (loaded = resolve))
+    const book = pricesBook({ over: { user_price_on: () => null } })
+    const list = book.handlers.list_commodities
+    if (!list) throw new Error('the book lists its commodities')
+    await mountComponent(PriceDialogHost, {
+      handlers: { ...book.handlers, list_commodities: async (r) => (await gate, list(r)) },
+    })
+    usePriceDialog().openEdit(listRow(price('p-1', VWCE, EUR, '2026-12-01', '101.00')))
+    await settle()
+    expect(within(dialog()).queryByLabelText('Price')).toBeNull()
+    loaded()
+    await settle()
+    expect(priceField().value).toBe('101.00')
   })
 })

@@ -14,6 +14,7 @@ import KDateInput from '@/design-system/components/KDateInput.vue'
 import KDialog from '@/design-system/components/KDialog.vue'
 import KField from '@/design-system/components/KField.vue'
 import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import KAmountInput from '@/design-system/components/KAmountInput.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
@@ -252,16 +253,20 @@ const commodityLabel = computed(() =>
 const symbol = computed(() =>
   commodity.value ? (byId.value.get(commodity.value)?.symbol ?? '') : '',
 )
-/** The currency the price is stated in, the Price field's affix ("1 VWCE = [98.41] EUR"). */
-const currencyView = computed<CommodityView>(() => {
+/**
+ * The currency the price is stated in, the Price field's affix ("1 VWCE = [98.41] EUR");
+ * null until it is known (the commodities, or the row's currency, are still loading).
+ */
+const currencyView = computed<CommodityView | null>(() => {
   const c = currency.value === null ? undefined : byId.value.get(currency.value)
-  return c ? commodityView(c) : { kind: 'currency', code: '', scale: 0 }
+  return c ? commodityView(c) : null
 })
 </script>
 
 <template>
   <KDialog :open="open" :title="title" @update:open="onOpen">
-    <form class="price-dialog" novalidate @submit.prevent="save">
+    <KSkeleton v-if="commodities.isPending.value" :rows="4" />
+    <form v-else class="price-dialog" novalidate @submit.prevent="save">
       <KInlineMessage v-if="edit?.price.source === 'import'" tone="info">
         {{ t('prices.dialog.import_note') }}
       </KInlineMessage>
@@ -293,12 +298,14 @@ const currencyView = computed<CommodityView>(() => {
         <div class="price-dialog__price">
           <span v-if="symbol">{{ t('prices.dialog.equals', { symbol }) }}</span>
           <KAmountInput
+            v-if="currencyView"
             ref="priceInput"
             v-model="value"
             :commodity="currencyView"
             price
             @update:valid="(v) => (valid = v)"
           />
+          <KSkeleton v-else :rows="1" />
         </div>
       </KField>
       <KInlineMessage v-if="replaceText" tone="warning">{{ replaceText }}</KInlineMessage>
