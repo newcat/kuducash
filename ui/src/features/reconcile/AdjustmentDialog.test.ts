@@ -4,24 +4,36 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AccountDto } from '@/api/generated/types'
 import { resetToasts } from '@/design-system/components/toast'
 import type { MockHandlers } from '@/api/mock'
-import { ACCOUNTS, failWith, mountShell, settle, stubLayout } from '@/test/shell'
-import { AC3_ROWS, reconcileBook } from './testing'
+import { ACCOUNTS, failWith } from '@/test/book'
+import { settle, stubLayout } from '@/test/dom'
+import { mountComponent } from '@/test/mount'
+import AdjustmentDialog from './AdjustmentDialog.vue'
+import { reconcileHandlers, summaryDto } from './testing'
 
 const groceries = ACCOUNTS.find((a) => a.id === 'groceries') as AccountDto
 const FEES: AccountDto = { ...groceries, id: 'fees', name: 'Bank fees' }
 const statement = { date: '2026-11-30', ending_balance: '1411.70' }
+const checking: AccountDto = {
+  ...(ACCOUNTS.find((a) => a.id === 'checking') as AccountDto),
+  pending_statement: statement,
+}
 
-/** AC3's rows all ticked, against an ending balance €4.20 higher: the difference is 4.20. */
+/**
+ * The dialog as the reconcile view opens it, for a difference of €4.20. How the view opens it
+ * and reacts to `stale` is ReconcileView.test.ts's.
+ */
 async function openAdjustment(over: MockHandlers = {}) {
-  const accounts = [
-    ...ACCOUNTS.map((a) => (a.id === 'checking' ? { ...a, pending_statement: statement } : a)),
-    FEES,
-  ]
-  const book = reconcileBook({
-    statement,
-    accounts,
-    rows: AC3_ROWS.map((r) => ({ ...r, ticked: true })),
-    over: {
+  const accounts = [...ACCOUNTS.map((a) => (a.id === 'checking' ? checking : a)), FEES]
+  const mounted = await mountComponent(AdjustmentDialog, {
+    path: '/accounts/checking/reconcile',
+    props: {
+      account: checking,
+      summary: summaryDto({ statement, ending: '1411.70', difference: '4.20' }),
+      commodity: { kind: 'currency', code: 'EUR', scale: 2 },
+      includeLater: false,
+    },
+    handlers: reconcileHandlers({
+      list_accounts: (r) => ({ total: accounts.length, offset: r.offset, rows: accounts }),
       account_targets: (r) => (r.purpose === 'reconcile_adjustment' ? ['groceries', 'fees'] : []),
       add_reconcile_adjustment: () => ({
         value: {
@@ -38,15 +50,8 @@ async function openAdjustment(over: MockHandlers = {}) {
         seq: 20,
       }),
       ...over,
-    },
+    }),
   })
-  const mounted = await mountShell({
-    path: '/accounts/checking/reconcile',
-    handlers: book.handlers,
-  })
-  await settle()
-  await userEvent.click(screen.getByRole('button', { name: 'Add an adjustment…' }))
-  await settle()
   return { ...mounted, dialog: screen.getByRole('dialog', { name: 'Add an adjustment' }) }
 }
 
@@ -63,7 +68,8 @@ describe('AdjustmentDialog', () => {
   })
 
   it("FEAT-RECONCILE-AC6: 'Book the difference of €4.20 as a transaction?', no default category, the description 'Reconciliation adjustment', and the statement date shown; saving with Bank fees sends the request and closes", async () => {
-    const { dialog, client } = await openAdjustment()
+    const mounted = await openAdjustment()
+    const { dialog, client } = mounted
     expect(within(dialog).getByText('Book the difference of €4.20 as a transaction?')).toBeTruthy()
     const category = within(dialog).getByRole('combobox', { name: 'Category' })
     expect((category as HTMLInputElement).value).toBe('')
@@ -86,7 +92,8 @@ describe('AdjustmentDialog', () => {
         expected_difference: '4.20',
       },
     ])
-    expect(screen.queryByRole('dialog', { name: 'Add an adjustment' })).toBeNull()
+    // The view closes the dialog on `saved`.
+    expect(mounted.emitted().saved).toHaveLength(1)
   })
 
   it('Save is disabled until a category is chosen', async () => {
@@ -113,20 +120,19 @@ describe('AdjustmentDialog', () => {
     ])
   })
 
-  it('a difference that changed meanwhile keeps the dialog open with the message and refetches the summary (final review)', async () => {
-    const { dialog, client } = await openAdjustment({
+  it('a difference that changed meanwhile keeps the dialog open with the message and asks for a new summary (final review)', async () => {
+    const mounted = await openAdjustment({
       add_reconcile_adjustment: failWith('reconcile.difference_changed'),
     })
+    const { dialog } = mounted
     await userEvent.click(within(dialog).getByRole('combobox', { name: 'Category' }))
     await settle()
     await userEvent.click(screen.getByRole('option', { name: 'Bank fees' }))
-    const summaries = client.calls.filter((c) => c.name === 'reconcile_summary').length
     await userEvent.click(within(dialog).getByRole('button', { name: 'Book the difference' }))
     await settle()
     expect(screen.getByRole('dialog', { name: 'Add an adjustment' })).toBeTruthy()
     expect(within(dialog).getByText(/The difference changed since this dialog opened/)).toBeTruthy()
-    expect(client.calls.filter((c) => c.name === 'reconcile_summary').length).toBeGreaterThan(
-      summaries,
-    )
+    // The view refetches its summary on `stale` (ReconcileView.test.ts).
+    expect(mounted.emitted().stale).toHaveLength(1)
   })
 })

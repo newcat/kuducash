@@ -514,4 +514,34 @@ describe('ReconcileView', () => {
       within(back).getByRole<HTMLInputElement>('combobox', { name: 'Description' }).value,
     ).toBe('Rent typo')
   })
+
+  it('an adjustment whose difference changed meanwhile refetches the summary (final review)', async () => {
+    const statement = { date: '2026-11-30', ending_balance: '1411.70' }
+    const groceries = ACCOUNTS.find((a) => a.id === 'groceries') as AccountDto
+    const book = reconcileBook({
+      statement,
+      accounts: [
+        ...ACCOUNTS.map((a) => (a.id === 'checking' ? { ...a, pending_statement: statement } : a)),
+        { ...groceries, id: 'fees', name: 'Bank fees' },
+      ],
+      rows: AC3_ROWS.map((r) => ({ ...r, ticked: true })),
+      over: {
+        account_targets: (r) => (r.purpose === 'reconcile_adjustment' ? ['groceries', 'fees'] : []),
+        add_reconcile_adjustment: failWith('reconcile.difference_changed'),
+      },
+    })
+    const { client } = await openView(book)
+    await userEvent.click(screen.getByRole('button', { name: 'Add an adjustment…' }))
+    await settle()
+    const dialog = screen.getByRole('dialog', { name: 'Add an adjustment' })
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Category' }))
+    await settle()
+    await userEvent.click(screen.getByRole('option', { name: 'Bank fees' }))
+    const summaries = client.calls.filter((c) => c.name === 'reconcile_summary').length
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book the difference' }))
+    await settle()
+    expect(client.calls.filter((c) => c.name === 'reconcile_summary').length).toBeGreaterThan(
+      summaries,
+    )
+  })
 })
