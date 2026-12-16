@@ -61,3 +61,17 @@ export function stubLayout(height = 640): () => void {
     offsetW.mockRestore()
   }
 }
+
+/**
+ * Sets the clock to `at` until `vi.useRealTimers()`, for tests whose fixtures are relative to
+ * now ("5 minutes ago" is today only away from midnight). Only `Date` is faked; timers run as
+ * usual. `Date.now` still moves forward on every read, as src/test/setup.ts makes the real one
+ * do: Vue drops an event stamped no later than its listener was attached.
+ */
+export function setClock(at: Date): void {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(at)
+  const fakeNow = Date.now.bind(Date)
+  let last = 0
+  Date.now = () => (last = Math.max(last + 0.001, fakeNow()))
+}

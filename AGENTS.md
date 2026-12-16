@@ -275,8 +275,11 @@ shortest way, not by clicking through the app.
 - **`settle()` waits until the UI is quiet**, however many rounds that takes; call it once
   after an action, not in loops.
 - **Never depend on the real clock.** A test with "today", "5 minutes ago" or a date
-  default fixes it: `vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true })` and
-  `vi.setSystemTime(...)` at noon. Only `Date` is faked, and it keeps running.
+  default sets it with `setClock(new Date(…, 12, 0))` (`src/test/dom.ts`) and calls
+  `vi.useRealTimers()` after it. Don't fake `Date` yourself: `setClock` keeps `Date.now`
+  moving forward on every read, without which Vue drops events at random.
+- **A test without a DOM runs in Node.** A file that mounts nothing and touches no DOM API
+  starts with `// @vitest-environment node`; it then skips creating a jsdom (~0.4 s).
 - **Know where the time goes.** The first test of each file also pays for loading its
   modules (half a second or more); later tests should take tens of milliseconds, not
   hundreds. A slow test is a sign it mounts or clicks through more than it checks: time
