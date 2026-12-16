@@ -1,5 +1,6 @@
 import type {
   CommodityDto,
+  DateText,
   DecimalText,
   PriceListRowDto,
   PriceSourceDto,
@@ -52,4 +53,29 @@ export function rowActions(row: PriceListRowDto): RowAction[] {
     case 'transaction':
       return ['goToTransaction', 'history']
   }
+}
+
+/** The price dialog's fields; null while empty, or while the typed price isn't one. */
+export interface PriceFields {
+  commodity: string | null
+  currency: string | null
+  date: DateText | null
+  price: DecimalText | null
+}
+
+/**
+ * The dialog's checks before it asks the core (FEAT-PRICES 5; the core's are authoritative):
+ * the message for each field that fails, none when the price can be sent.
+ */
+export function priceErrors(
+  f: PriceFields,
+  today: DateText,
+): Partial<Record<keyof PriceFields, MessageKey>> {
+  const e: Partial<Record<keyof PriceFields, MessageKey>> = {}
+  if (f.commodity === null) e.commodity = msg('prices.dialog.commodity_required')
+  else if (f.commodity === f.currency) e.currency = msg('error.price.same_commodity')
+  if (f.price === null) e.price = msg('prices.invalid')
+  if (f.date === null) e.date = msg('prices.dialog.date_required')
+  else if (f.date > today) e.date = msg('prices.future')
+  return e
 }

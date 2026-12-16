@@ -5,7 +5,7 @@ import { PREFS_KEY } from '@/stores/prefs'
 import { expectNoForbiddenTerm } from '@/test/terms'
 import { EUR, failWith, mountShell, settle, stubLayout } from '@/test/shell'
 import { usePriceDialog } from './dialog'
-import { ACME, USD, VWCE, listRow, price, pricesBook } from './testing'
+import { ACME, VWCE, listRow, price, pricesBook } from './testing'
 
 // A frozen Date would make Vue skip bubbling listeners; the dialog's "today" is replaced instead.
 vi.mock('@/api/queries', async (importOriginal) => ({
@@ -100,19 +100,8 @@ describe('Add a price dialog', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['overview'] })
   })
 
-  it('FEAT-PRICES-AC12: a price in its own currency is refused before the core is asked', async () => {
-    const m = await open()
-    usePriceDialog().openAdd({ commodity: USD })
-    await settle()
-    await choose('Price in', 'USD · US dollar')
-    await userEvent.type(priceField(), '1.1')
-    await save()
-    expect(
-      within(dialog()).getByText(/A price compares two different currencies or securities/),
-    ).toBeTruthy()
-    expect(calls(m, 'set_price')).toHaveLength(0)
-  })
-
+  // Which prices the dialog refuses before asking the core is priceErrors's rule
+  // (present.test.ts, with a price in its own currency); this checks the dialog shows them.
   it('FEAT-PRICES-AC12: zero, a future date and a core refusal are inline messages', async () => {
     const m = await open({ set_price: failWith('price.too_many_digits') })
     usePriceDialog().openAdd({ commodity: VWCE })

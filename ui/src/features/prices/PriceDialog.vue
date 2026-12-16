@@ -22,7 +22,7 @@ import { debounce } from '@/lib/debounce'
 import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
 import type { PriceDialogRequest } from './dialog'
-import { commodityTitle } from './present'
+import { commodityTitle, priceErrors } from './present'
 import { pricesKeys } from './queries'
 
 /**
@@ -161,17 +161,20 @@ const errors = ref<{
 const saving = ref(false)
 
 function validate(): boolean {
-  const e: typeof errors.value = {}
-  if (commodity.value === null) e.commodity = t('prices.dialog.commodity_required')
-  if (commodity.value !== null && commodity.value === currency.value)
-    e.currency = t('error.price.same_commodity')
-  // Invalid text shows the field's own error; an empty field needs a price.
+  const keys = priceErrors(
+    {
+      commodity: commodity.value,
+      currency: currency.value,
+      date: date.value,
+      price: priceValue.value,
+    },
+    localToday(),
+  )
+  // Invalid text shows the field's own error; only an empty field needs the price message.
   const typed = priceInput.value?.validate() ?? true
-  if (typed && priceValue.value === null) e.price = t('prices.invalid')
-  if (date.value === null) e.date = t('prices.dialog.date_required')
-  else if (future.value) e.date = t('prices.future')
-  errors.value = e
-  return typed && Object.keys(e).length === 0
+  if (!typed) delete keys.price
+  errors.value = Object.fromEntries(Object.entries(keys).map(([field, key]) => [field, t(key)]))
+  return typed && Object.keys(keys).length === 0
 }
 
 const FIELD_OF: Record<string, 'currency' | 'date' | 'price'> = {

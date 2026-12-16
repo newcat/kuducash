@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CommodityDto, PriceListRowDto } from '@/api/generated/types'
 import type { FormatContext } from '@/i18n/context'
-import { commodityTitle, priceText, rowActions, sourceLabel } from './present'
+import { commodityTitle, priceErrors, priceText, rowActions, sourceLabel } from './present'
 
 const ctx = (formats: string): FormatContext => ({
   language: formats.startsWith('de') ? 'de' : 'en',
@@ -77,5 +77,32 @@ describe('sourceLabel and rowActions', () => {
     expect(rowActions(row('import'))).toEqual(['edit', 'delete', 'history'])
     expect(rowActions(row('online'))).toEqual(['delete', 'history'])
     expect(rowActions(row('transaction'))).toEqual(['goToTransaction', 'history'])
+  })
+})
+
+describe('the price dialog checks before asking the core (FEAT-PRICES 5)', () => {
+  const TODAY = '2026-12-09'
+  const valid = { commodity: 'c-vwce', currency: 'c-eur', date: TODAY, price: '98.50' }
+
+  it('a complete price has no errors', () => {
+    expect(priceErrors(valid, TODAY)).toEqual({})
+  })
+
+  it('FEAT-PRICES-AC12: a price in its own currency is refused', () => {
+    expect(priceErrors({ ...valid, currency: 'c-vwce' }, TODAY)).toEqual({
+      currency: 'error.price.same_commodity',
+    })
+  })
+
+  it('FEAT-PRICES-AC12: no price (empty or zero) and a future date are refused', () => {
+    expect(priceErrors({ ...valid, price: null }, TODAY)).toEqual({ price: 'prices.invalid' })
+    expect(priceErrors({ ...valid, date: '2026-12-10' }, TODAY)).toEqual({ date: 'prices.future' })
+  })
+
+  it('from the palette, the commodity and the date are required', () => {
+    expect(priceErrors({ ...valid, commodity: null, date: null }, TODAY)).toEqual({
+      commodity: 'prices.dialog.commodity_required',
+      date: 'prices.dialog.date_required',
+    })
   })
 })
