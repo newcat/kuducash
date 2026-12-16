@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AccountDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { resetToasts, useToast } from '@/design-system/components/toast'
-import { ACCOUNTS, failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
+import { ACCOUNTS, failWith, openBookHandlers } from '@/test/book'
+import { settle, stubLayout } from '@/test/dom'
+import { mountComponent } from '@/test/mount'
+import AccountDialogHost from './AccountDialogHost.vue'
 import { useAccountDialogs } from './dialogs'
 
 const COFFEE: AccountDto = {
@@ -15,7 +18,7 @@ const COFFEE: AccountDto = {
 }
 
 async function open(over: MockHandlers = {}) {
-  const mounted = await mountShell({
+  const mounted = await mountComponent(AccountDialogHost, {
     path: '/overview',
     handlers: openBookHandlers({
       list_accounts: (r) => ({ total: 15, offset: r.offset, rows: [...ACCOUNTS, COFFEE] }),
