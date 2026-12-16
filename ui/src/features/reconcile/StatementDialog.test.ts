@@ -6,8 +6,11 @@ import type { MockHandlers } from '@/api/mock'
 import { localToday } from '@/api/queries'
 import { resetToasts } from '@/design-system/components/toast'
 import { PREFS_KEY } from '@/stores/prefs'
-import { failWith, mountShell, settle, stubLayout } from '@/test/shell'
+import { failWith } from '@/test/book'
+import { settle, stubLayout } from '@/test/dom'
+import { mountComponent } from '@/test/mount'
 import { useReconcileDialog } from './dialog'
+import StatementDialogHost from './StatementDialogHost.vue'
 import { reconcileHandlers } from './testing'
 
 function start(over: Partial<ReconcileStartDto> = {}): ReconcileStartDto {
@@ -23,7 +26,7 @@ function start(over: Partial<ReconcileStartDto> = {}): ReconcileStartDto {
 }
 
 async function openDialog(account: string, over: MockHandlers = {}) {
-  const mounted = await mountShell({
+  const mounted = await mountComponent(StatementDialogHost, {
     path: `/accounts/${account}`,
     handlers: reconcileHandlers({ ...over }),
   })
