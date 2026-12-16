@@ -127,6 +127,8 @@ async fn bad_file_names_open_nothing() {
         "x.txt",
         "..",
         "",
+        // The link exists only where the test can make one (above).
+        #[cfg(unix)]
         "link.kuducash",
     ] {
         let r = app.api("unlock", recovery(bad, &key)).await;

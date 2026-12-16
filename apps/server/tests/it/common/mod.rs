@@ -35,10 +35,26 @@ impl std::io::Write for Capture {
 }
 
 impl Capture {
-    /// Everything logged so far, by every test of this process.
+    /// Everything logged so far, by every test of this process, without timestamps.
     pub fn logs(&self) -> String {
-        String::from_utf8(self.0.lock().unwrap().clone()).unwrap()
+        without_timestamps(&String::from_utf8(self.0.lock().unwrap().clone()).unwrap())
     }
+}
+
+/// The logs without their timestamps: a time such as `22:30:47.113` would otherwise
+/// "contain" the amount 47.11, failing the scan at random (NFR-PERFORMANCE 4.1 item 5).
+pub fn without_timestamps(logs: &str) -> String {
+    const KEY: &str = "\"timestamp\":\"";
+    let mut out = String::with_capacity(logs.len());
+    let mut rest = logs;
+    while let Some(i) = rest.find(KEY) {
+        let value = i + KEY.len();
+        out.push_str(&rest[..value]);
+        rest = &rest[value..];
+        rest = rest.find('"').map_or("", |end| &rest[end..]);
+    }
+    out.push_str(rest);
+    out
 }
 
 /// The log capture of this test process. The tracing subscriber is global, so it is
