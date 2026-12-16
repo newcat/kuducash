@@ -1,27 +1,28 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { KuduCashError } from '@/api/errors'
 import type { HistoryRowDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { localToday } from '@/api/queries'
 import { resetToasts, useToast } from '@/design-system/components/toast'
-import { useConnectionStore } from '@/stores/connection'
-import { mountShell, settle, stubLayout } from '@/test/shell'
+import { settle, stubLayout } from '@/test/dom'
+import { mountComponent } from '@/test/mount'
 import { addDays, zonedMidnight } from './filters'
-import { defaultShortenDate } from './shorten'
+import ShortenHistoryDialog from './ShortenHistoryDialog.vue'
+import { defaultShortenDate, useShortenHistory } from './shorten'
 import { creation, historyHandlers, historyRow } from './testing'
 
+/** The dialog alone; the history view opens it with `useShortenHistory().open()`. */
 async function open(rows: () => HistoryRowDto[], over: MockHandlers = {}) {
-  const mounted = await mountShell({ path: '/history', handlers: historyHandlers(rows, over) })
-  await settle()
-  return mounted
+  return await mountComponent(ShortenHistoryDialog, {
+    path: '/history',
+    handlers: historyHandlers(rows, over),
+  })
 }
 
 async function openDialog() {
-  await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
-  await settle()
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Shorten history…' }))
+  useShortenHistory().open()
   await settle()
   return screen.getByRole('dialog', { name: 'Shorten history' })
 }
@@ -58,7 +59,7 @@ describe('ShortenHistoryDialog', () => {
     let rows = [historyRow(3), creation(1)]
     let floor: { before: string; removed_at: string } | null = null
     const before = defaultShortenDate(localToday())
-    const { client } = await open(() => rows, {
+    const { client, queryClient } = await open(() => rows, {
       history_count_before: () => 1240,
       history_floor: () => floor,
       compact_history: () => {
@@ -85,6 +86,7 @@ describe('ShortenHistoryDialog', () => {
     const confirm = screen.getByRole('alertdialog')
     expect(within(confirm).getByRole('heading').textContent).toMatch(/^Remove history before .+\?$/)
     expect(document.activeElement?.textContent).toContain('Cancel')
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
     await userEvent.click(within(confirm).getByRole('button', { name: 'Remove history' }))
     await settle()
     expect(client.calls.find((c) => c.name === 'compact_history')?.request).toEqual({
@@ -94,10 +96,8 @@ describe('ShortenHistoryDialog', () => {
     const toast = useToast().toasts.value.at(-1)
     expect(toast?.text).toBe('Removed 1,240 changes from the history. A backup was saved first.')
     expect(toast?.action).toBeUndefined()
-    // The list and its end line are fetched again.
-    const texts = screen.getAllByRole('row').map((r) => r.textContent)
-    expect(texts.some((t) => t.includes('Shortened the history before'))).toBe(true)
-    expect(texts.at(-1)).toMatch(/^Changes before .+ were removed on .+\.$/)
+    // Every query is fetched again: the view's list and its end line with them.
+    expect(invalidate).toHaveBeenCalled()
   })
 
   it('FEAT-HISTORY-AC15: a zero count reads "There are no changes before this date." and disables Continue', async () => {
@@ -109,7 +109,7 @@ describe('ShortenHistoryDialog', () => {
     ).toBe(true)
   })
 
-  it('FEAT-HISTORY-AC15: app.backup_failed shows the inline message in the history view, and no toast', async () => {
+  it('FEAT-HISTORY-AC15: app.backup_failed leaves its message for the history view, and no toast', async () => {
     await open(() => [historyRow(3), creation(1)], {
       history_count_before: () => 5,
       compact_history: () => {
@@ -121,11 +121,10 @@ describe('ShortenHistoryDialog', () => {
     await settle()
     await userEvent.click(screen.getByRole('button', { name: 'Remove history' }))
     await settle()
-    expect(
-      screen.getByText(
-        "The history wasn't shortened, because the backup couldn't be saved. Check that there's enough free space, then try again.",
-      ),
-    ).toBeTruthy()
+    // The view shows it inline (BookHistoryView.test.ts).
+    expect(useShortenHistory().error).toBe(
+      "The history wasn't shortened, because the backup couldn't be saved. Check that there's enough free space, then try again.",
+    )
     expect(useToast().toasts.value).toHaveLength(0)
   })
 
@@ -140,14 +139,5 @@ describe('ShortenHistoryDialog', () => {
       within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Continue' }).disabled,
     ).toBe(true)
     expect(countCalls(client)).toHaveLength(asked)
-  })
-
-  it('unavailable while the connection is lost', async () => {
-    await open(() => [creation(1)], { history_count_before: () => 3 })
-    useConnectionStore().online = false
-    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    await settle()
-    const item = screen.getByRole('menuitem', { name: 'Shorten history…' })
-    expect(item.getAttribute('aria-disabled') ?? item.getAttribute('data-disabled')).not.toBeNull()
   })
 })

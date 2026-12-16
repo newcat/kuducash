@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryRowDto, HistoryQueryDto } from '@/api/generated/types'
 import { localToday } from '@/api/queries'
+import { useConnectionStore } from '@/stores/connection'
 import { PREFS_KEY } from '@/stores/prefs'
 import { setClock } from '@/test/dom'
 import { failWith, mountShell, settle, stubLayout } from '@/test/shell'
 import { addDays } from './filters'
+import { useShortenHistory } from './shorten'
 import { ago, creation, historyHandlers, historyRow } from './testing'
 
 const grid = () => screen.getByRole('grid')
@@ -301,5 +303,24 @@ describe('BookHistoryView', () => {
     await fireEvent.keyDown(grid(), { key: 'Enter' })
     await settle()
     expect(router.currentRoute.value.path).toBe('/history')
+  })
+
+  it('Shorten history… is unavailable while the connection is lost', async () => {
+    await open('/history', () => [creation(1)])
+    useConnectionStore().online = false
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await settle()
+    const item = screen.getByRole('menuitem', { name: 'Shorten history…' })
+    expect(item.getAttribute('aria-disabled') ?? item.getAttribute('data-disabled')).not.toBeNull()
+  })
+
+  it('FEAT-HISTORY-AC15: a failed shortening shows its message inline in the view', async () => {
+    await open('/history', () => [creation(1)])
+    useShortenHistory().error =
+      "The history wasn't shortened, because the backup couldn't be saved."
+    await settle()
+    expect(
+      screen.getByText("The history wasn't shortened, because the backup couldn't be saved."),
+    ).toBeTruthy()
   })
 })
