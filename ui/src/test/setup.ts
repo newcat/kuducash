@@ -1,4 +1,3 @@
-import { configure } from '@testing-library/vue'
 import { vi } from 'vitest'
 // jsdom lacks a few layout and pointer APIs that Reka UI calls.
 if (typeof window !== 'undefined') {
@@ -66,19 +65,21 @@ if (typeof window !== 'undefined') {
   }
 }
 
-// `findBy…` and `waitFor` give up after 1 s by default. With many whole-shell tests running in
-// parallel workers, a busy machine can take longer for a menu or dialog to mount; 5 s keeps
-// those waits about behaviour, not about how loaded the machine is (M7b).
-configure({ asyncUtilTimeout: 5000 })
-
 // Debounced calls wait for the test, not for a delay (src/test/debounce.ts, NFR-PERFORMANCE
 // 4.1). A pause is any point between two test actions: each user-event call, `findBy…`,
 // `waitFor` and `settle` first ends the pauses of the calls before it, so typing "rewe" in one
 // call is still one pause.
 vi.mock('@/lib/debounce', async () => ({ debounce: (await import('./debounce')).testDebounce }))
-{
+
+// Testing Library only matters with a DOM: tests in the node environment don't load it.
+if (typeof window !== 'undefined') {
+  const { configure } = await import('@testing-library/vue')
   const { flushDebounced } = await import('./debounce')
   configure({
+    // `findBy…` and `waitFor` give up after 1 s by default. With many whole-shell tests running
+    // in parallel workers, a busy machine can take longer for a menu or dialog to mount; 5 s
+    // keeps those waits about behaviour, not about how loaded the machine is (M7b).
+    asyncUtilTimeout: 5000,
     asyncWrapper: (cb: () => Promise<unknown>) => {
       flushDebounced()
       return cb()
