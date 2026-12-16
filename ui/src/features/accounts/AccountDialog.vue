@@ -9,7 +9,6 @@ import type {
   AccountDto,
   AccountKindDto,
   CommodityDto,
-  CommodityChoiceDto,
 } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday, useAllAccounts, useAllCommodities } from '@/api/queries'
@@ -34,8 +33,12 @@ import {
   chooseClassKind,
   chooseType,
   CLASSES,
+  currencyChoice,
+  currencyChoices,
+  currencyValue,
   initialForm,
   KINDS,
+  showsStartingBalance,
   toDraft,
   toStartingBalanceDto,
   toUpdated,
@@ -210,31 +213,19 @@ const parentModel = computed<string | null>({
   },
 })
 
-// Currency: the book's currencies, securities where the kind allows them (DOM-ACCOUNT rule 3),
-// and, when creating, every other ISO currency.
-const encode = (c: CommodityChoiceDto) => (c.kind === 'existing' ? `e:${c.id}` : `c:${c.code}`)
-const decode = (v: string): CommodityChoiceDto =>
-  v.startsWith('e:') ? { kind: 'existing', id: v.slice(2) } : { kind: 'currency', code: v.slice(2) }
 const securityAllowed = computed(() => allowsSecurity(form.value.kind))
-const currencyChoices = computed<ComboOption<string>[]>(() => {
-  const own = commodities.value.filter((c) => c.is_currency || securityAllowed.value)
-  const ownCodes = new Set(commodities.value.filter((c) => c.is_currency).map((c) => c.symbol))
-  const label = (c: CommodityDto) => `${c.symbol} — ${c.name}`
-  const existing = own.map((c) => ({
-    value: `e:${c.id}`,
-    label: label(c),
-    ...(c.is_currency ? {} : { hint: c.namespace }),
-  }))
-  if (props.mode === 'edit') return existing
-  const iso = currencyOptions(prefs.language)
-    .filter((o) => !ownCodes.has(o.value))
-    .map((o) => ({ ...o, value: `c:${o.value}` }))
-  return [...existing, ...iso]
-})
+const currencyItems = computed<ComboOption<string>[]>(() =>
+  currencyChoices({
+    mode: props.mode,
+    kind: form.value.kind,
+    commodities: commodities.value,
+    iso: currencyOptions(prefs.language),
+  }),
+)
 const currencyModel = computed<string | null>({
-  get: () => encode(form.value.currency),
+  get: () => currencyValue(form.value.currency),
   set: (v) => {
-    if (v !== null) form.value = { ...form.value, currency: decode(v) }
+    if (v !== null) form.value = { ...form.value, currency: currencyChoice(v) }
   },
 })
 /** A kind that needs a currency drops a chosen security for the book's default currency. */
@@ -257,13 +248,7 @@ const currencyView = computed<CommodityView>(() => {
     : { kind: 'currency', code: '', scale: 2 }
 })
 
-// Starting balance (§4): creating an Asset or Liability in a currency (plan decision 2).
-const showStarting = computed(
-  () =>
-    props.mode === 'create' &&
-    (form.value.cls === 'asset' || form.value.cls === 'liability') &&
-    (form.value.currency.kind === 'currency' || chosenCommodity.value?.is_currency === true),
-)
+const showStarting = computed(() => showsStartingBalance(props.mode, form.value, commodities.value))
 const startingValid = ref(true)
 // A typed minus moves onto the direction, as in the register (FEAT-REGISTER 4.1 §3). After
 // the render, so the amount field sees the signed value and then the magnitude: a change.
@@ -450,7 +435,7 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
       >
         <KCombobox
           v-model="currencyModel"
-          :options="currencyChoices"
+          :options="currencyItems"
           :label="t('accounts.dialog.currency')"
           :disabled="hasTransactions"
         />

@@ -4,12 +4,14 @@ import type {
   AccountDto,
   AccountKindDto,
   CommodityChoiceDto,
+  CommodityDto,
   DateText,
   DecimalText,
   StartingBalanceDto,
   StartingBalanceLabelsDto,
 } from '@/api/generated/types'
 import { localToday } from '@/api/queries'
+import type { ComboOption } from '@/design-system/components/menu'
 import {
   ACCOUNT_TYPES,
   accountType,
@@ -61,6 +63,52 @@ export const CLASSES: readonly AccountClassDto[] = [
 /** Kinds that may hold a security (DOM-ACCOUNT rule 3). */
 export const allowsSecurity = (kind: AccountKindDto): boolean =>
   kind === 'investment' || kind === 'other'
+
+/** The Currency field's value for a choice: `e:<id>` for the book's own, `c:<code>` for ISO. */
+export const currencyValue = (c: CommodityChoiceDto): string =>
+  c.kind === 'existing' ? `e:${c.id}` : `c:${c.code}`
+
+/** The choice a Currency field value stands for (the inverse of `currencyValue`). */
+export const currencyChoice = (v: string): CommodityChoiceDto =>
+  v.startsWith('e:') ? { kind: 'existing', id: v.slice(2) } : { kind: 'currency', code: v.slice(2) }
+
+/**
+ * The Currency field's options: the book's currencies, its securities where the kind allows
+ * them (DOM-ACCOUNT rule 3), and, when creating, every other ISO currency (`iso`, by code).
+ */
+export function currencyChoices(o: {
+  mode: 'create' | 'edit'
+  kind: AccountKindDto
+  commodities: readonly CommodityDto[]
+  iso: readonly ComboOption<string>[]
+}): ComboOption<string>[] {
+  const own = o.commodities.filter((c) => c.is_currency || allowsSecurity(o.kind))
+  const existing = own.map((c) => ({
+    value: currencyValue({ kind: 'existing', id: c.id }),
+    label: `${c.symbol} — ${c.name}`,
+    ...(c.is_currency ? {} : { hint: c.namespace }),
+  }))
+  if (o.mode === 'edit') return existing
+  const ownCodes = new Set(o.commodities.filter((c) => c.is_currency).map((c) => c.symbol))
+  const iso = o.iso
+    .filter((i) => !ownCodes.has(i.value))
+    .map((i) => ({ ...i, value: currencyValue({ kind: 'currency', code: i.value }) }))
+  return [...existing, ...iso]
+}
+
+/**
+ * Whether the form offers a starting balance (§4): only when creating an Asset or Liability in
+ * a currency, not in a security (plan decision 2).
+ */
+export function showsStartingBalance(
+  mode: 'create' | 'edit',
+  f: Pick<AccountForm, 'cls' | 'currency'>,
+  commodities: readonly CommodityDto[],
+): boolean {
+  if (mode !== 'create' || (f.cls !== 'asset' && f.cls !== 'liability')) return false
+  const c = f.currency
+  return c.kind === 'currency' || commodities.find((x) => x.id === c.id)?.is_currency === true
+}
 
 const directionFor = (cls: AccountClassDto, kind: AccountKindDto): Direction => {
   const t = typeOf(cls, kind)

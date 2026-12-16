@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { ACCOUNTS } from '@/test/shell'
+import type { CommodityDto } from '@/api/generated/types'
+import { ACCOUNTS } from '@/test/book'
 import { accountType, ACCOUNT_TYPES } from './account-types'
 import {
   chooseType,
+  currencyChoice,
+  currencyChoices,
+  currencyValue,
   initialForm,
+  showsStartingBalance,
   toDraft,
   toStartingBalanceDto,
   toUpdated,
@@ -103,5 +108,84 @@ describe('account form', () => {
     const edit = initialForm({ mode: 'edit', account: checking, defaultCurrency: 'c-eur' })
     const cash = chooseType(edit, accountType('cash'), ACCOUNTS).form
     expect(toUpdated(cash, checking)).toEqual({ ...checking, kind: 'cash' })
+  })
+})
+
+const EUR: CommodityDto = {
+  id: 'c-eur',
+  namespace: 'CURRENCY',
+  symbol: 'EUR',
+  name: 'Euro',
+  scale: 2,
+  is_currency: true,
+}
+const VWCE: CommodityDto = {
+  id: 'c-vwce',
+  namespace: 'XETRA',
+  symbol: 'VWCE',
+  name: 'Vanguard FTSE All-World',
+  scale: 4,
+  is_currency: false,
+}
+const ISO = [
+  { value: 'EUR', label: 'EUR — Euro' },
+  { value: 'USD', label: 'USD — US Dollar' },
+]
+
+describe('currency choices', () => {
+  it('a value stands for its choice and back', () => {
+    for (const c of [
+      { kind: 'existing', id: 'c-eur' },
+      { kind: 'currency', code: 'USD' },
+    ] as const) {
+      expect(currencyChoice(currencyValue(c))).toEqual(c)
+    }
+  })
+
+  it("a bank account offers the book's currencies, then the other ISO currencies", () => {
+    const options = currencyChoices({
+      mode: 'create',
+      kind: 'bank',
+      commodities: [EUR, VWCE],
+      iso: ISO,
+    })
+    expect(options).toEqual([
+      { value: 'e:c-eur', label: 'EUR — Euro' },
+      { value: 'c:USD', label: 'USD — US Dollar' },
+    ])
+  })
+
+  it("DOM-ACCOUNT rule 3: an investment account also offers the book's securities, with their exchange", () => {
+    const options = currencyChoices({
+      mode: 'create',
+      kind: 'investment',
+      commodities: [EUR, VWCE],
+      iso: ISO,
+    })
+    expect(options.map((o) => o.value)).toEqual(['e:c-eur', 'e:c-vwce', 'c:USD'])
+    expect(options[1]).toMatchObject({ label: 'VWCE — Vanguard FTSE All-World', hint: 'XETRA' })
+  })
+
+  it("editing offers only the book's commodities, no new ISO currency", () => {
+    const options = currencyChoices({ mode: 'edit', kind: 'bank', commodities: [EUR], iso: ISO })
+    expect(options.map((o) => o.value)).toEqual(['e:c-eur'])
+  })
+})
+
+describe('starting balance (FEAT-ACCOUNTS 4)', () => {
+  const eur = { kind: 'existing', id: 'c-eur' } as const
+  const usd = { kind: 'currency', code: 'USD' } as const
+  const vwce = { kind: 'existing', id: 'c-vwce' } as const
+  it.each([
+    ['create', 'asset', eur, true],
+    ['create', 'asset', usd, true],
+    ['create', 'liability', eur, true],
+    ['create', 'asset', vwce, false],
+    ['create', 'expense', eur, false],
+    ['create', 'income', eur, false],
+    ['create', 'equity', eur, false],
+    ['edit', 'asset', eur, false],
+  ] as const)('%s %s in %o: shown %s', (mode, cls, currency, shown) => {
+    expect(showsStartingBalance(mode, { cls, currency }, [EUR, VWCE])).toBe(shown)
   })
 })

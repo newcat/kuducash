@@ -390,17 +390,14 @@ describe('Add / Edit account dialog', () => {
     expect(dialog().textContent).toContain("There's already an account called 'Savings' here.")
   })
 
-  it('no starting balance field for a security, and none when editing or for categories', async () => {
+  // When it's offered is showsStartingBalance's rule (account-form.test.ts); this checks the
+  // dialog follows it. Editing shows none either (AC6).
+  it('the starting balance field is shown for a new account, not for a new category', async () => {
     await open()
     await runCommand('account.new')
     expect(within(dialog()).queryByLabelText('Starting balance')).not.toBeNull()
     await runCommand('account.newCategory')
     expect(within(dialog()).getByRole('heading', { name: 'Add category' })).toBeTruthy()
-    expect(within(dialog()).queryByLabelText('Starting balance')).toBeNull()
-    usePrefsStore().set('expert', true)
-    await runCommand('account.new')
-    await choose('Kind', 'Investment')
-    await choose('Currency', /VWCE/, 'VWCE')
     expect(within(dialog()).queryByLabelText('Starting balance')).toBeNull()
   })
 
