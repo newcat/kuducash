@@ -6,8 +6,11 @@ import type { MockHandlers } from '@/api/mock'
 import { useCommandRegistry } from '@/commands/registry'
 import { resetToasts } from '@/design-system/components/toast'
 import { usePrefsStore } from '@/stores/prefs'
-import { ACCOUNTS, failWith, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
+import { ACCOUNTS, failWith, openBookHandlers } from '@/test/book'
+import { settle, stubLayout } from '@/test/dom'
+import { mountComponent } from '@/test/mount'
 import { expectNoForbiddenTerm } from '@/test/terms'
+import AccountDialogHost from './AccountDialogHost.vue'
 import { useAccountDialogs } from './dialogs'
 
 const EUR: CommodityDto = {
@@ -51,8 +54,9 @@ function created(over: Partial<AccountDto>): AccountDto {
   }
 }
 
+/** The dialogs' host alone: it renders the open dialog and registers the account commands. */
 async function open(over: MockHandlers = {}, path = '/overview') {
-  const mounted = await mountShell({
+  const mounted = await mountComponent(AccountDialogHost, {
     path,
     handlers: openBookHandlers({
       list_commodities: () => ({ total: 2, offset: 0, rows: [EUR, VWCE] }),
@@ -134,14 +138,8 @@ describe('Add / Edit account dialog', () => {
       'Spending category',
       'Income category',
     ])
-    expectNoForbiddenTerm(document.body.textContent)
-  })
-
-  it("the empty tree's Add account opens the dialog (FEAT-ACCOUNTS UX notes)", async () => {
-    await open({ list_accounts: () => ({ total: 0, offset: 0, rows: [] }) })
-    await userEvent.click(screen.getByRole('button', { name: 'Add account' }))
-    await settle()
-    expect(within(dialog()).getByRole('heading', { name: 'Add account' })).toBeTruthy()
+    // The list opens outside the dialog's element.
+    expectNoForbiddenTerm(screen.getByRole('listbox').textContent)
   })
 
   it('FEAT-ACCOUNTS-AC2: Checking 2 with 1,250.00 Money in as of 2026-11-01 is one create_account, then its view opens', async () => {

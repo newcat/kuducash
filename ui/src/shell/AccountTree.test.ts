@@ -282,4 +282,12 @@ describe('account tree interactions', () => {
       'Delete account…',
     ])
   })
+
+  it("the empty tree's Add account opens the dialog (FEAT-ACCOUNTS UX notes)", async () => {
+    await open({ list_accounts: () => ({ total: 0, offset: 0, rows: [] }) })
+    await userEvent.click(screen.getByRole('button', { name: 'Add account' }))
+    await settle()
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Add account' })).toBeTruthy()
+  })
 })
