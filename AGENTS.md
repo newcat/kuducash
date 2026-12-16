@@ -193,12 +193,12 @@ covered at any layer of §4.2.
 Many fast tests at the bottom, few slow ones at the top. Put each test at the **lowest
 layer that can fail** for the behaviour it checks.
 
-| Layer       | What it covers                                                                                                                                                                                                | Where                                                      | Runs in      |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------ |
-| Unit        | Pure logic: domain rules, parsing, formatting, matching, stores                                                                                                                                               | `#[test]` in the crate; `*.test.ts` without mounting       | `just check` |
-| Component   | One Vue component: rendering, props, events, keyboard, ARIA                                                                                                                                                   | `*.test.ts` with Vue Test Utils or Testing Library (jsdom) | `just check` |
-| Integration | Several parts together: a crate against real SQLite, the API through its transports, the whole UI shell against a mock `KuduCashClient` (`mountShell`)                                                        | `crates/*/tests`, `apps/*/tests`, `ui/src/**/*.test.ts`    | `just check` |
-| End-to-end  | Only what needs a real browser and the real server: layout, zoom and clipping, contrast (axe), visible focus, motion, CSP and network requests, sessions with cookies and reload, and a few critical journeys | `e2e/tests` (Playwright)                                   | `just e2e`   |
+| Layer       | What it covers                                                                                                                                                                                                | Where                                                   | Runs in      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------ |
+| Unit        | Pure logic: domain rules, parsing, formatting, matching, stores                                                                                                                                               | `#[test]` in the crate; `*.test.ts` without mounting    | `just check` |
+| Component   | One Vue component (or a view, a dialog with its host): rendering, props, events, keyboard, ARIA                                                                                                               | `*.test.ts` with `mountComponent` (§4.4)                | `just check` |
+| Integration | Several parts together: a crate against real SQLite, the API through its transports, the whole UI shell against a mock `KuduCashClient` (`mountShell`, §4.4)                                                  | `crates/*/tests`, `apps/*/tests`, `ui/src/**/*.test.ts` | `just check` |
+| End-to-end  | Only what needs a real browser and the real server: layout, zoom and clipping, contrast (axe), visible focus, motion, CSP and network requests, sessions with cookies and reload, and a few critical journeys | `e2e/tests` (Playwright)                                | `just e2e`   |
 
 **End-to-end tests are slow and run seldom.**
 
@@ -241,6 +241,46 @@ everything still builds and passes together:
   in the middle of a branch needs its targeted checks green, not the full gates.
 - If a full gate fails at the end, fix the cause, rerun the targeted checks of what you
   changed, and then rerun that gate once.
+
+### 4.4 UI tests
+
+The UI suite has well over a thousand tests, and every millisecond per test counts. A UI
+test checks **one thing at the layer it lives in**, and reaches the state it needs by the
+shortest way, not by clicking through the app.
+
+- **Rules go in pure functions.** A rule a component decides (what a form offers, when a
+  field shows, what a choice turns into) belongs in a `.ts` module next to the component
+  (e.g. `account-form.ts`), unit-tested case by case without mounting. The component test
+  then checks only that the component follows the rule, once.
+- **Mount the component, not the app.** `mountComponent` (`src/test/mount.ts`) gives a
+  component, view or dialog host what the shell would: stores, a router at a path (real
+  routes, no views loaded), the query client, a mock client, i18n, the platform and the
+  format context. `mountShell` (`src/test/shell.ts`) is only for the shell's own behaviour:
+  boot, navigation chrome, global commands and journeys across views.
+- **Import fixtures and helpers from `src/test/book.ts` and `src/test/dom.ts`.**
+  `src/test/shell.ts` imports the whole app, so a test that imports from it loads every
+  view, even without mounting the shell.
+- **Don't drive a child component to set up a state.** A child that is tested on its own
+  (`KCombobox`, `KSelect`, `KDateInput`, …) is not tested again by clicking through it to
+  reach a value. Start from props or the store, or emit the child's own event (e.g.
+  `update:modelValue`). Never write a component's private refs: they aren't its contract.
+  Opening a list mounts every option (lists up to 200 options aren't virtualised), which
+  costs milliseconds per option in jsdom.
+- **Keep a few journeys.** Each feature keeps its acceptance criteria's main flows as
+  click-through tests (type, pick, press Enter, as a user would). Everything else is
+  tested lower down.
+- **Assert on what the test is about.** Scope queries and checks to the component under
+  test (`within(dialog())`, the open list), not `document.body`: other parts have their
+  own tests.
+- **`settle()` waits until the UI is quiet**, however many rounds that takes; call it once
+  after an action, not in loops.
+- **Never depend on the real clock.** A test with "today", "5 minutes ago" or a date
+  default fixes it: `vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true })` and
+  `vi.setSystemTime(...)` at noon. Only `Date` is faked, and it keeps running.
+- **Know where the time goes.** The first test of each file also pays for loading its
+  modules (half a second or more); later tests should take tens of milliseconds, not
+  hundreds. A slow test is a sign it mounts or clicks through more than it checks: time
+  its steps (`performance.now()`) before guessing.
 
 ## 5. Engineering rules
 
