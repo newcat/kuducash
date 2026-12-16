@@ -28,7 +28,9 @@ export function testDebounce<A extends unknown[]>(fn: (...args: A) => void): Deb
   return d
 }
 
-/** Runs every pending debounced call, as if each pause had ended. */
-export function flushDebounced(): void {
-  for (const run of [...pending]) run()
+/** Runs every pending debounced call, as if each pause had ended; true if any ran. */
+export function flushDebounced(): boolean {
+  let ran = false
+  for (const run of [...pending]) ran = run() || ran
+  return ran
 }

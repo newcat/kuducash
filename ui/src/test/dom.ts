@@ -3,14 +3,34 @@ import { flushPromises } from '@vue/test-utils'
 import { vi } from 'vitest'
 import { flushDebounced } from './debounce'
 
-/** Lets lazy routes, queries and microtasks finish. */
+/** More rounds than any UI needs to settle: beyond this, something keeps changing it. */
+const MAX_ROUNDS = 50
+
+/**
+ * Lets the UI settle: runs pending debounced calls, lazy imports, promises (queries, the mock
+ * client's answers) and the next macrotask (timeouts of 0, animation frames, src/test/setup.ts)
+ * in rounds, until a round changes nothing in the DOM and runs no debounced call.
+ *
+ * Calls still pending at that point stay pending: some tests hold an answer back on purpose.
+ */
 export async function settle(): Promise<void> {
-  for (let i = 0; i < 6; i++) {
-    flushDebounced()
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    const ranDebounced = flushDebounced()
+    const observer = new MutationObserver(() => undefined)
+    observer.observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    })
     await vi.dynamicImportSettled()
     await flushPromises()
     await new Promise((r) => setTimeout(r, 0))
+    const changed = observer.takeRecords().length > 0
+    observer.disconnect()
+    if (!ranDebounced && !changed) return
   }
+  throw new Error(`The UI was still changing after ${String(MAX_ROUNDS)} rounds of settle()`)
 }
 
 /**
