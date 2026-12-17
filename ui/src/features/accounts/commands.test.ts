@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCommandRegistry } from '@/commands/registry'
 import { isSeparator } from '@/design-system/components/menu'
 import { canReconcile } from '@/features/reconcile/present'
+import { useTargetAccountDialog } from '@/features/import-bank/dialog'
 import { handlers, list, VWCE } from '@/features/register/testing'
 import { ACCOUNTS, mountShell, openBookHandlers, settle, stubLayout } from '@/test/shell'
 import { treeMenuItems, type AccountOps } from './commands'
@@ -279,5 +280,29 @@ describe('account commands', () => {
     const dialog = document.querySelector('[role="dialog"]')
     expect(dialog?.textContent).toContain('Import a statement')
     expect(router.currentRoute.value.path).toBe('/overview')
+  })
+
+  it('FEAT-IMPORT-BANK-AC35: Import a statement uses the open eligible account, otherwise asks', async () => {
+    const { router } = await mountShell({ path: '/overview' })
+    await settle()
+    const cmd = useCommandRegistry().byId('import.statement')!
+    expect(cmd.shortcut).toBe('G I')
+    const dialog = () => document.querySelector('[role="dialog"]')
+    for (const path of ['/overview', '/accounts/groceries']) {
+      await router.push(path)
+      await settle()
+      expect(cmd.available(), path).toBe(true)
+      await cmd.run()
+      await settle()
+      expect(dialog()?.textContent, path).toContain('Import a statement')
+      expect(router.currentRoute.value.path).toBe(path)
+      useTargetAccountDialog().close()
+      await settle()
+    }
+    await router.push('/accounts/checking')
+    await settle()
+    await cmd.run()
+    await settle()
+    expect(router.currentRoute.value.fullPath).toBe('/accounts/checking/import')
   })
 })

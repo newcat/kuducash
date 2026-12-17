@@ -119,6 +119,17 @@ describe('AppShell', () => {
     expect(within(nav).getByRole('link', { name: 'Settings' })).toBeTruthy()
   })
 
+  it('FEAT-IMPORT-BANK-AC35: the sidebar Import asks for the target account', async () => {
+    const { router } = await mountShell({ path: '/overview' })
+    const nav = screen.getByRole('navigation', { name: 'Sidebar' })
+    const button = within(nav).getByRole('button', { name: 'Import' })
+    expect(button.getAttribute('aria-disabled')).toBeNull()
+    await userEvent.click(button)
+    await settle()
+    expect(screen.getByRole('dialog', { name: 'Import a statement' })).toBeTruthy()
+    expect(router.currentRoute.value.path).toBe('/overview')
+  })
+
   it('UX-APP-SHELL-AC7: in web mode a deep link without a session goes to unlock with next', async () => {
     const { router } = await mountShell({
       path: '/accounts/checking',

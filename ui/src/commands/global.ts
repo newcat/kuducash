@@ -167,16 +167,6 @@ export function globalCommands(d: GlobalDeps): Command[] {
       },
     }),
     ...reportCommands({ router: d.router, bookId }),
-    // Import arrives with its spec.
-    defineCommand({
-      id: 'go.import',
-      label: 'command.go.import',
-      shortcut: 'G I',
-      context: 'open',
-      group: 'global',
-      available: () => false,
-      run: () => undefined,
-    }),
     defineCommand({
       id: 'sidebar.toggle',
       label: 'command.sidebar.toggle',

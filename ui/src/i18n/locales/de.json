@@ -49,7 +49,6 @@
     },
     "go": {
       "account": "Zu Konto oder Kategorie …",
-      "import": "Zum Import",
       "overview": "Zur Übersicht",
       "reports": "Zu den Berichten"
     },
@@ -190,6 +189,7 @@
       "stop": "Abgleich abbrechen"
     },
     "import": {
+      "statement": "Einen Kontoauszug importieren…",
       "set_category": "Kategorie setzen…",
       "accept_suggestion": "Vorschlag übernehmen",
       "skip": "Überspringen",
@@ -947,7 +947,6 @@
       "overview": "Übersicht",
       "reports": "Berichte"
     },
-    "area_coming": "Noch nicht verfügbar",
     "areas": "Bereiche",
     "book_menu": "Buchmenü: {name}",
     "fatal": {

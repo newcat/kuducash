@@ -49,7 +49,6 @@
     },
     "go": {
       "account": "Go to account or category…",
-      "import": "Go to Import",
       "overview": "Go to Overview",
       "reports": "Go to Reports"
     },
@@ -190,6 +189,7 @@
       "stop": "Stop reconciling"
     },
     "import": {
+      "statement": "Import a statement…",
       "set_category": "Set category…",
       "accept_suggestion": "Accept suggestion",
       "skip": "Skip",
@@ -947,7 +947,6 @@
       "overview": "Overview",
       "reports": "Reports"
     },
-    "area_coming": "Not available yet",
     "areas": "Areas",
     "book_menu": "Book menu: {name}",
     "fatal": {

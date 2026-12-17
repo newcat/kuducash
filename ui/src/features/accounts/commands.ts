@@ -153,6 +153,20 @@ export function accountCommands(
         else if (ops.statementEligible(a)) ops.importStatement(a.id)
       },
     }),
+    // The sidebar's Import main area (FEAT-IMPORT-BANK 1.6, UX-APP-SHELL 3.2.3): never
+    // unavailable because of the open view; asks when the account can't take statements.
+    defineCommand({
+      id: 'import.statement',
+      label: 'command.import.statement',
+      shortcut: 'G I',
+      context: 'open',
+      group: 'global',
+      available: () => true,
+      run: () => {
+        const a = current()
+        ops.importStatement(a !== null && ops.statementEligible(a) ? a.id : null)
+      },
+    }),
     defineCommand({
       id: 'account.rename',
       label: 'command.account.rename',

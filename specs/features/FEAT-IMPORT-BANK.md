@@ -1,7 +1,7 @@
 ---
 id: FEAT-IMPORT-BANK
 title: Import bank statements (OFX/QFX, CAMT.053)
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,

@@ -15,7 +15,6 @@ import KIcon from '@/design-system/components/KIcon.vue'
 import KIconButton from '@/design-system/components/KIconButton.vue'
 import KKbd from '@/design-system/components/KKbd.vue'
 import KMenu from '@/design-system/components/KMenu.vue'
-import KTooltip from '@/design-system/components/KTooltip.vue'
 import { toMenuItem, useCommandRegistry } from '@/commands/registry'
 import { usePlatform } from '@/platform/platform'
 import { useShellStore } from '@/stores/shell'
@@ -45,7 +44,8 @@ const bookItems = computed(() =>
     return c && c.available() ? [toMenuItem(c, platform, t)] : []
   }),
 )
-const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' }] as const
+// Import is a button, not a view: it starts a statement import (UX-APP-SHELL 3.2.3).
+const startImport = () => void registry.byId('import.statement')?.run()
 </script>
 
 <template>
@@ -87,13 +87,10 @@ const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' 
           <KIcon :icon="BarChart3" size="sm" />{{ t('shell.area.reports') }}
         </RouterLink>
       </li>
-      <!-- Import is listed (UX-APP-SHELL 3.2.3) but unavailable until its spec. -->
-      <li v-for="area in unavailable" :key="area.id">
-        <KTooltip :text="t('shell.area_coming')">
-          <button type="button" class="sidebar__area" aria-disabled="true">
-            <KIcon :icon="area.icon" size="sm" />{{ t(area.label) }}
-          </button>
-        </KTooltip>
+      <li>
+        <button type="button" class="sidebar__area" @click="startImport">
+          <KIcon :icon="Download" size="sm" />{{ t('shell.area.import') }}
+        </button>
       </li>
     </ul>
     <AccountTree :book-id="props.book.book_id" />
@@ -180,10 +177,6 @@ const unavailable = [{ id: 'import', icon: Download, label: 'shell.area.import' 
 }
 .sidebar__area:hover {
   background: var(--k-color-surface-hover);
-}
-.sidebar__area[aria-disabled='true'] {
-  color: var(--k-color-text-muted);
-  cursor: default;
 }
 .sidebar__area--current {
   background: var(--k-color-surface-selected);
