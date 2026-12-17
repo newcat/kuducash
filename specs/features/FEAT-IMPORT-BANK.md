@@ -1,7 +1,7 @@
 ---
 id: FEAT-IMPORT-BANK
 title: Import bank statements (OFX/QFX, CAMT.053)
-status: implemented
+status: accepted
 depends_on:
   [
     DOM-GLOSSARY,
@@ -99,6 +99,12 @@ user, and without a suggestion the user fills the category in.
    remembered by an eligible account, that account is proposed as the target, also when
    the flow started from another account; the user sees "This statement is for
    Checking." with **Use Checking** (primary) and **Keep Savings**.
+6. **Import a statement…** (`import.statement`, `G` then `I`) is the sidebar's Import
+   main area (UX-APP-SHELL 3.2.3), and is also in the palette and, on macOS, the File
+   menu. It is available whenever a book is open. As with drag and drop (rule 4), the
+   target account is the open register's account if it is eligible (rule 3), otherwise
+   the flow asks for it first (rule 2). Unlike **Import statement…**, it is never
+   unavailable because of the open view.
 
 ### 2. The flow
 
@@ -520,6 +526,12 @@ a migration.
   debit…" and the full text in its tooltip. Given a line without payment text, then the
   cell shows only the description. The Category field and the target account dialog
   list accounts as tree options (FEAT-REGISTER-AC46).
+- **FEAT-IMPORT-BANK-AC35**: Given an open book showing Overview, when the sidebar's
+  **Import** is clicked or `G` then `I` is pressed, then the target account dialog
+  opens, and choosing Checking opens the import view for Checking. Given the Checking
+  register, then the import view opens for Checking directly. Given the Groceries
+  register, then the target account dialog opens, and **Import** in the sidebar is
+  enabled.
 
 ## UX notes
 
@@ -665,4 +677,8 @@ None.
   when the counterparty doesn't. Section 5 item 1 amended; AC34 added. The Category
   field and the target account dialog use tree options, FEAT-REGISTER resolved question
   25.)
+  _Decided_
+- How does the sidebar's Import main area (UX-APP-SHELL 3.2.3) relate to this import?
+  (Decision: it runs a global **Import a statement…** command, section 1.6: the open
+  eligible account, otherwise the target account dialog. AC35 added.)
   _Decided_

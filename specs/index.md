@@ -46,7 +46,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | [FEAT-RECONCILE](features/FEAT-RECONCILE.md)             | Reconcile an account against a statement                                                | implemented |
 | [FEAT-REPORTS-BASIC](features/FEAT-REPORTS-BASIC.md)     | Basic reports: net worth, income and spending, where the money goes, spending over time | implemented |
 | [FEAT-IMPORT-GNUCASH](features/FEAT-IMPORT-GNUCASH.md)   | Import a GnuCash book (XML and SQLite)                                                  | implemented |
-| [FEAT-IMPORT-BANK](features/FEAT-IMPORT-BANK.md)         | Import bank statements: OFX/QFX, CAMT.053, review and matching                          | implemented |
+| [FEAT-IMPORT-BANK](features/FEAT-IMPORT-BANK.md)         | Import bank statements: OFX/QFX, CAMT.053, review and matching                          | accepted    |
 | [FEAT-IMPORT-CSV](features/FEAT-IMPORT-CSV.md)           | Import CSV statements: column layout per account                                        | implemented |
 | [FEAT-IMPORT-RULES](features/FEAT-IMPORT-RULES.md)       | Suggest categories for imported transactions, learned from past transactions            | implemented |
 | FEAT-EXPORT                                              | Export to CSV and open formats                                                          | planned     |

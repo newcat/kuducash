@@ -123,7 +123,9 @@ The shell is always in exactly one of these states:
    2. **Search field**: looks like a search input and opens the command palette
       (section 6) when clicked or focused. Shows the `Mod+K` hint as `KKbd`.
    3. **Main areas**: Overview, Reports, Import. A feature spec adds a main area only by
-      changing this list.
+      changing this list. Import is not a view of its own: it is a button that starts a
+      statement import (**Import a statement…**, FEAT-IMPORT-BANK 1.6), and it is never
+      shown as current.
    4. **Account tree** (section 3.1).
    5. **Settings**, pinned at the bottom.
 3. **Sidebar width:** 260 px by default, resizable between 200 and 400 px by dragging
@@ -174,7 +176,7 @@ The shell is always in exactly one of these states:
 
 1. Every view has a **route**. Routes identify the view and its main parameters, e.g.
    `/overview`, `/accounts/<account_id>`, `/accounts/<account_id>/transactions/<transaction_id>`,
-   `/reports/<report>`, `/import`, `/settings/<section>`. Feature specs define their
+   `/reports/<report>`, `/settings/<section>`. Feature specs define their
    own routes under these prefixes. A route never contains amounts, descriptions,
    passphrases or other financial data (CLAUDE.md §5.3, NFR-SECURITY).
 2. **Back and forward** move through the views visited in this window or tab, restoring
@@ -280,7 +282,7 @@ The shell is always in exactly one of these states:
 | Go to account or category…           | `G` then `A`                                                            | Opens the palette with the `@` prefix                                      |
 | Go to Overview                       | `G` then `O`                                                            |                                                                            |
 | Go to Reports                        | `G` then `R`                                                            |                                                                            |
-| Go to Import                         | `G` then `I`                                                            |                                                                            |
+| Import a statement…                  | `G` then `I`                                                            | Same as the sidebar's Import (section 3.2.3, FEAT-IMPORT-BANK 1.6)         |
 | Toggle sidebar                       | `Mod+\`                                                                 |                                                                            |
 | Move focus to next / previous region | `F6` / `Shift+F6`                                                       | Cycles sidebar → main area → toasts (if any)                               |
 | Focus the newest toast               | `F8`                                                                    | Reka `Toast` viewport hotkey; `Esc` returns focus                          |
@@ -336,9 +338,9 @@ Notes:
 
 1. **macOS:** KuduCash has the native application menu bar (an OS convention), built from
    the command registry: KuduCash (About, Settings, Quit), File (Open a book…, recent
-   books, Close window, Lock book), Edit (Undo, Redo, Cut, Copy, Paste, Select all),
-   View (Toggle sidebar, Zoom), Go (Back, Forward, Overview, Reports, Import, Go to
-   account…), Window, Help (Keyboard shortcuts).
+   books, Import a statement…, Close window, Lock book), Edit (Undo, Redo, Cut, Copy,
+   Paste, Select all), View (Toggle sidebar, Zoom), Go (Back, Forward, Overview,
+   Reports, Go to account…), Window, Help (Keyboard shortcuts).
 2. **Windows and Linux:** no menu bar. The book menu, the palette and in-view menus
    cover everything, as in web mode (P9). See Open questions.
 
@@ -550,3 +552,11 @@ None.
    pass it on to the book the user picks? (Proposal: yes, when the user opens a book from
    the start screen's list in the same tab.)
    _Proposal accepted_
+8. **What the Import area does.** Section 3.2.3 lists Import as a main area, but no
+   feature spec defined it: the GnuCash import starts from the start screen and the
+   statement import from an account (FEAT-IMPORT-GNUCASH, FEAT-IMPORT-BANK). Should the
+   area get a view of its own, be removed, or start an existing flow? (Decision: it
+   starts the statement import, **Import a statement…** of FEAT-IMPORT-BANK 1.6, which
+   uses the open account if it is eligible and otherwise asks for one. There is no
+   `/import` route; `G` then `I` and the macOS File menu run the same command.)
+   _Decided_
