@@ -145,6 +145,20 @@ describe('figure tiles', () => {
     expect(link.getAttribute('href')).toBe('/reports/income-and-spending?period=last_12_months')
   })
 
+  it('FEAT-OVERVIEW-AC14: the link text keeps the value and its context apart, as words of its name', async () => {
+    await mountTile(
+      IncomeSpendingTile,
+      overviewHandlers({
+        figures: { income_spending: incomeSpending('3000.00', '2379.90', '620.10') },
+      }),
+    )
+    const link = screen.getByRole('link')
+    expect(link.textContent.replace(/\s+/g, ' ')).toContain('Saved €620.10 Income €3,000.00')
+    expect(link.getAttribute('aria-label')).toBe(
+      'This month: Saved €620.10, Income €3,000.00 · Spending €2,379.90',
+    )
+  })
+
   it('FEAT-OVERVIEW-AC2: a loss reads "Spent €80.00 more than you earned" with no danger class', async () => {
     const { container } = await mountTile(
       IncomeSpendingTile,

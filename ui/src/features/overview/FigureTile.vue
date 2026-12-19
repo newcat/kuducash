@@ -58,6 +58,8 @@ const failed = computed(() => props.query.isError.value && props.query.data.valu
           </span>
         </KTooltip>
       </p>
+      <!-- A space between the lines, so the link's text has them as words of its name (AC14). -->
+      {{ ' ' }}
       <p v-if="$slots.context" class="figure-tile__context"><slot name="context" /></p>
       <slot name="extra" />
     </RouterLink>
