@@ -30,3 +30,7 @@ Not in this release: export, scheduled transactions, budgets and investment feat
 
 The installers aren't signed yet, so your system warns before installing them: see
 [Installing](https://github.com/newcat/kuducash#installing) in the README.
+
+## 0.1.0-rc.1
+
+Initial release candidate for KuduCash: includes all features planned for 0.1.0
