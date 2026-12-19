@@ -857,7 +857,8 @@ const columns = computed<KColumn<DisplayRow>[]>(() =>
 
 /** Column minimum widths from the spacing scale (no column text is cut, NFR-I18N-AC16). */
 const SIZES: Record<ColumnId, { width?: string; minWidth?: string }> = {
-  date: { minWidth: 'calc(var(--k-space-9) * 1.5)' },
+  // Wide enough for the date field of the entry row: three segments and its calendar button.
+  date: { minWidth: 'calc(var(--k-space-9) * 3)' },
   number: { minWidth: 'calc(var(--k-space-9) * 1.25)' },
   description: { minWidth: 'calc(var(--k-space-9) * 2.5)' },
   account: { minWidth: 'calc(var(--k-space-9) * 2.5)' },

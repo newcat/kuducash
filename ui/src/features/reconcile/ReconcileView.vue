@@ -625,7 +625,8 @@ const columns = computed<KColumn<DisplayRow>[]>(() => {
     {
       id: 'date',
       header: t('register.column.date'),
-      minWidth: 'calc(var(--k-space-9) * 1.5)',
+      // Wide enough for the date field when a row is edited (as the register's).
+      minWidth: 'calc(var(--k-space-9) * 3)',
       cell: rowOnly((r) => h(KDate, { value: r.entry.transaction.post_date })),
     },
     {
