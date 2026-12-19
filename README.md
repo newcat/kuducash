@@ -13,8 +13,8 @@ import of bank data) while fixing what it does poorly: a dated, hard-to-learn us
 experience and a technical foundation that is hard to change safely.
 
 > Status: **preparing the first release (MVP, version 0.1.0).** Every MVP feature below
-> is specified and implemented. It's not released yet; until it is, the book format may
-> still change without a migration.
+> is specified and implemented. The book format is frozen at version 1: every later
+> change to it comes with a migration that upgrades existing books.
 
 ---
 
