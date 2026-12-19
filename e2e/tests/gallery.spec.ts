@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "../helpers/axe";
-import { layoutProblems } from "../helpers/checks";
+import { layoutProblems, motionProblems } from "../helpers/checks";
 import { openGallery, type Density, type Theme } from "../helpers/gallery";
 
 // Each theme and each density once: contrast depends on the theme, target sizes on the density.
@@ -168,18 +168,80 @@ test("UX-DESIGN-SYSTEM-AC11: reduced motion leaves only short opacity fades and 
 test("UX-DESIGN-SYSTEM-AC15: forced colours keep borders, outlines, focus and selection visible", async ({
   page,
 }) => {
-  // Chromium paints a capture beyond the viewport without the forced-colours emulation, so each
-  // section is shot inside a viewport tall enough to hold it.
-  await page.setViewportSize({ width: 1280, height: 1000 });
   await page.emulateMedia({ forcedColors: "active" });
   await openGallery(page);
+  // Every control keeps a border or an outline, its own or its field frame's (an input or an
+  // icon button inside a combobox or amount field is framed by the field).
+  const bare = await page.evaluate(() => {
+    const framed = (el: HTMLElement) => {
+      const cs = getComputedStyle(el);
+      return (
+        cs.borderStyle.split(" ").some((s) => s !== "none") ||
+        cs.outlineStyle !== "none"
+      );
+    };
+    return [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-section] :is(button, input, [role=combobox], [role=checkbox], [role=radio], [role=switch])",
+      ),
+    ]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 2 && r.height > 2;
+      })
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        for (let p: HTMLElement | null = el; p; p = p.parentElement) {
+          const pr = p.getBoundingClientRect();
+          // A frame fits the control: no more than 16 px taller.
+          if (pr.height > r.height + 16) return true;
+          if (framed(p)) return false;
+        }
+        return true;
+      })
+      .map((el) => el.outerHTML.slice(0, 100));
+  });
+  expect(bare).toEqual([]);
+  // The focus outline is at least 2 px wide.
   for (const name of ["Fields", "Selection", "Data"]) {
     const section = page.locator(`[data-section="${name}"]`);
-    await section.evaluate((el) => {
-      el.scrollIntoView({ block: "start" });
-    });
-    await expect(section).toHaveScreenshot(`forced-${name}.png`);
+    await section.locator("h2").click();
+    await page.keyboard.press("Tab");
+    const width = await page.evaluate(() =>
+      Number.parseFloat(
+        getComputedStyle(document.activeElement as HTMLElement).outlineWidth,
+      ),
+    );
+    expect(width, name).toBeGreaterThanOrEqual(2);
   }
+  // A selected or checked element stands out from its section: by its background, or by a
+  // border in another colour (the active tab's Highlight underline).
+  const unmarked = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-section] :is([aria-selected=true], [aria-checked=true])",
+      ),
+    ]
+      .filter((el) => el.getBoundingClientRect().width > 2)
+      .filter((el) => {
+        const section = el.closest("[data-section]") as HTMLElement;
+        const ground = getComputedStyle(section).backgroundColor;
+        const cs = getComputedStyle(el);
+        const border = (["Top", "Right", "Bottom", "Left"] as const).some(
+          (side) =>
+            cs.getPropertyValue(`border-${side.toLowerCase()}-style`) !==
+              "none" &&
+            Number.parseFloat(
+              cs.getPropertyValue(`border-${side.toLowerCase()}-width`),
+            ) > 0 &&
+            cs.getPropertyValue(`border-${side.toLowerCase()}-color`) !==
+              ground,
+        );
+        return cs.backgroundColor === ground && !border;
+      })
+      .map((el) => el.outerHTML.slice(0, 100)),
+  );
+  expect(unmarked).toEqual([]);
 });
 
 test("UX-DESIGN-SYSTEM-AC16: 1024×640 at 200 % zoom has no clipped or overlapping controls", async ({
@@ -300,4 +362,97 @@ test("NFR-I18N-AC16: German UI at the minimum window size clips nothing in any g
       String(name),
     ).toEqual([]);
   }
+});
+
+test("UX-PRINCIPLES-AC9: reduced motion in the shell section: palette, drawer and book menu fade ≤ 100 ms only", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openGallery(page);
+  const shell = page.locator('[data-section="Shell"]');
+  await shell.getByRole("button", { name: "Open palette" }).click();
+  await page.getByRole("dialog").waitFor();
+  expect(await motionProblems(page), "palette").toEqual([]);
+  await page.keyboard.press("Escape");
+  await shell.getByRole("button", { name: "Open drawer" }).click();
+  const drawer = page.getByRole("dialog");
+  await drawer.waitFor();
+  expect(await motionProblems(page), "drawer").toEqual([]);
+  await drawer.getByRole("button", { name: "Household" }).click();
+  await page.getByRole("menu").waitFor();
+  expect(await motionProblems(page), "book menu").toEqual([]);
+});
+
+test("UX-PRINCIPLES-AC4: account tree balances are right-aligned with tabular numerals", async ({
+  page,
+}) => {
+  await openGallery(page);
+  const amounts = page.locator(
+    '[data-section="Shell"] [role=treeitem] [data-amount]',
+  );
+  await amounts.first().waitFor();
+  const wrong = await amounts.evaluateAll((els) =>
+    els
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .map((el) => {
+        const box = el.closest("[role=treeitem]") as HTMLElement;
+        const pad = Number.parseFloat(getComputedStyle(box).paddingRight);
+        const gap =
+          box.getBoundingClientRect().right -
+          pad -
+          el.getBoundingClientRect().right;
+        return {
+          text: el.textContent?.trim(),
+          tabular:
+            getComputedStyle(el).fontVariantNumeric.includes("tabular-nums"),
+          aligned: gap < 1.5,
+        };
+      })
+      .filter((a) => !a.tabular || !a.aligned),
+  );
+  expect(await amounts.count()).toBeGreaterThan(0);
+  expect(wrong).toEqual([]);
+});
+
+test("UX-DESIGN-SYSTEM-AC5: compact makes controls and tree rows 28 px, keeping focus and scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await openGallery(page);
+  const theme = page.getByRole("combobox", { name: "Theme" });
+  const row = page
+    .locator('[data-section="Shell"]')
+    .getByRole("treeitem")
+    .first();
+  await row.waitFor();
+  expect((await theme.boundingBox())?.height).toBe(36);
+  expect((await row.boundingBox())?.height).toBe(36);
+
+  // The gallery scrolls the document.
+  await page.evaluate(() => {
+    window.scrollTo(0, 80);
+  });
+  const density = page.getByRole("combobox", { name: "Density" });
+  // Focused without scrolling it into view, so the scroll position is the page's own.
+  await density.evaluate((el) => {
+    el.focus({ preventScroll: true });
+  });
+  expect(await page.evaluate(() => window.scrollY)).toBe(80);
+  // What the user sees stays put: the element at the top of the window keeps its place
+  // (Chrome's scroll anchoring adjusts scrollY for the shorter controls above it).
+  await page.evaluate(() => {
+    const el = document.elementFromPoint(640, 120) as HTMLElement;
+    el.dataset.anchor = "";
+  });
+  const anchor = page.locator("[data-anchor]");
+  const before = (await anchor.boundingBox())?.y ?? Number.NaN;
+  // The closed select's typeahead picks Compact without opening the list.
+  await page.keyboard.press("c");
+  await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
+  expect((await theme.boundingBox())?.height).toBe(28);
+  expect((await row.boundingBox())?.height).toBe(28);
+  await expect(density).toBeFocused();
+  expect(
+    Math.abs(((await anchor.boundingBox())?.y ?? Number.NaN) - before),
+  ).toBeLessThanOrEqual(1);
 });

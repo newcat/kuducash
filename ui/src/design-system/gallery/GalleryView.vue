@@ -11,6 +11,7 @@ import Feedback from './sections/Feedback.vue'
 import Fields from './sections/Fields.vue'
 import Overlays from './sections/Overlays.vue'
 import Selection from './sections/Selection.vue'
+import Shell from './sections/Shell.vue'
 import Tokens from './sections/Tokens.vue'
 
 /** The development-only component gallery (UX-DESIGN-SYSTEM §12). Not translated. */
@@ -68,6 +69,7 @@ watchEffect(() => {
     <Overlays />
     <Feedback />
     <Data />
+    <Shell />
     <KToastHost />
   </main>
 </template>

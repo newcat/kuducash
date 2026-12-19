@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { PanelLeft } from '@lucide/vue'
-import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView } from 'vue-router'
@@ -15,6 +14,7 @@ import StatementDialogHost from '@/features/reconcile/StatementDialogHost.vue'
 import { usePrefsStore } from '@/stores/prefs'
 import { NARROW_MAX, useShellStore } from '@/stores/shell'
 import Sidebar from './Sidebar.vue'
+import SidebarDrawer from './SidebarDrawer.vue'
 import SidebarResize from './SidebarResize.vue'
 
 /** An open book (UX-APP-SHELL 3): sidebar, main area, toasts. */
@@ -54,14 +54,6 @@ function returnFocus(e: Event) {
   e.preventDefault()
   mainEl.value?.querySelector<HTMLElement>('[data-sidebar-toggle]')?.focus()
 }
-/**
- * Opening the drawer focuses the drawer itself (UX-APP-SHELL 10.3), not its first control: that
- * is the book menu's icon button, whose tooltip would open on focus and take the first Esc.
- */
-function focusDrawer(e: Event) {
-  e.preventDefault()
-  ;(e.target as HTMLElement | null)?.focus()
-}
 function skipToMain(e: Event) {
   e.preventDefault()
   ;(mainEl.value?.querySelector<HTMLElement>('h1') ?? mainEl.value)?.focus()
@@ -81,21 +73,12 @@ function skipToMain(e: Event) {
       <Sidebar :book="book" />
       <SidebarResize />
     </aside>
-    <DialogRoot v-if="narrow" v-model:open="shell.drawerOpen">
-      <DialogPortal>
-        <DialogOverlay class="open-layout__scrim" />
-        <DialogContent
-          data-region="sidebar"
-          class="open-layout__drawer"
-          :aria-describedby="undefined"
-          @open-auto-focus="focusDrawer"
-          @close-auto-focus="returnFocus"
-        >
-          <DialogTitle class="k-visually-hidden">{{ t('shell.sidebar') }}</DialogTitle>
-          <Sidebar :book="book" @navigate="shell.drawerOpen = false" />
-        </DialogContent>
-      </DialogPortal>
-    </DialogRoot>
+    <SidebarDrawer
+      v-if="narrow"
+      v-model:open="shell.drawerOpen"
+      :book="book"
+      @close-auto-focus="returnFocus"
+    />
     <main id="main" ref="mainEl" data-region="main" class="open-layout__main" tabindex="-1">
       <div v-if="!inline" class="open-layout__bar">
         <KIconButton
@@ -168,22 +151,5 @@ function skipToMain(e: Event) {
 }
 .open-layout__bar {
   margin-block-end: var(--k-space-3);
-}
-.open-layout__scrim {
-  position: fixed;
-  inset: 0;
-  z-index: var(--k-layer-dialog);
-  background: var(--k-color-scrim);
-}
-.open-layout__drawer {
-  position: fixed;
-  inset-block: 0;
-  inset-inline-start: 0;
-  z-index: var(--k-layer-dialog);
-  inline-size: min(calc(var(--k-space-9) * 7), 100%);
-  box-shadow: var(--k-shadow-dialog);
-}
-.open-layout__drawer:focus {
-  outline: none;
 }
 </style>
