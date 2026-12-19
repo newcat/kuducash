@@ -374,6 +374,9 @@ test("UX-PRINCIPLES-AC9: reduced motion in the shell section: palette, drawer an
   await page.getByRole("dialog").waitFor();
   expect(await motionProblems(page), "palette").toEqual([]);
   await page.keyboard.press("Escape");
+  // The palette returns focus to its button as it closes, which would close a drawer opened
+  // before that: wait until it is gone.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await shell.getByRole("button", { name: "Open drawer" }).click();
   const drawer = page.getByRole("dialog");
   await drawer.waitFor();
