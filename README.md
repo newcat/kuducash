@@ -121,7 +121,23 @@ implementation of them, written largely by AI agents and reviewed by humans.
 See [`AGENTS.md`](AGENTS.md) for the detailed rules agents follow, which are also a
 good reference for human contributors.
 
-## Getting started
+## Installing
+
+Each [release](https://github.com/newcat/kuducash/releases) has:
+
+- **Desktop app:** an installer for Windows (`.msi` or `-setup.exe`), macOS on Apple
+  Silicon (`.dmg`), and Linux on x86_64 or ARM64 (`.deb`, `.rpm` or `.AppImage`).
+- **Web server:** a package for Linux on x86_64 or ARM64, and the container image
+  `ghcr.io/newcat/kuducash-server`. See [`apps/server/README.md`](apps/server/README.md).
+
+The installers aren't signed yet, so your system warns you before installing:
+
+- **Windows:** SmartScreen says it protected your PC. Click "More info", then "Run anyway".
+- **macOS:** after the first attempt to open KuduCash, go to System Settings → Privacy &
+  Security and click "Open Anyway".
+- Compare a file with `SHA256SUMS` from the release to check that it's the one we built.
+
+## Getting started (development)
 
 You need the Rust toolchain (`rustup` picks the version from `rust-toolchain.toml`),
 Node.js with pnpm (`corepack enable`), and [`just`](https://just.systems). On Linux, the
@@ -137,8 +153,8 @@ just check                                 # the quality gate (slow)
 
 The web server listens on `http://127.0.0.1:7342` and opens encrypted books only. Its
 settings, and how to run it behind an HTTPS reverse proxy, are in
-[`apps/server/README.md`](apps/server/README.md). Desktop installers for Windows, macOS
-and Linux are built by the `Build desktop app` workflow in GitHub Actions.
+[`apps/server/README.md`](apps/server/README.md). How a release is made is in
+[`docs/release.md`](docs/release.md).
 
 ## Repository layout
 

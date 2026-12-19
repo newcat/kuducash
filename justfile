@@ -97,3 +97,57 @@ perf:
     cargo test --release -p kuducash-devtools --test hot_paths --test refbook --test statement_perf -- --ignored --nocapture --test-threads=1
     cargo test --release -p kuducash-import-gnucash --test it -- --ignored --nocapture perf::
     pnpm -C ui test:perf
+
+# The version of every crate and app: the one in the workspace Cargo.toml.
+version:
+    @sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml
+
+# The release notes of a version: its section of CHANGELOG.md, without the heading.
+[script("bash", "-euo", "pipefail")]
+release-notes VERSION:
+    awk -v v="{{VERSION}}" '
+        /^## / { if (found) exit; if ($2 == v) { found = 1; next } }
+        found { print }
+        END { if (!found) { print "CHANGELOG.md has no section \"## " v "\"" > "/dev/stderr"; exit 1 } }
+    ' CHANGELOG.md
+
+# Package the web server for a release (Linux, this machine's architecture): the binary, the
+# built UI, an example config, the server README and the license, as
+# dist/kuducash-server-<version>-linux-<x86_64|arm64>.tar.gz.
+[script("bash", "-euo", "pipefail")]
+package-server: ui-build
+    [[ "$(uname -s)" == Linux ]] || { echo "the server is packaged on Linux only" >&2; exit 1; }
+    case "$(uname -m)" in
+        x86_64) arch=x86_64 ;;
+        aarch64 | arm64) arch=arm64 ;;
+        *) echo "unsupported architecture $(uname -m)" >&2; exit 1 ;;
+    esac
+    cargo build --release --locked -p kuducash-server
+    name="kuducash-server-$(just version)-linux-$arch"
+    rm -rf "dist/$name" "dist/$name.tar.gz"
+    mkdir -p "dist/$name"
+    cp target/release/kuducash-server apps/server/kuducash.example.toml apps/server/README.md LICENSE "dist/$name/"
+    cp -r ui/dist "dist/$name/ui"
+    tar -C dist -czf "dist/$name.tar.gz" "$name"
+    rm -rf "dist/$name"
+    echo "dist/$name.tar.gz"
+
+# Prepare a release from a clean main: set the version, check that CHANGELOG.md has its
+# section, commit and tag. Pushing starts the release workflow (docs/release.md).
+[script("bash", "-euo", "pipefail")]
+release VERSION:
+    v="{{VERSION}}"
+    [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "not a version: $v (e.g. 0.1.0 or 0.1.0-rc.1)" >&2; exit 1; }
+    [[ "$(git branch --show-current)" == main ]] || { echo "releases are made from main" >&2; exit 1; }
+    [[ -z "$(git status --porcelain)" ]] || { echo "the working tree isn't clean" >&2; exit 1; }
+    if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then echo "the tag v$v exists" >&2; exit 1; fi
+    just release-notes "$v" >/dev/null
+    sed -i.bak '/^\[workspace\.package\]/,/^\[/s/^version = ".*"$/version = "'"$v"'"/' Cargo.toml
+    rm Cargo.toml.bak
+    cargo update --workspace --quiet
+    [[ "$(just version)" == "$v" ]] || { echo "couldn't set the version in Cargo.toml" >&2; exit 1; }
+    if [[ -n "$(git status --porcelain)" ]]; then
+        git commit --quiet -m "Release $v" Cargo.toml Cargo.lock
+    fi
+    git tag -a "v$v" -m "KuduCash $v"
+    echo "Tagged v$v. Start the release with: git push origin main v$v"

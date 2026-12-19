@@ -1,0 +1,32 @@
+# kuducash-server settings. Copy this file to kuducash.toml, change what you need, and
+# start the server with `./kuducash-server --config kuducash.toml`. Every key is optional;
+# the values below are the defaults unless noted. KUDUCASH_<KEY> environment variables
+# override this file. Relative paths are relative to the working directory. README.md
+# explains each setting.
+
+# Where to listen. Loopback by default, so only this machine can reach the server; put a
+# reverse proxy with HTTPS in front of it to use it from other devices.
+listen = "127.0.0.1:7342"
+
+# The folder whose .kuducash books are served.
+books_folder = "books"
+
+# The built UI, shipped next to the binary in the release package. (Default: none, which
+# serves only the API.)
+ui_folder = "ui"
+
+# Minutes without activity before a session locks (5-240), and hours after which it ends
+# in any case (1-72).
+idle_timeout_minutes = 15
+session_max_hours = 1
+
+# Behind a reverse proxy: the proxy's IP addresses, and the address browsers use.
+# trusted_proxies = ["127.0.0.1"]
+# public_origin = "https://books.example.org"
+
+# Allows unlocking over plain HTTP from other machines. Passphrases then cross the network
+# unencrypted: leave it off.
+allow_insecure_http = false
+
+# Lists the books' file names to clients that haven't unlocked.
+show_book_list = true

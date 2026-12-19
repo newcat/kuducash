@@ -15,6 +15,46 @@ just serve --config kuducash.toml      # or: kuducash-server --config kuducash.t
 
 `--books-folder <dir>` overrides `books_folder` from the environment and the config file.
 
+## Installing a release
+
+Each release has two ways to run the server on Linux (x86_64 or ARM64). Both start on
+`127.0.0.1:7342`: put a reverse proxy with HTTPS in front to reach it from other devices
+(next section).
+
+**Package:** unpack `kuducash-server-<version>-linux-<arch>.tar.gz`, then in its folder:
+
+```sh
+cp kuducash.example.toml kuducash.toml   # and edit it
+./kuducash-server --config kuducash.toml
+```
+
+It needs glibc 2.39 or later (Debian 13, Ubuntu 24.04, Fedora 40 or newer). On older
+systems, use the image.
+
+**Container image:** `ghcr.io/newcat/kuducash-server:<version>` (or `:latest`). It runs
+as user 65532 and keeps the books in the volume `/books`. With a reverse proxy on the same
+host:
+
+```sh
+sudo chown 65532:65532 /srv/kuducash/books   # the folder must be writable for 65532
+docker run -d --name kuducash --init --restart unless-stopped --network host \
+  -v /srv/kuducash/books:/books \
+  -e KUDUCASH_TRUSTED_PROXIES=127.0.0.1 \
+  -e KUDUCASH_PUBLIC_ORIGIN=https://books.example.org \
+  ghcr.io/newcat/kuducash-server:latest
+```
+
+- `--init` lets `docker stop` end the server at once. Without it, the server runs as
+  process 1, which ignores the stop signal, and Docker kills it after 10 seconds.
+- `--network host` keeps the server on the host's loopback address, exactly as when it
+  runs without a container.
+- If the proxy runs in another container instead, set `KUDUCASH_LISTEN=0.0.0.0:7342`,
+  don't publish the port, give the proxy a fixed address in the containers' network, and
+  set `KUDUCASH_TRUSTED_PROXIES` to that address. Unlocking needs HTTPS through the
+  proxy, because the container sees no client on its own loopback address.
+- Settings are environment variables (table below). A config file also works:
+  mount it and pass `--config /path/in/container.toml` after the image name.
+
 ## Threat model
 
 Encryption protects against theft or loss of the device or disk, copies of the book file

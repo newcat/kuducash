@@ -1,9 +1,11 @@
 name: Build desktop app
 
-# Builds the desktop installers for Windows, macOS and Linux. Manual for now: start it
-# from the Actions tab ("Run workflow") or with `gh workflow run build.yml --ref <branch>`.
+# Builds the desktop installers for Windows, macOS (Apple Silicon) and Linux (x86_64 and
+# ARM64). release.yml calls it for a release; to try a branch, start it from the Actions tab
+# ("Run workflow") or with `gh workflow run build.yml --ref <branch>`.
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -24,8 +26,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: linux
+          - name: linux-x86_64
             os: ubuntu-24.04
+            bundles: |
+              target/release/bundle/deb/*.deb
+              target/release/bundle/rpm/*.rpm
+              target/release/bundle/appimage/*.AppImage
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
             bundles: |
               target/release/bundle/deb/*.deb
               target/release/bundle/rpm/*.rpm
@@ -61,7 +69,7 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: release
+          key: release-${{ matrix.name }}
           cache-on-failure: true
       # The desktop crate embeds ui/dist.
       - run: pnpm install --frozen-lockfile

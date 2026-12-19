@@ -112,3 +112,12 @@ fn command_line_arguments_are_parsed() {
     assert!(args(&["--books-folder="]).is_err());
     assert!(args(&["--bogus", "x"]).is_err());
 }
+
+#[test]
+fn the_example_config_of_the_release_package_is_valid() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("kuducash.example.toml");
+    let c = Config::load(Some(&path), &|_| None).unwrap();
+    assert_eq!(c.listen, "127.0.0.1:7342".parse::<SocketAddr>().unwrap());
+    assert_eq!(c.ui_folder, Some(std::path::PathBuf::from("ui")));
+    assert!(!c.allow_insecure_http);
+}
