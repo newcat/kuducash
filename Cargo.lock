@@ -2483,7 +2483,7 @@ dependencies = [
 
 [[package]]
 name = "kuducash-api"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 dependencies = [
  "jiff 1.1.0",
  "kuducash-app",
@@ -2505,7 +2505,7 @@ dependencies = [
 
 [[package]]
 name = "kuducash-app"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 dependencies = [
  "getrandom 0.4.3",
  "icu_collator",
@@ -2530,7 +2530,7 @@ dependencies = [
 
 [[package]]
 name = "kuducash-desktop"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 dependencies = [
  "jiff 1.1.0",
  "keyring",
@@ -2560,7 +2560,7 @@ dependencies = [
 
 [[package]]
 name = "kuducash-devtools"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 dependencies = [
  "jiff 1.1.0",
  "kuducash-app",
@@ -2574,7 +2574,7 @@ dependencies = [
 
 [[package]]
 name = "kuducash-domain"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 dependencies = [
  "icu_casemap",
  "icu_normalizer",
@@ -2588,7 +2588,7 @@ dependencies = [
 
 [[package]]
 name = "kuducash-import-bank"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 dependencies = [
  "jiff 1.1.0",
  "kuducash-app",
@@ -2602,7 +2602,7 @@ dependencies = [
 
 [[package]]
 name = "kuducash-import-gnucash"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 dependencies = [
  "flate2",
  "jiff 1.1.0",
@@ -2622,7 +2622,7 @@ dependencies = [
 
 [[package]]
 name = "kuducash-server"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 dependencies = [
  "axum",
  "futures-util",
@@ -2653,7 +2653,7 @@ dependencies = [
 
 [[package]]
 name = "kuducash-storage-sqlite"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 dependencies = [
  "fs4",
  "getrandom 0.4.3",
