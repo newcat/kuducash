@@ -40,6 +40,8 @@ tauri-plugin-opener = "2"
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
+# Already in the tree through Tauri's runtime; used for SIGTERM and SIGINT (DOM-BOOK rule 23).
+tokio.workspace = true
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }

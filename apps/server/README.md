@@ -37,15 +37,15 @@ host:
 
 ```sh
 sudo chown 65532:65532 /srv/kuducash/books   # the folder must be writable for 65532
-docker run -d --name kuducash --init --restart unless-stopped --network host \
+docker run -d --name kuducash --restart unless-stopped --stop-timeout 15 --network host \
   -v /srv/kuducash/books:/books \
   -e KUDUCASH_TRUSTED_PROXIES=127.0.0.1 \
   -e KUDUCASH_PUBLIC_ORIGIN=https://books.example.org \
   ghcr.io/newcat/kuducash-server:latest
 ```
 
-- `--init` lets `docker stop` end the server at once. Without it, the server runs as
-  process 1, which ignores the stop signal, and Docker kills it after 10 seconds.
+- `--stop-timeout 15` gives the server time to stop cleanly: on `docker stop` it lets
+  running requests finish for up to 10 seconds, then closes the books (see Stopping).
 - `--network host` keeps the server on the host's loopback address, exactly as when it
   runs without a container.
 - If the proxy runs in another container instead, set `KUDUCASH_LISTEN=0.0.0.0:7342`,
@@ -133,6 +133,14 @@ through the same guards as unlocking:
   server answers 503.
 - `show_book_list = false` hides the folder's file names from clients that haven't
   unlocked. They then type the file name.
+
+## Stopping
+
+On `SIGTERM` or `SIGINT` (`docker stop`, `systemctl stop`, Ctrl+C) the server stops taking
+requests, lets the requests already running finish for up to 10 seconds, closes every open
+book and exits with status 0. All sessions end, as on a restart. If a request still runs
+after 10 seconds, the server exits with status 1 without closing that book; the book is
+checked the next time it's opened. A second signal exits at once.
 
 ## Logs
 

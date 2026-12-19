@@ -167,6 +167,31 @@ fn close_all_waits_for_a_call_in_flight() {
 }
 
 #[test]
+fn close_every_closes_all_books_cleanly() {
+    let dir = TempDir::new().unwrap();
+    let (a, _) = make_book(dir.path(), "a.kuducash", None);
+    let (b, key) = make_book(dir.path(), "b.kuducash", Some("x"));
+    let lib = library();
+    let ha = opened(lib.open(&a, None).unwrap());
+    let _ha2 = opened(lib.open(&a, None).unwrap());
+    let _hb = opened(lib.open(&b, raw(key.as_ref().unwrap())).unwrap());
+    rename(&lib, &ha, "Before stop");
+    lib.close_every().unwrap();
+    assert!(!lib.is_open(&a) && !lib.is_open(&b));
+    assert!(matches!(
+        lib.with_session(&ha, |_| ()),
+        Err(AppError::BookClosed)
+    ));
+    for wal in ["a.kuducash-wal", "b.kuducash-wal"] {
+        assert!(!dir.path().join(wal).exists(), "{wal}: closed cleanly");
+    }
+    let ha3 = opened(lib.open(&a, None).unwrap());
+    assert_eq!(name_of(&lib, &ha3), "Before stop");
+    lib.close_every().unwrap();
+    lib.close_every().unwrap();
+}
+
+#[test]
 fn dom_book_ac16_list_folder_marks_encrypted_and_plain() {
     let dir = TempDir::new().unwrap();
     make_book(dir.path(), "a.kuducash", Some("x"));

@@ -39,3 +39,5 @@ rustix.workspace = true
 
 [dev-dependencies]
 futures-util.workspace = true
+# Reads a stopped book's clean-close flag directly (DOM-BOOK-AC18).
+rusqlite.workspace = true

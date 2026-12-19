@@ -11,6 +11,7 @@ pub mod keychain;
 pub mod logging;
 pub mod navigation;
 pub mod os_open;
+pub mod stop;
 pub mod windows;
 
 use tauri::{Builder, Manager, RunEvent, Runtime, WindowEvent};
@@ -67,6 +68,7 @@ pub fn run() {
                 }
                 Err(_) => tracing::warn!(code = "import.no_data_dir", "no app data folder"),
             }
+            stop::exit_on_stop_signals(app.handle().clone());
             build_window(app, "main")?;
             let args: Vec<String> = std::env::args().collect();
             let cwd = std::env::current_dir().unwrap_or_default();
@@ -88,6 +90,10 @@ pub fn run() {
             code: None, api, ..
         } if !exit_when_last_window_closes(std::env::consts::OS) => {
             api.prevent_exit();
+        }
+        // Every way out of the app closes the books first (DOM-BOOK rule 23).
+        RunEvent::Exit => {
+            stop::close_books(app, stop::GRACE);
         }
         #[cfg(target_os = "macos")]
         RunEvent::Reopen {

@@ -19,6 +19,7 @@ mod proxy;
 mod reconcile;
 mod reports;
 mod sessions;
+mod shutdown;
 mod smoke;
 mod statement;
 mod unlock;

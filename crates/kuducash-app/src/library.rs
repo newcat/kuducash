@@ -276,6 +276,21 @@ impl<F: BookFiles> Library<F> {
         }
     }
 
+    /// Closes every open book for every handle, as when the process stops (DOM-BOOK rule
+    /// 23). Each book waits for its calls in flight. A book that fails to close doesn't
+    /// keep the others open; the first error is returned.
+    pub fn close_every(&self) -> Result<(), AppError> {
+        let entries: Vec<_> = lock(&self.open).drain().map(|(_, e)| e).collect();
+        let mut result = Ok(());
+        for entry in entries {
+            let closed = self.close_entry(entry);
+            if result.is_ok() {
+                result = closed;
+            }
+        }
+        result
+    }
+
     /// Waits until calls in flight have returned (they hold clones of the session), then
     /// closes the book.
     fn close_entry(&self, entry: Entry<F::Store>) -> Result<(), AppError> {

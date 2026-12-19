@@ -16,10 +16,10 @@ pub mod lifecycle;
 pub mod limiter;
 pub mod logging;
 pub mod sessions;
+pub mod shutdown;
 pub mod upload;
 pub mod web_ops;
 
-use std::net::SocketAddr;
 use std::ops::Deref;
 use std::sync::Arc;
 
@@ -137,17 +137,27 @@ pub fn router(state: AppState) -> Router {
 
 /// Serves until the process ends.
 pub async fn serve(listener: tokio::net::TcpListener, state: AppState) -> std::io::Result<()> {
+    serve_until(listener, state, std::future::pending(), shutdown::GRACE)
+        .await
+        .map(|_| ())
+}
+
+/// Serves until `stop` completes, then closes every open book (DOM-BOOK rule 23).
+pub async fn serve_until(
+    listener: tokio::net::TcpListener,
+    state: AppState,
+    stop: impl std::future::Future<Output = ()> + Send + 'static,
+    grace: std::time::Duration,
+) -> std::io::Result<shutdown::Stopped> {
     let sweeper = state.clone();
-    tokio::spawn(async move {
+    let sweeping = tokio::spawn(async move {
         let mut tick = tokio::time::interval(std::time::Duration::from_secs(30));
         loop {
             tick.tick().await;
             sweeper.sweep().await;
         }
     });
-    axum::serve(
-        listener,
-        router(state).into_make_service_with_connect_info::<SocketAddr>(),
-    )
-    .await
+    let stopped = shutdown::serve_until(listener, state, stop, grace).await;
+    sweeping.abort();
+    stopped
 }

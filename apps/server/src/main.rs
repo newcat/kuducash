@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 use kuducash_app::SystemClock;
 use kuducash_server::config::{CliArgs, Config};
-use kuducash_server::{AppState, hardening, logging, serve};
+use kuducash_server::shutdown::{GRACE, StopSignals, Stopped};
+use kuducash_server::{AppState, hardening, logging, serve_until};
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -39,6 +40,14 @@ async fn main() -> ExitCode {
              and set trusted_proxies and public_origin (NFR-SECURITY 5)"
         );
     }
+    // Listen for stop signals before anything can open a book (DOM-BOOK rule 23).
+    let mut signals = match StopSignals::new() {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("kuducash-server: can't listen for stop signals: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
     let listener = match tokio::net::TcpListener::bind(config.listen).await {
         Ok(l) => l,
         Err(e) => {
@@ -46,8 +55,10 @@ async fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    let listening = listener.local_addr().unwrap_or(config.listen);
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
+        listen = %listening,
         "kuducash-server started"
     );
     let state = AppState::new(config, Arc::new(SystemClock));
@@ -55,11 +66,24 @@ async fn main() -> ExitCode {
     if state.clean_up_imports().is_err() {
         tracing::warn!(code = "import.cleanup_failed", "cleaning up imports failed");
     }
-    match serve(listener, state).await {
-        Ok(()) => ExitCode::SUCCESS,
+    let stop = async move {
+        signals.next().await;
+        // A second signal doesn't wait for anything.
+        tokio::spawn(async move {
+            signals.next().await;
+            tracing::warn!("second stop signal: exiting without closing the books");
+            std::process::exit(1);
+        });
+    };
+    let code = match serve_until(listener, state, stop, GRACE).await {
+        Ok(Stopped::Clean) => 0,
+        Ok(Stopped::Unclean) => 1,
         Err(e) => {
             eprintln!("kuducash-server: {e}");
-            ExitCode::FAILURE
+            1
         }
-    }
+    };
+    // Exit now: commands still running after the grace period must not keep the process
+    // alive, which returning from main would (the runtime waits for blocking tasks).
+    std::process::exit(code)
 }

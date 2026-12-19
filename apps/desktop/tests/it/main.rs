@@ -12,3 +12,4 @@ mod lifecycle;
 mod os_open;
 mod protection;
 mod statement;
+mod stop;
