@@ -34,7 +34,7 @@ function acct(
   }
 }
 
-/** The e2e book's accounts (make-e2e-book), with readable ids. */
+/** The sample book's accounts, with readable ids. */
 export const ACCOUNTS: AccountDto[] = [
   acct('checking', 'Checking', 'asset', 'bank'),
   acct('savings', 'Savings', 'asset', 'bank'),

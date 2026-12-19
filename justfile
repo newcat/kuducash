@@ -52,9 +52,10 @@ ui-check: ui-install
 dev-ui:
     pnpm -C ui dev
 
-# End-to-end tests (Playwright) against the built UI and the gallery build. Slow: run them
-# once at the end of a feature branch or before a release, not while working (AGENTS.md 4.3). Arguments
-# go to Playwright, e.g. `just e2e tests/session.spec.ts` or `just e2e -g AC21`.
+# End-to-end tests (Playwright): one journey through the built UI and a fresh server, and
+# browser-only checks of the gallery build. Slow: run them once at the end of a feature
+# branch or before a release, not while working (AGENTS.md 4.2). Arguments go to
+# Playwright, e.g. `just e2e --project=journey` or `just e2e --project=gallery`.
 e2e *args: ui-install
     pnpm -C ui build
     pnpm -C ui build:gallery
