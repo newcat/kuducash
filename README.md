@@ -12,9 +12,11 @@ account trees, multiple currencies, reconciliation, scheduled transactions, repo
 import of bank data) while fixing what it does poorly: a dated, hard-to-learn user
 experience and a technical foundation that is hard to change safely.
 
-> Status: **preparing the first release (MVP, version 0.1.0).** Every MVP feature below
-> is specified and implemented. The book format is frozen at version 1: every later
-> change to it comes with a migration that upgrades existing books.
+> **Note by a human:** This project was originally intended to test spec-driven development ([more details](#how-this-project-works-spec-driven-development)).
+> That also means that the code is basically completely AI generated.
+> I still believe that the result is sound from a SW engineering perspective.
+> However, I also understand the aversion against such "vibe-coded" projects.
+> In that case, I can recommend the original [GnuCash](https://www.gnucash.org) or [Firefly III](https://firefly-iii.org/).
 
 ---
 
