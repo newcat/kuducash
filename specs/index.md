@@ -9,7 +9,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | -------------------------------------------- | --------------------------------------------------------------- | ----------- |
 | [DOM-GLOSSARY](glossary.md)                  | Glossary                                                        | accepted    |
 | [DOM-MONEY](domain/DOM-MONEY.md)             | Commodities, currencies, amounts, precision and rounding        | implemented |
-| [DOM-BOOK](domain/DOM-BOOK.md)               | Book identity, settings and file lifecycle                      | implemented |
+| [DOM-BOOK](domain/DOM-BOOK.md)               | Book identity, settings and file lifecycle                      | accepted    |
 | [DOM-ACCOUNT](domain/DOM-ACCOUNT.md)         | Accounts, classes and kinds, and the account tree               | implemented |
 | [DOM-TRANSACTION](domain/DOM-TRANSACTION.md) | Transactions, splits, balancing, multi-currency values          | implemented |
 | [DOM-PRICE](domain/DOM-PRICE.md)             | Price database and valuation                                    | implemented |

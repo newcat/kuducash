@@ -1,7 +1,7 @@
 ---
 id: DOM-BOOK
 title: Book identity, settings and file lifecycle
-status: implemented
+status: accepted
 depends_on: [DOM-GLOSSARY, DOM-MONEY]
 ---
 
@@ -161,6 +161,19 @@ concrete reason.
     until it is unlocked. Unencrypted books are listed as unavailable in web mode, with
     a note explaining that they must be encrypted first (ADR 0010).
 
+### Stop signals
+
+23. **Stop signals.** When the operating system asks KuduCash to stop (`SIGTERM` or
+    `SIGINT` on Linux and macOS, ending the session or a console's Ctrl+C or close on
+    Windows), it closes every open book as in rule 21 before it exits:
+    - `kuducash-server` stops accepting connections and requests, lets the commands
+      already running finish for up to **10 seconds**, then closes the books and exits.
+      Sessions end as on a restart (NFR-SECURITY 3 rule 5). A command still running
+      after 10 seconds keeps its book open: the process exits without closing it, and
+      the next open checks it (rule 20).
+    - A **second** stop signal makes the server exit at once, without closing.
+    - The desktop app closes its books the same way when it is asked to stop.
+
 ## Acceptance criteria
 
 - **DOM-BOOK-AC1**: Given an empty folder, when a book "Household" with default currency
@@ -210,6 +223,9 @@ concrete reason.
 - **DOM-BOOK-AC17**: Given a book open in a desktop window, when the same book is opened
   from a second window in the same process, then the existing open book is used and no
   `InUse` error occurs.
+- **DOM-BOOK-AC18**: Given a book open in `kuducash-server`, when the process receives
+  `SIGTERM`, then it exits within 10 seconds, and the book is marked as cleanly closed and
+  has no `-wal` file next to it.
 
 ## UX notes
 
@@ -228,21 +244,7 @@ again.").
 
 ## Open questions
 
-1. **Stop signals.** Neither process closes its books when the operating system asks it to
-   stop: `kuducash-server` handles no signal at all, and the desktop app only reacts to
-   its windows closing. A `SIGTERM` (`docker stop`, `systemctl stop`, logging out on
-   Linux) or a console Ctrl+C ends the process without rule 21. No data is lost
-   (rule 16), but the book isn't marked as cleanly closed, so the next open runs the full
-   check of rule 20, which takes time on a large book. In a container the server is
-   process 1, which ignores `SIGTERM` unless it handles it, so Docker kills it after
-   10 seconds (the server README asks for `--init` meanwhile). Should both processes
-   close their open books on `SIGTERM` and `SIGINT` (and the Windows equivalents)?
-   (Proposal: yes. The server stops accepting requests, lets running commands finish
-   for up to 10 seconds, then closes every open book as in rule 21 and exits; a second
-   signal exits at once. The desktop app closes its books the same way. Sessions end as
-   on a restart (NFR-SECURITY 3, rule 5). A new acceptance criterion: given an open book,
-   when the process receives `SIGTERM`, then it exits within 10 seconds and the book is
-   marked as cleanly closed.)
+None.
 
 ## Resolved questions
 
@@ -263,4 +265,20 @@ again.").
   book's format version, and say "made with a newer version of KuduCash (format N)".
   Alternatively, a later format version could add a `min_reader_version` column to
   `book_meta`.)
+  _Proposal accepted_
+- **Stop signals.** Neither process closes its books when the operating system asks it to
+  stop: `kuducash-server` handles no signal at all, and the desktop app only reacts to
+  its windows closing. A `SIGTERM` (`docker stop`, `systemctl stop`, logging out on
+  Linux) or a console Ctrl+C ends the process without rule 21. No data is lost
+  (rule 16), but the book isn't marked as cleanly closed, so the next open runs the full
+  check of rule 20, which takes time on a large book. In a container the server is
+  process 1, which ignores `SIGTERM` unless it handles it, so Docker kills it after
+  10 seconds (the server README asks for `--init` meanwhile). Should both processes
+  close their open books on `SIGTERM` and `SIGINT` (and the Windows equivalents)?
+  (Proposal: yes. The server stops accepting requests, lets running commands finish
+  for up to 10 seconds, then closes every open book as in rule 21 and exits; a second
+  signal exits at once. The desktop app closes its books the same way. Sessions end as
+  on a restart (NFR-SECURITY 3, rule 5). A new acceptance criterion: given an open book,
+  when the process receives `SIGTERM`, then it exits within 10 seconds and the book is
+  marked as cleanly closed.)
   _Proposal accepted_
