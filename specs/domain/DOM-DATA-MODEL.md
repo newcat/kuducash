@@ -157,7 +157,8 @@ rule 2).
 | `void_reason` | TEXT _null_ | Present exactly when voided (DOM-TRANSACTION rule 13) |
 | `voided_at`   | TEXT _null_ | Timestamp; present exactly when voided                |
 
-Index: (`post_date`, `entered_at`, `id`) for the canonical order.
+Indexes: (`post_date`, `entered_at`, `id`) for the canonical order, and (`entered_at`,
+`id`) for the transactions entered last (FEAT-OVERVIEW).
 
 #### 2.6 `split`
 
@@ -259,7 +260,8 @@ where `reconciled = 1`.
    the storage layer in the same SQL transaction as every change to a transaction.
 3. **Balance checkpoints** (`account_checkpoint`): for each account, the cumulative
    balance after every 1,024th split in canonical order (`account_id`, `ordinal`,
-   `txn_id`, `split_id`, `balance` as decimal TEXT).
+   `txn_id`, `split_id`, `balance` as decimal TEXT). Primary key (`account_id`, `ordinal`);
+   `account_id` is a foreign key to `account(id)` with cascade.
    - A running balance at any position is the nearest checkpoint plus at most 1,023 split
      amounts, added in Rust. This keeps register paging, "Go to date" and balances fast
      (NFR-PERFORMANCE) without SQL arithmetic.
@@ -270,7 +272,17 @@ where `reconciled = 1`.
    in the result, not treated as `Damaged`.
 5. **Text index:** a trigram index over each transaction's description, number, notes and
    memos, used by FEAT-SEARCH and FEAT-IMPORT-RULES. It is maintained by the storage layer
-   in the same SQL transaction as every change to a transaction.
+   in the same SQL transaction as every change to a transaction. Words are folded and
+   split at characters that aren't letters or digits. It has three tables:
+
+   | Table          | Columns                                                         | Keys and indexes                                                                          |
+   | -------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+   | `text_word`    | `id` INTEGER, `word` TEXT                                       | Primary key `id`; `word` unique; index on `length(word)`                                  |
+   | `text_trigram` | `trigram` TEXT, `word_id` INTEGER (FK `text_word(id)`, cascade) | Primary key (`trigram`, `word_id`), without rowid                                         |
+   | `text_posting` | `word_id` INTEGER (FK `text_word(id)`), `txn_id` TEXT           | Primary key (`word_id`, `txn_id`), without rowid; index on `txn_id`; FK `txn(id)` cascade |
+
+   `text_trigram` holds the padded trigrams (FEAT-IMPORT-RULES 2.3) of each word and of
+   each run of letters in it; `text_posting` says which transactions contain each word.
 
 ### 4. Serialised states in the history
 
