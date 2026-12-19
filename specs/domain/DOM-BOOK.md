@@ -228,7 +228,21 @@ again.").
 
 ## Open questions
 
-None.
+1. **Stop signals.** Neither process closes its books when the operating system asks it to
+   stop: `kuducash-server` handles no signal at all, and the desktop app only reacts to
+   its windows closing. A `SIGTERM` (`docker stop`, `systemctl stop`, logging out on
+   Linux) or a console Ctrl+C ends the process without rule 21. No data is lost
+   (rule 16), but the book isn't marked as cleanly closed, so the next open runs the full
+   check of rule 20, which takes time on a large book. In a container the server is
+   process 1, which ignores `SIGTERM` unless it handles it, so Docker kills it after
+   10 seconds (the server README asks for `--init` meanwhile). Should both processes
+   close their open books on `SIGTERM` and `SIGINT` (and the Windows equivalents)?
+   (Proposal: yes. The server stops accepting requests, lets running commands finish
+   for up to 10 seconds, then closes every open book as in rule 21 and exits; a second
+   signal exits at once. The desktop app closes its books the same way. Sessions end as
+   on a restart (NFR-SECURITY 3, rule 5). A new acceptance criterion: given an open book,
+   when the process receives `SIGTERM`, then it exits within 10 seconds and the book is
+   marked as cleanly closed.)
 
 ## Resolved questions
 
