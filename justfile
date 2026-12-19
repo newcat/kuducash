@@ -54,8 +54,9 @@ dev-ui:
 
 # End-to-end tests (Playwright): one journey through the built UI and a fresh server, and
 # browser-only checks of the gallery build. Slow: run them once at the end of a feature
-# branch or before a release, not while working (AGENTS.md 4.2). Arguments go to
-# Playwright, e.g. `just e2e --project=journey` or `just e2e --project=gallery`.
+# branch or before a release, not while working (AGENTS.md 4.2); CI runs them in the UI
+# job. Arguments go to Playwright, e.g. `just e2e --project=journey` or
+# `just e2e --project=gallery`.
 e2e *args: ui-install
     pnpm -C ui build
     pnpm -C ui build:gallery

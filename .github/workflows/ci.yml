@@ -35,6 +35,28 @@ jobs:
         with:
           tool: just
       - run: just ui-check
+      # The end-to-end tests: the gallery checks and the journey, which runs kuducash-server.
+      - name: Install the Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: e2e
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install Chromium and its system libraries
+        run: pnpm -C e2e exec playwright install --with-deps chromium
+      - run: just e2e
+      - name: Keep the traces and server logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: |
+            e2e/test-results/
+            e2e/.logs/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
 
   rust:
     strategy:
