@@ -49,7 +49,6 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | [FEAT-IMPORT-BANK](features/FEAT-IMPORT-BANK.md)         | Import bank statements: OFX/QFX, CAMT.053, review and matching                          | implemented |
 | [FEAT-IMPORT-CSV](features/FEAT-IMPORT-CSV.md)           | Import CSV statements: column layout per account                                        | implemented |
 | [FEAT-IMPORT-RULES](features/FEAT-IMPORT-RULES.md)       | Suggest categories for imported transactions, learned from past transactions            | implemented |
-| FEAT-EXPORT                                              | Export to CSV and open formats                                                          | planned     |
 | [FEAT-OVERVIEW](features/FEAT-OVERVIEW.md)               | Overview: key figures, what needs attention, recent transactions                        | implemented |
 | [FEAT-PRICES](features/FEAT-PRICES.md)                   | Prices: update prices, view, add and correct prices                                     | implemented |
 | [FEAT-HISTORY](features/FEAT-HISTORY.md)                 | History views: book-wide list and per-entity changes                                    | implemented |
@@ -58,6 +57,7 @@ Planned and existing specs, in rough dependency order. Status values are defined
 
 | ID                  | Title                                                 | Status  |
 | ------------------- | ----------------------------------------------------- | ------- |
+| FEAT-EXPORT         | Export to CSV and open formats                        | planned |
 | FEAT-SCHEDULED      | Scheduled and recurring transactions                  | planned |
 | FEAT-BUDGETS        | Budgets                                               | planned |
 | FEAT-REPORTS-CUSTOM | Customisable reports and charts                       | planned |

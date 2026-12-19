@@ -12,8 +12,9 @@ account trees, multiple currencies, reconciliation, scheduled transactions, repo
 import of bank data) while fixing what it does poorly: a dated, hard-to-learn user
 experience and a technical foundation that is hard to change safely.
 
-> Status: **pre-alpha / specification phase.** No code yet. The first deliverables are
-> specs and architecture decisions, not features.
+> Status: **preparing the first release (MVP, version 0.1.0).** Every MVP feature below
+> is specified and implemented. It's not released yet; until it is, the book format may
+> still change without a migration.
 
 ---
 
@@ -54,29 +55,42 @@ KuduCash keeps the accounting rigor and rebuilds the experience and the foundati
 - Multi-user access in web mode (single user for now).
 - Byte-for-byte GnuCash compatibility in UI or file format. We import; we don't clone.
 
-## Feature scope (initial)
+## Feature scope
 
-Grouped by priority. Each item becomes one or more specs in [`specs/`](specs/).
+Grouped by priority. Each item is one or more specs in [`specs/`](specs/); the
+[spec index](specs/index.md) lists them with their status.
 
-**Core (MVP)**
+**MVP (first release)**
 
-- Books, account hierarchy, account types (asset, liability, equity, income, expense)
-- Double-entry transactions with multiple splits
-- Currencies and exact decimal amounts
-- Register view: enter, edit, void, search, filter
-- Reconciliation against statements
-- Basic reports: balance sheet, income statement, account balances over time
-- Import: GnuCash book, CSV, OFX/QFX/CAMT
-- Export: open format, CSV
+- Books: create from a starter template, open, encrypted by default, recovery key,
+  unlock, optionally remembered on this device
+- Account tree with accounts and categories (asset, liability, equity, income, expense),
+  starting balances, balances in the sidebar
+- Double-entry transactions with any number of splits, exact decimal amounts, multiple
+  currencies with exchange rates
+- Register: enter, edit, split, void and delete transactions, in plain language or with
+  accounting terms
+- Find and filter transactions
+- Reconcile an account against a statement
+- Overview: key figures, what needs attention, recent transactions
+- Reports: net worth, income and spending, where the money goes, spending over time
+- Prices of currencies and securities: view, enter and correct them
+- Undo and redo of every change, with a book-wide and per-item history
+- Import: GnuCash books (XML and SQLite), bank statements (OFX/QFX, CAMT.053, CSV) with
+  review, duplicate matching and category suggestions learned from past transactions
+
+Your data stays open in the MVP too: a book is a documented SQLite file
+([DOM-DATA-MODEL](specs/domain/DOM-DATA-MODEL.md)) that standard SQLite and SQLCipher
+tools can read.
 
 **Next**
 
+- Export to CSV and open formats
 - Scheduled / recurring transactions
 - Budgets
-- Multi-currency with exchange rates and price history
-- Investments: securities, lots, prices, capital gains
-- Rules for auto-categorising imported transactions
+- Investments: buy, sell and dividend forms, lots, capital gains; managing securities
 - Customisable reports and charts
+- Scheduled backups, "Save a copy as"
 
 **Later**
 
@@ -107,7 +121,26 @@ implementation of them, written largely by AI agents and reviewed by humans.
 See [`AGENTS.md`](AGENTS.md) for the detailed rules agents follow, which are also a
 good reference for human contributors.
 
-## Repository layout (planned)
+## Getting started
+
+You need the Rust toolchain (`rustup` picks the version from `rust-toolchain.toml`),
+Node.js with pnpm (`corepack enable`), and [`just`](https://just.systems). On Linux, the
+desktop app also needs the
+[Tauri system dependencies](https://v2.tauri.app/start/prerequisites/).
+
+```sh
+just dev                                   # build the UI and run the desktop app
+pnpm -C ui build                           # web mode: build the UI, then serve it
+KUDUCASH_UI_FOLDER=ui/dist just serve --books-folder ~/books
+just check                                 # the quality gate (slow)
+```
+
+The web server listens on `http://127.0.0.1:7342` and opens encrypted books only. Its
+settings, and how to run it behind an HTTPS reverse proxy, are in
+[`apps/server/README.md`](apps/server/README.md). Desktop installers for Windows, macOS
+and Linux are built by the `Build desktop app` workflow in GitHub Actions.
+
+## Repository layout
 
 ```
 .
@@ -118,6 +151,7 @@ good reference for human contributors.
 │   ├── glossary.md     # canonical domain vocabulary
 │   ├── domain/         # accounting model and invariants (accounts, splits, ...)
 │   ├── features/       # user-facing features (register, reconcile, import, ...)
+│   ├── nfr/            # security, performance, localisation
 │   └── ux/             # UX principles, interaction patterns, design system
 ├── docs/
 │   ├── adr/            # architecture decision records
