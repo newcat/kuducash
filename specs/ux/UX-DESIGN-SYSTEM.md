@@ -342,10 +342,11 @@ component contains user-visible strings of its own except via vue-i18n keys
 
 1. A **component gallery** is a development-only route (`/_design`) that shows every
    token and every component in each state (default, hover, focus, disabled, error,
-   pending, empty). It can be switched between both themes and both densities.
+   pending, empty). It can be switched between both themes and both densities. A shell
+   section shows the account tree, the command palette and the sidebar drawer with
+   sample data.
 2. It is excluded from production builds of both the desktop app and the server.
-3. Component tests, accessibility checks (axe) and visual regression tests run against
-   the gallery.
+3. Accessibility, focus, motion, zoom and layout checks run against the gallery.
 
 ## Acceptance criteria
 

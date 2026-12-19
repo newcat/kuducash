@@ -331,9 +331,10 @@ the core validates and which is authoritative (UX-PRINCIPLES P6).
 - **NFR-I18N-AC15**: Given UI language German and accounts "Ärzte", "Auto", "Bank 10",
   "Bank 2", then the sidebar order is "Ärzte", "Auto", "Bank 2", "Bank 10". Given the same
   names sorted by the core, then the order is the same.
-- **NFR-I18N-AC16**: Given the German catalog, when each view of the component gallery
-  and the app shell is rendered at the minimum window size, then no text is clipped or
-  overlapping (Playwright visual check).
+- **NFR-I18N-AC16**: Given the German catalog, when each section of the component
+  gallery is rendered, including its shell section (account tree, command palette,
+  sidebar drawer), at the minimum window size, then no text is clipped or overlapping
+  (Playwright check).
 - **NFR-I18N-AC17**: Given the UI language changes from English to German, then the
   document's `lang` attribute changes from `en` to `de`.
 

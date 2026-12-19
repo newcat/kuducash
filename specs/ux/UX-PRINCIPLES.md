@@ -184,7 +184,8 @@ views. Some are also checked globally by automated tooling.
 - **UX-PRINCIPLES-AC1**: Given the command registry, when the command palette is opened
   in any view, then every command available in that view is listed with its shortcut
   (if any). An automated test compares the registry to the palette.
-- **UX-PRINCIPLES-AC2**: Given any view, when it is traversed with Tab and Shift+Tab
+- **UX-PRINCIPLES-AC2**: Given the component gallery (including its shell section) and
+  each screen of the end-to-end journey, when it is traversed with Tab and Shift+Tab
   only, then every interactive element is reachable, operable with the keyboard, and
   shows a visible focus indicator (Playwright traversal plus axe).
 - **UX-PRINCIPLES-AC3**: Given a destructive action other than the irreversible
@@ -197,8 +198,9 @@ views. Some are also checked globally by automated tooling.
   catalog, for every shipped language's equivalent term list).
 - **UX-PRINCIPLES-AC6**: Given a fresh install, then plain mode, comfortable density and
   the OS theme are active.
-- **UX-PRINCIPLES-AC7**: Given any view in light and dark themes, then automated contrast
-  checks report no WCAG 2.2 AA violations.
+- **UX-PRINCIPLES-AC7**: Given the component gallery in light and dark themes, and each
+  screen of the end-to-end journey, then automated contrast checks report no WCAG 2.2 AA
+  violations.
 - **UX-PRINCIPLES-AC8**: Given any state communicated by colour (error, warning,
   positive, over budget), then an icon, sign or text communicates the same state.
 - **UX-PRINCIPLES-AC9**: Given the OS setting for reduced motion, then no animation longer

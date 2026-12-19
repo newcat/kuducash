@@ -193,25 +193,25 @@ covered at any layer of §4.2.
 Many fast tests at the bottom, few slow ones at the top. Put each test at the **lowest
 layer that can fail** for the behaviour it checks.
 
-| Layer       | What it covers                                                                                                                                                                                                | Where                                                   | Runs in      |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------ |
-| Unit        | Pure logic: domain rules, parsing, formatting, matching, stores                                                                                                                                               | `#[test]` in the crate; `*.test.ts` without mounting    | `just check` |
-| Component   | One Vue component (or a view, a dialog with its host): rendering, props, events, keyboard, ARIA                                                                                                               | `*.test.ts` with `mountComponent` (§4.4)                | `just check` |
-| Integration | Several parts together: a crate against real SQLite, the API through its transports, the whole UI shell against a mock `KuduCashClient` (`mountShell`, §4.4)                                                  | `crates/*/tests`, `apps/*/tests`, `ui/src/**/*.test.ts` | `just check` |
-| End-to-end  | Only what needs a real browser and the real server: layout, zoom and clipping, contrast (axe), visible focus, motion, CSP and network requests, sessions with cookies and reload, and a few critical journeys | `e2e/tests` (Playwright)                                | `just e2e`   |
+| Layer       | What it covers                                                                                                                                                                                                                           | Where                                                   | Runs in      |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------ |
+| Unit        | Pure logic: domain rules, parsing, formatting, matching, stores                                                                                                                                                                          | `#[test]` in the crate; `*.test.ts` without mounting    | `just check` |
+| Component   | One Vue component (or a view, a dialog with its host): rendering, props, events, keyboard, ARIA                                                                                                                                          | `*.test.ts` with `mountComponent` (§4.4)                | `just check` |
+| Integration | Several parts together: a crate against real SQLite, the API through its transports, the whole UI shell against a mock `KuduCashClient` (`mountShell`, §4.4)                                                                             | `crates/*/tests`, `apps/*/tests`, `ui/src/**/*.test.ts` | `just check` |
+| End-to-end  | One happy-path journey through the real browser and server (`e2e/tests/journey.spec.ts`), and browser-only checks of the design-system gallery (`e2e/tests/gallery.spec.ts`): axe, focus, motion, zoom, clipping, density. Nothing else. | `e2e/tests` (Playwright)                                | `just e2e`   |
 
 **End-to-end tests are slow and run seldom.**
 
 - Don't run them while working, and never for test-first work (red, then green). They
   only confirm behaviour at the end.
 - When you change an end-to-end test, or behaviour one of them covers, run **only the
-  affected spec files**, once, when the change is otherwise done:
-  `just e2e tests/<name>.spec.ts` (or `just e2e -g <criterion>`).
+  gallery or the journey**, once, when the change is otherwise done:
+  `just e2e --project=gallery` or `just e2e --project=journey`.
 - Run the full `just e2e` once at the end of a feature branch, before a release, and in
   a full review of a branch (§4.3). CI runs it too.
-- A new end-to-end test needs a reason a lower layer can't give. A check that applies to
-  every view is one test that visits all views (`tour` in `e2e/helpers/views.ts`), not
-  one test per view.
+- Don't add end-to-end tests. Extend the journey only for a new interaction between UI
+  and server that no lower layer can show, and add browser-only checks to the gallery. A
+  new e2e spec file needs a human's agreement.
 
 ### 4.3 Targeted checks while working, full gates at the end
 
