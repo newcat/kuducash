@@ -12,8 +12,6 @@ const here = fileURLToPath(new URL(".", import.meta.url));
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const books = join(here, ".books");
-  rmSync(books, { recursive: true, force: true });
-  mkdirSync(books);
   return await startServers(
     [
       {
@@ -43,5 +41,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       },
     ],
     `${here}.logs`,
+    // Only once no server answers: a run still going keeps its books.
+    () => {
+      rmSync(books, { recursive: true, force: true });
+      mkdirSync(books);
+    },
   );
 }
