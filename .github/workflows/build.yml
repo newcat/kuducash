@@ -74,13 +74,29 @@ jobs:
       # The desktop crate embeds ui/dist.
       - run: pnpm install --frozen-lockfile
       - run: pnpm -C ui build
+      # An MSI version is numeric only (major.minor.patch.build), so the bundler refuses a
+      # pre-release like 0.1.0-rc.1. A release candidate X.Y.Z-rc.N gets the MSI version
+      # X.Y.Z.N; a final X.Y.Z keeps its own. The installer replaces any installed version,
+      # so the final release still installs over its candidates. Other platforms ignore it.
+      - name: Derive the MSI version
+        shell: bash
+        run: |
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          case "$version" in
+            *-rc.*) msi="${version%%-rc.*}.${version##*-rc.}" ;;
+            *-*) echo "::error::No MSI version for $version: use X.Y.Z or X.Y.Z-rc.N"; exit 1 ;;
+            *) msi="$version" ;;
+          esac
+          echo "MSI version: $msi"
+          printf '{"bundle":{"windows":{"wix":{"version":"%s"}}}}\n' "$msi" > "$RUNNER_TEMP/tauri-msi.json"
       - name: Build and bundle the desktop app
         working-directory: apps/desktop
+        shell: bash
         env:
           # The app is not signed yet. Ad-hoc signing ("-") is the minimum an Apple Silicon
           # Mac needs to start an app at all; Windows and Linux ignore it.
           APPLE_SIGNING_IDENTITY: "-"
-        run: cargo tauri build --ci
+        run: cargo tauri build --ci --config "$RUNNER_TEMP/tauri-msi.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kuducash-${{ matrix.name }}

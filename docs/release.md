@@ -2,7 +2,9 @@
 
 A release is a tag `vX.Y.Z` on `main`. Pushing it starts `.github/workflows/release.yml`,
 which builds everything and leaves a **draft** GitHub release. Nothing is public until a
-person publishes that draft. A tag with a suffix (`v0.2.0-rc.1`) makes a pre-release.
+person publishes that draft. A tag `vX.Y.Z-rc.N` (`v0.2.0-rc.1`) makes a pre-release. No
+other suffix is allowed: a Windows installer (MSI) version is numeric only, so `build.yml`
+gives a release candidate the MSI version `X.Y.Z.N`.
 
 ## What the release contains
 

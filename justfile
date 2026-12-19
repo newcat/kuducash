@@ -137,7 +137,7 @@ package-server: ui-build
 [script("bash", "-euo", "pipefail")]
 release VERSION:
     v="{{VERSION}}"
-    [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "not a version: $v (e.g. 0.1.0 or 0.1.0-rc.1)" >&2; exit 1; }
+    [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] || { echo "not a version: $v (X.Y.Z or X.Y.Z-rc.N, e.g. 0.1.0 or 0.1.0-rc.1)" >&2; exit 1; }
     [[ "$(git branch --show-current)" == main ]] || { echo "releases are made from main" >&2; exit 1; }
     [[ -z "$(git status --porcelain)" ]] || { echo "the working tree isn't clean" >&2; exit 1; }
     if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then echo "the tag v$v exists" >&2; exit 1; fi
