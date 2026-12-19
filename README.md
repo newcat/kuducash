@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/brand/kuducash-mark.svg" width="160" alt="KuduCash logo: a kudu's head on a gold coin" />
+</p>
+
 # KuduCash
 
 **A modern, spec-driven evolution of GnuCash.**

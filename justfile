@@ -61,6 +61,11 @@ e2e *args: ui-install
     pnpm -C e2e exec playwright install chromium
     pnpm -C e2e exec playwright test {{args}}
 
+# Regenerate the logo SVGs and render the app icons and favicons from them.
+brand:
+    python3 docs/brand/generate-logo.py
+    node docs/brand/render-icons.mjs
+
 # Regenerate the TypeScript types of the API contract (ADR 0003).
 gen:
     cargo run -q -p kuducash-api --bin gen-ts
