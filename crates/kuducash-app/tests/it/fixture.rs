@@ -12,7 +12,7 @@ use kuducash_app::{Origin, RandomIds, SystemClock};
 use kuducash_domain::ids::TransactionId;
 use kuducash_domain::price::PriceSource;
 use kuducash_domain::price_provider::PriceLookup;
-use kuducash_storage_sqlite::{DumpScope, OpenOutcome, migrate_book};
+use kuducash_storage_sqlite::{DumpScope, OpenOutcome, migrate_book, open_book};
 use rust_decimal_macros::dec;
 
 fn fixture_path() -> PathBuf {
@@ -131,4 +131,44 @@ fn dom_price_provider_ac14_v1_fixture_migrates() {
     assert!(undone_commodity);
     let acme = BookStore::read(session.store(), |r| r.commodities()).unwrap();
     assert!(acme.iter().all(|c| c.is_currency()));
+}
+
+fn v2_fixture_path() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/books/v2.kuducash")
+}
+
+#[test]
+fn dom_price_provider_ac14_v2_fixture_opens_without_migration() {
+    // Open a copy: opening may touch the file (WAL, clean-close flag).
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("v2.kuducash");
+    std::fs::copy(v2_fixture_path(), &path).unwrap();
+    let book = match open_book(&path, None).unwrap() {
+        OpenOutcome::Opened(b) => b,
+        OpenOutcome::NeedsMigration { .. } => panic!("the v2 fixture needs no migration"),
+        _ => panic!("expected the fixture to open"),
+    };
+    assert_eq!(book.read(|r| r.price_providers()).unwrap().len(), 2);
+    let providers = book.read(|r| r.price_providers()).unwrap();
+    let commodities = book.read(|r| r.commodities()).unwrap();
+    let dangling: Vec<_> = commodities
+        .iter()
+        .filter_map(|c| c.lookup().provider)
+        .filter(|id| !providers.iter().any(|p| p.id == *id))
+        .collect();
+    assert_eq!(dangling.len(), 1, "one commodity names a missing provider");
+    let with_isin = commodities.iter().filter(|c| c.lookup().isin.is_some());
+    assert_eq!(with_isin.count(), 1);
+    assert_eq!(
+        book.read(|r| r.prices())
+            .unwrap()
+            .iter()
+            .filter(|p| p.source == PriceSource::Online)
+            .count(),
+        2
+    );
+    let session = BookSession::new(book, Arc::new(SystemClock), Arc::new(RandomIds));
+    let report = session.check_book(Origin::System).unwrap().value;
+    assert!(report.problems.is_empty(), "{:?}", report.problems);
+    assert!(report.repairs.is_empty(), "{:?}", report.repairs);
 }

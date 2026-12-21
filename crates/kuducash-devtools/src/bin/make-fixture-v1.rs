@@ -1,4 +1,6 @@
-//! Builds the v1 fixture book: `make-fixture-v1 <path>`. Refuses to overwrite a file.
+//! Builds a fixture book with the current schema: `make-fixture-v1 <path>`. Refuses to
+//! overwrite a file. It can't rebuild the v1 fixture any more (the current schema is v2);
+//! `tests/fixtures/books/v1.kuducash` is frozen and never rebuilt. Kept only for history.
 
 use std::path::PathBuf;
 use std::process::ExitCode;

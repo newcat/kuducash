@@ -52,7 +52,20 @@ fn invariant(entity: EntityType, id: String, code: &'static str) -> IntegrityPro
 pub(crate) fn check_domain(conn: &Connection) -> Result<Vec<IntegrityProblem>, StorageError> {
     let r = BookReader::new(conn);
     let mut problems = Vec::new();
-    let commodities: HashMap<_, _> = r.commodities()?.into_iter().map(|c| (c.id(), c)).collect();
+    // A commodity or provider row that breaks the domain rules is damage, not an error.
+    let commodities: HashMap<_, _> = match r.commodities() {
+        Ok(all) => all.into_iter().map(|c| (c.id(), c)).collect(),
+        Err(e) => {
+            problems.push(invariant(EntityType::Commodity, String::new(), e.code()));
+            return Ok(problems);
+        }
+    };
+    if let Err(e) = r.price_providers() {
+        problems.push(IntegrityProblem::Sqlite(format!(
+            "price_provider: {}",
+            e.code()
+        )));
+    }
     let accounts = match r.accounts() {
         Ok(a) => a,
         Err(e) => {

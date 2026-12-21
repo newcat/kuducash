@@ -17,9 +17,10 @@ use kuducash_app::ports::{
 use kuducash_app::{AppError, BackupReason, Clock};
 use kuducash_domain::account::Account;
 use kuducash_domain::book::BookSettings;
-use kuducash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
+use kuducash_domain::ids::{AccountId, CommodityId, PriceId, PriceProviderId, TransactionId};
 use kuducash_domain::money::Commodity;
 use kuducash_domain::price::{Price, PriceSource};
+use kuducash_domain::price_provider::PriceProvider;
 use kuducash_domain::transaction::Transaction;
 use rust_decimal::Decimal;
 
@@ -107,6 +108,20 @@ macro_rules! store_read {
             }
             fn prices(&self) -> Result<Vec<Price>, AppError> {
                 Ok(self.r().prices()?)
+            }
+            fn price_providers(&self) -> Result<Vec<PriceProvider>, AppError> {
+                Ok(self.r().price_providers()?)
+            }
+            fn price_provider(
+                &self,
+                id: PriceProviderId,
+            ) -> Result<Option<PriceProvider>, AppError> {
+                Ok(self.r().price_provider(id)?)
+            }
+            fn provider_use_counts(
+                &self,
+            ) -> Result<HashMap<PriceProviderId, (u32, u32)>, AppError> {
+                Ok(self.r().provider_use_counts()?)
             }
             fn prices_for_transaction(&self, id: TransactionId) -> Result<Vec<Price>, AppError> {
                 Ok(self.r().prices_for_transaction(id)?)
@@ -523,6 +538,14 @@ impl BookWriter<'_> {
 }
 
 impl StoreWrite for BookWriter<'_> {
+    fn put_price_provider(&self, p: &PriceProvider) -> Result<(), AppError> {
+        Ok(BookWriter::put_price_provider(self, p)?)
+    }
+
+    fn delete_price_provider(&self, id: PriceProviderId) -> Result<(), AppError> {
+        Ok(BookWriter::delete_price_provider(self, id)?)
+    }
+
     fn record(&self, entry: &NewEntry, changes: &[Change]) -> Result<Seq, AppError> {
         for change in changes {
             self.apply(change)?;

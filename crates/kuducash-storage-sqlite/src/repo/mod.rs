@@ -4,6 +4,7 @@
 pub(crate) mod account;
 pub(crate) mod commodity;
 pub(crate) mod price;
+pub(crate) mod price_provider;
 pub(crate) mod report;
 pub(crate) mod transaction;
 

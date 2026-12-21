@@ -9,9 +9,12 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use kuducash_domain::account::Account;
 use kuducash_domain::book::{BookName, BookSettings};
-use kuducash_domain::ids::{AccountId, BookId, CommodityId, PriceId, TransactionId};
+use kuducash_domain::ids::{
+    AccountId, BookId, CommodityId, PriceId, PriceProviderId, TransactionId,
+};
 use kuducash_domain::money::Commodity;
 use kuducash_domain::price::{Price, PriceSource};
+use kuducash_domain::price_provider::PriceProvider;
 use kuducash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
 
@@ -267,6 +270,11 @@ pub trait StoreRead {
     fn transaction(&self, id: TransactionId) -> Result<Option<Transaction>, AppError>;
     fn price(&self, id: PriceId) -> Result<Option<Price>, AppError>;
     fn prices(&self) -> Result<Vec<Price>, AppError>;
+    /// Every price provider (DOM-PRICE-PROVIDER 1).
+    fn price_providers(&self) -> Result<Vec<PriceProvider>, AppError>;
+    fn price_provider(&self, id: PriceProviderId) -> Result<Option<PriceProvider>, AppError>;
+    /// How many (securities, currencies) name each provider, dangling ids included.
+    fn provider_use_counts(&self) -> Result<HashMap<PriceProviderId, (u32, u32)>, AppError>;
     fn prices_for_transaction(&self, id: TransactionId) -> Result<Vec<Price>, AppError>;
     fn price_by_key(
         &self,
@@ -460,6 +468,10 @@ pub trait StoreRead {
 
 /// Write access inside one SQL transaction.
 pub trait StoreWrite: StoreRead {
+    /// Inserts a provider or replaces the one with its id. Providers record no history.
+    fn put_price_provider(&self, p: &PriceProvider) -> Result<(), AppError>;
+    /// Deletes a provider. Commodities that name it keep the id (a dangling reference).
+    fn delete_price_provider(&self, id: PriceProviderId) -> Result<(), AppError>;
     /// Applies `changes` in order, then appends one entry holding them (DOM-HISTORY
     /// rule 1). Returns the entry's `seq`.
     fn record(&self, entry: &NewEntry, changes: &[Change]) -> Result<Seq, AppError>;

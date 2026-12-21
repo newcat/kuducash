@@ -84,6 +84,27 @@ pub(crate) const UPDATE_STATEMENT_BALANCES: &str = "UPDATE account SET
 pub(crate) const DELETE_CHECKPOINTS_IN_COMMODITY: &str = "DELETE FROM account_checkpoint
     WHERE account_id IN (SELECT id FROM account WHERE commodity_id = ?1)";
 
+// --- price provider ---
+
+pub(crate) const SELECT_PRICE_PROVIDERS: &str = "SELECT id, name, source, allowed_hosts,
+    created_at, updated_at FROM price_provider ORDER BY id";
+
+pub(crate) const SELECT_PRICE_PROVIDER: &str = "SELECT id, name, source, allowed_hosts,
+    created_at, updated_at FROM price_provider WHERE id = ?1";
+
+pub(crate) const UPSERT_PRICE_PROVIDER: &str = "INSERT INTO price_provider
+    (id, name, name_key, source, allowed_hosts, created_at, updated_at)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+    ON CONFLICT (id) DO UPDATE SET name = excluded.name, name_key = excluded.name_key,
+        source = excluded.source, allowed_hosts = excluded.allowed_hosts,
+        updated_at = excluded.updated_at";
+
+pub(crate) const DELETE_PRICE_PROVIDER: &str = "DELETE FROM price_provider WHERE id = ?1";
+
+/// Per provider id and kind (currency or not), how many commodities name it.
+pub(crate) const COUNT_PROVIDER_USES: &str = "SELECT price_provider_id, namespace = ?1, count(*)
+    FROM commodity WHERE price_provider_id IS NOT NULL GROUP BY 1, 2";
+
 // --- account ---
 
 pub(crate) const INSERT_ACCOUNT: &str = "INSERT INTO account

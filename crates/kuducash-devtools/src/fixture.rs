@@ -14,11 +14,16 @@ use kuducash_app::session::{
 use kuducash_app::{AppError, Origin};
 use kuducash_domain::account::{AccountClass, AccountKind, AccountName};
 use kuducash_domain::book::{BookName, FiscalYearStart};
-use kuducash_domain::ids::{AccountId, CommodityId};
+use kuducash_domain::ids::{AccountId, CommodityId, PriceProviderId};
+use kuducash_domain::money::Commodity;
 use kuducash_domain::price::PriceSource;
+use kuducash_domain::price_provider::{
+    AllowedHosts, Isin, PriceLookup, PriceProvider, ProviderName, ProviderParams, ProviderSource,
+};
 use kuducash_domain::transaction::ReconcileState;
 use kuducash_storage_sqlite::{Book, Encryption, NewBook, create_book_with_ids};
 use rust_decimal::Decimal;
+use uuid::Uuid;
 
 use crate::seeded::{SeededIds, StepClock};
 
@@ -346,6 +351,176 @@ pub fn build_v1(path: &Path) -> Result<(), AppError> {
             date(2026, 2, 3),
             Decimal::new(215, 0),
             PriceSource::User,
+        ),
+        None,
+    )?;
+    let book: Book = s.into_store();
+    book.close()?;
+    Ok(())
+}
+
+/// Builds the v2 fixture at `path`, which must not exist yet: price providers, commodity
+/// lookups (one dangling provider reference) and `Online` prices (DOM-PRICE-PROVIDER-AC14).
+/// A value the fixture builds from constants that are known to be valid.
+fn fixed<T, E>(result: Result<T, E>) -> Result<T, AppError> {
+    result.map_err(|_| AppError::RandomSource)
+}
+
+pub fn build_v2(path: &Path) -> Result<(), AppError> {
+    let start: Timestamp = "2026-03-01T09:00:00Z"
+        .parse()
+        .map_err(|_| AppError::RandomSource)?;
+    let clock = Arc::new(StepClock::new(start));
+    let ids = Arc::new(SeededIds::new(2));
+    let book = create_book_with_ids(
+        NewBook {
+            path,
+            name: Some(BookName::parse("Fixture v2")?),
+            default_currency: "EUR",
+            encryption: Encryption::None,
+            origin: Origin::Desktop,
+        },
+        clock.as_ref(),
+        ids.as_ref(),
+    )?;
+    let s = BookSession::new(book, clock, ids);
+    let o = || Origin::Desktop;
+    let eur = s.store().read(|r| r.commodities())?[0].id();
+    let usd = s
+        .create_account(
+            o(),
+            account(
+                "Savings US",
+                AccountClass::Asset,
+                AccountKind::Bank,
+                CommodityChoice::Currency("USD".into()),
+                None,
+            ),
+        )?
+        .value
+        .commodity;
+    let security = |symbol: &str, name: &str| SecurityDraft {
+        namespace: "FUND".into(),
+        symbol: symbol.into(),
+        name: name.into(),
+        scale: 4,
+    };
+    let world = s
+        .create_security(o(), security("VWRL", "World index"))?
+        .value
+        .id();
+    let beta = s
+        .create_security(o(), security("BETA", "Beta fund"))?
+        .value
+        .id();
+    let gone = s
+        .create_security(o(), security("GONE", "Gone fund"))?
+        .value
+        .id();
+
+    let stamp: Timestamp = "2026-03-01T10:00:00Z"
+        .parse()
+        .map_err(|_| AppError::RandomSource)?;
+    let provider =
+        |n: u128, name: &str, source: &str, hosts: &[&str]| -> Result<PriceProvider, AppError> {
+            Ok(PriceProvider {
+                id: PriceProviderId::from_uuid(Uuid::from_u128(n)),
+                name: fixed(ProviderName::new(name))?,
+                source: fixed(ProviderSource::new(source.to_owned()))?,
+                allowed_hosts: fixed(AllowedHosts::new(
+                    hosts.iter().map(|h| (*h).to_owned()).collect(),
+                ))?,
+                created_at: stamp,
+                updated_at: stamp,
+            })
+        };
+    let quotes = provider(
+        0x51,
+        "Fund quotes",
+        "return { prices = {} }",
+        &["quotes.example.com", "api.example.org"],
+    )?;
+    let rates = provider(
+        0x52,
+        "Exchange rates",
+        "return { prices = {} }",
+        &["rates.example.com"],
+    )?;
+    let missing = PriceProviderId::from_uuid(Uuid::from_u128(0x53));
+    let params = |pairs: &[(&str, &str)]| {
+        ProviderParams::new(
+            pairs
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+        )
+    };
+    let commodities = s.store().read(|r| r.commodities())?;
+    let find = |id: CommodityId| {
+        commodities
+            .iter()
+            .find(|c| c.id() == id)
+            .cloned()
+            .ok_or(AppError::RandomSource)
+    };
+    let with = |c: Commodity, lookup: PriceLookup| fixed(c.with_lookup(lookup));
+    let world = with(
+        find(world)?,
+        PriceLookup {
+            isin: Some(fixed(Isin::parse("IE00BK5BQT80"))?),
+            provider: Some(quotes.id),
+            params: fixed(params(&[("zone", "eu"), ("class", "acc")]))?,
+        },
+    )?;
+    let beta = with(
+        find(beta)?,
+        PriceLookup {
+            params: fixed(params(&[("ticker", "BETA.L")]))?,
+            ..PriceLookup::default()
+        },
+    )?;
+    let gone = with(
+        find(gone)?,
+        PriceLookup {
+            provider: Some(missing),
+            ..PriceLookup::default()
+        },
+    )?;
+    let usd = with(
+        find(usd)?,
+        PriceLookup {
+            provider: Some(rates.id),
+            params: fixed(params(&[("pair", "USDEUR")]))?,
+            ..PriceLookup::default()
+        },
+    )?;
+    s.store().write(|w| {
+        w.put_price_provider(&quotes)?;
+        w.put_price_provider(&rates)?;
+        for c in [&world, &beta, &gone, &usd] {
+            w.update_commodity(c)?;
+        }
+        Ok(())
+    })?;
+    s.set_price(
+        Origin::System,
+        price(
+            world.id(),
+            eur,
+            date(2026, 3, 2),
+            Decimal::new(11_034, 2),
+            PriceSource::Online,
+        ),
+        None,
+    )?;
+    s.set_price(
+        Origin::System,
+        price(
+            usd.id(),
+            eur,
+            date(2026, 3, 2),
+            Decimal::new(9_213, 4),
+            PriceSource::Online,
         ),
         None,
     )?;

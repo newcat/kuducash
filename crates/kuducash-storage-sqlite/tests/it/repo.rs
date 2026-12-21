@@ -9,6 +9,7 @@ use kuducash_domain::account::{
 use kuducash_domain::ids::{AccountId, CommodityId, PriceId, SplitId, TransactionId};
 use kuducash_domain::money::Commodity;
 use kuducash_domain::price::{Price, PriceSource, transaction_prices};
+use kuducash_domain::price_provider::{ProviderName, ProviderSource};
 use kuducash_domain::transaction::{ReconcileState, Split, Transaction, void};
 use kuducash_storage_sqlite::{Book, StorageError, open_book};
 use proptest::prelude::*;
@@ -1035,4 +1036,97 @@ fn commodity_lookup_round_trips() {
     book.write(|w| w.update_commodity(&changed)).unwrap();
     let read = book.read(|r| r.commodities()).unwrap();
     assert_eq!(read.iter().find(|c| c.id() == fund.id()).unwrap(), &changed);
+}
+
+fn provider(n: u128, name: &str, source: &str) -> kuducash_domain::price_provider::PriceProvider {
+    use kuducash_domain::ids::PriceProviderId;
+    use kuducash_domain::price_provider::{
+        AllowedHosts, PriceProvider, ProviderName, ProviderSource,
+    };
+    let at: Timestamp = "2026-03-01T08:00:00Z".parse().unwrap();
+    PriceProvider {
+        id: PriceProviderId::from_uuid(Uuid::from_u128(n)),
+        name: ProviderName::new(name).unwrap(),
+        source: ProviderSource::new(source.to_owned()).unwrap(),
+        allowed_hosts: AllowedHosts::new(vec!["API.example.com".into(), "b.example".into()])
+            .unwrap(),
+        created_at: at,
+        updated_at: at,
+    }
+}
+
+#[test]
+fn provider_round_trip_and_delete_without_history() {
+    let dir = tempfile::tempdir().unwrap();
+    let book = new_book(dir.path(), "B");
+    let history = book.history_count_for_tests().unwrap();
+    let mut p = provider(1, "Yahoo", "return {}");
+    book.write(|w| w.put_price_provider(&p)).unwrap();
+    assert_eq!(book.read(|r| r.price_providers()).unwrap(), vec![p.clone()]);
+    assert_eq!(
+        book.read(|r| r.price_provider(p.id)).unwrap(),
+        Some(p.clone())
+    );
+
+    p.name = ProviderName::new("Yahoo 2").unwrap();
+    p.source = ProviderSource::new("return {1}".to_owned()).unwrap();
+    p.updated_at = "2026-03-02T08:00:00Z".parse().unwrap();
+    book.write(|w| w.put_price_provider(&p)).unwrap();
+    assert_eq!(book.read(|r| r.price_providers()).unwrap(), vec![p.clone()]);
+
+    book.write(|w| w.delete_price_provider(p.id)).unwrap();
+    assert!(book.read(|r| r.price_providers()).unwrap().is_empty());
+    assert_eq!(book.read(|r| r.price_provider(p.id)).unwrap(), None);
+    assert!(matches!(
+        book.write(|w| w.delete_price_provider(p.id)),
+        Err(StorageError::NotFound)
+    ));
+    assert_eq!(book.history_count_for_tests().unwrap(), history);
+}
+
+#[test]
+fn use_counts() {
+    use kuducash_domain::price_provider::PriceLookup;
+    let dir = tempfile::tempdir().unwrap();
+    let book = new_book(dir.path(), "B");
+    let p = provider(1, "Yahoo", "return {}");
+    let lookup = PriceLookup {
+        provider: Some(p.id),
+        ..PriceLookup::default()
+    };
+    let usd = Commodity::currency(cid(2), "USD")
+        .unwrap()
+        .with_lookup(lookup.clone())
+        .unwrap();
+    let a = Commodity::security(cid(10), "NASDAQ", "A", "A", 4)
+        .unwrap()
+        .with_lookup(lookup.clone())
+        .unwrap();
+    let b = Commodity::security(cid(11), "NASDAQ", "B", "B", 4)
+        .unwrap()
+        .with_lookup(lookup)
+        .unwrap();
+    let c = Commodity::security(cid(12), "NASDAQ", "C", "C", 4).unwrap();
+    book.write(|w| {
+        w.put_price_provider(&p)?;
+        for x in [&usd, &a, &b, &c] {
+            w.insert_commodity(x)?;
+        }
+        Ok(())
+    })
+    .unwrap();
+    let counts = book.read(|r| r.provider_use_counts()).unwrap();
+    assert_eq!(counts.len(), 1);
+    assert_eq!(counts[&p.id], (2, 1));
+}
+
+#[test]
+fn name_key_unique() {
+    let dir = tempfile::tempdir().unwrap();
+    let book = new_book(dir.path(), "B");
+    book.write(|w| w.put_price_provider(&provider(1, "Yahoo", "return {}")))
+        .unwrap();
+    let clash = book.write(|w| w.put_price_provider(&provider(2, "YAHOO", "return {}")));
+    assert!(clash.is_err());
+    assert_eq!(book.read(|r| r.price_providers()).unwrap().len(), 1);
 }
