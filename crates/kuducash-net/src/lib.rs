@@ -22,6 +22,7 @@ use kuducash_app::price_run::ports::{
 use reqwest::blocking::{Client, Response};
 use reqwest::redirect::Policy;
 use reqwest::{Method, Url};
+use url::Host;
 
 pub use body::read_capped;
 pub use guard::is_global_unicast;
@@ -147,21 +148,24 @@ impl PriceHttp for NetClient {
     }
 }
 
-/// The URL to send to: `req.url` with the host as `req.host` (no trailing dot) and no
-/// fragment. A host that is an IP address is checked here, as it is never resolved.
+/// The URL to send to: `req.url` with the host as `req.host` (no trailing dot), no
+/// fragment and no user name or password (never sent as Basic auth). A host that ends up
+/// an IP address is checked here, as it is never resolved: the host judged is the one
+/// the URL holds after parsing, so `2130706433` or `127.1` count as `127.0.0.1`.
 fn target_url(req: &HttpRequest) -> Result<Url, HttpFailure> {
     let invalid = || HttpFailure::Connect("the address is not valid".to_owned());
     let mut url = Url::parse(&req.url).map_err(|_| invalid())?;
     url.set_fragment(None);
     url.set_host(Some(&req.host)).map_err(|_| invalid())?;
-    let literal = req
-        .host
-        .strip_prefix('[')
-        .and_then(|h| h.strip_suffix(']'))
-        .unwrap_or(&req.host);
-    if let Ok(ip) = literal.parse::<IpAddr>()
-        && !is_global_unicast(ip)
-    {
+    url.set_username("").map_err(|()| invalid())?;
+    url.set_password(None).map_err(|()| invalid())?;
+    let ip = match url.host() {
+        Some(Host::Ipv4(v4)) => Some(IpAddr::V4(v4)),
+        Some(Host::Ipv6(v6)) => Some(IpAddr::V6(v6)),
+        Some(Host::Domain(_)) => None,
+        None => return Err(invalid()),
+    };
+    if ip.is_some_and(|ip| !is_global_unicast(ip)) {
         return Err(HttpFailure::PrivateAddress);
     }
     Ok(url)
@@ -327,6 +331,10 @@ mod tests {
             ("https://[::1]/", "[::1]"),
             ("https://[::ffff:c0a8:10a]:8443/", "[::ffff:c0a8:10a]"),
             ("https://169.254.169.254/latest", "169.254.169.254"),
+            // Hosts that only parsing turns into an IP address.
+            ("https://api.example.com/", "2130706433"),
+            ("https://api.example.com/", "127.1"),
+            ("https://api.example.com/", "0x7f.0.0.1"),
         ] {
             assert_eq!(
                 client.send(&get(url, host), LONG, &RunCancel::new()),
@@ -334,6 +342,27 @@ mod tests {
                 "{url}"
             );
         }
+    }
+
+    #[test]
+    fn the_target_url_has_no_credentials_fragment_or_trailing_dot() {
+        let request = get(
+            "https://user:pw@api.example.com.:8443/p?q=1#frag",
+            "api.example.com",
+        );
+        let url = target_url(&request).unwrap();
+        assert_eq!(url.as_str(), "https://api.example.com:8443/p?q=1");
+        assert_eq!(url.username(), "");
+        assert_eq!(url.password(), None);
+    }
+
+    #[test]
+    fn a_public_ip_literal_is_sent_as_is() {
+        let request = get("https://93.184.216.34/p", "93.184.216.34");
+        assert_eq!(
+            target_url(&request).unwrap().as_str(),
+            "https://93.184.216.34/p"
+        );
     }
 
     #[test]
