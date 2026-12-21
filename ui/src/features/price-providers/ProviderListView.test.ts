@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openBookHandlers } from '@/test/book'
 import { settle, stubLayout } from '@/test/dom'
+import { expectNoAxeViolations } from '@/test/axe'
 import { mountComponent } from '@/test/mount'
 import type { PriceProviderRowDto } from '@/api/generated/types'
 import { resetToasts, useToast } from '@/design-system/components/toast'
@@ -128,5 +129,16 @@ describe('Price provider list', () => {
     expect(screen.getByRole('grid', { name: 'Price providers' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Price providers' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Actions for My bank' })).toBeTruthy()
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC15: axe finds no violations in the list, the empty state and the delete dialog', async () => {
+    const full = await open([row(), row({ id: 'pp-2', name: 'Other', approved: false })])
+    await expectNoAxeViolations(full.container)
+    await userEvent.click(screen.getAllByRole('button', { name: /^Actions for/ })[0] as HTMLElement)
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }))
+    await expectNoAxeViolations(await screen.findByRole('alertdialog'))
+    cleanup()
+    const empty = await open([])
+    await expectNoAxeViolations(empty.container)
   })
 })

@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { getActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { KuduCashError } from '@/api/errors'
 import type { PriceProviderDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
@@ -9,11 +9,11 @@ import { resetToasts, useToast } from '@/design-system/components/toast'
 import { useDraftsStore } from '@/stores/drafts'
 import { openBookHandlers } from '@/test/book'
 import { settle } from '@/test/dom'
+import { expectNoAxeViolations } from '@/test/axe'
 import { mountComponent } from '@/test/mount'
 import ProviderEditorView from './ProviderEditorView.vue'
 import { provider } from './testing'
 
-beforeEach(() => {})
 afterEach(() => {
   cleanup()
   resetToasts()
@@ -218,5 +218,29 @@ describe('Provider editor', () => {
     await settle()
     expect(m.client.calls.some((c) => c.name === 'delete_price_provider')).toBe(true)
     expect(m.router.currentRoute.value.path).toBe('/settings/price-providers')
+  })
+})
+
+describe('Provider editor accessibility', () => {
+  it('FEAT-PRICE-PROVIDERS-AC15: axe finds no violations in a new provider, an unapproved one and one with errors', async () => {
+    const m = await open(NEW)
+    await expectNoAxeViolations(m.container)
+    cleanup()
+    const dirty = await open('/settings/price-providers/pp-bank', {
+      get_price_provider: () => provider({ approved: false }),
+    })
+    await expectNoAxeViolations(dirty.container)
+    await userEvent.type(field('Name'), '!')
+    await expectNoAxeViolations(dirty.container)
+    cleanup()
+    const bad = await open(NEW, {
+      create_price_provider: () => {
+        throw new KuduCashError('price_provider.syntax', { line: '3', message: "expected 'end'" })
+      },
+    })
+    await fillNew()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await settle()
+    await expectNoAxeViolations(bad.container)
   })
 })

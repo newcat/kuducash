@@ -110,6 +110,7 @@ watch(
         :aria-describedby="field?.describedBy.value"
         :aria-invalid="field?.invalid.value ? 'true' : undefined"
         @keydown="onKeydown"
+        @blur="tab = 'typing'"
         @scroll="onScroll"
       />
     </div>

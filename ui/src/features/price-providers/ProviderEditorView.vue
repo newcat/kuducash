@@ -310,7 +310,7 @@ const title = computed(() =>
           <div class="editor__approve">
             <KButton
               :disabled="!canApprove({ dirty }) || connection.readOnly"
-              aria-describedby="editor-approve-hint"
+              :aria-describedby="dirty ? 'editor-approve-hint' : undefined"
               @click="approve"
               >{{ t('price_providers.editor.approve') }}</KButton
             >

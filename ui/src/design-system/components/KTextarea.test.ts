@@ -81,4 +81,17 @@ describe('KTextarea', () => {
     await mountComponent(Host, { props: { variant: 'code' } })
     expect(field().getAttribute('spellcheck')).toBe('false')
   })
+
+  it('FEAT-PRICE-PROVIDERS-AC21: leaving the field after Escape forgets it, so a later Tab indents', async () => {
+    await mountComponent(Host, { props: { variant: 'code', start: 'a' } })
+    const el = field()
+    await userEvent.click(el)
+    await userEvent.keyboard('{Escape}')
+    el.blur()
+    await userEvent.click(el)
+    el.setSelectionRange(1, 1)
+    await userEvent.keyboard('{Tab}')
+    expect(el.value).toBe('a  ')
+    expect(document.activeElement).toBe(el)
+  })
 })
