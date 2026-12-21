@@ -63,6 +63,8 @@ fn dom_price_provider_ac7_exact_globals() {
         "bit32",
         "buffer",
         "log",
+        "json",
+        "decimal",
         "_G",
     ];
     expected.sort_unstable();

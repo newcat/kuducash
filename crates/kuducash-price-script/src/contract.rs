@@ -5,6 +5,8 @@ use kuducash_app::price_run::ports::{ScriptEnd, ScriptJob};
 use kuducash_domain::price_provider::{RawPrice, RawResult};
 use mlua::{Lua, Result, Table, Value};
 
+use crate::decimal::LuaDecimal;
+
 /// The longest error message, in characters (DOM-PRICE-PROVIDER 3.5).
 const MAX_MESSAGE_CHARS: usize = 500;
 
@@ -49,6 +51,10 @@ pub(crate) fn read_result(value: &Value) -> RawResult {
     let price = match table.raw_get::<Value>("price") {
         Ok(Value::Nil) | Err(_) => RawPrice::Missing,
         Ok(Value::String(s)) => RawPrice::Text(s.to_string_lossy()),
+        Ok(Value::UserData(ud)) => match ud.borrow::<LuaDecimal>() {
+            Ok(d) => RawPrice::Decimal(d.0),
+            Err(_) => RawPrice::Other("userdata"),
+        },
         Ok(Value::Integer(_) | Value::Number(_)) => RawPrice::Number,
         Ok(other) => RawPrice::Other(other.type_name()),
     };

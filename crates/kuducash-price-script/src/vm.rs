@@ -6,6 +6,7 @@ use mlua::{Function, Lua, LuaOptions, MultiValue, StdLib, Table, Value, chunk::C
 
 use crate::contract::{self, CHUNK_NAME, Raised};
 use crate::log::{self, LogBuffer};
+use crate::{decimal, errors, json};
 
 /// The base functions a script may use. Everything else in the base library is removed.
 const BASE_GLOBALS: &[&str] = &[
@@ -34,18 +35,33 @@ const BASE_GLOBALS: &[&str] = &[
 
 /// The libraries a script may use, and the host functions installed by this crate.
 const LIBRARIES: &[&str] = &["string", "table", "math", "utf8", "bit32", "buffer"];
-const HOST_GLOBALS: &[&str] = &["log"];
+const HOST_GLOBALS: &[&str] = &["log", "json", "decimal"];
 
-/// Runs `f(...)` in protected mode. A string error comes back as is, with its position; any
-/// other error value as a table naming its type. Unlike `Function::call`, this keeps the
-/// error value (mlua turns a table into text) and adds no traceback.
-const TRAMPOLINE: &str = r#"
-local f = ...
-local function handler(e)
-  if type(e) == "string" then return e end
-  return { kind = typeof(e) }
+/// The Lua side of error handling, run before the script, given `convert` (see `errors`).
+///
+/// A host function's error reaches Lua as an opaque value that prints as a traceback. A
+/// script should see a message, as it does for its own errors, so `pcall` and `xpcall`
+/// are replaced by versions that convert it. `protect(f)` runs `f` in protected mode for
+/// the host: a string error comes back as is, any other value as a table naming its type.
+const PRELUDE: &str = r#"
+local convert, pcall_, xpcall_ = ...
+local function settle(ok, ...)
+  if ok then return ok, ... end
+  return ok, (convert((...)))
 end
-return function(...) return xpcall(f, handler, ...) end
+local function pcall(f, ...) return settle(pcall_(f, ...)) end
+local function xpcall(f, handler, ...)
+  return xpcall_(f, function(e) return handler(convert(e)) end, ...)
+end
+local function protect(f)
+  local function handler(e)
+    e = convert(e)
+    if type(e) == "string" then return e end
+    return { kind = typeof(e) }
+  end
+  return function(...) return xpcall_(f, handler, ...) end
+end
+return pcall, xpcall, protect
 "#;
 
 fn new_lua() -> mlua::Result<Lua> {
@@ -75,6 +91,21 @@ fn restrict(lua: &Lua) -> mlua::Result<()> {
     lua.sandbox(true)
 }
 
+/// Replaces `pcall` and `xpcall`, and returns `protect`. Must run before the script does.
+fn install_errors(lua: &Lua) -> mlua::Result<Function> {
+    let convert = lua.create_function(errors::convert)?;
+    let globals = lua.globals();
+    let prelude = lua.load(PRELUDE).set_name("=host").into_function()?;
+    let (pcall, xpcall, protect): (Function, Function, Function) = prelude.call((
+        convert,
+        globals.get::<Function>("pcall")?,
+        globals.get::<Function>("xpcall")?,
+    ))?;
+    globals.raw_set("pcall", pcall)?;
+    globals.raw_set("xpcall", xpcall)?;
+    Ok(protect)
+}
+
 fn load(lua: &Lua, source: &str) -> mlua::Result<Function> {
     lua.load(source)
         .set_name(CHUNK_NAME)
@@ -88,12 +119,8 @@ enum Called {
     Raised(Raised),
 }
 
-fn protected(lua: &Lua, f: Function, args: MultiValue) -> mlua::Result<Called> {
-    let wrap: Function = lua
-        .load(TRAMPOLINE)
-        .set_name("=host")
-        .into_function()?
-        .call(f)?;
+fn protected(protect: &Function, f: Function, args: MultiValue) -> mlua::Result<Called> {
+    let wrap: Function = protect.call(f)?;
     let (ok, value): (bool, Value) = wrap.call(args)?;
     if ok {
         return Ok(Called::Returned(value));
@@ -141,7 +168,10 @@ pub(crate) fn run(job: &ScriptJob<'_>) -> ScriptRun {
 fn run_script(job: &ScriptJob<'_>, log: &LogBuffer) -> mlua::Result<ScriptEnd> {
     let lua = new_lua()?;
     log::install(&lua, log)?;
+    decimal::install(&lua)?;
+    json::install(&lua)?;
     restrict(&lua)?;
+    let protect = install_errors(&lua)?;
 
     let chunk = match load(&lua, job.source) {
         Ok(chunk) => chunk,
@@ -150,7 +180,7 @@ fn run_script(job: &ScriptJob<'_>, log: &LogBuffer) -> mlua::Result<ScriptEnd> {
         }
         Err(e) => return Err(e),
     };
-    if let Called::Raised(raised) = protected(&lua, chunk, MultiValue::new())? {
+    if let Called::Raised(raised) = protected(&protect, chunk, MultiValue::new())? {
         return Ok(contract::script_error(&raised));
     }
     let Value::Function(fetch) = lua.globals().get::<Value>("fetch")? else {
@@ -160,7 +190,7 @@ fn run_script(job: &ScriptJob<'_>, log: &LogBuffer) -> mlua::Result<ScriptEnd> {
     let commodity: Table = contract::commodity_table(&lua, job)?;
     let request: Table = contract::request_table(&lua, job)?;
     let args = MultiValue::from_iter([Value::Table(commodity), Value::Table(request)]);
-    Ok(match protected(&lua, fetch, args)? {
+    Ok(match protected(&protect, fetch, args)? {
         Called::Returned(value) => ScriptEnd::Returned(contract::read_result(&value)),
         Called::Raised(raised) => contract::script_error(&raised),
     })

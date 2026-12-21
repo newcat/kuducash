@@ -4,6 +4,9 @@
 //! fresh VM; nothing survives between runs.
 
 mod contract;
+mod decimal;
+mod errors;
+mod json;
 mod log;
 mod vm;
 

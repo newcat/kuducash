@@ -1,5 +1,7 @@
 //! Integration tests of the Luau engine through the `PriceScripts` port.
 
+mod decimal;
+mod json;
 mod sandbox;
 
 use kuducash_app::price_run::fake::{FakeHttp, FakeMonotonic};
@@ -61,4 +63,32 @@ pub fn eval_text(expr: &str) -> String {
     returned(&source)
         .currency
         .expect("expression gave no string")
+}
+
+/// `expr` as text, through `tostring`, for a script that may raise: the error message of
+/// a failing expression comes back as `Err`.
+pub fn eval(expr: &str) -> Result<String, String> {
+    let source = format!(
+        "function fetch(commodity, request)\n  return {{ price = \"1\", currency = tostring({expr}) }}\nend"
+    );
+    match run(&source).end {
+        ScriptEnd::Returned(raw) => Ok(raw.currency.unwrap_or_default()),
+        ScriptEnd::ScriptError { message, .. } => Err(message),
+        other => panic!("unexpected end {other:?}"),
+    }
+}
+
+/// The caught error message of `expr`, through `pcall`.
+pub fn caught(expr: &str) -> String {
+    let expr = format!(
+        "(function() local ok, e = pcall(function() return {expr} end) return ok and 'no error' or e end)()"
+    );
+    let message = eval(&expr).unwrap();
+    // Drop the `provider:LINE: ` position Luau puts before a message.
+    match message.strip_prefix("provider:") {
+        Some(rest) => rest
+            .split_once(": ")
+            .map_or(message.clone(), |(_, text)| text.to_owned()),
+        None => message,
+    }
 }
