@@ -80,6 +80,9 @@ describe('money', () => {
         name: 'Euro',
         scale: 2,
         is_currency: true,
+        isin: null,
+        price_provider: null,
+        provider_params: [],
       }),
     ).toEqual(eur)
   })

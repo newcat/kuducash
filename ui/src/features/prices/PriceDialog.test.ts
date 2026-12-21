@@ -36,6 +36,7 @@ async function open(over = {}, path = '/overview') {
         group: 'security',
         held: true,
         quantity: '1',
+        has_provider_reference: false,
         currency: EUR,
         last: null,
         value: null,

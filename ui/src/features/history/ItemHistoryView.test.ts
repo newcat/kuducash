@@ -248,6 +248,9 @@ describe('ItemHistoryView', () => {
       name: 'US Dollar',
       scale: 2,
       is_currency: true,
+      isin: null,
+      price_provider: null,
+      provider_params: [],
     }
     const price = {
       id: 'p1',
@@ -299,6 +302,9 @@ describe('ItemHistoryView', () => {
                 name: 'Euro',
                 scale: 2,
                 is_currency: true,
+                isin: null,
+                price_provider: null,
+                provider_params: [],
               },
               usd,
             ],

@@ -31,6 +31,9 @@ const EUR: CommodityDto = {
   name: 'Euro',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const USD: CommodityDto = {
   id: 'c-usd',
@@ -39,6 +42,9 @@ const USD: CommodityDto = {
   name: 'US Dollar',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const savings = ACCOUNTS.find((a) => a.id === 'savings') as AccountDto
 const checking = ACCOUNTS.find((a) => a.id === 'checking') as AccountDto

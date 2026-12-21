@@ -46,6 +46,11 @@ use crate::dto::overview::{
 use crate::dto::price::{
     PriceDto, PriceListPageDto, PriceSetDto, PriceUpdatePageDto, PriceUpdateRowDto, RowPositionDto,
 };
+use crate::dto::price_provider::{
+    CancelPriceRunRequest, FetchPriceRequest, PriceOutcomeDto, PriceProviderDto,
+    PriceProviderRowDto, ProviderDraftDto, SaveFetchedDto, SaveFetchedRequest,
+    SetPriceLookupRequest, TestPriceProviderRequest, TestRunDto, UpdateProviderRequest,
+};
 use crate::dto::protection::{
     BackupCountDto, ChangePassphraseRequest, CopySecretRequest, DeviceStatusDto,
     ProtectBookRequest, RecoveryKeyDto, RememberDeviceRequest, RemoveProtectionRequest,
@@ -98,6 +103,9 @@ pub enum Scope {
     /// The bank statement import on an open book; the transport holds the sources and
     /// calls `statement_call`.
     Statement,
+    /// A price run on an open book; the transport holds the run's owner and slot and
+    /// calls `price_run_call`.
+    PriceRun,
 }
 
 /// One operation's metadata.
@@ -180,6 +188,7 @@ macro_rules! operations {
         library { $( $l:ident $([$($lf:ident),*])? : $lreq:ty => $lresp:ty ; )* }
         lifecycle { $( $c:ident $([$($cf:ident),*])? : $creq:ty => $cresp:ty ; )* }
         statement { $( $s:ident $([$($sf:ident),*])? : $sreq:ty => $sresp:ty ; )* }
+        price_run { $( $p:ident $([$($pf:ident),*])? : $preq:ty => $presp:ty ; )* }
         web { $( $w:ident $([$($wf:ident),*])? : $wreq:ty => $wresp:ty ; )* }
         desktop { $( $d:ident $([$($df:ident),*])? : $dreq:ty => $dresp:ty ; )* }
     ) => {
@@ -190,6 +199,7 @@ macro_rules! operations {
             $( op!($l, Scope::Library, [$($($lf),*)?]), )*
             $( op!($c, Scope::Lifecycle, [$($($cf),*)?]), )*
             $( op!($s, Scope::Statement, [$($($sf),*)?]), )*
+            $( op!($p, Scope::PriceRun, [$($($pf),*)?]), )*
             $( op!($w, Scope::Web, [$($($wf),*)?]), )*
             $( op!($d, Scope::Desktop, [$($($df),*)?]), )*
         ];
@@ -257,6 +267,8 @@ macro_rules! operations {
             $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
                 stringify!($s), <$sreq as TS>::name(cfg), <$sresp as TS>::name(cfg))); )*
             $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
+                stringify!($p), <$preq as TS>::name(cfg), <$presp as TS>::name(cfg))); )*
+            $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
                 stringify!($w), <$wreq as TS>::name(cfg), <$wresp as TS>::name(cfg))); )*
             $( out.push_str(&format!("  {}: {{ request: {}; response: {} }};\n",
                 stringify!($d), <$dreq as TS>::name(cfg), <$dresp as TS>::name(cfg))); )*
@@ -273,6 +285,7 @@ macro_rules! operations {
                 $( (<$lreq as TS>::ident(cfg), <$lreq as TS>::decl(cfg)), )*
                 $( (<$creq as TS>::ident(cfg), <$creq as TS>::decl(cfg)), )*
                 $( (<$sreq as TS>::ident(cfg), <$sreq as TS>::decl(cfg)), )*
+                $( (<$preq as TS>::ident(cfg), <$preq as TS>::decl(cfg)), )*
                 $( (<$wreq as TS>::ident(cfg), <$wreq as TS>::decl(cfg)), )*
                 $( (<$dreq as TS>::ident(cfg), <$dreq as TS>::decl(cfg)), )*
             ]
@@ -287,6 +300,7 @@ macro_rules! operations {
                 $( (<$lresp as TS>::ident(cfg), <$lresp as TS>::decl(cfg)), )*
                 $( (<$cresp as TS>::ident(cfg), <$cresp as TS>::decl(cfg)), )*
                 $( (<$sresp as TS>::ident(cfg), <$sresp as TS>::decl(cfg)), )*
+                $( (<$presp as TS>::ident(cfg), <$presp as TS>::decl(cfg)), )*
                 $( (<$wresp as TS>::ident(cfg), <$wresp as TS>::decl(cfg)), )*
                 $( (<$dresp as TS>::ident(cfg), <$dresp as TS>::decl(cfg)), )*
             ]
@@ -374,6 +388,14 @@ operations! {
         list_commodities [list]: PageRequest => CommodityPageDto;
         set_up_accounts: SetUpAccountsRequest => CommittedDto<Vec<AccountDto>>;
         set_up_categories: SetUpCategoriesRequest => CommittedDto<Vec<AccountDto>>;
+        list_price_providers: EmptyRequest => Vec<PriceProviderRowDto>;
+        get_price_provider: IdRequest => PriceProviderDto;
+        create_price_provider: ProviderDraftDto => PriceProviderDto;
+        update_price_provider: UpdateProviderRequest => PriceProviderDto;
+        delete_price_provider: IdRequest => EmptyResponse;
+        approve_price_provider: IdRequest => PriceProviderDto;
+        set_price_lookup: SetPriceLookupRequest => CommittedDto<CommodityDto>;
+        save_fetched_prices: SaveFetchedRequest => SaveFetchedDto;
     }
     any {
         estimate_passphrase [secret]: EstimatePassphraseRequest => StrengthDto;
@@ -414,6 +436,11 @@ operations! {
         cancel_statement: ImportSourceRequest => EmptyResponse;
         discard_statement_source: ImportSourceRequest => EmptyResponse;
         import_bank_file: ImportSourceRequest => ImportBankFileDto;
+    }
+    price_run {
+        fetch_price: FetchPriceRequest => PriceOutcomeDto;
+        test_price_provider: TestPriceProviderRequest => TestRunDto;
+        cancel_price_run: CancelPriceRunRequest => EmptyResponse;
     }
     web {
         server_info: EmptyRequest => ServerInfoDto;

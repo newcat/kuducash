@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use kuducash_app::AppError;
+use kuducash_domain::price_provider::ProviderError;
 use kuducash_domain::transaction::TransactionError;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -28,6 +29,9 @@ pub enum ErrorKind {
     App,
     RateLimited,
     Busy,
+    /// A price run that ended without a result because it was cancelled; the UI drops
+    /// it silently.
+    Cancelled,
     Internal,
 }
 
@@ -75,6 +79,7 @@ impl ApiError {
             "unlock.too_many_attempts" => ErrorKind::RateLimited,
             "unlock.busy" | "import.busy" => ErrorKind::Busy,
             "app.random_source" => ErrorKind::Internal,
+            "price_run.cancelled" => ErrorKind::Cancelled,
             // Storage outcomes the user can act on, not faults.
             "storage.rewrite_cancelled"
             | "storage.rewrite_verify_failed"
@@ -99,6 +104,7 @@ impl From<AppError> for ApiError {
                 details: violations.iter().map(|v| ApiError::new(v.code())).collect(),
                 ..base
             },
+            AppError::Provider(e) => provider_error(&e, base),
             AppError::NotFound { entity } => base.with("entity", entity.as_text()),
             // The child's id, not its name: names are user data (M6b ledger, Task 3).
             AppError::ChildNameTaken { child } => base.with("account", child.to_string()),
@@ -126,6 +132,18 @@ fn transaction_detail(v: &TransactionError) -> ApiError {
         | TransactionError::ValuePrecision { split }
         | TransactionError::AmountPrecision { split } => base.with("split", split.to_string()),
         TransactionError::FieldTooLong { field } => base.with("field", *field),
+        _ => base,
+    }
+}
+
+/// A provider or lookup error, with the index of the host or parameter that is wrong.
+fn provider_error(e: &ProviderError, base: ApiError) -> ApiError {
+    match e {
+        ProviderError::InvalidHost { index }
+        | ProviderError::HostIsAddress { index }
+        | ProviderError::InvalidParamKey { index }
+        | ProviderError::InvalidParamValue { index }
+        | ProviderError::DuplicateParamKey { index } => base.with("index", index.to_string()),
         _ => base,
     }
 }

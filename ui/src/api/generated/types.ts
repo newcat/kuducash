@@ -68,6 +68,8 @@ export type BucketKindDto = "month" | "year";
 
 export type BucketRangeDto = { first_bucket: number, last_bucket: number, };
 
+export type CancelPriceRunRequest = { run_id: IdText, };
+
 export type CategoryLabelDto = { "kind": "account", account: IdText, } | { "kind": "split" };
 
 export type CategoryPeriodDto = "this_month" | "this_year" | "none";
@@ -116,9 +118,19 @@ export type CommodityDto = { id: IdText,
 /**
  * `CURRENCY` for currencies, otherwise the security's namespace (an exchange).
  */
-namespace: string, symbol: string, name: string, scale: number, is_currency: boolean, };
+namespace: string, symbol: string, name: string, scale: number, is_currency: boolean, 
+/**
+ * The ISIN, normalised (DOM-PRICE-PROVIDER 2).
+ */
+isin: string | null, 
+/**
+ * The price provider the commodity names. It may since have been deleted.
+ */
+price_provider: IdText | null, provider_params: Array<ParamDto>, };
 
 export type CommodityPageDto = { total: number, offset: number, rows: Array<CommodityDto>, };
+
+export type CommodityRefDto = { id: IdText, symbol: string, name: string, is_currency: boolean, };
 
 export type CompactHistoryRequest = { before: DateText, cutoff: TimestampText, };
 
@@ -263,6 +275,14 @@ export type ExistsDto = { exists: Array<boolean>, };
 
 export type FailedAttemptsDto = { count: number, latest_at: TimestampText, latest_address: string, };
 
+export type FetchPriceRequest = { 
+/**
+ * Chosen by the client, unique among its running runs; `cancel_price_run` names it.
+ */
+run_id: IdText, commodity_id: IdText, currency_id: IdText, date: DateText, };
+
+export type FetchedResultDto = { commodity_id: IdText, price: DecimalText, currency: string, date: DateText, request_date: DateText, };
+
 export type FilterCountsDto = { all: number, needs_category: number, suggested: number, matches: number, already_imported: number, skipped: number, problems: number, };
 
 export type FlowBucketDto = { bucket: BucketDto, income: AggregateValuationDto, spending: AggregateValuationDto, difference: AggregateValuationDto, };
@@ -397,6 +417,8 @@ export type LastReconciliationRequest = { account: IdText, };
 
 export type LevelRowDto = { account: IdText, depth: number, directly: boolean, total: AggregateValuationDto, share: ShareDto | null, };
 
+export type LimitDto = "memory" | "requests" | "response_size";
+
 export type LineFilterDto = "all" | "needs_category" | "suggested" | "matches" | "already_imported" | "skipped" | "problems";
 
 export type LineRowDto = { id: number, status: LineStatusDto, 
@@ -475,6 +497,8 @@ export type OverviewPeriodDto = "this_month" | "this_year";
 
 export type PageRequest = { offset: number, limit: number, };
 
+export type ParamDto = { key: string, value: string, };
+
 export type ParentChoiceDto = { "kind": "top_level" } | { "kind": "account", id: IdText, };
 
 export type PathRequest = { path: string, };
@@ -493,13 +517,37 @@ export type PriceDraftDto = { commodity: IdText, currency: IdText, date: DateTex
 
 export type PriceDto = { id: IdText, commodity: IdText, currency: IdText, date: DateText, value: DecimalText, source: PriceSourceDto, transaction: IdText | null, entered_at: TimestampText, };
 
-export type PriceListPageDto = { total: number, offset: number, rows: Array<PriceListRowDto>, };
+export type PriceListPageDto = { total: number, offset: number, rows: Array<PriceListRowDto>, 
+/**
+ * The commodity's online price setting.
+ */
+lookup: PriceLookupDto, };
 
 export type PriceListRequest = { commodity: IdText, user_only: boolean, offset: number, limit: number, };
 
 export type PriceListRowDto = { price: PriceDto, inverse: boolean, used: boolean, go_to_account: IdText | null, };
 
+export type PriceLookupDto = { provider: IdText | null, provider_name: string | null, 
+/**
+ * The commodity names a provider that no longer exists.
+ */
+provider_deleted: boolean, isin: string | null, params: Array<ParamDto>, 
+/**
+ * The book has at least one provider.
+ */
+any_providers: boolean, };
+
+export type PriceOutcomeDto = { "kind": "fetched", price: DecimalText, currency: string, date: DateText, warnings: Array<WarningDto>, } | { "kind": "no_provider" } | { "kind": "needs_approval" } | { "kind": "invalid_request", date: DateText, } | { "kind": "script_error", message: string, line: number | null, } | { "kind": "invalid_result", field: string, reason: string, } | { "kind": "network_error", host: string, reason: string, } | { "kind": "timed_out" } | { "kind": "limit_exceeded", limit: LimitDto, };
+
 export type PricePolicyDto = "nearest_in_time" | "latest_on_or_before";
+
+export type PriceProviderDto = { id: IdText, name: string, source: string, allowed_hosts: Array<string>, approved: boolean, securities: number, currencies: number, uses: Array<CommodityRefDto>, };
+
+export type PriceProviderRowDto = { id: IdText, name: string, allowed_hosts: Array<string>, securities: number, currencies: number, 
+/**
+ * Approved on this device (DOM-PRICE-PROVIDER 6).
+ */
+approved: boolean, };
 
 export type PriceSetDto = { price: PriceDto, replaced: PriceDto | null, };
 
@@ -511,7 +559,11 @@ export type PriceUpdatePageRequest = { date: DateText, show_all: boolean, offset
 
 export type PriceUpdatePositionRequest = { date: DateText, show_all: boolean, commodity: IdText, };
 
-export type PriceUpdateRowDto = { commodity: IdText, group: RowGroupDto, held: boolean, quantity: DecimalText, currency: IdText, last: LastPriceDto | null, value: MoneyDto | null, };
+export type PriceUpdateRowDto = { commodity: IdText, group: RowGroupDto, held: boolean, quantity: DecimalText, currency: IdText, last: LastPriceDto | null, value: MoneyDto | null, 
+/**
+ * The commodity names a price provider (which may since have been deleted).
+ */
+has_provider_reference: boolean, };
 
 export type PriceUpdateRowRequest = { commodity: IdText, date: DateText, };
 
@@ -526,6 +578,8 @@ export type ProtectBookRequest = { passphrase: SecretText,
 delete_backups: boolean, };
 
 export type ProtectionDto = { "kind": "none" } | { "kind": "passphrase", passphrase: SecretText, };
+
+export type ProviderDraftDto = { name: string, source: string, allowed_hosts: Array<string>, };
 
 export type QuickfillRequest = { account: IdText, sign: SignModeDto, description: string, };
 
@@ -621,6 +675,8 @@ export type ReportRequest = { period: ReportPeriodDto, today: DateText, };
 
 export type ReportSideDto = "spending" | "income";
 
+export type RequestDto = { method: string, host: string, path: string, status: number | null, millis: number, };
+
 export type RequestOpenDto = { "kind": "here" } | { "kind": "focused", label: string, } | { "kind": "new_window", label: string, };
 
 export type ResolvedPeriodDto = { first: DateText, last: DateText, kind: BucketKindDto, buckets: Array<BucketDto>, };
@@ -653,6 +709,14 @@ export type SaveEntryRequest = { form: EntryFormDto,
  * 5.1); ignored for an edit.
  */
 cleared: boolean, };
+
+export type SaveFetchedDto = { 
+/**
+ * `None` when nothing was valid and nothing was written.
+ */
+seq: number | null, saved: number, skipped: Array<SkippedDto>, };
+
+export type SaveFetchedRequest = { results: Array<FetchedResultDto>, };
 
 export type SaveRecoveryKeyRequest = { default_name: string, contents: SecretText, };
 
@@ -721,6 +785,8 @@ export type SetClearedRequest = { account: IdText, transactions: Array<IdText>, 
 
 export type SetCommodityScaleRequest = { id: IdText, scale: number, };
 
+export type SetPriceLookupRequest = { commodity_id: IdText, provider_id: IdText | null, isin: string | null, params: Array<ParamDto>, };
+
 export type SetPriceRequest = { draft: PriceDraftDto, 
 /**
  * The device's local date: a later price date is refused (FEAT-PRICES 5.1).
@@ -752,6 +818,8 @@ export type SidebarRowDto = { account: IdText, value: SidebarValueDto, };
 export type SidebarValueDto = { "kind": "balance", money: MoneyDto, } | { "kind": "valued", valuation: ValuationDto, holding: HoldingDto, } | { "kind": "aggregate", aggregate: AggregateValuationDto, } | { "kind": "not_shown" };
 
 export type SignModeDto = "plain" | "expert";
+
+export type SkippedDto = { commodity_id: IdText, reason: string, field: string | null, };
 
 export type SpendingOverTimeReportDto = { period: ResolvedPeriodDto, series: Array<SeriesRowDto>, folded: Array<SeriesRowDto>, column_totals: Array<AggregateValuationDto>, total: AggregateValuationDto, missing: Array<MissingPriceDto>, empty_period: boolean, };
 
@@ -849,6 +917,14 @@ export type TemplateKeyDto = "everyday" | "minimal";
 
 export type TemplateNodeDto = { slug: string, parent: string | null, class: AccountClassDto, };
 
+export type TestPriceProviderRequest = { run_id: IdText, 
+/**
+ * The saved provider being edited, if any; it must be approved on this device.
+ */
+provider_id: IdText | null, source: string, allowed_hosts: Array<string>, commodity_id: IdText, isin: string | null, params: Array<ParamDto>, currency_id: IdText, date: DateText, };
+
+export type TestRunDto = { outcome: PriceOutcomeDto, log: string, requests: Array<RequestDto>, };
+
 export type TextSegmentDto = { text: string, marked: boolean, };
 
 export type TimestampText = string;
@@ -866,6 +942,8 @@ export type UnlockRequest = { file_name: string, key: KeyInput, };
 export type UnlockResultDto = { "kind": "unlocked", book: BookInfoDto, failed_attempts: FailedAttemptsDto | null, } | { "kind": "wrong_key" } | { "kind": "not_found" } | { "kind": "not_a_kuducash_book" } | { "kind": "unencrypted" } | { "kind": "in_use" } | { "kind": "too_new", format_version: number, } | { "kind": "needs_migration", format_version: number, backup_file_name: string, } | { "kind": "damaged", problems: Array<IntegrityProblemDto>, latest_backup: string | null, };
 
 export type UpdateAccountRequest = { account: AccountDto, };
+
+export type UpdateProviderRequest = { id: IdText, draft: ProviderDraftDto, };
 
 export type UpdateSettingsRequest = { settings: BookSettingsDto, };
 
@@ -886,6 +964,8 @@ export type VerifyKeyRequest = { current: KeyInput, };
 export type VoidDto = { reason: string, voided_at: TimestampText, originals: Array<SplitOriginalDto>, };
 
 export type VoidTransactionRequest = { id: IdText, reason: string, };
+
+export type WarningDto = { "kind": "price_is_old", date: DateText, };
 
 export type WhereMoneyGoesReportDto = { period: ResolvedPeriodDto, side: ReportSideDto, category: IdText | null, path: Array<IdText>, bars: Array<BarDto>, rows: Array<LevelRowDto>, total: AggregateValuationDto, missing: Array<MissingPriceDto>, empty_period: boolean, };
 
@@ -979,6 +1059,14 @@ export interface Operations {
   list_commodities: { request: PageRequest; response: CommodityPageDto };
   set_up_accounts: { request: SetUpAccountsRequest; response: CommittedDto<Array<AccountDto>> };
   set_up_categories: { request: SetUpCategoriesRequest; response: CommittedDto<Array<AccountDto>> };
+  list_price_providers: { request: EmptyRequest; response: Array<PriceProviderRowDto> };
+  get_price_provider: { request: IdRequest; response: PriceProviderDto };
+  create_price_provider: { request: ProviderDraftDto; response: PriceProviderDto };
+  update_price_provider: { request: UpdateProviderRequest; response: PriceProviderDto };
+  delete_price_provider: { request: IdRequest; response: EmptyResponse };
+  approve_price_provider: { request: IdRequest; response: PriceProviderDto };
+  set_price_lookup: { request: SetPriceLookupRequest; response: CommittedDto<CommodityDto> };
+  save_fetched_prices: { request: SaveFetchedRequest; response: SaveFetchedDto };
   estimate_passphrase: { request: EstimatePassphraseRequest; response: StrengthDto };
   starter_template: { request: StarterTemplateRequest; response: StarterTemplateDto };
   protect_book: { request: ProtectBookRequest; response: RewriteDoneDto };
@@ -1011,6 +1099,9 @@ export interface Operations {
   cancel_statement: { request: ImportSourceRequest; response: EmptyResponse };
   discard_statement_source: { request: ImportSourceRequest; response: EmptyResponse };
   import_bank_file: { request: ImportSourceRequest; response: ImportBankFileDto };
+  fetch_price: { request: FetchPriceRequest; response: PriceOutcomeDto };
+  test_price_provider: { request: TestPriceProviderRequest; response: TestRunDto };
+  cancel_price_run: { request: CancelPriceRunRequest; response: EmptyResponse };
   server_info: { request: EmptyRequest; response: ServerInfoDto };
   list_books: { request: EmptyRequest; response: BookListDto };
   unlock: { request: UnlockRequest; response: UnlockResultDto };

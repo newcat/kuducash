@@ -36,6 +36,9 @@ const fakeOps = () =>
         name: '',
         scale: 2,
         is_currency: a.commodity !== VWCE,
+        isin: null,
+        price_provider: null,
+        provider_params: [],
       }),
   }) satisfies AccountOps
 

@@ -392,6 +392,37 @@
       "unknown_account": "Ein Konto, auf das sich dieser Kurs bezieht, gibt es nicht mehr. Laden Sie neu und versuchen Sie es noch einmal.",
       "unknown_commodity": "Eine Währung oder ein Wertpapier, auf das sich dieser Kurs bezieht, gibt es nicht mehr. Laden Sie neu und versuchen Sie es noch einmal."
     },
+    "price_lookup": {
+      "duplicate_param_key": "Zwei Parameter haben denselben Namen. Gib jedem Parameter einen eigenen Namen.",
+      "invalid_isin": "Das ist keine gültige ISIN. Eine ISIN hat 12 Zeichen, zum Beispiel IE00BK5BQT80.",
+      "invalid_param_key": "Ein Parametername besteht aus 1 bis 32 Kleinbuchstaben, Ziffern oder Unterstrichen.",
+      "invalid_param_value": "Ein Parameterwert hat 1 bis 256 Zeichen und keine Zeilenumbrüche.",
+      "isin_on_currency": "Eine Währung hat keine ISIN. Lass die ISIN leer.",
+      "too_many_params": "Ein Wertpapier kann höchstens 20 Parameter haben."
+    },
+    "price_provider": {
+      "approvals_unwritable": "Dieses Gerät konnte nicht speichern, welche Anbieter es freigegeben hat. Prüfe, ob die App in ihren Einstellungsordner schreiben darf, und versuche es erneut.",
+      "duplicate_name": "Ein anderer Anbieter hat bereits diesen Namen. Wähle einen anderen Namen.",
+      "host_is_address": "Ein erlaubter Host muss ein Name wie api.example.com sein, keine Adresse aus Zahlen.",
+      "invalid_host": "Einer der erlaubten Hosts ist kein gültiger Hostname. Gib ihn als api.example.com ein, ohne https:// und ohne Pfad.",
+      "invalid_name": "Ein Anbietername hat 1 bis 64 Zeichen.",
+      "invalid_source": "Ein Skript hat 1 bis 65.536 Zeichen.",
+      "no_hosts": "Füge mindestens einen erlaubten Host hinzu. Das Skript kann nur die aufgeführten Hosts erreichen.",
+      "syntax": "Das Skript enthält einen Fehler und kann nicht gespeichert werden. Korrigiere Zeile {line}: {message}",
+      "too_many_hosts": "Ein Anbieter kann höchstens 10 erlaubte Hosts haben."
+    },
+    "price_run": {
+      "cancelled": "Der Abruf wurde abgebrochen.",
+      "duplicate_id": "Dieser Abruf läuft bereits.",
+      "no_lookup": "Für dieses Wertpapier ist kein Online-Kursanbieter eingestellt.",
+      "not_a_currency": "Kurse können nur in einer Währung abgerufen werden. Wähle eine Währung.",
+      "nothing_to_save": "Es gibt keine Kurse zum Speichern."
+    },
+    "provider": {
+      "lookup_provider_missing": "Dieser Kursanbieter existiert nicht mehr. Wähle einen anderen.",
+      "not_found": "Dieser Kursanbieter existiert nicht mehr. Lade neu und versuche es erneut.",
+      "unavailable": "Das Abrufen von Kursen bei Anbietern ist hier nicht verfügbar."
+    },
     "recovery_key": {
       "checksum": "Dieser Wiederherstellungsschlüssel enthält einen Tippfehler. Prüfen Sie jede Zeichengruppe.",
       "invalid_char": "Dieser Wiederherstellungsschlüssel enthält ein Zeichen, das darin nicht vorkommt. Prüfen Sie Ihre Eingabe.",
@@ -753,6 +784,7 @@
     "rename_book": "Buch in „{name}“ umbenannt",
     "set_commodity_scale": "{symbol} auf {scale} Nachkommastellen gesetzt",
     "set_price": "Kurs festgelegt",
+    "set_price_lookup": "Online-Kurs von {symbol} geändert",
     "set_starting_balance": "Anfangsbestand von „{name}“ geändert",
     "set_up_accounts": "Konten eingerichtet",
     "set_up_categories": "Startkategorien eingerichtet",
@@ -2233,6 +2265,7 @@
       "held": "Sie halten keine Wertpapiere oder fremden Währungen, daher gibt es keine Kurse zu aktualisieren.",
       "none": "In diesem Buch gibt es noch keine Wertpapiere oder fremden Währungen, daher gibt es keine Kurse zu aktualisieren."
     },
+    "fetched": "{count} Kurs abgerufen | {count} Kurse abgerufen",
     "future": "Kurse dürfen nicht in der Zukunft liegen.",
     "group": {
       "currencies": "Währungen",

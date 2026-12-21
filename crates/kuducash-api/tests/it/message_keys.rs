@@ -23,6 +23,8 @@ fn the_scan_finds_codes_of_every_layer() {
         assert!(keys.errors.contains(code), "{code}");
     }
     assert!(keys.history.contains("history.delete_transaction"));
+    assert!(keys.history.contains("prices.fetched"));
+    assert!(keys.history.contains("history.set_price_lookup"));
     assert!(
         keys.errors
             .iter()

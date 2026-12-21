@@ -30,6 +30,9 @@ const EUR: CommodityDto = {
   name: 'Euro',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 
 function account(id: string, name: string, o: Partial<AccountDto> = {}): AccountDto {

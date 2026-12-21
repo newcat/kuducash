@@ -14,6 +14,7 @@ use crate::dto::import::*;
 use crate::dto::lifecycle::*;
 use crate::dto::overview::*;
 use crate::dto::price::*;
+use crate::dto::price_provider::*;
 use crate::dto::protection::*;
 use crate::dto::reconcile::*;
 use crate::dto::register::*;
@@ -56,6 +57,9 @@ pub fn types_ts() -> String {
         AccountDraftDto, StartingBalanceDto, StartingBalanceRowDto, AccountUsageDto,
         TargetPurposeDto, ParentChoiceDto, HoldingDto,
         CommodityDto, SecurityDraftDto,
+        ParamDto, CommodityRefDto, PriceProviderRowDto, PriceProviderDto, ProviderDraftDto,
+        PriceLookupDto, FetchedResultDto, SkippedDto, SaveFetchedDto, WarningDto, LimitDto,
+        PriceOutcomeDto, RequestDto, TestRunDto,
         PriceSourceDto, PriceDto, PriceDraftDto, PriceSetDto, PriceListRowDto, PriceListPageDto, RowGroupDto, UsedPriceDto, LastPriceDto, PriceUpdateRowDto, PriceUpdatePageDto, RowPositionDto,
         PricePolicyDto, BookSettingsDto, BookMetaDto,
         HistoryKindDto, EntityRefDto, EntityStateDto, ChangeDto, HistoryEntryDto,

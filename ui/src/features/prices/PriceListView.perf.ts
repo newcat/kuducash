@@ -8,7 +8,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { EUR, mountShell, settle, stubLayout } from '@/test/shell'
-import { VWCE, ac1Rows, listRow, price, pricesBook } from './testing'
+import { NO_LOOKUP, VWCE, ac1Rows, listRow, price, pricesBook } from './testing'
 
 describe('the price list at scale', () => {
   let restore: () => void = () => undefined
@@ -31,6 +31,7 @@ describe('the price list at scale', () => {
         price_list: (r) => ({
           total,
           offset: r.offset,
+          lookup: NO_LOOKUP,
           rows: all.slice(r.offset, r.offset + r.limit),
         }),
         price_update_row: () => ac1Rows()[0]!,

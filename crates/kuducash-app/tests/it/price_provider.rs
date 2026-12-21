@@ -79,7 +79,7 @@ fn dom_price_provider_ac1_duplicate_name_rejected() {
         err,
         kuducash_app::AppError::Provider(ProviderError::DuplicateName)
     ));
-    assert_eq!(err.code(), "provider.name_duplicate");
+    assert_eq!(err.code(), "price_provider.duplicate_name");
 }
 
 #[test]
@@ -168,7 +168,7 @@ fn dom_price_provider_ac2_isin_on_currency_rejected() {
         .session
         .set_price_lookup(Origin::Desktop, f.eur, lookup(None))
         .unwrap_err();
-    assert_eq!(err.code(), "provider.isin_on_currency");
+    assert_eq!(err.code(), "price_lookup.isin_on_currency");
     // Params and provider alone are fine on a currency.
     f.session
         .set_price_lookup(

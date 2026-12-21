@@ -48,6 +48,8 @@ pub fn dispatch<R: Runtime>(
         Scope::Lifecycle => desktop.lifecycle(label, op.name, request),
         Scope::Desktop => with_app(app, desktop, label, op.name, request),
         Scope::Statement => desktop.statement(label, op.name, request),
+        // Wired with the transports (price providers plan, Task 17).
+        Scope::PriceRun => Err(ApiError::unknown_operation()),
         Scope::Web => Err(ApiError::unknown_operation()),
     }
 }

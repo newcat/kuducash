@@ -4,12 +4,23 @@ import type {
   CommodityDto,
   PriceDto,
   PriceListRowDto,
+  PriceLookupDto,
   PriceSetDto,
   PriceUpdateRowDto,
   RowPositionDto,
 } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { EUR, openBookHandlers } from '@/test/book'
+
+/** A commodity with no online price setting (FEAT-PRICE-PROVIDERS 5). */
+export const NO_LOOKUP: PriceLookupDto = {
+  provider: null,
+  provider_name: null,
+  provider_deleted: false,
+  isin: null,
+  params: [],
+  any_providers: false,
+}
 
 export const VWCE = 'c-vwce'
 export const ACME = 'c-acme'
@@ -23,6 +34,9 @@ const currency = (id: string, symbol: string, name: string): CommodityDto => ({
   name,
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 })
 const security = (id: string, symbol: string, name: string): CommodityDto => ({
   id,
@@ -31,6 +45,9 @@ const security = (id: string, symbol: string, name: string): CommodityDto => ({
   name,
   scale: 3,
   is_currency: false,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 })
 
 export const COMMODITIES: CommodityDto[] = [
@@ -73,6 +90,7 @@ export function ac1Rows(): PriceUpdateRowDto[] {
       group: 'security',
       held: true,
       quantity: '40.000',
+      has_provider_reference: false,
       currency: EUR,
       last: null,
       value: null,
@@ -82,6 +100,7 @@ export function ac1Rows(): PriceUpdateRowDto[] {
       group: 'security',
       held: true,
       quantity: '12.375',
+      has_provider_reference: false,
       currency: EUR,
       last: {
         rate: '95.2',
@@ -97,6 +116,7 @@ export function ac1Rows(): PriceUpdateRowDto[] {
       group: 'currency',
       held: true,
       quantity: '1250.00',
+      has_provider_reference: false,
       currency: EUR,
       last: {
         rate: '0.92',
@@ -117,6 +137,7 @@ export const OLDF_ROW: PriceUpdateRowDto = {
   group: 'security',
   held: false,
   quantity: '0.000',
+  has_provider_reference: false,
   currency: EUR,
   last: null,
   value: null,

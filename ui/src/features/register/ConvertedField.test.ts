@@ -17,6 +17,9 @@ const currency = (id: string, symbol: string): CommodityDto => ({
   name: symbol,
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 })
 
 describe('ConvertedField', () => {

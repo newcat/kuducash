@@ -152,6 +152,9 @@ pub fn scan(workspace_root: &Path) -> MessageKeys {
             walk(&src, &mut keys).expect("readable sources");
         }
     }
+    // A summary key without the `history.` prefix (FEAT-PRICE-PROVIDERS 7.5).
+    keys.history
+        .insert(kuducash_app::summary::PRICES_FETCHED.to_owned());
     keys.templates = kuducash_app::templates::all_category_slugs()
         .into_iter()
         .map(|slug| format!("template.category.{slug}"))

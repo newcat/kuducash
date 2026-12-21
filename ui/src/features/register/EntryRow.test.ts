@@ -25,8 +25,28 @@ import { ACCOUNTS, mountShell, openBookHandlers, settle, stubLayout } from '@/te
 const EUR = 'c-eur'
 const USD = 'c-usd'
 const COMMODITIES: CommodityDto[] = [
-  { id: EUR, namespace: 'CURRENCY', symbol: 'EUR', name: 'Euro', scale: 2, is_currency: true },
-  { id: USD, namespace: 'CURRENCY', symbol: 'USD', name: 'US Dollar', scale: 2, is_currency: true },
+  {
+    id: EUR,
+    namespace: 'CURRENCY',
+    symbol: 'EUR',
+    name: 'Euro',
+    scale: 2,
+    is_currency: true,
+    isin: null,
+    price_provider: null,
+    provider_params: [],
+  },
+  {
+    id: USD,
+    namespace: 'CURRENCY',
+    symbol: 'USD',
+    name: 'US Dollar',
+    scale: 2,
+    is_currency: true,
+    isin: null,
+    price_provider: null,
+    provider_params: [],
+  },
 ]
 const savings = ACCOUNTS.find((a) => a.id === 'savings') as AccountDto
 const BOOK: AccountDto[] = [

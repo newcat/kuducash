@@ -14,6 +14,7 @@ pub mod import;
 pub mod lifecycle;
 pub mod overview;
 pub mod price;
+pub mod price_provider;
 pub mod protection;
 pub mod reconcile;
 pub mod register;

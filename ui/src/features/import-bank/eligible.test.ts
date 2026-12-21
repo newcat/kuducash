@@ -10,6 +10,9 @@ const eur: CommodityDto = {
   name: 'Euro',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const acme: CommodityDto = {
   ...eur,
@@ -17,6 +20,9 @@ const acme: CommodityDto = {
   namespace: 'NASDAQ',
   symbol: 'ACME',
   is_currency: false,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const account = (over: Partial<AccountDto>): AccountDto => ({
   id: 'a',

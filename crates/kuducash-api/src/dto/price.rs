@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::id;
+use super::price_provider::PriceLookupDto;
 use super::sidebar::MoneyDto;
 use crate::error::ApiError;
 use crate::wire::{DateText, DecimalText, IdText, TimestampText};
@@ -132,11 +133,15 @@ pub struct PriceListPageDto {
     pub total: u64,
     pub offset: u64,
     pub rows: Vec<PriceListRowDto>,
+    /// The commodity's online price setting.
+    pub lookup: PriceLookupDto,
 }
 
-impl From<PriceListPage> for PriceListPageDto {
-    fn from(p: PriceListPage) -> Self {
+impl PriceListPageDto {
+    #[must_use]
+    pub fn new(p: PriceListPage, lookup: PriceLookupDto) -> Self {
         PriceListPageDto {
+            lookup,
             total: p.total,
             offset: p.offset,
             rows: p
@@ -185,6 +190,8 @@ pub struct PriceUpdateRowDto {
     pub currency: IdText,
     pub last: Option<LastPriceDto>,
     pub value: Option<MoneyDto>,
+    /// The commodity names a price provider (which may since have been deleted).
+    pub has_provider_reference: bool,
 }
 
 impl From<PriceUpdateRow> for PriceUpdateRowDto {
@@ -213,6 +220,7 @@ impl From<PriceUpdateRow> for PriceUpdateRowDto {
                     .collect(),
             }),
             value: r.value.as_ref().map(MoneyDto::from),
+            has_provider_reference: r.has_provider_reference,
         }
     }
 }

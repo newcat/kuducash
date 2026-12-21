@@ -40,9 +40,39 @@ const ACCOUNTS = [
 ]
 
 const COMMODITIES = [
-  { id: EUR, namespace: 'CURRENCY', symbol: 'EUR', name: 'Euro', scale: 2, is_currency: true },
-  { id: USD, namespace: 'CURRENCY', symbol: 'USD', name: 'Dollar', scale: 2, is_currency: true },
-  { id: VWCE, namespace: 'XETRA', symbol: 'VWCE', name: 'Vanguard', scale: 4, is_currency: false },
+  {
+    id: EUR,
+    namespace: 'CURRENCY',
+    symbol: 'EUR',
+    name: 'Euro',
+    scale: 2,
+    is_currency: true,
+    isin: null,
+    price_provider: null,
+    provider_params: [],
+  },
+  {
+    id: USD,
+    namespace: 'CURRENCY',
+    symbol: 'USD',
+    name: 'Dollar',
+    scale: 2,
+    is_currency: true,
+    isin: null,
+    price_provider: null,
+    provider_params: [],
+  },
+  {
+    id: VWCE,
+    namespace: 'XETRA',
+    symbol: 'VWCE',
+    name: 'Vanguard',
+    scale: 4,
+    is_currency: false,
+    isin: null,
+    price_provider: null,
+    provider_params: [],
+  },
 ]
 
 const m = (amount: string, commodity = EUR) => ({ amount, commodity })

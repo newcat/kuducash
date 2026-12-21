@@ -19,7 +19,17 @@ import { overviewHandlers } from './testing'
 
 const TODAY = '2026-12-14'
 const commodities = [
-  { id: EUR, namespace: 'CURRENCY', symbol: 'EUR', name: 'Euro', scale: 2, is_currency: true },
+  {
+    id: EUR,
+    namespace: 'CURRENCY',
+    symbol: 'EUR',
+    name: 'Euro',
+    scale: 2,
+    is_currency: true,
+    isin: null,
+    price_provider: null,
+    provider_params: [],
+  },
 ]
 const rows = (n: number): SearchResultRowDto[] =>
   Array.from({ length: n }, (_, i) =>

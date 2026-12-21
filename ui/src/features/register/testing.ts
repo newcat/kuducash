@@ -86,6 +86,9 @@ export const VWCE_COMMODITY: CommodityDto = {
   name: 'Vanguard FTSE All-World',
   scale: 4,
   is_currency: false,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 export const EUR_COMMODITY: CommodityDto = {
   id: EUR,
@@ -94,6 +97,9 @@ export const EUR_COMMODITY: CommodityDto = {
   name: 'Euro',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 export const checking = ACCOUNTS.find((a) => a.id === 'checking') as AccountDto
 export const BOOK: AccountDto[] = [

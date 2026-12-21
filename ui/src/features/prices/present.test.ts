@@ -20,6 +20,9 @@ const VWCE: CommodityDto = {
   name: 'Vanguard FTSE All-World',
   scale: 3,
   is_currency: false,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const EUR: CommodityDto = {
   id: 'eur',
@@ -28,6 +31,9 @@ const EUR: CommodityDto = {
   name: 'Euro',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const USD: CommodityDto = { ...EUR, id: 'usd', symbol: 'USD', name: 'US dollar' }
 

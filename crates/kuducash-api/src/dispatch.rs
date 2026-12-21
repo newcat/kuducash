@@ -2,6 +2,7 @@
 //! application and converts the result. No logic of their own (ADR 0003).
 
 use crate::dto::import::ImportReportDto;
+use kuducash_app::history::EntityType;
 use kuducash_app::history::{EntityRef, EntryDetails, HistoryFilter, HistoryQuery};
 use kuducash_app::library::{BookHandle, Library};
 use kuducash_app::ports::{BookFiles, BookStore};
@@ -15,10 +16,11 @@ use kuducash_app::session::{
     AccountDraft, BookSession, PriceDraft, PriceEdit, SetUpAccountRow, TransactionDraft,
 };
 use kuducash_app::templates::template;
-use kuducash_app::{Origin, strength};
+use kuducash_app::{AppError, Origin, strength};
 use kuducash_domain::account::{Account, AccountName};
 use kuducash_domain::book::{BookName, BookSettings};
-use kuducash_domain::ids::{AccountId, CommodityId, PriceId, TransactionId};
+use kuducash_domain::ids::{AccountId, CommodityId, PriceId, PriceProviderId, TransactionId};
+use kuducash_domain::price_provider::{PriceProvider, ProviderSource};
 
 use crate::dto::account::{
     AccountDto, AccountUsageDto, ParentChoiceDto, StartingBalanceDto, StartingBalanceRowDto,
@@ -40,6 +42,10 @@ use crate::dto::overview::{
 };
 use crate::dto::price::{
     PriceDto, PriceListPageDto, PriceSetDto, PriceUpdatePageDto, PriceUpdateRowDto, RowPositionDto,
+};
+use crate::dto::price_provider::{
+    CommodityRefDto, PriceLookupDto, PriceProviderDto, PriceProviderRowDto, ProviderDraftDto,
+    SaveFetchedDto, SaveFetchedRequest, SetPriceLookupRequest, UpdateProviderRequest, hosts,
 };
 use crate::dto::protection::{
     BackupCountDto, ChangePassphraseRequest, ProtectBookRequest, RecoveryKeyDto,
@@ -444,7 +450,154 @@ pub(crate) fn price_list<S: BookStore>(
         commodity: id(&r.commodity, "commodity", CommodityId::from_uuid)?,
         user_only: r.user_only,
     };
-    Ok(s.price_list(&q, r.offset, r.limit)?.into())
+    let page = s.price_list(&q, r.offset, r.limit)?;
+    let commodity = s
+        .store()
+        .read(|r| r.commodities())?
+        .into_iter()
+        .find(|c| c.id() == q.commodity)
+        .ok_or(AppError::NotFound {
+            entity: EntityType::Commodity,
+        })?;
+    let lookup = PriceLookupDto::new(&commodity, &s.price_providers()?);
+    Ok(PriceListPageDto::new(page, lookup))
+}
+
+fn provider_id(text: &IdText) -> Result<PriceProviderId, ApiError> {
+    id(text, "id", PriceProviderId::from_uuid)
+}
+
+/// The commodities that name the provider.
+fn provider_uses<S: BookStore>(
+    s: &Session<S>,
+    provider: PriceProviderId,
+) -> Result<Vec<CommodityRefDto>, ApiError> {
+    Ok(s.store()
+        .read(|r| r.commodities())?
+        .iter()
+        .filter(|c| c.lookup().provider == Some(provider))
+        .map(CommodityRefDto::from)
+        .collect())
+}
+
+fn provider_dto<S: BookStore>(
+    s: &Session<S>,
+    p: &PriceProvider,
+) -> Result<PriceProviderDto, ApiError> {
+    Ok(PriceProviderDto::new(
+        p,
+        s.provider_approved(p)?,
+        provider_uses(s, p.id)?,
+    ))
+}
+
+/// A script that doesn't parse is refused with its line (FEAT-PRICE-PROVIDERS 3.3).
+fn check_provider_syntax<S: BookStore>(s: &Session<S>, source: &str) -> Result<(), ApiError> {
+    // The size rule first, so that an oversized script reports that.
+    ProviderSource::new(source.to_owned()).map_err(AppError::from)?;
+    let env = s.price_env().ok_or(AppError::PricesUnavailable)?;
+    env.scripts.check_syntax(source).map_err(|e| {
+        ApiError::new("price_provider.syntax")
+            .with("line", e.line.to_string())
+            .with("message", e.message)
+    })
+}
+
+pub(crate) fn list_price_providers<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    _: EmptyRequest,
+) -> Result<Vec<PriceProviderRowDto>, ApiError> {
+    let counts = s.store().read(|r| r.provider_use_counts())?;
+    s.price_providers()?
+        .iter()
+        .map(|p| {
+            let (securities, currencies) = counts.get(&p.id).copied().unwrap_or((0, 0));
+            Ok(PriceProviderRowDto {
+                id: p.id.as_uuid().into(),
+                name: p.name.as_str().to_owned(),
+                allowed_hosts: hosts(p),
+                securities,
+                currencies,
+                approved: s.provider_approved(p)?,
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn get_price_provider<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: IdRequest,
+) -> Result<PriceProviderDto, ApiError> {
+    provider_dto(s, &s.price_provider(provider_id(&r.id)?)?)
+}
+
+pub(crate) fn create_price_provider<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: ProviderDraftDto,
+) -> Result<PriceProviderDto, ApiError> {
+    check_provider_syntax(s, &r.source)?;
+    provider_dto(s, &s.create_price_provider(r.into())?)
+}
+
+pub(crate) fn update_price_provider<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: UpdateProviderRequest,
+) -> Result<PriceProviderDto, ApiError> {
+    let provider = provider_id(&r.id)?;
+    check_provider_syntax(s, &r.draft.source)?;
+    provider_dto(s, &s.update_price_provider(provider, r.draft.into())?)
+}
+
+pub(crate) fn delete_price_provider<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: IdRequest,
+) -> Result<EmptyResponse, ApiError> {
+    s.delete_price_provider(provider_id(&r.id)?)?;
+    Ok(EmptyResponse {})
+}
+
+pub(crate) fn approve_price_provider<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: IdRequest,
+) -> Result<PriceProviderDto, ApiError> {
+    let provider = provider_id(&r.id)?;
+    s.approve_price_provider(provider)?;
+    provider_dto(s, &s.price_provider(provider)?)
+}
+
+pub(crate) fn set_price_lookup<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: SetPriceLookupRequest,
+) -> Out<CommodityDto> {
+    let (commodity, lookup) = r.into_domain()?;
+    Ok(CommittedDto::map(
+        s.set_price_lookup(o, commodity, lookup)?,
+        Into::into,
+    ))
+}
+
+pub(crate) fn save_fetched_prices<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: SaveFetchedRequest,
+) -> Result<SaveFetchedDto, ApiError> {
+    Ok(match s.save_fetched_prices(o, r.into_domain()?)? {
+        Some(done) => SaveFetchedDto::new(Some(done.seq), &done.value),
+        // Nothing valid: nothing written. The skipped list isn't kept, so the UI reads
+        // this as "none saved".
+        None => SaveFetchedDto {
+            seq: None,
+            saved: 0,
+            skipped: Vec::new(),
+        },
+    })
 }
 
 pub(crate) fn delete_price<S: BookStore>(s: &Session<S>, o: Origin, r: IdRequest) -> Out<()> {

@@ -22,6 +22,9 @@ const eur: CommodityDto = {
   name: 'Euro',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const shares: CommodityDto = {
   id: 'c-acme',
@@ -30,6 +33,9 @@ const shares: CommodityDto = {
   name: 'Acme',
   scale: 4,
   is_currency: false,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const byId = (id: string) => ACCOUNTS.find((a) => a.id === id) as AccountDto
 

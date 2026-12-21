@@ -16,7 +16,17 @@ import { ACCOUNTS, mountShell, openBookHandlers, settle, stubLayout } from '@/te
 
 const EUR = 'c-eur'
 const COMMODITIES: CommodityDto[] = [
-  { id: EUR, namespace: 'CURRENCY', symbol: 'EUR', name: 'Euro', scale: 2, is_currency: true },
+  {
+    id: EUR,
+    namespace: 'CURRENCY',
+    symbol: 'EUR',
+    name: 'Euro',
+    scale: 2,
+    is_currency: true,
+    isin: null,
+    price_provider: null,
+    provider_params: [],
+  },
 ]
 
 function split(id: string, account: string, value: string, memo = ''): SplitDto {

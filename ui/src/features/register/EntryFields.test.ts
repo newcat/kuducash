@@ -21,6 +21,9 @@ const EUR: CommodityDto = {
   name: 'Euro',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const checking = ACCOUNTS.find((a) => a.id === 'checking') as AccountDto
 

@@ -119,6 +119,9 @@ const EUR: CommodityDto = {
   name: 'Euro',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const VWCE: CommodityDto = {
   id: 'c-vwce',
@@ -127,6 +130,9 @@ const VWCE: CommodityDto = {
   name: 'Vanguard FTSE All-World',
   scale: 4,
   is_currency: false,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const ISO = [
   { value: 'EUR', label: 'EUR — Euro' },

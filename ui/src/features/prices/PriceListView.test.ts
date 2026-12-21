@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EUR, failWith, mountShell, settle, stubLayout } from '@/test/shell'
 import { useCommandRegistry } from '@/commands/registry'
 import { resetToasts } from '@/design-system/components/toast'
-import { USD, VWCE, ac1Rows, listRow, price, pricesBook } from './testing'
+import { NO_LOOKUP, USD, VWCE, ac1Rows, listRow, price, pricesBook } from './testing'
 
 vi.mock('@/api/queries', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/queries')>()),
@@ -42,6 +42,7 @@ async function open(over = {}, path = `/prices/${VWCE}`) {
       price_list: (r) => ({
         total: rows.length,
         offset: r.offset,
+        lookup: NO_LOOKUP,
         rows: rows.slice(r.offset, r.offset + r.limit),
       }),
       price_update_row: () => ac1Rows()[0]!,

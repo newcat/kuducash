@@ -20,6 +20,9 @@ const USD: CommodityDto = {
   name: 'US Dollar',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 
 function header(seq: number, o: Partial<EntryHeaderDto> = {}, row = {}): EntryHeaderDto {
@@ -95,6 +98,9 @@ describe('EntryView', () => {
               name: 'Euro',
               scale: 2,
               is_currency: true,
+              isin: null,
+              price_provider: null,
+              provider_params: [],
             },
             USD,
           ],

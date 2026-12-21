@@ -235,6 +235,9 @@ pub struct PriceUpdateRow {
     pub last: Option<LastPrice>,
     /// `None` when `last` is.
     pub value: Option<Money>,
+    /// The commodity names a price provider, which may since have been deleted
+    /// (DOM-PRICE-PROVIDER 2).
+    pub has_provider_reference: bool,
 }
 
 impl fmt::Debug for PriceUpdateRow {
@@ -247,6 +250,7 @@ impl fmt::Debug for PriceUpdateRow {
             .field("currency", &self.currency)
             .field("last", &self.last)
             .field("value", &"[redacted]")
+            .field("has_provider_reference", &self.has_provider_reference)
             .finish()
     }
 }
@@ -447,6 +451,7 @@ impl UpdateCtx {
             currency,
             last,
             value,
+            has_provider_reference: c.lookup().provider.is_some(),
         })
     }
 }

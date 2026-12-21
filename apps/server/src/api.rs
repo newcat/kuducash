@@ -93,6 +93,7 @@ pub fn status_of(e: &ApiError) -> StatusCode {
         ErrorKind::App => StatusCode::UNPROCESSABLE_ENTITY,
         ErrorKind::RateLimited => StatusCode::TOO_MANY_REQUESTS,
         ErrorKind::Busy => StatusCode::SERVICE_UNAVAILABLE,
+        ErrorKind::Cancelled => StatusCode::CONFLICT,
         ErrorKind::Internal => StatusCode::INTERNAL_SERVER_ERROR,
     }
 }
@@ -235,6 +236,8 @@ pub async fn handle(
         }
         Scope::Web => return web_ops::handle(&state, client, &headers, op.name, request).await,
         Scope::Statement => call_statement(&state, &headers, op.name, request).await,
+        // Wired with the transports (price providers plan, Task 16).
+        Scope::PriceRun => Err(ApiError::unknown_operation()),
         Scope::Desktop => Err(ApiError::unknown_operation()),
     };
     respond(result)

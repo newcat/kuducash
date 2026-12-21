@@ -18,9 +18,39 @@ import { noAttention, overviewHandlers } from './testing'
 
 const TODAY = '2026-12-14'
 const commodities = [
-  { id: EUR, namespace: 'CURRENCY', symbol: 'EUR', name: 'Euro', scale: 2, is_currency: true },
-  { id: 'vwce-id', namespace: 'XETR', symbol: 'VWCE', name: 'VWCE', scale: 4, is_currency: false },
-  { id: 'usd-id', namespace: 'CURRENCY', symbol: 'USD', name: 'USD', scale: 2, is_currency: true },
+  {
+    id: EUR,
+    namespace: 'CURRENCY',
+    symbol: 'EUR',
+    name: 'Euro',
+    scale: 2,
+    is_currency: true,
+    isin: null,
+    price_provider: null,
+    provider_params: [],
+  },
+  {
+    id: 'vwce-id',
+    namespace: 'XETR',
+    symbol: 'VWCE',
+    name: 'VWCE',
+    scale: 4,
+    is_currency: false,
+    isin: null,
+    price_provider: null,
+    provider_params: [],
+  },
+  {
+    id: 'usd-id',
+    namespace: 'CURRENCY',
+    symbol: 'USD',
+    name: 'USD',
+    scale: 2,
+    is_currency: true,
+    isin: null,
+    price_provider: null,
+    provider_params: [],
+  },
 ]
 const row = (n: number, over: Partial<SearchResultRowDto> = {}): SearchResultRowDto => ({
   transaction: 't' + String(n),

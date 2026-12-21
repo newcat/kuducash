@@ -392,6 +392,37 @@
       "unknown_account": "An account this price refers to no longer exists. Reload and try again.",
       "unknown_commodity": "A currency or security this price refers to no longer exists. Reload and try again."
     },
+    "price_lookup": {
+      "duplicate_param_key": "Two parameters have the same name. Give each parameter its own name.",
+      "invalid_isin": "That isn't a valid ISIN. An ISIN has 12 characters, such as IE00BK5BQT80.",
+      "invalid_param_key": "A parameter name uses 1 to 32 lower-case letters, digits or underscores.",
+      "invalid_param_value": "A parameter value has 1 to 256 characters and no line breaks.",
+      "isin_on_currency": "A currency has no ISIN. Leave the ISIN empty.",
+      "too_many_params": "A security can have at most 20 parameters."
+    },
+    "price_provider": {
+      "approvals_unwritable": "This device couldn't save which providers it approved. Check that the app can write to its settings folder, then try again.",
+      "duplicate_name": "Another provider already has this name. Choose a different name.",
+      "host_is_address": "An allowed host must be a name such as api.example.com, not an address made of numbers.",
+      "invalid_host": "One of the allowed hosts isn't a valid host name. Enter it as api.example.com, without https:// or a path.",
+      "invalid_name": "A provider name has 1 to 64 characters.",
+      "invalid_source": "A script has 1 to 65,536 characters.",
+      "no_hosts": "Add at least one allowed host. The script can only contact the hosts you list.",
+      "syntax": "The script has a mistake and can't be saved. Fix line {line}: {message}",
+      "too_many_hosts": "A provider can have at most 10 allowed hosts."
+    },
+    "price_run": {
+      "cancelled": "The fetch was cancelled.",
+      "duplicate_id": "This fetch is already running.",
+      "no_lookup": "This security has no online price provider set.",
+      "not_a_currency": "Prices can only be fetched in a currency. Choose a currency.",
+      "nothing_to_save": "There are no prices to save."
+    },
+    "provider": {
+      "lookup_provider_missing": "That price provider no longer exists. Choose another one.",
+      "not_found": "That price provider no longer exists. Reload and try again.",
+      "unavailable": "Fetching prices from providers isn't available here."
+    },
     "recovery_key": {
       "checksum": "That recovery key has a typo. Check each group of characters.",
       "invalid_char": "That recovery key contains a character it can't have. Check what you typed.",
@@ -753,6 +784,7 @@
     "rename_book": "Renamed the book to '{name}'",
     "set_commodity_scale": "Set {symbol} to {scale} decimal places",
     "set_price": "Set a price",
+    "set_price_lookup": "Changed the online price of {symbol}",
     "set_starting_balance": "Changed the starting balance of '{name}'",
     "set_up_accounts": "Set up your accounts",
     "set_up_categories": "Set up starter categories",
@@ -2233,6 +2265,7 @@
       "held": "You don't hold any securities or foreign currencies, so there are no prices to update.",
       "none": "There are no securities or foreign currencies in this book yet, so there are no prices to update."
     },
+    "fetched": "{count} price fetched | {count} prices fetched",
     "future": "Prices can't be dated in the future.",
     "group": {
       "currencies": "Currencies",

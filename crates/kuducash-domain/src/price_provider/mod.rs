@@ -50,19 +50,19 @@ impl ProviderError {
     #[must_use]
     pub fn code(&self) -> &'static str {
         match self {
-            ProviderError::InvalidName => "provider.name_invalid",
-            ProviderError::DuplicateName => "provider.name_duplicate",
-            ProviderError::InvalidHost { .. } => "provider.host_invalid",
-            ProviderError::HostIsAddress { .. } => "provider.host_is_address",
-            ProviderError::NoHosts => "provider.hosts_none",
-            ProviderError::TooManyHosts => "provider.hosts_too_many",
-            ProviderError::InvalidSource => "provider.source_invalid",
-            ProviderError::InvalidIsin => "provider.isin_invalid",
-            ProviderError::IsinOnCurrency => "provider.isin_on_currency",
-            ProviderError::InvalidParamKey { .. } => "provider.param_key_invalid",
-            ProviderError::InvalidParamValue { .. } => "provider.param_value_invalid",
-            ProviderError::DuplicateParamKey { .. } => "provider.param_key_duplicate",
-            ProviderError::TooManyParams => "provider.params_too_many",
+            ProviderError::InvalidName => "price_provider.invalid_name",
+            ProviderError::DuplicateName => "price_provider.duplicate_name",
+            ProviderError::InvalidHost { .. } => "price_provider.invalid_host",
+            ProviderError::HostIsAddress { .. } => "price_provider.host_is_address",
+            ProviderError::NoHosts => "price_provider.no_hosts",
+            ProviderError::TooManyHosts => "price_provider.too_many_hosts",
+            ProviderError::InvalidSource => "price_provider.invalid_source",
+            ProviderError::InvalidIsin => "price_lookup.invalid_isin",
+            ProviderError::IsinOnCurrency => "price_lookup.isin_on_currency",
+            ProviderError::InvalidParamKey { .. } => "price_lookup.invalid_param_key",
+            ProviderError::InvalidParamValue { .. } => "price_lookup.invalid_param_value",
+            ProviderError::DuplicateParamKey { .. } => "price_lookup.duplicate_param_key",
+            ProviderError::TooManyParams => "price_lookup.too_many_params",
         }
     }
 }

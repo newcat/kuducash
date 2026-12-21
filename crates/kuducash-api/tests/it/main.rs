@@ -14,6 +14,7 @@ mod library_ops;
 mod message_keys;
 mod overview_ops;
 mod price_ops;
+mod price_provider;
 mod reconcile_ops;
 mod report_ops;
 mod search_ops;

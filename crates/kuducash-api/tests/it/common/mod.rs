@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use kuducash_app::library::{BookHandle, Library};
+use kuducash_app::price_run::PriceEnv;
 use kuducash_app::session::BookSession;
 use kuducash_app::{Origin, RandomIds, SystemClock};
 use kuducash_storage_sqlite::{
@@ -21,6 +22,15 @@ pub struct Fixture {
 
 impl Fixture {
     pub fn new() -> Fixture {
+        Fixture::open(None)
+    }
+
+    /// A book whose library has a price environment (price providers).
+    pub fn with_price_env(env: Arc<PriceEnv>) -> Fixture {
+        Fixture::open(Some(env))
+    }
+
+    fn open(env: Option<Arc<PriceEnv>>) -> Fixture {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("Test.kuducash");
         let book = create_book(
@@ -37,6 +47,10 @@ impl Fixture {
         let eur = book.read(|r| r.commodities()).unwrap()[0].id().to_string();
         book.close().unwrap();
         let library = Library::new(SqliteBookFiles, Arc::new(SystemClock), Arc::new(RandomIds));
+        let library = match env {
+            Some(env) => library.with_price_env(env),
+            None => library,
+        };
         let OpenOutcome::Opened(handle) = library.open(&path, None).unwrap() else {
             panic!("expected Opened");
         };

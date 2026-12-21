@@ -20,6 +20,9 @@ const EUR: CommodityDto = {
   name: 'Euro',
   scale: 2,
   is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 const VWCE: CommodityDto = {
   id: 'c-vwce',
@@ -28,6 +31,9 @@ const VWCE: CommodityDto = {
   name: 'Vanguard FTSE All-World',
   scale: 4,
   is_currency: false,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
 }
 
 const committed = <T>(value: T) => ({ value, seq: 1 })
@@ -453,6 +459,9 @@ describe('Add / Edit account dialog', () => {
       name: 'Acme Corp',
       scale: 0,
       is_currency: false,
+      isin: null,
+      price_provider: null,
+      provider_params: [],
     }
     let commodities = [EUR, VWCE]
     const { client } = await open({
