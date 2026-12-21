@@ -20,6 +20,9 @@ exceptions = [
     # Boost licence is permissive, OSI and FSF approved, and AGPL-compatible.
     { crate = "clipboard-win", allow = ["BSL-1.0"] },
     { crate = "error-code", allow = ["BSL-1.0"] },
+    # Mozilla's root certificates as data, which rustls-platform-verifier (through reqwest,
+    # kuducash-net) uses on wasm32 only. CDLA-Permissive-2.0 is a permissive data licence.
+    { crate = "webpki-root-certs", allow = ["CDLA-Permissive-2.0"] },
 ]
 
 [advisories]
