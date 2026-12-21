@@ -109,3 +109,11 @@ fn decimal_result_reaches_the_domain_exactly() {
     );
     assert_eq!(raw.price, RawPrice::Decimal(Decimal::new(984120, 4)));
 }
+
+#[test]
+fn dom_price_provider_ac11_division_overflow_is_a_catchable_error() {
+    assert!(
+        caught("decimal('9999999999999999999999999999'):div(decimal('0.00000000001'), 0)")
+            .contains("more than 28 digits")
+    );
+}

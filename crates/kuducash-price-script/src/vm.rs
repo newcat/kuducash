@@ -170,8 +170,10 @@ fn run_script(job: &ScriptJob<'_>, log: &LogBuffer) -> mlua::Result<ScriptEnd> {
     log::install(&lua, log)?;
     decimal::install(&lua)?;
     json::install(&lua)?;
-    restrict(&lua)?;
+    // The wrappers go in before the sandbox freezes the globals, so `_G.pcall` is the
+    // wrapper too.
     let protect = install_errors(&lua)?;
+    restrict(&lua)?;
 
     let chunk = match load(&lua, job.source) {
         Ok(chunk) => chunk,

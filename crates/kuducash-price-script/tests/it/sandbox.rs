@@ -208,3 +208,12 @@ fn syntax_error_reports_line() {
     assert_eq!(line, Some(2));
     assert!(!message.starts_with("provider:"), "{message}");
 }
+
+#[test]
+fn pcall_wrappers_are_also_the_frozen_globals() {
+    let outcome = eval_text(
+        "(function() return tostring(rawequal(pcall, _G.pcall)) .. tostring(rawequal(xpcall, _G.xpcall)) \
+         .. type(select(2, _G.pcall(json.decode, '{'))) end)()",
+    );
+    assert_eq!(outcome, "truetruestring");
+}

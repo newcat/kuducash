@@ -183,8 +183,11 @@ fn divide(a: Decimal, b: Decimal, places: u32) -> Result<Decimal> {
     let negative = a.is_sign_negative() != b.is_sign_negative() && !a.is_zero();
     // a/b = (am / 10^as) / (bm / 10^bs) = (am * 10^(bs-s)) / (bm * 10^(as-s)) for s = min scale
     let common = a.scale().min(b.scale());
-    let numerator = a.mantissa().unsigned_abs() * pow10(b.scale() - common).unwrap_or(1);
-    let denominator = b.mantissa().unsigned_abs() * pow10(a.scale() - common).unwrap_or(1);
+    let scaled = |d: Decimal, other: Decimal| {
+        pow10(other.scale() - common).and_then(|f| d.mantissa().unsigned_abs().checked_mul(f))
+    };
+    let numerator = too_many_digits(scaled(a, b))?;
+    let denominator = too_many_digits(scaled(b, a))?;
     let mut quotient = numerator / denominator;
     let mut remainder = numerator % denominator;
     let mut digits = 0;
@@ -204,7 +207,7 @@ fn divide(a: Decimal, b: Decimal, places: u32) -> Result<Decimal> {
         Ordering::Equal => quotient % 2 == 1,
     };
     if round_up {
-        quotient += 1;
+        quotient = too_many_digits(quotient.checked_add(1))?;
     }
     let signed = i128::try_from(quotient)
         .ok()
@@ -380,6 +383,12 @@ mod tests {
         assert_eq!(q("7", "2", 0), "4");
         assert_eq!(q("5", "2", 0), "2");
         assert!(divide(d("1"), d("0"), 2).is_err());
+    }
+
+    #[test]
+    fn division_overflow_is_an_error_not_a_panic() {
+        let big = d("9999999999999999999999999999");
+        assert!(divide(big, d("0.00000000001"), 0).is_err());
     }
 
     #[test]
