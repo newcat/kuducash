@@ -5,16 +5,17 @@ Planned and existing specs, in rough dependency order. Status values are defined
 
 ## Foundation (domain model)
 
-| ID                                           | Title                                                           | Status      |
-| -------------------------------------------- | --------------------------------------------------------------- | ----------- |
-| [DOM-GLOSSARY](glossary.md)                  | Glossary                                                        | accepted    |
-| [DOM-MONEY](domain/DOM-MONEY.md)             | Commodities, currencies, amounts, precision and rounding        | implemented |
-| [DOM-BOOK](domain/DOM-BOOK.md)               | Book identity, settings and file lifecycle                      | implemented |
-| [DOM-ACCOUNT](domain/DOM-ACCOUNT.md)         | Accounts, classes and kinds, and the account tree               | implemented |
-| [DOM-TRANSACTION](domain/DOM-TRANSACTION.md) | Transactions, splits, balancing, multi-currency values          | implemented |
-| [DOM-PRICE](domain/DOM-PRICE.md)             | Price database and valuation                                    | implemented |
-| [DOM-HISTORY](domain/DOM-HISTORY.md)         | Change history, undo/redo and audit                             | implemented |
-| [DOM-DATA-MODEL](domain/DOM-DATA-MODEL.md)   | Persisted data model, connection settings and schema versioning | implemented |
+| ID                                                 | Title                                                           | Status      |
+| -------------------------------------------------- | --------------------------------------------------------------- | ----------- |
+| [DOM-GLOSSARY](glossary.md)                        | Glossary                                                        | accepted    |
+| [DOM-MONEY](domain/DOM-MONEY.md)                   | Commodities, currencies, amounts, precision and rounding        | implemented |
+| [DOM-BOOK](domain/DOM-BOOK.md)                     | Book identity, settings and file lifecycle                      | implemented |
+| [DOM-ACCOUNT](domain/DOM-ACCOUNT.md)               | Accounts, classes and kinds, and the account tree               | implemented |
+| [DOM-TRANSACTION](domain/DOM-TRANSACTION.md)       | Transactions, splits, balancing, multi-currency values          | implemented |
+| [DOM-PRICE](domain/DOM-PRICE.md)                   | Price database and valuation                                    | implemented |
+| [DOM-PRICE-PROVIDER](domain/DOM-PRICE-PROVIDER.md) | Price providers, script contract, sandbox and device approval   | draft       |
+| [DOM-HISTORY](domain/DOM-HISTORY.md)               | Change history, undo/redo and audit                             | implemented |
+| [DOM-DATA-MODEL](domain/DOM-DATA-MODEL.md)         | Persisted data model, connection settings and schema versioning | implemented |
 
 ## Security and non-functional
 
@@ -55,12 +56,13 @@ Planned and existing specs, in rough dependency order. Status values are defined
 
 ## Features (Next, after MVP)
 
-| ID                  | Title                                                 | Status  |
-| ------------------- | ----------------------------------------------------- | ------- |
-| FEAT-EXPORT         | Export to CSV and open formats                        | planned |
-| FEAT-SCHEDULED      | Scheduled and recurring transactions                  | planned |
-| FEAT-BUDGETS        | Budgets                                               | planned |
-| FEAT-REPORTS-CUSTOM | Customisable reports and charts                       | planned |
-| FEAT-INVESTMENTS    | Buy/sell/dividend forms, lots and capital gains       | planned |
-| FEAT-COMMODITIES    | Manage securities                                     | planned |
-| FEAT-BACKUP         | Scheduled backups, "Save a copy as", backup retention | planned |
+| ID                                                       | Title                                                          | Status  |
+| -------------------------------------------------------- | -------------------------------------------------------------- | ------- |
+| [FEAT-PRICE-PROVIDERS](features/FEAT-PRICE-PROVIDERS.md) | Price providers: write, test and approve scripts, fetch prices | draft   |
+| FEAT-EXPORT                                              | Export to CSV and open formats                                 | planned |
+| FEAT-SCHEDULED                                           | Scheduled and recurring transactions                           | planned |
+| FEAT-BUDGETS                                             | Budgets                                                        | planned |
+| FEAT-REPORTS-CUSTOM                                      | Customisable reports and charts                                | planned |
+| FEAT-INVESTMENTS                                         | Buy/sell/dividend forms, lots and capital gains                | planned |
+| FEAT-COMMODITIES                                         | Manage securities                                              | planned |
+| FEAT-BACKUP                                              | Scheduled backups, "Save a copy as", backup retention          | planned |
