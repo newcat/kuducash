@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EUR, failWith, mountShell, settle, stubLayout } from '@/test/shell'
 import { useCommandRegistry } from '@/commands/registry'
+import { BANK_ROW } from '../price-providers/testing'
 import { resetToasts } from '@/design-system/components/toast'
 import { NO_LOOKUP, USD, VWCE, ac1Rows, listRow, price, pricesBook } from './testing'
 
@@ -147,5 +148,57 @@ describe('Price list', () => {
   it('an unknown commodity shows the not-found page', async () => {
     await open({ price_list: failWith('app.not_found') })
     expect(screen.getByRole('heading', { name: /not found|Page not found/i })).toBeTruthy()
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC6: the Online price edit is one undoable step; Mod+Z undoes it', async () => {
+    let saved = false
+    const m = await open({
+      price_list: (r: { offset: number; limit: number }) => ({
+        total: rows.length,
+        offset: r.offset,
+        lookup: { ...NO_LOOKUP, any_providers: true },
+        rows: rows.slice(r.offset, r.offset + r.limit),
+      }),
+      list_price_providers: () => [BANK_ROW],
+      set_price_lookup: () => {
+        saved = true
+        return { seq: 40, value: {} }
+      },
+      peek_undo: () =>
+        saved
+          ? {
+              seq: 40,
+              command: 'set_price_lookup',
+              summary: { key: 'history.set_price_lookup', params: { symbol: 'VWCE' } },
+            }
+          : null,
+      undo: () => ({ seq: 41, value: { key: 'history.undo', params: {} } }),
+    })
+    const reg = useCommandRegistry()
+    expect(reg.byId('commodity.editOnlinePrice')?.available()).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Edit…' }))
+    await settle()
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
+    await settle()
+    expect(m.client.calls.filter((c) => c.name === 'set_price_lookup')).toHaveLength(1)
+    ;(document.activeElement as HTMLElement).blur()
+    await userEvent.keyboard('{Control>}z{/Control}')
+    await settle()
+    expect(m.client.calls.filter((c) => c.name === 'undo')).toHaveLength(1)
+  })
+
+  it('Edit online price… from the command palette opens the dialog', async () => {
+    await open({
+      price_list: (r: { offset: number; limit: number }) => ({
+        total: rows.length,
+        offset: r.offset,
+        lookup: { ...NO_LOOKUP, any_providers: true },
+        rows: rows.slice(r.offset, r.offset + r.limit),
+      }),
+      list_price_providers: () => [BANK_ROW],
+    })
+    void useCommandRegistry().byId('commodity.editOnlinePrice')?.run()
+    await settle()
+    expect(screen.getByRole('dialog', { name: 'Edit online price' })).toBeTruthy()
   })
 })

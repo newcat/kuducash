@@ -5,6 +5,7 @@ import type { KuduCashError } from '@/api/errors'
 import type {
   PriceListPageDto,
   PriceListRowDto,
+  PriceLookupDto,
   PriceUpdatePageDto,
   PriceUpdateRowDto,
 } from '@/api/generated/types'
@@ -60,9 +61,14 @@ export function usePriceListPages(commodity: Ref<string>, userOnly: Ref<boolean>
   const client = useClient()
   const pages = ref<number[]>([0])
   const total = ref<number | null>(null)
+  /** The commodity's online price setting, as the newest page reports it. */
+  const lookup = ref<PriceLookupDto | null>(null)
   watch([commodity, userOnly], () => {
     pages.value = [0]
     total.value = null
+  })
+  watch(commodity, () => {
+    lookup.value = null
   })
 
   function setRange(start: number, end: number): void {
@@ -98,7 +104,11 @@ export function usePriceListPages(commodity: Ref<string>, userOnly: Ref<boolean>
       for (const r of list)
         if (r.data && (newest === null || r.dataUpdatedAt > newest.at))
           newest = { at: r.dataUpdatedAt, page: r.data }
-      if (newest) total.value = newest.page.total
+      if (newest) {
+        total.value = newest.page.total
+        // An older core's page has none; the section then stays out.
+        lookup.value = (newest.page as { lookup?: PriceLookupDto }).lookup ?? null
+      }
     },
     { immediate: true },
   )
@@ -116,6 +126,7 @@ export function usePriceListPages(commodity: Ref<string>, userOnly: Ref<boolean>
   return {
     rows,
     total: computed(() => total.value ?? 0),
+    lookup,
     isPending: computed(() => total.value === null && !results.value.some((r) => r.isError)),
     isError: computed(() => results.value.some((r) => r.isError)),
     error: computed(() => results.value.find((r) => r.error)?.error ?? null),

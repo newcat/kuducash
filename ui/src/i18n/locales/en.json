@@ -229,6 +229,9 @@
       "spending_over_time": "Show spending over time",
       "show_table": "Show as table",
       "show_chart": "Show as chart"
+    },
+    "commodity": {
+      "edit_online_price": "Edit online price…"
     }
   },
   "drafts": {
@@ -2336,6 +2339,30 @@
       "row_actions": "Actions for the price of {date}",
       "transaction_tip": "Change the transaction to change this price.",
       "used": "Used"
+    },
+    "online": {
+      "title": "Online price",
+      "provider": "Provider",
+      "none": "No provider",
+      "deleted": "Provider deleted",
+      "isin": "ISIN",
+      "params": "Parameters",
+      "edit": "Edit…",
+      "no_providers": "Prices for {symbol} can be fetched with a price provider.",
+      "add_provider": "Add a provider",
+      "dialog_title": "Edit online price",
+      "provider_label": "Provider",
+      "provider_none": "None",
+      "isin_label": "ISIN",
+      "params_help": "Values your provider needs, such as a fund number. Don't put passwords or keys here: they're kept in the change history.",
+      "add_param": "Add parameter",
+      "param_name": "Parameter {n} name",
+      "param_value": "Parameter {n} value",
+      "param_remove": "Remove parameter {n}",
+      "test": "Test",
+      "test_pick": "Choose a provider to test it.",
+      "save": "Save",
+      "cancel": "Cancel"
     }
   },
   "price_providers": {

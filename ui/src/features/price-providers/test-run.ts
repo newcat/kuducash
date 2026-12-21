@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
+import type { KuduCashClient } from '@/api/client'
 import { KuduCashError } from '@/api/errors'
 import type { TestPriceProviderRequest, TestRunDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
@@ -70,4 +71,22 @@ export function useTestRun() {
   onBeforeUnmount(stop)
 
   return { running, result, failure, run, stop }
+}
+
+/**
+ * The default of "Price in" (FEAT-PRICES 3.5): the commodity's row currency, otherwise the
+ * book's default currency (`fallback`).
+ */
+export async function defaultPriceIn(
+  client: KuduCashClient,
+  commodity: string,
+  today: string,
+  fallback: string | null,
+): Promise<string | null> {
+  try {
+    return (await client.call('price_update_row', { commodity, date: today }, { background: true }))
+      .currency
+  } catch {
+    return fallback
+  }
 }

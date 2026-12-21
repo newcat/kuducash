@@ -97,3 +97,22 @@ export function priceListCommands(o: {
     make('price.history', 'command.price.history', 'history'),
   ]
 }
+
+/** Commands of a commodity's price list that are about the commodity, not a price. */
+export function commodityPriceCommands(o: {
+  edit: () => void
+  /** Whether the Online price section is on screen. */
+  shown: () => boolean
+  readOnly: () => boolean
+}): Command[] {
+  return [
+    defineCommand({
+      id: 'commodity.editOnlinePrice',
+      label: 'command.commodity.edit_online_price',
+      context: 'view:price-list',
+      group: 'view',
+      available: () => o.shown() && !o.readOnly(),
+      run: o.edit,
+    }),
+  ]
+}

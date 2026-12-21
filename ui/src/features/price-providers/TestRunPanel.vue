@@ -13,7 +13,7 @@ import { commodityTitle } from '@/features/prices/present'
 import type { MessageKey } from '@/i18n/msg'
 import { usePrefsStore } from '@/stores/prefs'
 import TestRunResult from './TestRunResult.vue'
-import { useTestRun } from './test-run'
+import { defaultPriceIn, useTestRun } from './test-run'
 
 /**
  * The editor's Test run panel (FEAT-PRICE-PROVIDERS 3.4): runs the script as typed, for one
@@ -65,18 +65,12 @@ function chooseCommodity(id: string | null): void {
 const currency = ref<string | null>(null)
 let currencyTouched = false
 async function defaultCurrency(id: string): Promise<void> {
-  let chosen: string | null = null
-  try {
-    chosen = (
-      await client.call(
-        'price_update_row',
-        { commodity: id, date: localToday() },
-        { background: true },
-      )
-    ).currency
-  } catch {
-    chosen = overview.data.value?.settings.default_currency ?? null
-  }
+  const chosen = await defaultPriceIn(
+    client,
+    id,
+    localToday(),
+    overview.data.value?.settings.default_currency ?? null,
+  )
   if (!currencyTouched && commodity.value === id) currency.value = chosen
 }
 watch(

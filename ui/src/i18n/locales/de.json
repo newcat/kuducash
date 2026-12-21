@@ -229,6 +229,9 @@
       "spending_over_time": "Ausgaben im Zeitverlauf anzeigen",
       "show_table": "Als Tabelle anzeigen",
       "show_chart": "Als Diagramm anzeigen"
+    },
+    "commodity": {
+      "edit_online_price": "Online-Kurs bearbeiten…"
     }
   },
   "drafts": {
@@ -2336,6 +2339,30 @@
       "row_actions": "Aktionen für den Kurs vom {date}",
       "transaction_tip": "Ändern Sie die Buchung, um diesen Kurs zu ändern.",
       "used": "Verwendet"
+    },
+    "online": {
+      "title": "Online-Kurs",
+      "provider": "Anbieter",
+      "none": "Kein Anbieter",
+      "deleted": "Anbieter gelöscht",
+      "isin": "ISIN",
+      "params": "Parameter",
+      "edit": "Bearbeiten…",
+      "no_providers": "Kurse für {symbol} können mit einem Kursanbieter abgerufen werden.",
+      "add_provider": "Anbieter hinzufügen",
+      "dialog_title": "Online-Kurs bearbeiten",
+      "provider_label": "Anbieter",
+      "provider_none": "Keiner",
+      "isin_label": "ISIN",
+      "params_help": "Werte, die dein Anbieter braucht, zum Beispiel eine Fondsnummer. Gib hier keine Passwörter oder Schlüssel ein: Sie bleiben im Änderungsverlauf gespeichert.",
+      "add_param": "Parameter hinzufügen",
+      "param_name": "Name von Parameter {n}",
+      "param_value": "Wert von Parameter {n}",
+      "param_remove": "Parameter {n} entfernen",
+      "test": "Testen",
+      "test_pick": "Wähle einen Anbieter, um ihn zu testen.",
+      "save": "Speichern",
+      "cancel": "Abbrechen"
     }
   },
   "price_providers": {

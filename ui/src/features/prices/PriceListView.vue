@@ -33,8 +33,9 @@ import { useFailureReport } from '@/shell/session'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
-import { priceListCommands } from './commands'
+import { commodityPriceCommands, priceListCommands } from './commands'
 import { usePriceDialog } from './dialog'
+import OnlinePriceSection from './OnlinePriceSection.vue'
 import { commodityTitle, priceText, rowActions, sourceLabel, type RowAction } from './present'
 import { pricesKeys, usePriceListPages, usePriceRow } from './queries'
 
@@ -110,13 +111,21 @@ function run(action: RowAction, row: PriceListRowDto): void {
   }
 }
 
-const unregister = registry.register(
-  priceListCommands({
+const editingOnline = ref(false)
+const unregister = registry.register([
+  ...priceListCommands({
     selected: () => selectedRow.value,
     run,
     readOnly: () => connection.readOnly,
   }),
-)
+  ...commodityPriceCommands({
+    edit: () => {
+      editingOnline.value = true
+    },
+    shown: () => pages.lookup.value !== null && commodity.value !== undefined,
+    readOnly: () => connection.readOnly,
+  }),
+])
 onBeforeUnmount(unregister)
 
 const ACTION_COMMAND: Record<RowAction, string> = {
@@ -300,6 +309,16 @@ const lastText = computed(() => {
         <span>{{ t('prices.no_price_yet') }}</span>
       </template>
     </p>
+
+    <OnlinePriceSection
+      v-if="pages.lookup.value && commodity"
+      v-model:editing="editingOnline"
+      :commodity-id="commodityId"
+      :symbol="commodity.symbol"
+      :is-currency="commodity.is_currency"
+      :lookup="pages.lookup.value"
+      :read-only="connection.readOnly"
+    />
 
     <KInlineMessage v-if="pages.isError.value" tone="danger">
       {{ t('prices.load_error') }}
