@@ -24,6 +24,7 @@ mod library;
 mod library_create;
 mod library_rewrite;
 mod overview;
+mod price_provider;
 mod prices;
 mod properties;
 mod reconcile;

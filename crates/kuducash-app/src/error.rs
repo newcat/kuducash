@@ -6,6 +6,7 @@ use kuducash_domain::book::BookError;
 use kuducash_domain::ids::AccountId;
 use kuducash_domain::money::MoneyError;
 use kuducash_domain::price::PriceError;
+use kuducash_domain::price_provider::ProviderError;
 use kuducash_domain::transaction::TransactionError;
 
 use crate::history::EntityType;
@@ -174,6 +175,14 @@ pub enum AppError {
     StatementChanged {
         lines: Vec<crate::statement::LineId>,
     },
+    #[error(transparent)]
+    Provider(#[from] ProviderError),
+    /// No price provider has this id (DOM-PRICE-PROVIDER).
+    #[error("the price provider doesn't exist")]
+    ProviderNotFound,
+    /// A lookup names a price provider that doesn't exist (DOM-PRICE-PROVIDER 3).
+    #[error("the price provider doesn't exist")]
+    LookupProviderMissing,
     /// A request that names neither or both of two alternatives.
     #[error("the request is invalid")]
     InvalidRequest { code: &'static str },
@@ -237,6 +246,9 @@ impl AppError {
             AppError::NotEligibleForStatement => "import.account_not_eligible",
             AppError::UseBankRefused => "import.use_bank_refused",
             AppError::StatementChanged { .. } => "import.statement_changed",
+            AppError::Provider(e) => e.code(),
+            AppError::ProviderNotFound => "provider.not_found",
+            AppError::LookupProviderMissing => "provider.lookup_provider_missing",
             AppError::InvalidRequest { code } => code,
         }
     }

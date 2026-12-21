@@ -216,6 +216,38 @@ impl fmt::Debug for SecurityDraft {
     }
 }
 
+/// A price provider as entered: validated into a `PriceProvider` by the commands.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ProviderDraft {
+    pub name: String,
+    pub source: String,
+    pub allowed_hosts: Vec<String>,
+}
+
+// Sources are never logged (NFR-SECURITY 9).
+impl fmt::Debug for ProviderDraft {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("ProviderDraft([redacted])")
+    }
+}
+
+/// A commodity's price lookup as entered (DOM-PRICE-PROVIDER 2): the provider, the ISIN
+/// as typed, and the provider's parameters in order.
+#[derive(Clone, PartialEq, Eq)]
+pub struct LookupDraft {
+    pub provider: Option<kuducash_domain::ids::PriceProviderId>,
+    pub isin: Option<String>,
+    pub params: Vec<(String, String)>,
+}
+
+impl fmt::Debug for LookupDraft {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LookupDraft")
+            .field("provider", &self.provider)
+            .finish_non_exhaustive()
+    }
+}
+
 /// The result of `set_price` and `edit_price`: the price, and the one it overwrote
 /// (FEAT-PRICES 3.6).
 #[derive(Clone, PartialEq, Eq)]
@@ -315,6 +347,16 @@ impl<S: BookStore> BookSession<S> {
 
     pub(crate) fn new_id(&self) -> Result<Uuid, AppError> {
         self.ids.new_uuid(self.clock.now())
+    }
+
+    /// Runs a change that is not part of the book's history, such as a price provider
+    /// (DOM-PRICE-PROVIDER 4): one SQL transaction, no history entry, no undo target.
+    pub(crate) fn configure<T>(
+        &self,
+        f: impl FnOnce(&dyn StoreWrite) -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
+        let _serial = self.serial()?;
+        self.store.write(f)
     }
 
     /// Waits for the command running now, then refuses changes when the book is read-only.
