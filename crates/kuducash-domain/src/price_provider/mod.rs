@@ -1,8 +1,13 @@
 //! Price providers: user scripts that fetch prices (DOM-PRICE-PROVIDER).
 
+mod fetch;
 mod lookup;
 mod provider;
 
+pub use fetch::{
+    FetchWarning, FetchedPrice, RawPrice, RawResult, ResultField, ResultReason, check_request_date,
+    validate_result,
+};
 pub use lookup::{Isin, PriceLookup, ProviderParams};
 pub use provider::{
     AllowedHost, AllowedHosts, PriceProvider, ProviderName, ProviderSource, VersionHash,
