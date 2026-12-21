@@ -357,9 +357,12 @@ const title = computed(() =>
           {{ t('price_providers.editor.test_title') }}
         </h2>
         <div class="editor__run">
-          <KButton :disabled="!runnable" aria-describedby="editor-run-hint" @click="runTest">{{
-            t('price_providers.editor.run_test')
-          }}</KButton>
+          <KButton
+            :disabled="!runnable"
+            :aria-describedby="runnable ? undefined : 'editor-run-hint'"
+            @click="runTest"
+            >{{ t('price_providers.editor.run_test') }}</KButton
+          >
           <span v-if="!runnable" id="editor-run-hint" class="editor__hint">{{
             t('price_providers.editor.run_blocked')
           }}</span>
