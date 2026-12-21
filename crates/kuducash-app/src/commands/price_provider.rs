@@ -22,7 +22,7 @@ use crate::session::{BookSession, Committed, LookupDraft, Outcome, ProviderDraft
 use crate::{AppError, Origin, summary};
 
 impl<S: BookStore> BookSession<S> {
-    fn approvals_env(&self) -> Result<&std::sync::Arc<PriceEnv>, AppError> {
+    pub(crate) fn approvals_env(&self) -> Result<&std::sync::Arc<PriceEnv>, AppError> {
         self.price_env().ok_or(AppError::PricesUnavailable)
     }
 

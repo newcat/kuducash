@@ -2512,6 +2512,7 @@ dependencies = [
  "icu_locale_core",
  "icu_normalizer",
  "jiff 1.1.0",
+ "kuducash-app",
  "kuducash-domain",
  "kuducash-import-bank",
  "kuducash-storage-sqlite",

@@ -10,6 +10,8 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use kuducash_app::history::{HistoryEntry, Seq};
 use kuducash_app::ports::BookStore;
+use kuducash_app::price_run::fake::{FakeHttp, FakeMonotonic, FakeScripts};
+use kuducash_app::price_run::{MemoryApprovals, PriceEnv, PriceRuns, ScriptEnd};
 use kuducash_app::session::{BookSession, SplitDraft, TransactionDraft};
 use kuducash_app::{Clock, Origin, RandomIds};
 use kuducash_domain::account::{Account, AccountClass, AccountKind, AccountName, own_balance};
@@ -42,6 +44,25 @@ impl Clock for TestClock {
         *now = t + jiff::SignedDuration::from_millis(1);
         t
     }
+}
+
+/// A price environment of fakes with its own approvals, as on a fresh device.
+pub fn fake_price_env(scripts: Arc<FakeScripts>, http: Arc<FakeHttp>) -> Arc<PriceEnv> {
+    Arc::new(PriceEnv {
+        scripts,
+        http,
+        approvals: Arc::new(MemoryApprovals::default()),
+        runs: PriceRuns::new(4),
+        monotonic: Arc::new(FakeMonotonic::new()),
+    })
+}
+
+/// Scripts whose runs time out and a network answering 404: for tests that don't run.
+pub fn default_price_env() -> Arc<PriceEnv> {
+    fake_price_env(
+        Arc::new(FakeScripts::returning(ScriptEnd::TimedOut)),
+        Arc::new(FakeHttp::new()),
+    )
 }
 
 pub fn d(y: i16, m: i8, day: i8) -> Date {
@@ -129,11 +150,8 @@ impl Fixture {
             Ok(())
         })
         .unwrap();
-        let session = BookSession::new(book, clock.clone(), Arc::new(RandomIds)).with_price_env(
-            Arc::new(kuducash_app::price_run::PriceEnv {
-                approvals: Arc::new(kuducash_app::price_run::MemoryApprovals::default()),
-            }),
-        );
+        let session = BookSession::new(book, clock.clone(), Arc::new(RandomIds))
+            .with_price_env(default_price_env());
         Fixture {
             dir,
             clock,
@@ -173,11 +191,8 @@ impl Fixture {
             kuducash_storage_sqlite::OpenOutcome::Opened(b) => b,
             _ => panic!("expected Opened"),
         };
-        let session = BookSession::new(book, clock.clone(), Arc::new(RandomIds)).with_price_env(
-            Arc::new(kuducash_app::price_run::PriceEnv {
-                approvals: Arc::new(kuducash_app::price_run::MemoryApprovals::default()),
-            }),
-        );
+        let session = BookSession::new(book, clock.clone(), Arc::new(RandomIds))
+            .with_price_env(default_price_env());
         Fixture {
             dir,
             clock,
@@ -192,6 +207,12 @@ impl Fixture {
             salary,
             food,
         }
+    }
+
+    /// The fixture with another price environment (and so another device's approvals).
+    pub fn with_price_env(mut self, env: Arc<PriceEnv>) -> Fixture {
+        self.session = self.session.with_price_env(env);
+        self
     }
 
     pub fn book(&self) -> &Book {

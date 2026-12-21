@@ -315,8 +315,33 @@ impl<F: BookFiles> Library<F> {
     fn close_entry(&self, entry: Entry<F::Store>) -> Result<(), AppError> {
         // During a swap the rewrite holds the book; it closes it when it finds the entry gone.
         match entry.session {
-            Some(session) => self.files.close(unwrap_when_idle(session).into_store()),
+            Some(session) => self
+                .files
+                .close(self.cancel_runs_until_idle(session).into_store()),
             None => Ok(()),
+        }
+    }
+
+    /// Like `unwrap_when_idle`, but first ends the book's price runs, running or waiting,
+    /// with no result (DOM-PRICE-PROVIDER 4.4). A run that registers while the book
+    /// waits to close is cancelled on the next round, so none keeps it open.
+    fn cancel_runs_until_idle(
+        &self,
+        mut session: Arc<BookSession<F::Store>>,
+    ) -> BookSession<F::Store> {
+        let runs = self.price_env.as_ref().map(|env| &env.runs);
+        let book = runs.and_then(|_| self.files.book_id(session.store()).ok());
+        loop {
+            if let (Some(runs), Some(book)) = (runs, book) {
+                runs.cancel_book(book);
+            }
+            match Arc::try_unwrap(session) {
+                Ok(s) => return s,
+                Err(shared) => {
+                    session = shared;
+                    std::thread::sleep(SWAP_POLL);
+                }
+            }
         }
     }
 

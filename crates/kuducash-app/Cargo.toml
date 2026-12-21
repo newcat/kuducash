@@ -23,7 +23,13 @@ serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 
+[features]
+# Fakes of the price-run ports (`price_run::fake`), for other crates' tests.
+test-support = []
+
 [dev-dependencies]
+# The integration tests use the fakes of `price_run::fake`.
+kuducash-app = { path = ".", features = ["test-support"] }
 kuducash-storage-sqlite = { path = "../kuducash-storage-sqlite" }
 kuducash-import-bank = { path = "../kuducash-import-bank" }
 tempfile.workspace = true

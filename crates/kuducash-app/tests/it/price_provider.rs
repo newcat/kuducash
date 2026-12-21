@@ -222,7 +222,6 @@ mod device_approvals {
     use std::sync::Arc;
 
     use kuducash_app::library::Library;
-    use kuducash_app::price_run::{MemoryApprovals, PriceEnv};
     use kuducash_app::session::BookSession;
     use kuducash_app::session::ProviderDraft;
     use kuducash_app::{Origin, RandomIds, SystemClock};
@@ -241,9 +240,7 @@ mod device_approvals {
 
     impl Device {
         fn new(path: &Path) -> Device {
-            let env = Arc::new(PriceEnv {
-                approvals: Arc::new(MemoryApprovals::default()),
-            });
+            let env = crate::common::default_price_env();
             let lib = Library::new(SqliteBookFiles, Arc::new(SystemClock), Arc::new(RandomIds))
                 .with_price_env(env);
             Device {

@@ -186,6 +186,17 @@ pub enum AppError {
     /// This process has no price environment, so providers can't be approved or run.
     #[error("prices from providers aren't available")]
     PricesUnavailable,
+    /// `fetch_price` for a commodity without a provider: the UI only asks for rows that
+    /// have one (DOM-PRICE-PROVIDER 2).
+    #[error("the commodity has no price lookup")]
+    NoPriceLookup,
+    /// A price run was cancelled, or its book closed, before it had a result
+    /// (DOM-PRICE-PROVIDER 4.4).
+    #[error("the price run was cancelled")]
+    RunCancelled,
+    /// A run id that is already running for the same caller.
+    #[error("a price run with this id is already running")]
+    DuplicateRun,
     /// A request that names neither or both of two alternatives.
     #[error("the request is invalid")]
     InvalidRequest { code: &'static str },
@@ -253,6 +264,9 @@ impl AppError {
             AppError::ProviderNotFound => "provider.not_found",
             AppError::LookupProviderMissing => "provider.lookup_provider_missing",
             AppError::PricesUnavailable => "provider.unavailable",
+            AppError::NoPriceLookup => "price_run.no_lookup",
+            AppError::RunCancelled => "price_run.cancelled",
+            AppError::DuplicateRun => "price_run.duplicate_id",
             AppError::InvalidRequest { code } => code,
         }
     }
