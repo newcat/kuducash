@@ -2,6 +2,7 @@
 
 mod decimal;
 mod example;
+mod guide;
 mod http;
 mod json;
 mod limits;
