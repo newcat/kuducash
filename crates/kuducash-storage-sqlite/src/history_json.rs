@@ -58,6 +58,9 @@ struct CommodityJson {
     symbol_key: String,
     name: String,
     scale: u8,
+    isin: Option<String>,
+    price_provider: Option<String>,
+    provider_params: Vec<[String; 2]>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -196,6 +199,9 @@ pub(crate) fn encode(state: &EntityState, scales: &Scales) -> Result<String, Sto
             symbol_key: c.symbol_key(),
             name: c.name().to_owned(),
             scale: c.scale().get(),
+            isin: c.lookup().isin.as_ref().map(|i| i.as_str().to_owned()),
+            price_provider: c.lookup().provider.map(|p| p.to_string()),
+            provider_params: codec::params_to_pairs(&c.lookup().params),
         }),
         EntityState::Transaction(t) => to_text(&encode_txn(t, scales)?),
         EntityState::Price(p) => to_text(&PriceJson {
@@ -366,7 +372,13 @@ pub(crate) fn decode(entity: EntityType, text: &str) -> Result<EntityState, Stor
             if c.scale().get() != j.scale {
                 return Err(bad("state"));
             }
-            EntityState::Commodity(c)
+            let lookup = codec::lookup_from_parts(
+                j.isin.as_deref(),
+                j.price_provider.as_deref(),
+                j.provider_params,
+            )
+            .ok_or_else(|| bad("state"))?;
+            EntityState::Commodity(c.with_lookup(lookup).map_err(|_| bad("state"))?)
         }
         EntityType::Transaction => EntityState::Transaction(decode_txn(from_text(text)?)?),
         EntityType::Price => {
@@ -582,6 +594,35 @@ mod tests {
             r#""void_value":null,"void_amount":null,"bank_ref":null}]}"#,
         );
         assert_eq!(json, expected);
+    }
+
+    #[test]
+    fn commodity_state_json_has_lookup() {
+        use kuducash_domain::ids::PriceProviderId;
+        use kuducash_domain::price_provider::{Isin, PriceLookup, ProviderParams};
+        let fund = acme()
+            .with_lookup(PriceLookup {
+                isin: Some(Isin::parse("IE00BK5BQT80").unwrap()),
+                provider: Some(PriceProviderId::from_uuid(u(77))),
+                params: ProviderParams::new(vec![
+                    ("zone".into(), "eu".into()),
+                    ("alpha".into(), "1".into()),
+                ])
+                .unwrap(),
+            })
+            .unwrap();
+        let json = encode(&EntityState::Commodity(fund.clone()), &scales()).unwrap();
+        assert!(json.contains(r#""isin":"IE00BK5BQT80""#), "{json}");
+        assert!(
+            json.ends_with(r#""provider_params":[["zone","eu"],["alpha","1"]]}"#),
+            "{json}"
+        );
+        assert_eq!(
+            decode(EntityType::Commodity, &json).unwrap(),
+            EntityState::Commodity(fund)
+        );
+        let plain = encode(&EntityState::Commodity(acme()), &scales()).unwrap();
+        assert!(plain.ends_with(r#""isin":null,"price_provider":null,"provider_params":[]}"#));
     }
 
     fn all_states() -> Vec<EntityState> {

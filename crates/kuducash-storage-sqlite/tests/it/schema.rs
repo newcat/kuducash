@@ -27,7 +27,29 @@ const TABLES: &[(&str, &[&str])] = &[
     ),
     (
         "commodity",
-        &["id", "namespace", "symbol", "symbol_key", "name", "scale"],
+        &[
+            "id",
+            "namespace",
+            "symbol",
+            "symbol_key",
+            "name",
+            "scale",
+            "isin",
+            "price_provider_id",
+            "provider_params",
+        ],
+    ),
+    (
+        "price_provider",
+        &[
+            "id",
+            "name",
+            "name_key",
+            "source",
+            "allowed_hosts",
+            "created_at",
+            "updated_at",
+        ],
     ),
     (
         "account",
@@ -235,7 +257,7 @@ fn format_version_and_application_id_are_set() {
     assert_eq!(
         c.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
             .unwrap(),
-        1
+        2
     );
     assert_eq!(
         c.pragma_query_value(None, "application_id", |r| r.get::<_, i64>(0))

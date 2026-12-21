@@ -23,7 +23,7 @@ fn dom_book_ac1_and_dom_data_model_ac1_create_unencrypted_book() {
     )
     .unwrap();
     let meta = book.read(|r| r.meta()).unwrap();
-    assert_eq!((meta.name.as_str(), meta.format_version), ("Household", 1));
+    assert_eq!((meta.name.as_str(), meta.format_version), ("Household", 2));
     assert_eq!(meta.created_at, clock().0);
     assert_eq!(meta.created_with, env!("CARGO_PKG_VERSION"));
     assert_eq!(meta.history_floor_seq, 0);
@@ -45,7 +45,7 @@ fn dom_book_ac1_and_dom_data_model_ac1_create_unencrypted_book() {
     assert_eq!(
         c.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
             .unwrap(),
-        1
+        2
     );
     assert_eq!(count(&c, "book_meta"), 1);
     assert_eq!(count(&c, "book_settings"), 1);
@@ -172,10 +172,10 @@ fn dom_book_ac7_and_dom_data_model_ac12_too_new_is_refused_unchanged() {
     let dir = tempfile::tempdir().unwrap();
     let path = book_path(dir.path(), "B");
     new_book(dir.path(), "B").close().unwrap();
-    raw(&path).pragma_update(None, "user_version", 2).unwrap();
+    raw(&path).pragma_update(None, "user_version", 3).unwrap();
     let before = fs::read(&path).unwrap();
     let outcome = open_book(&path, None).unwrap();
-    assert_eq!(outcome_name(&outcome), "TooNew(2)");
+    assert_eq!(outcome_name(&outcome), "TooNew(3)");
     drop(outcome);
     assert_eq!(fs::read(&path).unwrap(), before);
     assert_eq!(files_in(dir.path()), vec!["B.kuducash"]);
@@ -339,14 +339,14 @@ fn nfr_security_ac22_new_book_is_0600() {
 }
 
 /// A copy of a book taken while a writer had it open: the main file plus its `-wal`,
-/// with `user_version = 2` committed only in the WAL (a newer KuduCash that crashed).
+/// with `user_version = 3` committed only in the WAL (a newer KuduCash that crashed).
 fn crash_snapshot_with_wal(dir: &std::path::Path) -> std::path::PathBuf {
     let source_dir = tempfile::tempdir().unwrap();
     let source = book_path(source_dir.path(), "B");
     new_book(source_dir.path(), "B").close().unwrap();
     let writer = rusqlite::Connection::open(&source).unwrap();
     writer.pragma_update(None, "wal_autocheckpoint", 0).unwrap();
-    writer.pragma_update(None, "user_version", 2).unwrap();
+    writer.pragma_update(None, "user_version", 3).unwrap();
     let target = book_path(dir, "B");
     fs::copy(&source, &target).unwrap();
     let wal = |p: &std::path::Path| std::path::PathBuf::from(format!("{}-wal", p.display()));
@@ -362,7 +362,7 @@ fn a_refused_book_with_a_leftover_wal_stays_unchanged() {
     let wal = std::path::PathBuf::from(format!("{}-wal", path.display()));
     let (book_before, wal_before) = (fs::read(&path).unwrap(), fs::read(&wal).unwrap());
     let outcome = open_book(&path, None).unwrap();
-    assert_eq!(outcome_name(&outcome), "TooNew(2)");
+    assert_eq!(outcome_name(&outcome), "TooNew(3)");
     drop(outcome);
     assert!(fs::read(&path).unwrap() == book_before, "main file changed");
     assert!(wal.exists(), "WAL removed");

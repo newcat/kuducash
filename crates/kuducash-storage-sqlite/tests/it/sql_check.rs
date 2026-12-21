@@ -54,10 +54,10 @@ fn violations(sql: &str) -> Vec<String> {
 
 fn crate_sql() -> Vec<(String, String)> {
     let dir = crate_dir().join("src/sql");
-    let mut sql = vec![(
-        "schema_v1.sql".to_owned(),
-        fs::read_to_string(dir.join("schema_v1.sql")).unwrap(),
-    )];
+    let mut sql: Vec<(String, String)> = ["schema_v1.sql", "schema_v2.sql", "migrate_v2.sql"]
+        .into_iter()
+        .map(|f| (f.to_owned(), fs::read_to_string(dir.join(f)).unwrap()))
+        .collect();
     let queries = fs::read_to_string(dir.join("queries.rs")).unwrap();
     sql.extend(
         string_literals(&queries)

@@ -20,9 +20,18 @@ pub(crate) fn insert(conn: &Connection, c: &Commodity) -> Result<(), StorageErro
             c.symbol_key(),
             c.name(),
             c.scale().get(),
+            c.lookup().isin.as_ref().map(|i| i.as_str()),
+            c.lookup().provider.map(|p| p.to_string()),
+            params_column(c),
         ],
     )?;
     Ok(())
+}
+
+/// The lookup's parameters as the JSON text of the `provider_params` column.
+fn params_column(c: &Commodity) -> String {
+    serde_json::to_string(&codec::params_to_pairs(&c.lookup().params))
+        .expect("pairs of strings always serialize")
 }
 
 impl BookReader<'_> {
@@ -76,11 +85,14 @@ impl BookReader<'_> {
                 r.get::<_, String>(2)?,
                 r.get::<_, String>(3)?,
                 r.get::<_, u8>(4)?,
+                r.get::<_, Option<String>>(5)?,
+                r.get::<_, Option<String>>(6)?,
+                r.get::<_, String>(7)?,
             ))
         })?;
         let mut out = Vec::new();
         for row in rows {
-            let (id, namespace, symbol, name, scale) = row?;
+            let (id, namespace, symbol, name, scale, isin, provider, params) = row?;
             let id = parse_id(&id, CommodityId::parse, "commodity", "id")?;
             let commodity = if namespace == Namespace::Currency.as_str() {
                 let c =
@@ -93,7 +105,15 @@ impl BookReader<'_> {
                 Commodity::security(id, &namespace, &symbol, &name, scale)
                     .map_err(|_| corrupt("commodity", "symbol"))?
             };
-            out.push(commodity);
+            let params: Vec<[String; 2]> = serde_json::from_str(&params)
+                .map_err(|_| corrupt("commodity", "provider_params"))?;
+            let lookup = codec::lookup_from_parts(isin.as_deref(), provider.as_deref(), params)
+                .ok_or_else(|| corrupt("commodity", "isin"))?;
+            out.push(
+                commodity
+                    .with_lookup(lookup)
+                    .map_err(|_| corrupt("commodity", "isin"))?,
+            );
         }
         Ok(out)
     }
@@ -121,6 +141,9 @@ impl BookWriter<'_> {
                 c.symbol_key(),
                 c.name(),
                 c.scale().get(),
+                c.lookup().isin.as_ref().map(|i| i.as_str()),
+                c.lookup().provider.map(|p| p.to_string()),
+                params_column(c),
             ],
         )?)
     }

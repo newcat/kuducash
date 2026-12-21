@@ -754,7 +754,7 @@ fn dom_data_model_ac13_unencrypted_book_is_readable_with_plain_sqlite() {
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    assert_eq!(tables.len(), 14);
+    assert_eq!(tables.len(), 15);
     let mut checked = 0;
     for table in &tables {
         let mut stmt = c.prepare(&format!("SELECT * FROM {table}")).unwrap();
@@ -1005,4 +1005,34 @@ fn bank_refs_in_handles_1200_refs() {
     let found = read_store(&book, |r| r.bank_refs_in(aid(1), &asked));
     assert_eq!(found.len(), 1200);
     assert!(found.contains("R-0") && found.contains("R-1199") && !found.contains("R-1200"));
+}
+
+#[test]
+fn commodity_lookup_round_trips() {
+    use kuducash_domain::ids::PriceProviderId;
+    use kuducash_domain::price_provider::{Isin, PriceLookup, ProviderParams};
+    let dir = tempfile::tempdir().unwrap();
+    let book = new_book(dir.path(), "B");
+    let fund = Commodity::security(cid(30), "FUND", "VWRL", "World", 4)
+        .unwrap()
+        .with_lookup(PriceLookup {
+            isin: Some(Isin::parse("IE00BK5BQT80").unwrap()),
+            provider: Some(PriceProviderId::from_uuid(Uuid::from_u128(77))),
+            params: ProviderParams::new(vec![
+                ("zone".into(), "eu".into()),
+                ("alpha".into(), "1".into()),
+            ])
+            .unwrap(),
+        })
+        .unwrap();
+    book.write(|w| w.insert_commodity(&fund)).unwrap();
+    let read = book.read(|r| r.commodities()).unwrap();
+    let back = read.iter().find(|c| c.id() == fund.id()).unwrap();
+    assert_eq!(back, &fund);
+    assert_eq!(back.lookup().params.as_slice()[0].0, "zone");
+
+    let changed = fund.clone().with_lookup(PriceLookup::default()).unwrap();
+    book.write(|w| w.update_commodity(&changed)).unwrap();
+    let read = book.read(|r| r.commodities()).unwrap();
+    assert_eq!(read.iter().find(|c| c.id() == fund.id()).unwrap(), &changed);
 }

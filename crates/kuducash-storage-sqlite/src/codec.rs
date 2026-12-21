@@ -5,8 +5,10 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use kuducash_domain::account::{AccountClass, AccountKind};
 use kuducash_domain::book::PricePolicy;
+use kuducash_domain::ids::PriceProviderId;
 use kuducash_domain::money::{Scale, format_amount, format_price, parse_amount, parse_price};
 use kuducash_domain::price::PriceSource;
+use kuducash_domain::price_provider::{Isin, PriceLookup, ProviderParams};
 use kuducash_domain::transaction::ReconcileState;
 use rust_decimal::Decimal;
 
@@ -193,5 +195,30 @@ pub fn price_policy_from_text(text: &str) -> Option<PricePolicy> {
         "nearest_in_time" => PricePolicy::NearestInTime,
         "latest_on_or_before" => PricePolicy::LatestOnOrBefore,
         _ => return None,
+    })
+}
+
+/// A lookup's parameters as the JSON array of `[key, value]` pairs both the column and
+/// the history states hold (DOM-PRICE-PROVIDER 2).
+#[must_use]
+pub fn params_to_pairs(params: &ProviderParams) -> Vec<[String; 2]> {
+    params
+        .as_slice()
+        .iter()
+        .map(|(k, v)| [k.clone(), v.clone()])
+        .collect()
+}
+
+/// A lookup from its stored parts; `None` when they break the domain rules.
+#[must_use]
+pub fn lookup_from_parts(
+    isin: Option<&str>,
+    provider: Option<&str>,
+    params: Vec<[String; 2]>,
+) -> Option<PriceLookup> {
+    Some(PriceLookup {
+        isin: isin.map(Isin::parse).transpose().ok()?,
+        provider: provider.map(PriceProviderId::parse).transpose().ok()?,
+        params: ProviderParams::new(params.into_iter().map(|[k, v]| (k, v)).collect()).ok()?,
     })
 }

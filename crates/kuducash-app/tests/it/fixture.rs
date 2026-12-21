@@ -6,10 +6,12 @@ use std::sync::Arc;
 
 use common::d;
 use kuducash_app::history::{HistoryFilter, HistoryKind, HistoryQuery};
+use kuducash_app::ports::BookStore;
 use kuducash_app::session::BookSession;
 use kuducash_app::{Origin, RandomIds, SystemClock};
 use kuducash_domain::ids::TransactionId;
 use kuducash_domain::price::PriceSource;
+use kuducash_domain::price_provider::PriceLookup;
 use kuducash_storage_sqlite::{DumpScope, OpenOutcome, migrate_book};
 use rust_decimal_macros::dec;
 
@@ -89,4 +91,44 @@ fn dom_data_model_ac11_the_v1_fixture_opens_migrates_and_undoes() {
     let after = session.store().read(latest).unwrap();
     assert!(!after.contains(&(d(2026, 2, 3), dec!(215))));
     assert!(after.contains(&(d(2026, 2, 1), dec!(205))));
+}
+
+#[test]
+fn dom_price_provider_ac14_v1_fixture_migrates() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("v1.kuducash");
+    std::fs::copy(fixture_path(), &path).unwrap();
+    let book = match migrate_book(&path, None, &SystemClock, Origin::System).unwrap() {
+        OpenOutcome::Opened(b) => b,
+        _ => panic!("expected the fixture to open"),
+    };
+    assert_eq!(book.scalar_for_tests("PRAGMA user_version").unwrap(), 2);
+    let commodities = book.read(|r| r.commodities()).unwrap();
+    assert!(!commodities.is_empty());
+    assert!(
+        commodities
+            .iter()
+            .all(|c| c.lookup() == &PriceLookup::default())
+    );
+    assert_eq!(
+        book.scalar_for_tests("SELECT count(*) FROM price_provider")
+            .unwrap(),
+        0
+    );
+
+    // The v1 entries still undo: their stored commodity states gained the new fields.
+    // Entry 5 (`create_security`) is the newest commodity entry of the fixture; undo
+    // everything newer first, then it.
+    let session = BookSession::new(book, Arc::new(SystemClock), Arc::new(RandomIds));
+    let mut undone_commodity = false;
+    while let Some(seq) = BookStore::read(session.store(), |r| r.undo_target()).unwrap() {
+        if seq < 5 {
+            break;
+        }
+        session.undo(Origin::System).unwrap();
+        undone_commodity |= seq == 5;
+    }
+    assert!(undone_commodity);
+    let acme = BookStore::read(session.store(), |r| r.commodities()).unwrap();
+    assert!(acme.iter().all(|c| c.is_currency()));
 }

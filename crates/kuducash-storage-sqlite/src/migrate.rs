@@ -153,21 +153,13 @@ mod tests {
         }],
     };
 
+    /// A copy of the frozen v1 fixture: the newest schema is v2 now, so a book made by
+    /// `create_book` is no longer an old one.
     fn v1_book(dir: &std::path::Path) -> std::path::PathBuf {
         let path = dir.join("B.kuducash");
-        create_book(
-            NewBook {
-                path: &path,
-                name: None,
-                default_currency: "EUR",
-                encryption: Encryption::None,
-                origin: Origin::Desktop,
-            },
-            &clock(),
-        )
-        .unwrap()
-        .close()
-        .unwrap();
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fixtures/books/v1.kuducash");
+        fs::copy(fixture, &path).unwrap();
         path
     }
 
@@ -196,9 +188,9 @@ mod tests {
             _ => panic!("expected Opened"),
         };
         assert_eq!(book.read(|r| r.meta()).unwrap().format_version, 2);
-        // The migration is an Audit entry after the creation entry (DOM-HISTORY rule 13).
+        // The migration is an Audit entry after the fixture's 30 entries (DOM-HISTORY rule 13).
         let e: kuducash_app::history::HistoryEntry = book
-            .read_with(|r| kuducash_app::ports::StoreRead::history_entry(r, 2))
+            .read_with(|r| kuducash_app::ports::StoreRead::history_entry(r, 31))
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -253,7 +245,20 @@ mod tests {
     #[test]
     fn a_current_book_is_simply_opened() {
         let dir = tempfile::tempdir().unwrap();
-        let path = v1_book(dir.path());
+        let path = dir.path().join("B.kuducash");
+        create_book(
+            NewBook {
+                path: &path,
+                name: None,
+                default_currency: "EUR",
+                encryption: Encryption::None,
+                origin: Origin::Desktop,
+            },
+            &clock(),
+        )
+        .unwrap()
+        .close()
+        .unwrap();
         match migrate_book(&path, None, &clock(), Origin::Desktop).unwrap() {
             OpenOutcome::Opened(book) => book.close().unwrap(),
             _ => panic!("expected Opened"),

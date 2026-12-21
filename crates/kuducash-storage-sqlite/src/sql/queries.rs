@@ -36,15 +36,18 @@ pub(crate) const UPDATE_BOOK_SETTINGS: &str = "UPDATE book_settings SET
 // --- commodity ---
 
 pub(crate) const INSERT_COMMODITY: &str = "INSERT INTO commodity
-    (id, namespace, symbol, symbol_key, name, scale) VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+    (id, namespace, symbol, symbol_key, name, scale, isin, price_provider_id, provider_params)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)";
 
 pub(crate) const SELECT_COMMODITIES: &str =
-    "SELECT id, namespace, symbol, name, scale FROM commodity ORDER BY id";
+    "SELECT id, namespace, symbol, name, scale, isin, price_provider_id, provider_params
+     FROM commodity ORDER BY id";
 
 pub(crate) const SELECT_COMMODITY_SCALE: &str = "SELECT scale FROM commodity WHERE id = ?1";
 
 pub(crate) const UPDATE_COMMODITY: &str = "UPDATE commodity SET
-    namespace = ?2, symbol = ?3, symbol_key = ?4, name = ?5, scale = ?6 WHERE id = ?1";
+    namespace = ?2, symbol = ?3, symbol_key = ?4, name = ?5, scale = ?6,
+    isin = ?7, price_provider_id = ?8, provider_params = ?9 WHERE id = ?1";
 
 pub(crate) const DELETE_COMMODITY: &str = "DELETE FROM commodity WHERE id = ?1";
 

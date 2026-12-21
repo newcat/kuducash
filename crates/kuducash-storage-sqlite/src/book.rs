@@ -685,6 +685,12 @@ impl Book {
         })
     }
 
+    /// Runs a query that returns one integer, to inspect a book in tests.
+    #[doc(hidden)]
+    pub fn scalar_for_tests(&self, sql: &str) -> Result<i64, StorageError> {
+        self.read(|r| Ok(r.conn().query_row(sql, [], |row| row.get(0))?))
+    }
+
     /// Runs raw SQL, to damage a book on purpose in tests.
     #[doc(hidden)]
     pub fn execute_for_tests(&self, sql: &str) -> Result<usize, StorageError> {

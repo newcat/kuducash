@@ -3,18 +3,21 @@
 use rusqlite::{Connection, Transaction};
 
 use crate::StorageError;
-use crate::sql::SCHEMA_V1;
+use crate::sql::{MIGRATE_V2, SCHEMA_V2};
 
 /// `PRAGMA application_id` of every book: "KUDU" (DOM-BOOK rule 6).
 pub const APPLICATION_ID: i32 = 0x4B55_4455;
 
 /// The highest format version this build reads and writes.
-pub const VMAX: u32 = 1;
+pub const VMAX: u32 = 2;
 
 /// Whether a migration step rewrites the JSON states stored in the history (§5.3).
-#[expect(dead_code, reason = "steps declare it once migrations exist")]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub(crate) enum HistoryStates {
+    #[cfg_attr(
+        not(test),
+        allow(dead_code, reason = "no step leaves the states alone yet")
+    )]
     Unaffected,
     Transformed,
 }
@@ -43,9 +46,19 @@ impl Schema {
 }
 
 pub(crate) const SCHEMA: Schema = Schema {
-    create: SCHEMA_V1,
-    migrations: &[],
+    create: SCHEMA_V2,
+    migrations: &[Migration {
+        to: 2,
+        history: HistoryStates::Transformed,
+        apply: migrate_v2,
+    }],
 };
+
+/// Format 1 to 2: price lookups on commodities and the provider table (DOM-PRICE-PROVIDER).
+fn migrate_v2(tx: &Transaction<'_>) -> Result<(), StorageError> {
+    tx.execute_batch(MIGRATE_V2)?;
+    Ok(())
+}
 
 /// Creates the newest schema in an empty database and stamps its version.
 pub(crate) fn create_schema(tx: &Transaction<'_>, schema: &Schema) -> Result<(), StorageError> {
