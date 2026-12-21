@@ -1053,3 +1053,81 @@ fn user_price_on_ignores_except() {
         None
     );
 }
+
+// --- online prices and the row currency (FEAT-PRICE-PROVIDERS-AC9) ---
+
+#[test]
+fn feat_price_providers_ac9_online_price_keeps_row_currency() {
+    let f = Fixture::new();
+    let (vwce, acct) = add_security(&f, 1, "VWCE");
+    hold(&f, acct, d(2026, 10, 1), dec!(10));
+    put(
+        &f,
+        vwce,
+        f.eur,
+        d(2026, 12, 1),
+        dec!(95.00),
+        PriceSource::User,
+    );
+    put(
+        &f,
+        vwce,
+        f.usd,
+        d(2026, 12, 21),
+        dec!(105.20),
+        PriceSource::Online,
+    );
+    let today = d(2026, 12, 21);
+    let page = update(&f, today, false);
+    let row = page.rows.iter().find(|r| r.commodity == vwce).unwrap();
+    assert_eq!(row.currency, f.eur);
+    let last = row.last.as_ref().unwrap();
+    assert_eq!((last.rate, last.stale), (dec!(95.00), true));
+}
+
+#[test]
+fn feat_price_providers_ac9_online_price_converts_through_usd() {
+    // No direct EUR price: rule 10 goes through USD, the currency of the Online price.
+    // (With a direct EUR price, DOM-PRICE rule 10 never applies; rule 9 keeps the direct one.)
+    let f = Fixture::new();
+    let (vwce, acct) = add_security(&f, 1, "VWCE");
+    hold(&f, acct, d(2026, 10, 1), dec!(10));
+    let today = d(2026, 12, 21);
+    put(&f, vwce, f.usd, today, dec!(105.20), PriceSource::Online);
+    let page = update(&f, today, false);
+    let row = page.rows.iter().find(|r| r.commodity == vwce).unwrap();
+    assert_eq!((row.currency, row.last.is_none()), (f.eur, true));
+
+    put(&f, f.usd, f.eur, today, dec!(0.92), PriceSource::User);
+    let page = update(&f, today, false);
+    let row = page.rows.iter().find(|r| r.commodity == vwce).unwrap();
+    assert_eq!(row.currency, f.eur);
+    assert_eq!(row.last.as_ref().unwrap().rate, dec!(96.784));
+}
+
+#[test]
+fn feat_price_providers_ac9_only_online_prices_fall_back_to_default_currency() {
+    let f = Fixture::new();
+    let (vwce, acct) = add_security(&f, 1, "VWCE");
+    hold(&f, acct, d(2026, 10, 1), dec!(10));
+    put(
+        &f,
+        vwce,
+        f.usd,
+        d(2026, 12, 21),
+        dec!(105.20),
+        PriceSource::Online,
+    );
+    let page = update(&f, d(2026, 12, 21), false);
+    let row = page.rows.iter().find(|r| r.commodity == vwce).unwrap();
+    assert_eq!(row.currency, f.eur);
+}
+
+#[test]
+fn has_provider_reference_flag() {
+    // The DTO test (price_update_row_has_provider_reference in kuducash-api) drives the
+    // flag end to end; here the core's rows carry it as false without a reference.
+    let Ac1 { f, .. } = ac1_book();
+    let page = update(&f, d(2026, 12, 9), false);
+    assert!(page.rows.iter().all(|r| !r.has_provider_reference));
+}

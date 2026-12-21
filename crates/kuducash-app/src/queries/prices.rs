@@ -9,7 +9,7 @@ use jiff::civil::Date;
 use kuducash_domain::account::AccountClass;
 use kuducash_domain::ids::{AccountId, CommodityId, PriceId};
 use kuducash_domain::money::{Commodity, Money, MoneyError};
-use kuducash_domain::price::{Price, PriceLookup, PriceTable, source_rank};
+use kuducash_domain::price::{Price, PriceLookup, PriceSource, PriceTable, source_rank};
 use rust_decimal::Decimal;
 
 use super::register::check_limit;
@@ -373,14 +373,15 @@ impl UpdateCtx {
     }
 
     /// A security's row currency: the currency of its best direct price on any date
-    /// (decision 2); a currency's is the default currency.
+    /// (decision 2); a currency's is the default currency. `Online` prices are ignored: a
+    /// provider's currency never sets the row's (FEAT-PRICE-PROVIDERS-AC9).
     fn row_currency(&self, c: &Commodity) -> CommodityId {
         if c.is_currency() {
             return self.default;
         }
         self.prices
             .iter()
-            .filter(|p| p.commodity == c.id())
+            .filter(|p| p.commodity == c.id() && p.source != PriceSource::Online)
             .min_by_key(|p| {
                 (
                     Reverse(p.date),
