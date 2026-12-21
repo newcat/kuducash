@@ -33,6 +33,8 @@ adapter differs.
 │   ├── kuducash-storage-sqlite/  # SQLite implementation of the ports, migrations
 │   ├── kuducash-api/             # API contract: DTOs, errors, TS type export
 │   ├── kuducash-import-*/        # importers (gnucash, csv, ofx, camt), added per spec
+│   ├── kuducash-price-script/    # price provider scripts: Luau sandbox, host API (ADR 0013)
+│   ├── kuducash-net/             # outbound HTTPS for price providers, address guard (ADR 0013)
 │   └── kuducash-devtools/        # not shipped: v1 fixture builder, reference-book generator, hot-path tests
 ├── apps/
 │   ├── desktop/               # Tauri 2 shell: wires Tauri commands to kuducash-api
@@ -63,9 +65,11 @@ adapter differs.
 | `kuducash-storage-sqlite` | `kuducash-app` (ports), `kuducash-domain`, rusqlite                                                                                                            | Tauri, axum                                                                                                                    |
 | `kuducash-api`            | `kuducash-app`, `kuducash-domain`, serde, ts-rs                                                                                                                | Tauri, axum, rusqlite                                                                                                          |
 | `kuducash-import-*`       | `kuducash-app` (ports and the import model), `kuducash-domain`, parsing crates (`quick-xml`, `flate2`), `rusqlite` (read-only use of foreign files) (ADR 0012) | Tauri, axum, `kuducash-storage-sqlite`, `kuducash-api`                                                                         |
+| `kuducash-price-script`   | `kuducash-app` (ports), `kuducash-domain`, `mlua` with vendored Luau (ADR 0013)                                                                                | Tauri, axum, `kuducash-storage-sqlite`, `kuducash-api`, `kuducash-net`                                                         |
+| `kuducash-net`            | `kuducash-app` (ports), `kuducash-domain`, `reqwest` with `rustls` (ADR 0013)                                                                                  | Tauri, axum, `kuducash-storage-sqlite`, `kuducash-api`                                                                         |
 | `kuducash-devtools`       | `kuducash-app`, `kuducash-storage-sqlite`, `kuducash-domain` (nothing depends on it)                                                                           | Tauri, axum                                                                                                                    |
-| `apps/desktop`            | `kuducash-api`, `kuducash-storage-sqlite`, `kuducash-import-*`, Tauri                                                                                          | axum                                                                                                                           |
-| `apps/server`             | `kuducash-api`, `kuducash-storage-sqlite`, `kuducash-import-*`, axum                                                                                           | Tauri                                                                                                                          |
+| `apps/desktop`            | `kuducash-api`, `kuducash-storage-sqlite`, `kuducash-import-*`, `kuducash-price-script`, `kuducash-net`, Tauri                                                 | axum                                                                                                                           |
+| `apps/server`             | `kuducash-api`, `kuducash-storage-sqlite`, `kuducash-import-*`, `kuducash-price-script`, `kuducash-net`, axum                                                  | Tauri                                                                                                                          |
 | `ui`                      | generated API types, Vue ecosystem                                                                                                                             | Tauri APIs outside `api/` and `platform/` (ESLint `no-restricted-imports`); floats for amounts (ESLint `no-restricted-syntax`) |
 
 Changing these rules requires an ADR.

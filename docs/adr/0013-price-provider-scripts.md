@@ -1,6 +1,6 @@
 # ADR 0013: Luau scripts for price providers, and an outbound HTTPS client
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-21
 - **Relates to:** ADR 0003 (architecture and API), ADR 0005 (money), ADR 0007 (web
   mode), DOM-PRICE-PROVIDER, FEAT-PRICE-PROVIDERS
