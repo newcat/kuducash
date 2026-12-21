@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { getActivePinia } from 'pinia'
 import { afterEach, describe, expect, it } from 'vitest'
 import { KuduCashError } from '@/api/errors'
-import type { PriceProviderDto } from '@/api/generated/types'
+import type { CommodityDto, PriceProviderDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { resetToasts, useToast } from '@/design-system/components/toast'
 import { useDraftsStore } from '@/stores/drafts'
@@ -19,6 +19,27 @@ afterEach(() => {
   resetToasts()
 })
 
+const EUR_COMMODITY: CommodityDto = {
+  id: 'c-eur',
+  namespace: 'CURRENCY',
+  symbol: 'EUR',
+  name: 'Euro',
+  scale: 2,
+  is_currency: true,
+  isin: null,
+  price_provider: null,
+  provider_params: [],
+}
+const VWCE_COMMODITY: CommodityDto = {
+  ...EUR_COMMODITY,
+  id: 'c-vwce',
+  namespace: 'XETRA',
+  symbol: 'VWCE',
+  name: 'Vanguard FTSE All-World',
+  scale: 3,
+  is_currency: false,
+  price_provider: 'pp-bank',
+}
 const NEW = '/settings/price-providers/new'
 const saved = (id = 'pp-new'): PriceProviderDto => provider({ id, name: 'My bank' })
 
@@ -27,6 +48,23 @@ async function open(path: string, over: MockHandlers = {}) {
     path,
     handlers: openBookHandlers({
       get_price_provider: () => provider(),
+      // VWCE uses "My bank", so its test run has a security to start from.
+      list_commodities: () => ({ total: 2, offset: 0, rows: [EUR_COMMODITY, VWCE_COMMODITY] }),
+      price_update_row: () => ({
+        commodity: 'c-vwce',
+        group: 'security',
+        held: true,
+        quantity: '1',
+        has_provider_reference: true,
+        currency: 'c-eur',
+        last: null,
+        value: null,
+      }),
+      test_price_provider: () => ({
+        outcome: { kind: 'script_error', message: 'The bank answered 401', line: 1 },
+        log: '',
+        requests: [],
+      }),
       create_price_provider: () => saved(),
       update_price_provider: (r) => provider({ ...r.draft, id: r.id }),
       approve_price_provider: () => provider({ approved: true }),
@@ -162,9 +200,11 @@ describe('Provider editor', () => {
     expect(screen.getByText('Save or discard your changes first.')).toBeTruthy()
   })
 
-  it('a new provider can run a test before it is saved', async () => {
+  it('a new provider is not held back by approval: only a security to test with is missing', async () => {
     await open(NEW)
-    expect(runButton().disabled).toBe(false)
+    expect(runButton().disabled).toBe(true)
+    expect(screen.queryByText('Approve this provider to run it.')).toBeNull()
+    expect(screen.getByText('Choose a security or currency to test with.')).toBeTruthy()
   })
 
   it('FEAT-PRICE-PROVIDERS-AC19: unsaved changes come back without asking', async () => {
@@ -183,17 +223,29 @@ describe('Provider editor', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('FEAT-PRICE-PROVIDERS-AC15: Mod+S saves and Mod+Enter asks for a test run', async () => {
-    const m = await open(NEW)
-    await fillNew()
-    const section = () => screen.getByRole('region', { name: 'Test run' })
-    expect(section().getAttribute('data-run-requests')).toBe('0')
+  it('FEAT-PRICE-PROVIDERS-AC15: Mod+S saves and Mod+Enter runs the test', async () => {
+    const m = await open('/settings/price-providers/pp-bank')
+    const tests = () => m.client.calls.filter((c) => c.name === 'test_price_provider')
     await userEvent.click(field('Name'))
+    await userEvent.type(field('Name'), '!')
     await userEvent.keyboard('{Control>}{Enter}{/Control}')
-    expect(section().getAttribute('data-run-requests')).toBe('1')
+    await settle()
+    expect(tests()).toHaveLength(1)
+    expect(tests()[0]?.request).toMatchObject({ provider_id: 'pp-bank', commodity_id: 'c-vwce' })
     await userEvent.keyboard('{Control>}s{/Control}')
     await settle()
-    expect(m.client.calls.filter((c) => c.name === 'create_price_provider')).toHaveLength(1)
+    expect(m.client.calls.filter((c) => c.name === 'update_price_provider')).toHaveLength(1)
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC3: a script error of a test run highlights its line, until the script changes', async () => {
+    await open('/settings/price-providers/pp-bank')
+    await userEvent.click(runButton())
+    await settle()
+    expect(screen.getByText('Line 1: The bank answered 401')).toBeTruthy()
+    const lit = () => document.querySelector('.k-textarea__number[data-highlighted]')?.textContent
+    expect(lit()).toBe('1')
+    await userEvent.type(field('Script'), 'x')
+    expect(lit()).toBeUndefined()
   })
 
   it('FEAT-PRICE-PROVIDERS-AC15: every control has a name and the fields are reachable by Tab', async () => {
@@ -205,7 +257,9 @@ describe('Provider editor', () => {
     await userEvent.tab()
     expect(document.activeElement).toBe(field('Script'))
     await userEvent.keyboard('{Escape}{Tab}')
-    expect(document.activeElement).toBe(runButton())
+    expect(document.activeElement).toBe(
+      screen.getByRole('combobox', { name: 'Security or currency' }),
+    )
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy()
   })
 

@@ -400,33 +400,33 @@
     "price_lookup": {
       "duplicate_param_key": "Two parameters have the same name. Give each parameter its own name.",
       "invalid_isin": "That isn't a valid ISIN. An ISIN has 12 characters, such as IE00BK5BQT80.",
-      "invalid_param_key": "A parameter name uses 1 to 32 lower-case letters, digits or underscores.",
-      "invalid_param_value": "A parameter value has 1 to 256 characters and no line breaks.",
+      "invalid_param_key": "Use 1 to 32 lower-case letters, digits or underscores in a parameter name.",
+      "invalid_param_value": "Use 1 to 256 characters, without line breaks, in a parameter value.",
       "isin_on_currency": "A currency has no ISIN. Leave the ISIN empty.",
-      "too_many_params": "A security can have at most 20 parameters."
+      "too_many_params": "A security can have at most 20 parameters. Remove one before saving."
     },
     "price_provider": {
       "approvals_unwritable": "This device couldn't save which providers it approved. Check that the app can write to its settings folder, then try again.",
       "duplicate_name": "Another provider already has this name. Choose a different name.",
-      "host_is_address": "An allowed host must be a name such as api.example.com, not an address made of numbers.",
-      "invalid_host": "One of the allowed hosts isn't a valid host name. Enter it as api.example.com, without https:// or a path.",
-      "invalid_name": "A provider name has 1 to 64 characters.",
-      "invalid_source": "A script has 1 to 65,536 characters.",
+      "host_is_address": "Enter the host as a name, not as an address made of numbers.",
+      "invalid_host": "One of the allowed hosts isn't a valid host name. Enter just the name, without https:// or a path.",
+      "invalid_name": "Use 1 to 64 characters in a provider name.",
+      "invalid_source": "Use 1 to 65,536 characters in a script.",
       "no_hosts": "Add at least one allowed host. The script can only contact the hosts you list.",
       "syntax": "The script has a mistake and can't be saved. Fix line {line}: {message}",
-      "too_many_hosts": "A provider can have at most 10 allowed hosts."
+      "too_many_hosts": "A provider can have at most 10 allowed hosts. Remove one before saving."
     },
     "price_run": {
-      "cancelled": "The fetch was cancelled.",
-      "duplicate_id": "This fetch is already running.",
-      "no_lookup": "This security has no online price provider set.",
+      "cancelled": "The fetch was cancelled. Start it again when you're ready.",
+      "duplicate_id": "This fetch is already running. Wait for it to finish.",
+      "no_lookup": "This security has no online price provider set. Choose one in its Online price section.",
       "not_a_currency": "Prices can only be fetched in a currency. Choose a currency.",
-      "nothing_to_save": "There are no prices to save."
+      "nothing_to_save": "There are no prices to save. Fetch prices first."
     },
     "provider": {
       "lookup_provider_missing": "That price provider no longer exists. Choose another one.",
       "not_found": "That price provider no longer exists. Reload and try again.",
-      "unavailable": "Fetching prices from providers isn't available here."
+      "unavailable": "Fetching prices from providers isn't available here. Open the book in the KuduCash app or on the KuduCash server."
     },
     "recovery_key": {
       "checksum": "That recovery key has a typo. Check each group of characters.",
@@ -2399,6 +2399,33 @@
       "run_blocked": "Approve this provider to run it.",
       "more": "More actions",
       "delete": "Delete provider"
+    },
+    "test": {
+      "commodity": "Security or currency",
+      "price_in": "Price in",
+      "stop": "Stop",
+      "running": "Running the test…",
+      "choose": "Choose a security or currency to test with.",
+      "result": "Result",
+      "log": "Log",
+      "log_note": "Shown only here. Not saved.",
+      "requests": "Requests",
+      "no_requests": "The script made no requests.",
+      "request": "{method} {where} → {status}, {seconds} s",
+      "request_no_answer": "{method} {where} → no answer, {seconds} s",
+      "failed": "The test couldn't be run."
+    },
+    "outcome": {
+      "fetched": "1 {symbol} = {price} {currency} on {date}",
+      "price_is_old": "This price is from {date}.",
+      "no_provider": "No price provider is set.",
+      "invalid_request": "A price can't be fetched for {date}.",
+      "invalid_result": "The provider's answer has a problem in {field}: {reason}",
+      "network_error": "Couldn't reach {host}: {reason}",
+      "timed_out": "The provider took too long and was stopped.",
+      "limit_memory": "The script used too much memory and was stopped.",
+      "limit_requests": "The script made too many requests and was stopped.",
+      "limit_response_size": "An answer from the website was too large and the script was stopped."
     }
   },
   "search": {

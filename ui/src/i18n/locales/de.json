@@ -400,33 +400,33 @@
     "price_lookup": {
       "duplicate_param_key": "Zwei Parameter haben denselben Namen. Gib jedem Parameter einen eigenen Namen.",
       "invalid_isin": "Das ist keine gültige ISIN. Eine ISIN hat 12 Zeichen, zum Beispiel IE00BK5BQT80.",
-      "invalid_param_key": "Ein Parametername besteht aus 1 bis 32 Kleinbuchstaben, Ziffern oder Unterstrichen.",
-      "invalid_param_value": "Ein Parameterwert hat 1 bis 256 Zeichen und keine Zeilenumbrüche.",
+      "invalid_param_key": "Verwende für einen Parameternamen 1 bis 32 Kleinbuchstaben, Ziffern oder Unterstriche.",
+      "invalid_param_value": "Verwende für einen Parameterwert 1 bis 256 Zeichen ohne Zeilenumbrüche.",
       "isin_on_currency": "Eine Währung hat keine ISIN. Lass die ISIN leer.",
-      "too_many_params": "Ein Wertpapier kann höchstens 20 Parameter haben."
+      "too_many_params": "Ein Wertpapier kann höchstens 20 Parameter haben. Entferne vor dem Speichern einen."
     },
     "price_provider": {
       "approvals_unwritable": "Dieses Gerät konnte nicht speichern, welche Anbieter es freigegeben hat. Prüfe, ob die App in ihren Einstellungsordner schreiben darf, und versuche es erneut.",
       "duplicate_name": "Ein anderer Anbieter hat bereits diesen Namen. Wähle einen anderen Namen.",
-      "host_is_address": "Ein erlaubter Host muss ein Name wie api.example.com sein, keine Adresse aus Zahlen.",
-      "invalid_host": "Einer der erlaubten Hosts ist kein gültiger Hostname. Gib ihn als api.example.com ein, ohne https:// und ohne Pfad.",
-      "invalid_name": "Ein Anbietername hat 1 bis 64 Zeichen.",
-      "invalid_source": "Ein Skript hat 1 bis 65.536 Zeichen.",
+      "host_is_address": "Gib den Host als Namen ein, nicht als Adresse aus Zahlen.",
+      "invalid_host": "Einer der erlaubten Hosts ist kein gültiger Hostname. Gib nur den Namen ein, ohne https:// und ohne Pfad.",
+      "invalid_name": "Verwende für einen Anbieternamen 1 bis 64 Zeichen.",
+      "invalid_source": "Verwende für ein Skript 1 bis 65.536 Zeichen.",
       "no_hosts": "Füge mindestens einen erlaubten Host hinzu. Das Skript kann nur die aufgeführten Hosts erreichen.",
       "syntax": "Das Skript enthält einen Fehler und kann nicht gespeichert werden. Korrigiere Zeile {line}: {message}",
-      "too_many_hosts": "Ein Anbieter kann höchstens 10 erlaubte Hosts haben."
+      "too_many_hosts": "Ein Anbieter kann höchstens 10 erlaubte Hosts haben. Entferne vor dem Speichern einen."
     },
     "price_run": {
-      "cancelled": "Der Abruf wurde abgebrochen.",
-      "duplicate_id": "Dieser Abruf läuft bereits.",
-      "no_lookup": "Für dieses Wertpapier ist kein Online-Kursanbieter eingestellt.",
+      "cancelled": "Der Abruf wurde abgebrochen. Starte ihn erneut, wenn du so weit bist.",
+      "duplicate_id": "Dieser Abruf läuft bereits. Warte, bis er fertig ist.",
+      "no_lookup": "Für dieses Wertpapier ist kein Online-Kursanbieter eingestellt. Wähle einen im Abschnitt Online-Kurs.",
       "not_a_currency": "Kurse können nur in einer Währung abgerufen werden. Wähle eine Währung.",
-      "nothing_to_save": "Es gibt keine Kurse zum Speichern."
+      "nothing_to_save": "Es gibt keine Kurse zum Speichern. Rufe zuerst Kurse ab."
     },
     "provider": {
       "lookup_provider_missing": "Dieser Kursanbieter existiert nicht mehr. Wähle einen anderen.",
       "not_found": "Dieser Kursanbieter existiert nicht mehr. Lade neu und versuche es erneut.",
-      "unavailable": "Das Abrufen von Kursen bei Anbietern ist hier nicht verfügbar."
+      "unavailable": "Das Abrufen von Kursen bei Anbietern ist hier nicht verfügbar. Öffne das Buch in der KuduCash-App oder auf dem KuduCash-Server."
     },
     "recovery_key": {
       "checksum": "Dieser Wiederherstellungsschlüssel enthält einen Tippfehler. Prüfen Sie jede Zeichengruppe.",
@@ -2399,6 +2399,33 @@
       "run_blocked": "Gib diesen Anbieter frei, um ihn auszuführen.",
       "more": "Weitere Aktionen",
       "delete": "Anbieter löschen"
+    },
+    "test": {
+      "commodity": "Wertpapier oder Währung",
+      "price_in": "Kurs in",
+      "stop": "Stopp",
+      "running": "Test läuft…",
+      "choose": "Wähle ein Wertpapier oder eine Währung zum Testen.",
+      "result": "Ergebnis",
+      "log": "Protokoll",
+      "log_note": "Nur hier sichtbar. Wird nicht gespeichert.",
+      "requests": "Anfragen",
+      "no_requests": "Das Skript hat keine Anfragen gestellt.",
+      "request": "{method} {where} → {status}, {seconds} s",
+      "request_no_answer": "{method} {where} → keine Antwort, {seconds} s",
+      "failed": "Der Test konnte nicht ausgeführt werden."
+    },
+    "outcome": {
+      "fetched": "1 {symbol} = {price} {currency} am {date}",
+      "price_is_old": "Dieser Kurs ist vom {date}.",
+      "no_provider": "Es ist kein Kursanbieter gesetzt.",
+      "invalid_request": "Für den {date} kann kein Kurs abgerufen werden.",
+      "invalid_result": "Die Antwort des Anbieters hat ein Problem bei {field}: {reason}",
+      "network_error": "{host} war nicht erreichbar: {reason}",
+      "timed_out": "Der Anbieter hat zu lange gebraucht und wurde gestoppt.",
+      "limit_memory": "Das Skript hat zu viel Speicher gebraucht und wurde gestoppt.",
+      "limit_requests": "Das Skript hat zu viele Anfragen gestellt und wurde gestoppt.",
+      "limit_response_size": "Eine Antwort der Website war zu groß, das Skript wurde gestoppt."
     }
   },
   "search": {

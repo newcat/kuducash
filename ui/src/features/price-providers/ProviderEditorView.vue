@@ -22,6 +22,7 @@ import ViewHeader from '@/shell/ViewHeader.vue'
 import { useConnectionStore } from '@/stores/connection'
 import { useDraftsStore } from '@/stores/drafts'
 import DeleteProviderDialog from './DeleteProviderDialog.vue'
+import TestRunPanel from './TestRunPanel.vue'
 import {
   canApprove,
   canRunTest,
@@ -31,6 +32,7 @@ import {
   hostErrors,
   isDirty,
   isEditorDraft,
+  parseHosts,
   wholeNumber,
   toDto,
   type EditorDraft,
@@ -149,7 +151,7 @@ const sourceText = computed(() =>
       })
     : sourceError.value,
 )
-const highlightLine = computed(() => syntax.value?.line ?? null)
+const highlightLine = computed(() => syntax.value?.line ?? testLine.value)
 
 function message(e: KuduCashError): string {
   const key = `error.${e.code}`
@@ -222,13 +224,22 @@ async function approve(): Promise<void> {
   }
 }
 
-// --- Test run (the panel arrives with FEAT-PRICE-PROVIDERS 3.4's task; Mod+Enter asks for it) ---
-const runnable = computed(() =>
+// --- Test run (FEAT-PRICE-PROVIDERS 3.4): the panel runs the script as typed ---
+const panel = ref<{ run: () => Promise<void> } | null>(null)
+const canRun = computed(() =>
   canRunTest({ isNew, approved: provider.data.value?.approved === true }),
 )
-const runRequests = ref(0)
+/** The line a test run's script error points at; any edit of the script clears it. */
+const testLine = ref<number | null>(null)
+watch(
+  () => draft.source,
+  () => {
+    testLine.value = null
+  },
+)
+const testHosts = computed(() => parseHosts(draft.hosts))
 function runTest(): void {
-  if (runnable.value) runRequests.value++
+  void panel.value?.run()
 }
 
 function onKeydown(e: KeyboardEvent): void {
@@ -348,26 +359,14 @@ const title = computed(() =>
         </div>
       </div>
 
-      <section
-        class="editor__test"
-        aria-labelledby="editor-test-title"
-        :data-run-requests="runRequests"
-      >
-        <h2 id="editor-test-title" class="editor__test-title">
-          {{ t('price_providers.editor.test_title') }}
-        </h2>
-        <div class="editor__run">
-          <KButton
-            :disabled="!runnable"
-            :aria-describedby="runnable ? undefined : 'editor-run-hint'"
-            @click="runTest"
-            >{{ t('price_providers.editor.run_test') }}</KButton
-          >
-          <span v-if="!runnable" id="editor-run-hint" class="editor__hint">{{
-            t('price_providers.editor.run_blocked')
-          }}</span>
-        </div>
-      </section>
+      <TestRunPanel
+        ref="panel"
+        :provider-id="providerId"
+        :source="draft.source"
+        :hosts="testHosts"
+        :can-run="canRun"
+        @highlight="testLine = $event"
+      />
     </template>
 
     <DeleteProviderDialog
@@ -391,8 +390,7 @@ const title = computed(() =>
   flex-direction: column;
   gap: var(--k-space-5);
 }
-.editor__approve,
-.editor__run {
+.editor__approve {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -401,14 +399,5 @@ const title = computed(() =>
 .editor__hint {
   color: var(--k-color-text-muted);
   font-size: var(--k-text-sm);
-}
-.editor__test {
-  display: flex;
-  flex-direction: column;
-  gap: var(--k-space-3);
-}
-.editor__test-title {
-  margin: 0;
-  font-size: var(--k-text-lg);
 }
 </style>
