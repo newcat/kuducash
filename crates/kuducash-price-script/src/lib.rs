@@ -6,6 +6,7 @@
 mod contract;
 mod decimal;
 mod errors;
+mod http;
 mod json;
 mod log;
 mod vm;

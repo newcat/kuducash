@@ -6,6 +6,7 @@ use kuducash_domain::price_provider::{RawPrice, RawResult};
 use mlua::{Lua, Result, Table, Value};
 
 use crate::decimal::LuaDecimal;
+use crate::http::NetworkFailures;
 
 /// The longest error message, in characters (DOM-PRICE-PROVIDER 3.5).
 const MAX_MESSAGE_CHARS: usize = 500;
@@ -84,12 +85,22 @@ pub(crate) enum Raised {
     Other(String),
 }
 
-/// Maps a raised value to `ScriptError`. `line` is that of the innermost script frame, and
-/// absent when Luau gave no position.
-pub(crate) fn script_error(raised: &Raised) -> ScriptEnd {
+/// Maps a raised value to `ScriptError`, or to `NetworkError` for a network failure the
+/// script didn't catch. `line` is that of the innermost script frame, and absent when Luau
+/// gave no position.
+pub(crate) fn script_error(lua: &Lua, raised: &Raised) -> ScriptEnd {
     match raised {
         Raised::Text(text) => {
             let (line, message) = split_position(text);
+            let network_host = lua
+                .app_data_ref::<NetworkFailures>()
+                .and_then(|failures| failures.host_of(message).map(str::to_owned));
+            if let Some(host) = network_host {
+                return ScriptEnd::NetworkError {
+                    host,
+                    reason: truncate(message),
+                };
+            }
             ScriptEnd::ScriptError {
                 message: truncate(message),
                 line,

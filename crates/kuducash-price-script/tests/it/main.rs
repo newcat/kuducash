@@ -1,6 +1,8 @@
 //! Integration tests of the Luau engine through the `PriceScripts` port.
 
 mod decimal;
+mod example;
+mod http;
 mod json;
 mod sandbox;
 
@@ -23,8 +25,12 @@ pub fn commodity() -> ScriptCommodity {
 
 /// Runs `source` once with fakes for everything outside the VM.
 pub fn run(source: &str) -> ScriptRun {
-    let hosts = AllowedHosts::new(vec!["api.example.com".into()]).unwrap();
-    let http = FakeHttp::new();
+    run_with(source, &["api.example.com"], &FakeHttp::new())
+}
+
+/// Runs `source` once with these allowed hosts and network.
+pub fn run_with(source: &str, hosts: &[&str], http: &FakeHttp) -> ScriptRun {
+    let hosts = AllowedHosts::new(hosts.iter().map(|h| (*h).to_owned()).collect()).unwrap();
     let clock = FakeMonotonic::new();
     let cancel = RunCancel::new();
     LuauScripts::new().run(ScriptJob {
@@ -34,7 +40,7 @@ pub fn run(source: &str) -> ScriptRun {
         currency: "EUR".into(),
         date: "2026-12-21".parse().unwrap(),
         monotonic: &clock,
-        http: &http,
+        http,
         cancel: &cancel,
     })
 }

@@ -13,7 +13,14 @@ mlua.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
+# Parsing and joining provider URLs (DOM-PRICE-PROVIDER 5.1).
+url.workspace = true
 
 [dev-dependencies]
 kuducash-app = { path = "../kuducash-app", features = ["test-support"] }
 jiff.workspace = true
+# The example script runs through a session on a real book (DOM-PRICE-PROVIDER-AC5).
+kuducash-storage-sqlite = { path = "../kuducash-storage-sqlite" }
+tempfile.workspace = true
+uuid.workspace = true
+rust_decimal_macros.workspace = true

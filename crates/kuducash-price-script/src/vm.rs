@@ -1,10 +1,13 @@
 //! One run: a fresh Luau VM, the sandbox and the globals allowlist (DOM-PRICE-PROVIDER 4.1,
-//! 4.2). Memory and wall-time limits and the `http` table join in Tasks 11 and 12.
+//! 4.2). Memory and wall-time limits join in Task 12.
+
+use std::cell::RefCell;
 
 use kuducash_app::price_run::ports::{ScriptEnd, ScriptJob, ScriptRun, SyntaxError};
 use mlua::{Function, Lua, LuaOptions, MultiValue, StdLib, Table, Value, chunk::ChunkMode};
 
 use crate::contract::{self, CHUNK_NAME, Raised};
+use crate::http::{self, HttpHost};
 use crate::log::{self, LogBuffer};
 use crate::{decimal, errors, json};
 
@@ -35,7 +38,7 @@ const BASE_GLOBALS: &[&str] = &[
 
 /// The libraries a script may use, and the host functions installed by this crate.
 const LIBRARIES: &[&str] = &["string", "table", "math", "utf8", "bit32", "buffer"];
-const HOST_GLOBALS: &[&str] = &["log", "json", "decimal"];
+const HOST_GLOBALS: &[&str] = &["log", "json", "decimal", "http"];
 
 /// The Lua side of error handling, run before the script, given `convert` (see `errors`).
 ///
@@ -156,44 +159,63 @@ fn host_failure(error: mlua::Error) -> SyntaxError {
 
 pub(crate) fn run(job: &ScriptJob<'_>) -> ScriptRun {
     let log = LogBuffer::default();
-    let end = run_script(job, &log)
+    let host = HttpHost {
+        hosts: job.allowed_hosts,
+        http: job.http,
+        cancel: job.cancel,
+        clock: job.monotonic,
+        records: RefCell::new(Vec::new()),
+    };
+    let end = run_script(job, &log, &host)
         .unwrap_or_else(|e| contract::plain_error(&format!("The script engine failed: {e}")));
     ScriptRun {
         end,
         log: log.take(),
-        requests: Vec::new(),
+        requests: host.records.into_inner(),
     }
 }
 
-fn run_script(job: &ScriptJob<'_>, log: &LogBuffer) -> mlua::Result<ScriptEnd> {
+fn run_script(
+    job: &ScriptJob<'_>,
+    log: &LogBuffer,
+    host: &HttpHost<'_>,
+) -> mlua::Result<ScriptEnd> {
     let lua = new_lua()?;
-    log::install(&lua, log)?;
-    decimal::install(&lua)?;
-    json::install(&lua)?;
-    // The wrappers go in before the sandbox freezes the globals, so `_G.pcall` is the
-    // wrapper too.
-    let protect = install_errors(&lua)?;
-    restrict(&lua)?;
+    // The `http` functions borrow the job, so they live in a scope that ends with the run.
+    lua.scope(|scope| {
+        log::install(&lua, log)?;
+        decimal::install(&lua)?;
+        json::install(&lua)?;
+        http::install(&lua, scope, host)?;
+        // The wrappers go in before the sandbox freezes the globals, so `_G.pcall` is the
+        // wrapper too.
+        let protect = install_errors(&lua)?;
+        restrict(&lua)?;
+        call_fetch(&lua, &protect, job)
+    })
+}
 
-    let chunk = match load(&lua, job.source) {
+/// Runs the chunk, then its `fetch`.
+fn call_fetch(lua: &Lua, protect: &Function, job: &ScriptJob<'_>) -> mlua::Result<ScriptEnd> {
+    let chunk = match load(lua, job.source) {
         Ok(chunk) => chunk,
         Err(mlua::Error::SyntaxError { message, .. }) => {
-            return Ok(contract::script_error(&Raised::Text(message)));
+            return Ok(contract::script_error(lua, &Raised::Text(message)));
         }
         Err(e) => return Err(e),
     };
-    if let Called::Raised(raised) = protected(&protect, chunk, MultiValue::new())? {
-        return Ok(contract::script_error(&raised));
+    if let Called::Raised(raised) = protected(protect, chunk, MultiValue::new())? {
+        return Ok(contract::script_error(lua, &raised));
     }
     let Value::Function(fetch) = lua.globals().get::<Value>("fetch")? else {
         return Ok(contract::plain_error("This script has no fetch function."));
     };
 
-    let commodity: Table = contract::commodity_table(&lua, job)?;
-    let request: Table = contract::request_table(&lua, job)?;
+    let commodity: Table = contract::commodity_table(lua, job)?;
+    let request: Table = contract::request_table(lua, job)?;
     let args = MultiValue::from_iter([Value::Table(commodity), Value::Table(request)]);
-    Ok(match protected(&protect, fetch, args)? {
+    Ok(match protected(protect, fetch, args)? {
         Called::Returned(value) => ScriptEnd::Returned(contract::read_result(&value)),
-        Called::Raised(raised) => contract::script_error(&raised),
+        Called::Raised(raised) => contract::script_error(lua, &raised),
     })
 }

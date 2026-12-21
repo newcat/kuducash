@@ -2654,10 +2654,15 @@ dependencies = [
  "jiff 1.1.0",
  "kuducash-app",
  "kuducash-domain",
+ "kuducash-storage-sqlite",
  "mlua",
  "rust_decimal",
+ "rust_decimal_macros",
  "serde",
  "serde_json",
+ "tempfile",
+ "url",
+ "uuid",
 ]
 
 [[package]]
