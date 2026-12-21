@@ -44,6 +44,7 @@ rustix = { version = "1", features = ["process"] }
 fs4 = { version = "1", default-features = false, features = ["sync"] }
 quick-xml = "0.42"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+mlua = { version = "0.12", features = ["luau", "send"] }
 
 # PBKDF2 with 256,000 rounds (SQLCipher 4) takes seconds per derivation in an
 # unoptimised build; optimising dependencies keeps encrypted-book tests fast.
