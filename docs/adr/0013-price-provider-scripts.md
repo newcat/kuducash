@@ -39,10 +39,12 @@ capabilities the stack doesn't have yet:
    Luau numbers. This follows ADR 0005 inside the scripts.
 3. **HTTP client: `reqwest`** with `rustls`, used as a blocking client on a dedicated
    thread pool so that it never runs inside the book's single writer. It is restricted
-   to HTTPS. A custom DNS resolver refuses loopback, private, link-local and unspecified
-   addresses, so the address that gets checked is the address that gets connected to.
-   Redirects are followed manually, and each target is checked against the provider's
-   allowed hosts.
+   to HTTPS. A custom DNS resolver admits only globally routable unicast addresses (no
+   address in the IANA special-purpose registries, with embedded IPv4 forms judged by
+   their IPv4 address; DOM-PRICE-PROVIDER 5.1), so the address that gets checked is the
+   address that gets connected to. Redirects are followed manually: each target is
+   checked against the provider's allowed hosts, and headers are dropped across hosts.
+   Request timeouts are capped by the run's remaining wall time.
 4. **Crate layout.** Two new crates, `kuducash-price-script` (the engine, the sandbox,
    the host API and result validation) and `kuducash-net` (the HTTPS client, the DNS
    guard and the limits). Both implement ports owned by `kuducash-app`, and the
@@ -54,7 +56,9 @@ capabilities the stack doesn't have yet:
    | `kuducash-price-script`, `kuducash-net` | `kuducash-app` (ports), `kuducash-domain`, `mlua` (script), `reqwest`/`rustls` (net) | Tauri, axum, `kuducash-storage-sqlite`, `kuducash-api` |
 
    `kuducash-price-script` depends on `kuducash-net` only through the HTTP port of
-   `kuducash-app`, so the sandbox tests can run against a fake network.
+   `kuducash-app`, so the sandbox tests can run against a fake network. The rows of
+   `apps/desktop` and `apps/server` gain both crates, which they hand to `kuducash-app`
+   as port implementations.
 
 ## Alternatives considered
 

@@ -92,15 +92,19 @@ exactly what came back, save. Fetching then takes one action a month.
    a fixed price, with comments pointing to the guide. **Allowed hosts** starts empty.
 3. **Save** (primary): validates and saves. On a new provider, this creates and approves
    it (DOM-PRICE-PROVIDER 6.3). The script is saved even if it fails at run time, but a
-   Luau syntax error blocks saving: "Line 12: expected 'end'". Leaving the editor with
-   unsaved changes asks to keep or discard them (UX-APP-SHELL 4.6 drafts).
+   Luau syntax error blocks saving: "Line 12: expected 'end'".
+   - **Unsaved changes** follow UX-APP-SHELL 4.6 and 4.7. Leaving the editor keeps them
+     as a draft for the session, without asking, and coming back restores them. Closing
+     or locking with a draft asks as 4.7 says ("Discard your unsaved changes to the
+     provider "My bank"?"). Drafts are held in memory only, never written to disk or
+     browser storage, because a draft may contain a key.
 4. **Test run** panel, below the script:
    - **Security or currency** (`KCombobox`), default: the first commodity that uses this
      provider, otherwise none. **Price in**: default as FEAT-PRICES 3.5.
    - **Run test** runs the script **as currently typed, without saving it**, with the
      chosen commodity's lookup fields and request (price-in currency, the UI's today).
      It saves nothing. The panel shows a progress state with **Stop** while running.
-   - **Result:** for `Fetched`, "1 VWCE = 98.4120 EUR on 21 Dec 2026", plus warnings
+   - **Result:** for `Fetched`, "1 VWCE = 98.412 EUR on 21 Dec 2026", plus warnings
      ("This price is from 10 Dec 2026."). For a failure, the plain message of
      DOM-PRICE-PROVIDER (for example "Line 7: The bank answered 401"), with the line
      highlighted in the script.
@@ -110,8 +114,10 @@ exactly what came back, save. Fetching then takes one action a month.
      api.mybank.example/funds/12345 → 200, 0.4 s"). Query strings are not shown, since
      they often carry keys.
    - Run test is allowed only when the provider as saved is approved on this device, or
-     the provider is new. Otherwise it's disabled, with "Approve this provider to run
-     it." The test uses the typed hosts and script.
+     the provider is new (not saved yet). Otherwise it's disabled, with "Approve this
+     provider to run it." The test uses the typed hosts and script. The core enforces
+     the same rule (7.4), so the UI's check is only a convenience.
+   - **Stop** cancels the run (`cancel_price_run`, 7.4).
 5. **Approval banner:** on a provider that isn't approved on this device, a
    `KInlineMessage` (warning) at the top of the editor: "This provider was written or
    changed somewhere else. Read the script and the hosts it contacts before you approve
@@ -124,43 +130,55 @@ exactly what came back, save. Fetching then takes one action a month.
 ### 4. Fetching prices (amendment to FEAT-PRICES section 3)
 
 1. **Update prices header:** the primary action **Fetch prices** (amending FEAT-PRICES
-   3.1, which had none). It shows when at least one listed row has a provider. It is
+   3.1, which had none). It shows when at least one listed row has a provider reference
+   (DOM-PRICE-PROVIDER 2.3), so that a deleted provider still shows up as an outcome. It is
    enabled only while the date bar shows the UI's today: otherwise it's disabled with
    "Fetching gets today's prices. Set the date to today."
 2. **Which rows:** every listed row (FEAT-PRICES 3.3, including "Not held" rows when shown)
-   whose commodity has a provider. For each, the request is (row currency, today). For
-   currency rows, the row currency is the book's default currency.
-3. **Running:** the UI calls `fetch_price` for each row, **up to 4 at a time**, in row
-   order. Each row shows its own state in a new column **Online**: a spinner, then the
-   outcome (4.5). The header button becomes **Stop**, which stops new calls. Calls
-   already running finish, and their results count.
-4. **Saving:** when every row is done (or Stop was pressed and the running calls have
+   whose commodity has a provider reference. For each, the request is (row currency,
+   today). For currency rows, the row currency is the book's default currency.
+3. **Row currency isn't changed by fetching** (amendment to FEAT-PRICES 3.5): it is the
+   currency of the commodity's most recent price **other than `Online`** (by date, then
+   DOM-PRICE rule 9), otherwise the book's default currency. A provider that quotes VWCE
+   in USD therefore leaves its row in EUR. The row keeps requesting EUR, and Last price
+   and Value stay in EUR, converted through the USD rate if there is one.
+4. **Running:** the UI calls `fetch_price` for each row, **up to 4 at a time**, in row
+   order, each with its own `run_id`. Each row shows its own state in a new column
+   **Online**: a spinner, then the outcome (4.6). The header button becomes **Stop**,
+   which stops new calls. Calls already running finish, and their results count.
+5. **Saving:** when every row is done (or Stop was pressed and the running calls have
    finished), the UI calls `save_fetched_prices` once with all `Fetched` results. That
    one command writes all prices as `Online` prices (DOM-PRICE rule 2 replaces an
    existing `Online` price with the same key) and **one history entry**, "Fetched 7
    prices". A toast says "Fetched 7 prices. 2 couldn't be fetched." with **Undo**, which
    undoes the whole fetch. With no `Fetched` results, nothing is saved, and the toast says
-   "No prices could be fetched." Leaving the view or locking the book before saving
-   discards the results. Nothing is saved.
-5. **Row outcomes** in the Online column:
+   "No prices could be fetched."
+   - **Leaving the view or locking the book** before saving cancels the running calls
+     (`cancel_price_run`) and discards the results. Nothing is saved.
+   - **A result that can't be saved any more**, because its commodity or currency was
+     deleted, or the result no longer passes validation, is skipped. The others are
+     saved. That row shows "Couldn't save: VWCE was changed while fetching. Fetch again."
+     and the toast counts it among those that couldn't be fetched.
+6. **Row outcomes** in the Online column:
    - `Fetched`: `check` icon and "Fetched". Last price and Value update after saving
      (FEAT-PRICES 3.4). If the returned currency differs from the row's, the cell says
-     "Saved as 1 VWCE = 105.20 USD", because Last price in the row's currency may not
-     change. If valuation then has no path from USD to the row currency (DOM-PRICE rule
+     "Saved as 1 VWCE = 105.20 USD", because the row stays in its own currency (4.3).
+     If valuation then has no path from USD to the row currency (DOM-PRICE rule
      10), it adds "There's no USD rate to convert it. Add a provider for USD or add a
      rate."
    - `PriceIsOld`: as Fetched, plus "This price is from 10 Dec 2026."
-   - `NoProvider` (dangling reference): "Provider deleted. Choose another one."
-     (linking to the Online price section, 5.1).
+   - `NoProvider` (a reference to a deleted provider): "Provider deleted. Choose another
+     one." (linking to the Online price section, 5.1).
    - `NeedsApproval`: "Needs your approval" (link to the editor).
-   - `ScriptError`, `InvalidResult`, `NetworkError`, `TimedOut`, `LimitExceeded`:
+   - `InvalidRequest`, `ScriptError`, `InvalidResult`, `NetworkError`, `TimedOut`,
+     `LimitExceeded`:
      `triangle-alert` icon, "Couldn't fetch", and the message of DOM-PRICE-PROVIDER in a
      tooltip and in the row's accessible description, with a link **Open provider**.
-6. Rows without a provider show nothing in the Online column. Typing prices works as
+7. Rows without a provider reference show nothing in the Online column. Typing prices works as
    before during and after a fetch (FEAT-PRICES 3.6). A price typed while a fetch is
    running is saved at once as a `User` price. A fetched `Online` price for the same day
    doesn't override it (DOM-PRICE rule 9 precedence).
-7. **Screen readers:** the start ("Fetching 9 prices"), and the end with the toast's text,
+8. **Screen readers:** the start ("Fetching 9 prices"), and the end with the toast's text,
    are announced (polite). Single rows aren't announced.
 
 ### 5. Online price on a commodity (amendment to FEAT-PRICES section 4)
@@ -179,9 +197,11 @@ exactly what came back, save. Fetching then takes one action a month.
    - **Parameters:** an editable list of key and value rows, with **Add parameter** and
      a remove button per row. Help text: "Values your provider needs, such as a fund
      number. Don't put passwords or keys here: they're kept in the change history."
-   - **Save** runs `set_price_lookup`, one history entry, undoable (P5). **Test** runs
-     the chosen provider with the values as typed and shows the result as in 3.4, if the
-     provider is approved.
+   - **Save** runs `set_price_lookup`, one history entry, undoable (P5).
+   - **Test** runs the chosen provider **as saved**, with the ISIN and parameters as
+     typed, and shows the result as in 3.4. It calls `test_price_provider` with the
+     provider's id, so the core refuses it with "Approve this provider to run it" unless
+     the provider is approved on this device.
 3. The palette command `prices.fetch` ("Fetch prices") opens Update prices with today's
    date and starts fetching. `commodity.editOnlinePrice` ("Edit online price…") is
    available on a commodity's price list.
@@ -208,26 +228,38 @@ are generated (`just gen`). Decimals are strings (ADR 0005).
 2. Commands without history (DOM-PRICE-PROVIDER 1.2): `create_price_provider`,
    `update_price_provider`, `delete_price_provider`, `approve_price_provider`.
 3. Command with history: `set_price_lookup(commodity_id, provider_id?, isin?, params)`.
-4. `fetch_price(commodity_id, currency, date)` and `test_price_provider(source,
-allowed_hosts, commodity_id, isin?, params, currency, date)`: run a script and write
-   nothing. They return the outcome, and the test also returns its log and request list.
-   `test_price_provider` follows the approval rule of 3.4. Both are cancellable: closing
-   the request (web) or dropping the call (desktop) aborts the run.
+4. **Running scripts** (no writes to the book):
+   - `fetch_price(run_id, commodity_id, currency, date)` runs the commodity's provider as
+     saved, with its saved lookup, and returns the outcome.
+   - `test_price_provider(run_id, provider_id?, source, allowed_hosts, commodity_id,
+isin?, params, currency, date)` runs `source` with `allowed_hosts` and the given
+     lookup values, and returns the outcome, the log and the request list. The core
+     checks approval (DOM-PRICE-PROVIDER 6.1). Without `provider_id`, the script is a new
+     one and needs none. With `provider_id`, the saved version of that provider must be
+     approved on this device, otherwise the result is `NeedsApproval` and nothing runs.
+   - `cancel_price_run(run_id)` cancels a running `fetch_price` or `test_price_provider`
+     (DOM-PRICE-PROVIDER 4.4). An unknown or finished `run_id` is ignored. `run_id` is a
+     UUID chosen by the client and is only valid within its session (web) or window
+     (desktop). This works the same on both transports: Tauri `invoke` can't be
+     aborted, and an HTTP request closed by the browser isn't a reliable signal.
 5. `save_fetched_prices(results[])`: one command, one history entry with origin
    `Desktop` or `Web` and summary key `prices.fetched` (count). It validates every
-   result again (DOM-PRICE-PROVIDER 3.4) and rejects the whole call if any is invalid.
-6. Web mode: `fetch_price` and `test_price_provider` take up to 30 s, within the server's
-   request timeout. The rate limiter allows 4 concurrent script runs per session.
-   More wait, so a stuck script can't make requests pile up.
+   result again (DOM-PRICE-PROVIDER 3.4, and that the commodity and currency still
+   exist), saves the valid ones, and returns the skipped ones with their reason (4.5).
+   If none is valid, it writes nothing and no history entry.
+6. **Concurrency and timeouts** follow DOM-PRICE-PROVIDER amendment 5: at most 4 runs at
+   a time per session (web) or open book (desktop), with further runs waiting in order,
+   and a 45 s server-side timeout for the operations of 7.4.
 
 ### 8. Amendments
 
 Applied with the acceptance of this spec.
 
-1. **FEAT-PRICES:** 3.1 gets the primary action of 4.1, 3.4 gets the Online column of
-   4.5, and section 4 gets the Online price section of 5.1. Out of scope drops "Fetching
-   prices online". Its summary's "It has no online quotes" is reworded to "Prices are
-   typed in by hand or fetched by the user's price providers (FEAT-PRICE-PROVIDERS)."
+1. **FEAT-PRICES:** 3.1 gets the primary action of 4.1, 3.5 gets the rule of 4.3 (Online
+   prices don't set the row currency), 3.4 gets the Online column of 4.6, and section 4
+   gets the Online price section of 5.1. Out of scope drops "Fetching prices online".
+   Its summary's "It has no online quotes" is reworded to "Prices are typed in by hand
+   or fetched by the user's price providers (FEAT-PRICE-PROVIDERS)."
 2. **UX-APP-SHELL 12.1:** Settings sections are Preferences, Book and **Price
    providers**.
 
@@ -239,7 +271,7 @@ Applied with the acceptance of this spec.
   "Not used" and "Approved on this device".
 - **FEAT-PRICE-PROVIDERS-AC2**: Given the editor with unsaved script text and VWCE
   chosen, when Run test is pressed, then the script as typed runs, and the result "1
-  VWCE = 98.4120 EUR on 21 Dec 2026", the log and the request list
+  VWCE = 98.412 EUR on 21 Dec 2026", the log and the request list
   ("GET api.mybank.example/funds/12345 → 200") are shown. The saved provider is
   unchanged, and no price or history entry is written.
 - **FEAT-PRICE-PROVIDERS-AC3**: Given a script whose line 7 raises "The bank answered
@@ -268,10 +300,16 @@ Applied with the acceptance of this spec.
 - **FEAT-PRICE-PROVIDERS-AC9**: Given VWCE with row currency EUR and a provider
   returning 105.20 USD, and no USD price, when fetched, then the row says "Saved as 1
   VWCE = 105.20 USD" and the no-rate hint, and the `Online` price is stored in USD.
+  After saving, the row's currency is still EUR, and Last price shows the previous EUR
+  price as stale or "No price yet". When a USD→EUR rate of 0.92 is then added and VWCE
+  fetched again, then the request's currency is EUR and Last price shows 96.784 EUR
+  through USD (FEAT-PRICES 3.4, DOM-PRICE rule 10).
 - **FEAT-PRICE-PROVIDERS-AC10**: Given 10 rows with providers, then at most 4
   `fetch_price` calls are in flight at once. When Stop is pressed after 5 have finished
-  and 4 are running, then no further call starts, and the 9 results are saved in one
-  entry. Given leaving the view before saving, then nothing is saved.
+  and 4 are running, then no further call starts, `cancel_price_run` isn't called for
+  the 4 running ones, and the `Fetched` results among the 9 are saved in one entry.
+  Given leaving the view before saving, then `cancel_price_run` is called for every
+  running call, and nothing is saved.
 - **FEAT-PRICE-PROVIDERS-AC11**: Given a provider needing approval on this device, when
   fetching, then its rows show "Needs your approval" with a link to the editor, and its
   script doesn't run.
@@ -289,6 +327,18 @@ Applied with the acceptance of this spec.
   dialog (component tests).
 - **FEAT-PRICE-PROVIDERS-AC16**: Given a fetch with no `Fetched` results, then nothing is
   saved, no history entry is written, and the toast reads "No prices could be fetched."
+- **FEAT-PRICE-PROVIDERS-AC17**: Given a fetch with results for VWCE and ARKK, where ARKK
+  is deleted before `save_fetched_prices` runs, then VWCE's price is saved in one
+  history entry, ARKK's result is returned as skipped, and its row shows the "Couldn't
+  save" message.
+- **FEAT-PRICE-PROVIDERS-AC18**: Given a provider not approved on this device, when
+  `test_price_provider` is called with its id (from the editor or the Online price
+  dialog), then the result is `NeedsApproval` and the fake network receives no request.
+  Given no provider id, then the test runs. Given `cancel_price_run` during a test whose
+  fake request never answers, then the run ends with no result within 1 s.
+- **FEAT-PRICE-PROVIDERS-AC19**: Given unsaved changes in the editor, when the user
+  navigates to Prices and back, then the changes are restored without a prompt. When
+  the book is locked with them, then the confirmation of UX-APP-SHELL 4.7 is shown.
 
 ## UX notes
 
@@ -340,6 +390,10 @@ None.
    one and no request stays open for minutes, and the results are saved in one command.
 3. **Only today.** Fetching is enabled only when the date bar shows today (4.1). Older
    prices that a provider returns are accepted with a warning (DOM-PRICE-PROVIDER 3.4).
-4. **Where the lookup is edited.** On the commodity's price list (5.1), since securities
+4. **Row currency after a fetch** (owner, after review). Under FEAT-PRICES 3.5 as it
+   stands, an `Online` USD price would turn VWCE's row to USD, and the next fetch would
+   ask for USD. Online prices therefore don't set the row currency: the row keeps the
+   currency of the prices entered by the user, from transactions or imported (4.3).
+5. **Where the lookup is edited.** On the commodity's price list (5.1), since securities
    have no edit view until FEAT-COMMODITIES. A later FEAT-COMMODITIES may show the same
    section there.

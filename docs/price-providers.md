@@ -53,7 +53,8 @@ It returns a table with:
 - `currency`: the ISO code of the price's currency (`"EUR"`, `"USD"`). It may differ from
   `request.currency`. See [Prices in another currency](#prices-in-another-currency).
 - `date` (optional): the date the price belongs to, such as `"2026-12-19"` for Friday's
-  close. It can't be after today. If it's more than 7 days old, KuduCash saves it with a
+  close. It can't be after today. If it's older than your book's stale-price setting
+  (by default 7 days for securities and 3 for currencies), KuduCash saves it with a
   warning.
 
 If something goes wrong, call `error("…")` with a message you'll understand later. It is
@@ -86,15 +87,23 @@ local total = per_share * decimal("3")
 log(tostring(total))             -- "295.2360"
 ```
 
-Numbers that come from `json.decode` are already decimals. Mixing a decimal with a plain
-number (`p * 2`) is an error: write `p * decimal("2")`. To divide, use `:div` instead of
-`/`.
+Numbers that come from `json.decode` are already decimals, and they keep their decimal
+places (`98.4120` stays `98.4120`). KuduCash drops trailing zeros when it saves the price,
+so `98.4120` is saved as `98.412`.
+
+Mixing a decimal with a plain number (`p * 2`) is an error: write `p * decimal("2")`. To
+divide, use `:div` instead of `/`. The divisor may be a whole number (`p:div(100, 4)`).
+Comparing a decimal with a plain number with `==` is always false, so compare with
+`decimal(…)`: `if p == decimal("0") then …`.
 
 ### Limits
 
-Each run may take at most 30 seconds, make 10 requests, use 16 MB of memory, and read
-1 MB per response. Requests must use `https`, must go to an allowed host, and can't
-reach addresses in your own network (such as `192.168.…` or `localhost`).
+Each run may take at most 30 seconds (including waiting for answers), make 10 requests
+(redirects count), use 16 MiB of memory, and read 1 MiB per response. A run that hits a
+limit ends, even inside `pcall`. Requests must use `https`, must go to an allowed host,
+and can only reach public internet addresses, never your own network (such as
+`192.168.…` or `localhost`). When a request is redirected to another host, your
+`Authorization` and other headers aren't sent there.
 
 ## Where to put an API key
 
@@ -149,7 +158,8 @@ function fetch(commodity, request)
 end
 ```
 
-Result: 1 VUSA = 74.1250 GBP on today's date.
+Result: 1 VUSA = 74.125 GBP on today's date (the script's `74.1250`, saved without the
+trailing zero).
 
 ### Prices in another currency
 
