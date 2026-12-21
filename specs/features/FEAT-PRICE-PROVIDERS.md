@@ -341,6 +341,9 @@ Applied with the acceptance of this spec.
 - **FEAT-PRICE-PROVIDERS-AC19**: Given unsaved changes in the editor, when the user
   navigates to Prices and back, then the changes are restored without a prompt. When
   the book is locked with them, then the confirmation of UX-APP-SHELL 4.7 is shown.
+- **FEAT-PRICE-PROVIDERS-AC20**: Given the guide open in the app, when the copy all
+  button is pressed, then the clipboard holds the guide's complete Markdown source,
+  identical to `docs/price-providers.md`, on desktop and in web mode.
 
 ## UX notes
 
