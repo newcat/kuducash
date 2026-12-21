@@ -305,6 +305,7 @@ pub(crate) const DUMP_DATA_TABLES: &[(&str, &str)] = &[
     ("txn", "SELECT * FROM txn ORDER BY id"),
     ("split", "SELECT * FROM split ORDER BY id"),
     ("price", "SELECT * FROM price ORDER BY id"),
+    ("price_provider", "SELECT * FROM price_provider ORDER BY id"),
 ];
 
 pub(crate) const DUMP_HISTORY_TABLES: &[(&str, &str)] = &[

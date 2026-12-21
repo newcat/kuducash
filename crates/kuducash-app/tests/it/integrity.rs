@@ -117,3 +117,26 @@ fn check_book_records_an_audit_entry_that_undo_skips() {
     assert!(e.changes.is_empty());
     assert_eq!(f.session.peek_undo().unwrap().unwrap().seq, before);
 }
+
+#[test]
+fn dom_price_provider_ac14_unparsable_lookups_and_providers_are_damage() {
+    let provider = "INSERT INTO price_provider (id, name, name_key, source, allowed_hosts, \
+         created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000051', 'P', 'p', \
+         'return {}', 'x', '2026-03-01T10:00:00.000Z', '2026-03-01T10:00:00.000Z')";
+    let damage = [
+        "UPDATE commodity SET isin = 'NOT-AN-ISIN'",
+        "UPDATE commodity SET price_provider_id = 'not-a-uuid'",
+        "UPDATE commodity SET provider_params = '{broken'",
+        provider,
+    ];
+    for sql in damage {
+        let f = Fixture::new();
+        f.book().execute_for_tests(sql).unwrap();
+        let report = f
+            .session
+            .check_book(Origin::Desktop)
+            .unwrap_or_else(|e| panic!("{sql}: the check must not fail: {e:?}"))
+            .value;
+        assert!(!report.problems.is_empty(), "{sql}: no problem reported");
+    }
+}
