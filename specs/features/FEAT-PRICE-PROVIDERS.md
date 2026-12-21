@@ -217,6 +217,8 @@ exactly what came back, save. Fetching then takes one action a month.
    lookup, a price in pence converted to pounds, a USD quote paired with a USD→EUR rate
    provider, and catching a failed request with `pcall`.
 2. The guide is part of the repository, and its examples are tested (AC14).
+3. There is a copy all button which copies the markdown to the clipboard for
+   users to paste into their agents.
 
 ### 7. Core and API additions
 
