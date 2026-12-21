@@ -155,10 +155,10 @@ exactly what came back, save. Fetching then takes one action a month.
    "No prices could be fetched."
    - **Leaving the view or locking the book** before saving cancels the running calls
      (`cancel_price_run`) and discards the results. Nothing is saved.
-   - **A result that can't be saved any more**, because its commodity or currency was
-     deleted, or the result no longer passes validation, is skipped. The others are
-     saved. That row shows "Couldn't save: VWCE was changed while fetching. Fetch again."
-     and the toast counts it among those that couldn't be fetched.
+   - **A result that can't be saved any more**, because its commodity was deleted, or
+     the result no longer passes validation, is skipped. The others are saved. That row
+     shows "Couldn't save: VWCE was changed while fetching. Fetch again." and the toast
+     counts it among those that couldn't be fetched.
 6. **Row outcomes** in the Online column:
    - `Fetched`: `check` icon and "Fetched". Last price and Value update after saving
      (FEAT-PRICES 3.4). If the returned currency differs from the row's, the cell says
@@ -246,9 +246,11 @@ isin?, params, currency, date)` runs `source` with `allowed_hosts` and the given
      aborted, and an HTTP request closed by the browser isn't a reliable signal.
 5. `save_fetched_prices(results[])`: one command, one history entry with origin
    `Desktop` or `Web` and summary key `prices.fetched` (count). It validates every
-   result again (DOM-PRICE-PROVIDER 3.4, and that the commodity and currency still
-   exist), saves the valid ones, and returns the skipped ones with their reason (4.5).
-   If none is valid, it writes nothing and no history entry.
+   result again (DOM-PRICE-PROVIDER 3.4, and that the commodity still exists), saves the
+   valid ones, and returns the skipped ones with their reason (4.5). A result's currency
+   that isn't in the book yet is added in the same command (DOM-MONEY rule 2: a currency
+   appears when first used), so Undo removes it with the prices. If none is valid, it
+   writes nothing and no history entry.
 6. **Concurrency and timeouts** follow DOM-PRICE-PROVIDER amendment 5: at most 4 runs at
    a time per session (web) or open book (desktop), with further runs waiting in order,
    and a 45 s server-side timeout for the operations of 7.4.
@@ -264,6 +266,19 @@ Applied with the acceptance of this spec.
    or fetched by the user's price providers (FEAT-PRICE-PROVIDERS)."
 2. **UX-APP-SHELL 12.1:** Settings sections are Preferences, Book and **Price
    providers**.
+3. **UX-DESIGN-SYSTEM, components:** a new row after `KTextInput`:
+   - `KTextarea`, built on a native `<textarea>`, used inside `KField`. `Enter` inserts a
+     line break. The field can be resized vertically. Its prop `rows` defaults to 4.
+   - Variant `code`, for source text:
+     - monospace font, spellcheck off;
+     - a gutter with line numbers;
+     - `Tab` inserts two spaces, replacing a selection;
+     - `Escape` then `Tab` moves focus out, so the keyboard isn't trapped;
+     - an optional highlighted line, which is marked in the gutter and in the text and
+       scrolled into view.
+   - It appears in the design-system gallery.
+
+   Fields in 3.1 that say `KTextarea` use it, the Script field with the `code` variant.
 
 ## Acceptance criteria
 
@@ -344,6 +359,14 @@ Applied with the acceptance of this spec.
 - **FEAT-PRICE-PROVIDERS-AC20**: Given the guide open in the app, when the copy all
   button is pressed, then the clipboard holds the guide's complete Markdown source,
   identical to `docs/price-providers.md`, on desktop and in web mode.
+- **FEAT-PRICE-PROVIDERS-AC21**: Given `KTextarea` with the `code` variant and the
+  text `a` with the caret after it, when `Tab` is pressed, then the text is `a  ` and
+  focus stays. When `Escape` and then `Tab` are pressed, then focus moves to the next
+  control. Given `highlightLine = 7`, then line 7 is marked. When `Enter` is pressed in
+  either variant, then a line break is inserted (component tests).
+- **FEAT-PRICE-PROVIDERS-AC22**: Given a book without USD and a provider returning
+  105.20 USD for VWCE, when the fetch is saved, then USD is added to the book and the
+  `Online` price is stored in USD, in one history entry. Undo removes both.
 
 ## UX notes
 
@@ -402,3 +425,9 @@ None.
 5. **Where the lookup is edited.** On the commodity's price list (5.1), since securities
    have no edit view until FEAT-COMMODITIES. A later FEAT-COMMODITIES may show the same
    section there.
+6. **Multi-line fields** (owner, while planning). The design system had no multi-line
+   field for code, so `KTextarea` is added (amendment 3, AC21).
+7. **A fetched currency the book doesn't have yet** (owner, while planning). It is added
+   when the fetch is saved, as for any currency on first use (7.5, AC22). Before this,
+   7.5 required the currency to exist, so a USD quote could never be saved in a book
+   without USD.
