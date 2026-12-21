@@ -1,5 +1,5 @@
 //! One run: a fresh Luau VM, the sandbox and the globals allowlist (DOM-PRICE-PROVIDER 4.1,
-//! 4.2). Memory and wall-time limits join in Task 12.
+//! 4.2), with the `http` table and the run limits (5.1, 4.3).
 
 use std::cell::RefCell;
 
@@ -9,7 +9,7 @@ use mlua::{Function, Lua, LuaOptions, MultiValue, StdLib, Table, Value, chunk::C
 use crate::contract::{self, CHUNK_NAME, Raised};
 use crate::http::{self, HttpHost};
 use crate::log::{self, LogBuffer};
-use crate::{decimal, errors, json};
+use crate::{decimal, errors, json, limits};
 
 /// The base functions a script may use. Everything else in the base library is removed.
 const BASE_GLOBALS: &[&str] = &[
@@ -46,6 +46,8 @@ const HOST_GLOBALS: &[&str] = &["log", "json", "decimal", "http"];
 /// script should see a message, as it does for its own errors, so `pcall` and `xpcall`
 /// are replaced by versions that convert it. `protect(f)` runs `f` in protected mode for
 /// the host: a string error comes back as is, any other value as a table naming its type.
+/// `xpcall` settles too: Luau doesn't call the handler for a memory error, and `convert`
+/// has to see that error to record the limit.
 const PRELUDE: &str = r#"
 local convert, pcall_, xpcall_ = ...
 local function settle(ok, ...)
@@ -54,7 +56,7 @@ local function settle(ok, ...)
 end
 local function pcall(f, ...) return settle(pcall_(f, ...)) end
 local function xpcall(f, handler, ...)
-  return xpcall_(f, function(e) return handler(convert(e)) end, ...)
+  return settle(xpcall_(f, function(e) return handler(convert(e)) end, ...))
 end
 local function protect(f)
   local function handler(e)
@@ -122,14 +124,17 @@ enum Called {
     Raised(Raised),
 }
 
-fn protected(protect: &Function, f: Function, args: MultiValue) -> mlua::Result<Called> {
+fn protected(lua: &Lua, protect: &Function, f: Function, args: MultiValue) -> mlua::Result<Called> {
     let wrap: Function = protect.call(f)?;
     let (ok, value): (bool, Value) = wrap.call(args)?;
     if ok {
         return Ok(Called::Returned(value));
     }
     Ok(Called::Raised(match value {
-        Value::String(text) => Raised::Text(text.to_string_lossy()),
+        Value::String(text) => {
+            limits::note_message(lua, &text.as_bytes());
+            Raised::Text(text.to_string_lossy())
+        }
         Value::Table(kind) => Raised::Other(kind.get::<String>("kind").unwrap_or_default()),
         other => Raised::Other(other.type_name().to_owned()),
     }))
@@ -163,11 +168,10 @@ pub(crate) fn run(job: &ScriptJob<'_>) -> ScriptRun {
         hosts: job.allowed_hosts,
         http: job.http,
         cancel: job.cancel,
-        clock: job.monotonic,
+        clock: job.monotonic.as_ref(),
         records: RefCell::new(Vec::new()),
     };
-    let end = run_script(job, &log, &host)
-        .unwrap_or_else(|e| contract::plain_error(&format!("The script engine failed: {e}")));
+    let end = run_script(job, &log, &host);
     ScriptRun {
         end,
         log: log.take(),
@@ -175,23 +179,46 @@ pub(crate) fn run(job: &ScriptJob<'_>) -> ScriptRun {
     }
 }
 
-fn run_script(
+/// Runs the script. A recorded limit or cancellation is the outcome, whatever else
+/// happened (DOM-PRICE-PROVIDER 4.3).
+fn run_script(job: &ScriptJob<'_>, log: &LogBuffer, host: &HttpHost<'_>) -> ScriptEnd {
+    let lua = match new_lua() {
+        Ok(lua) => lua,
+        Err(e) => return engine_failure(&e),
+    };
+    let result = execute(&lua, job, log, host);
+    if let Err(e) = &result {
+        limits::note_error(&lua, e);
+    }
+    match (limits::recorded(&lua), result) {
+        (Some(hit), _) => hit.end(),
+        (None, Ok(end)) => end,
+        (None, Err(e)) => engine_failure(&e),
+    }
+}
+
+fn engine_failure(error: &mlua::Error) -> ScriptEnd {
+    contract::plain_error(&format!("The script engine failed: {error}"))
+}
+
+fn execute(
+    lua: &Lua,
     job: &ScriptJob<'_>,
     log: &LogBuffer,
     host: &HttpHost<'_>,
 ) -> mlua::Result<ScriptEnd> {
-    let lua = new_lua()?;
     // The `http` functions borrow the job, so they live in a scope that ends with the run.
     lua.scope(|scope| {
-        log::install(&lua, log)?;
-        decimal::install(&lua)?;
-        json::install(&lua)?;
-        http::install(&lua, scope, host)?;
+        log::install(lua, log)?;
+        decimal::install(lua)?;
+        json::install(lua)?;
+        http::install(lua, scope, host)?;
         // The wrappers go in before the sandbox freezes the globals, so `_G.pcall` is the
         // wrapper too.
-        let protect = install_errors(&lua)?;
-        restrict(&lua)?;
-        call_fetch(&lua, &protect, job)
+        let protect = install_errors(lua)?;
+        restrict(lua)?;
+        limits::install(lua, job.monotonic.clone(), job.cancel.clone())?;
+        call_fetch(lua, &protect, job)
     })
 }
 
@@ -204,7 +231,7 @@ fn call_fetch(lua: &Lua, protect: &Function, job: &ScriptJob<'_>) -> mlua::Resul
         }
         Err(e) => return Err(e),
     };
-    if let Called::Raised(raised) = protected(protect, chunk, MultiValue::new())? {
+    if let Called::Raised(raised) = protected(lua, protect, chunk, MultiValue::new())? {
         return Ok(contract::script_error(lua, &raised));
     }
     let Value::Function(fetch) = lua.globals().get::<Value>("fetch")? else {
@@ -214,7 +241,7 @@ fn call_fetch(lua: &Lua, protect: &Function, job: &ScriptJob<'_>) -> mlua::Resul
     let commodity: Table = contract::commodity_table(lua, job)?;
     let request: Table = contract::request_table(lua, job)?;
     let args = MultiValue::from_iter([Value::Table(commodity), Value::Table(request)]);
-    Ok(match protected(protect, fetch, args)? {
+    Ok(match protected(lua, protect, fetch, args)? {
         Called::Returned(value) => ScriptEnd::Returned(contract::read_result(&value)),
         Called::Raised(raised) => contract::script_error(lua, &raised),
     })

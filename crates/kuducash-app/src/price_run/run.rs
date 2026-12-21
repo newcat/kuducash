@@ -220,7 +220,7 @@ impl<S: BookStore> BookSession<S> {
             commodity,
             currency: ctx.currency_code.clone(),
             date,
-            monotonic: env.monotonic.as_ref(),
+            monotonic: env.monotonic.clone(),
             http: env.http.as_ref(),
             cancel: guard.cancel(),
         });

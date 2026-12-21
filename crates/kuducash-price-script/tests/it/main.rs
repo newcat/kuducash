@@ -4,11 +4,14 @@ mod decimal;
 mod example;
 mod http;
 mod json;
+mod limits;
 mod sandbox;
+
+use std::sync::Arc;
 
 use kuducash_app::price_run::fake::{FakeHttp, FakeMonotonic};
 use kuducash_app::price_run::ports::{
-    PriceScripts, RunCancel, ScriptCommodity, ScriptEnd, ScriptJob, ScriptRun,
+    Monotonic, PriceScripts, RunCancel, ScriptCommodity, ScriptEnd, ScriptJob, ScriptRun,
 };
 use kuducash_domain::price_provider::{AllowedHosts, RawResult};
 use kuducash_price_script::LuauScripts;
@@ -30,18 +33,33 @@ pub fn run(source: &str) -> ScriptRun {
 
 /// Runs `source` once with these allowed hosts and network.
 pub fn run_with(source: &str, hosts: &[&str], http: &FakeHttp) -> ScriptRun {
+    run_job(
+        source,
+        hosts,
+        http,
+        Arc::new(FakeMonotonic::new()),
+        &RunCancel::new(),
+    )
+}
+
+/// Runs `source` once with these allowed hosts, network, clock and cancellation flag.
+pub fn run_job(
+    source: &str,
+    hosts: &[&str],
+    http: &FakeHttp,
+    clock: Arc<dyn Monotonic>,
+    cancel: &RunCancel,
+) -> ScriptRun {
     let hosts = AllowedHosts::new(hosts.iter().map(|h| (*h).to_owned()).collect()).unwrap();
-    let clock = FakeMonotonic::new();
-    let cancel = RunCancel::new();
     LuauScripts::new().run(ScriptJob {
         source,
         allowed_hosts: &hosts,
         commodity: commodity(),
         currency: "EUR".into(),
         date: "2026-12-21".parse().unwrap(),
-        monotonic: &clock,
+        monotonic: clock,
         http,
-        cancel: &cancel,
+        cancel,
     })
 }
 

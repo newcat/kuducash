@@ -309,6 +309,7 @@ impl UserData for LuaDecimal {
 /// Installs the callable `decimal`.
 pub(crate) fn install(lua: &Lua) -> Result<()> {
     let decimal = lua.create_function(|lua, value: Value| -> Result<AnyUserData> {
+        crate::limits::check(lua)?;
         if let Value::UserData(ud) = &value
             && ud.is::<LuaDecimal>()
         {

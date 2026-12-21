@@ -5,8 +5,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use mlua::{Lua, MultiValue, Result};
 
+use crate::limits::{self, LIMITS};
+
 /// The most the log keeps, in bytes.
-const MAX_LOG_BYTES: usize = 64 * 1024;
+const MAX_LOG_BYTES: usize = LIMITS.log;
 
 /// The log of one run. Clones share the text.
 #[derive(Clone, Default)]
@@ -36,7 +38,8 @@ impl LogBuffer {
 /// Installs `log` as a global.
 pub(crate) fn install(lua: &Lua, buffer: &LogBuffer) -> Result<()> {
     let buffer = buffer.clone();
-    let log = lua.create_function(move |_, args: MultiValue| {
+    let log = lua.create_function(move |lua, args: MultiValue| {
+        limits::check(lua)?;
         let mut line = String::new();
         for (i, arg) in args.iter().enumerate() {
             if i > 0 {

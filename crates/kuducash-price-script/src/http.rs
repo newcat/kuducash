@@ -5,15 +5,15 @@
 use std::cell::RefCell;
 
 use kuducash_app::price_run::ports::{
-    HttpFailure, HttpMethod, HttpRequest, HttpResponse, Monotonic, PriceHttp, RequestRecord,
+    HttpFailure, HttpMethod, HttpRequest, HttpResponse, Limit, Monotonic, PriceHttp, RequestRecord,
     RunCancel,
 };
 use kuducash_domain::price_provider::AllowedHosts;
 use mlua::{Error, Lua, Result, Scope, Table, Value};
 use url::Url;
 
-/// The longest any one request may take.
-const PER_REQUEST: std::time::Duration = std::time::Duration::from_secs(10);
+use crate::limits::{self, Hit};
+
 /// The most redirects followed for one call.
 const MAX_REDIRECTS: usize = 5;
 const USER_AGENT: &str = concat!("KuduCash/", env!("CARGO_PKG_VERSION"));
@@ -164,20 +164,6 @@ fn append_query(url: &mut Url, query: Option<Table>) -> Result<()> {
     Ok(())
 }
 
-/// The message of a transport failure, which is also the `NetworkError` reason.
-fn failure_message(host: &str, failure: &HttpFailure) -> String {
-    match failure {
-        HttpFailure::PrivateAddress => {
-            format!("{host} is on a private network, which providers can't reach.")
-        }
-        HttpFailure::TimedOut => format!("{host} didn't answer in time."),
-        HttpFailure::Connect(reason) => format!("Couldn't connect to {host}: {reason}"),
-        HttpFailure::Tls(reason) => format!("The secure connection to {host} failed: {reason}"),
-        HttpFailure::TooLarge => format!("The answer from {host} is too large."),
-        HttpFailure::Cancelled => "The run was cancelled.".to_owned(),
-    }
-}
-
 /// Where a redirect response points, if it is one.
 fn redirect_target(response: &HttpResponse, from: &Url) -> Option<Url> {
     if !matches!(response.status, 301 | 302 | 303 | 307 | 308) {
@@ -198,6 +184,7 @@ impl HttpHost<'_> {
         url: &str,
         opts: Option<&Table>,
     ) -> Result<Table> {
+        limits::check(lua)?;
         let Ok(mut url) = Url::parse(url) else {
             return refuse("This is not a valid URL.");
         };
@@ -246,25 +233,54 @@ impl HttpHost<'_> {
         }
     }
 
-    /// Sends one request and records it. A transport failure raises a network error.
+    /// Sends one request and records it. It counts towards the request limit, and its
+    /// timeout is the lesser of 10 s and the wall time left. A transport failure raises a
+    /// network error; a body too large, a cancellation or the end of the wall time ends
+    /// the run.
     fn send(&self, lua: &Lua, request: &HttpRequest, url: &Url) -> Result<HttpResponse> {
+        limits::count_request(lua)?;
         let started = self.clock.now();
-        let result = self.http.send(request, PER_REQUEST, self.cancel);
-        let elapsed = self.clock.now().saturating_sub(started);
+        let timeout = limits::request_timeout(lua, started)?;
+        let result = self.http.send(request, timeout, self.cancel);
+        let ended = self.clock.now();
         self.records.borrow_mut().push(RequestRecord {
             method: request.method,
             host: request.host.clone(),
             path: url.path().to_owned(),
             status: result.as_ref().ok().map(|r| r.status),
-            elapsed,
+            elapsed: ended.saturating_sub(started),
         });
-        result.map_err(|failure| {
-            let message = failure_message(&request.host, &failure);
-            if let Some(mut failures) = lua.app_data_mut::<NetworkFailures>() {
-                failures.0.push((message.clone(), request.host.clone()));
+        let failure = match result {
+            Ok(response) => {
+                limits::check_wall(lua, ended)?;
+                return Ok(response);
             }
-            Error::runtime(message)
-        })
+            Err(failure) => failure,
+        };
+        let host = &request.host;
+        // The message is also the `NetworkError` reason.
+        let message = match failure {
+            HttpFailure::TooLarge => {
+                return Err(limits::record(lua, Hit::Exceeded(Limit::ResponseSize)));
+            }
+            HttpFailure::Cancelled => return Err(limits::record(lua, Hit::Cancelled)),
+            HttpFailure::TimedOut => {
+                // A request cut short by the wall time is the run timing out.
+                limits::check_wall(lua, ended)?;
+                format!("{host} didn't answer in time.")
+            }
+            HttpFailure::PrivateAddress => {
+                format!("{host} is on a private network, which providers can't reach.")
+            }
+            HttpFailure::Connect(reason) => format!("Couldn't connect to {host}: {reason}"),
+            HttpFailure::Tls(reason) => {
+                format!("The secure connection to {host} failed: {reason}")
+            }
+        };
+        if let Some(mut failures) = lua.app_data_mut::<NetworkFailures>() {
+            failures.0.push((message.clone(), host.clone()));
+        }
+        Err(Error::runtime(message))
     }
 }
 

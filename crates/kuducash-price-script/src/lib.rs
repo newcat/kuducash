@@ -8,6 +8,7 @@ mod decimal;
 mod errors;
 mod http;
 mod json;
+mod limits;
 mod log;
 mod vm;
 

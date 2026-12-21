@@ -11,6 +11,7 @@ use serde::ser::{SerializeMap, Serializer};
 use serde_json::value::RawValue;
 
 use crate::decimal::{LuaDecimal, from_json_number};
+use crate::limits;
 
 /// The deepest nesting `decode` and `encode` accept.
 const MAX_DEPTH: usize = 128;
@@ -212,11 +213,17 @@ pub(crate) fn install(lua: &Lua) -> Result<()> {
     let json = lua.create_table()?;
     json.set(
         "decode",
-        lua.create_function(|lua, text: String| decode(lua, &text))?,
+        lua.create_function(|lua, text: String| {
+            limits::check(lua)?;
+            decode(lua, &text)
+        })?,
     )?;
     json.set(
         "encode",
-        lua.create_function(|_, value: Value| encode(&value))?,
+        lua.create_function(|lua, value: Value| {
+            limits::check(lua)?;
+            encode(&value)
+        })?,
     )?;
     json.set("null", null())?;
     json.set_readonly(true);

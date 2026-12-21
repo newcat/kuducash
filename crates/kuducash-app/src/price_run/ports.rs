@@ -158,7 +158,9 @@ pub struct ScriptJob<'a> {
     /// The ISO code of the requested currency.
     pub currency: String,
     pub date: Date,
-    pub monotonic: &'a dyn Monotonic,
+    /// Shared, because the engine's limit checks may outlive a borrow (they run as a
+    /// callback the VM holds).
+    pub monotonic: Arc<dyn Monotonic>,
     pub http: &'a dyn PriceHttp,
     pub cancel: &'a RunCancel,
 }
