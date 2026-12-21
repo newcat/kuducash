@@ -409,3 +409,302 @@ mod closing {
         assert!(!lib.is_open(&path));
     }
 }
+
+mod save {
+    use super::*;
+    use kuducash_app::price_run::{FetchedResult, SkipReason};
+    use kuducash_app::session::PriceDraft;
+    use kuducash_domain::ids::CommodityId;
+    use kuducash_domain::price::{Price, PriceSource};
+    use kuducash_domain::price_provider::{ResultField, ResultReason};
+    use kuducash_storage_sqlite::DumpScope;
+    use proptest::prelude::*;
+
+    fn result(commodity: CommodityId, value: &str, currency: &str) -> FetchedResult {
+        FetchedResult {
+            commodity,
+            value: value.to_owned(),
+            currency: currency.to_owned(),
+            date: d(2026, 12, 21),
+            request_date: d(2026, 12, 21),
+        }
+    }
+
+    fn prices(f: &Fixture) -> Vec<Price> {
+        BookStore::read(f.book(), |r| r.prices()).unwrap()
+    }
+
+    fn online(f: &Fixture) -> Vec<Price> {
+        prices(f)
+            .into_iter()
+            .filter(|p| p.source == PriceSource::Online)
+            .collect()
+    }
+
+    fn fixture() -> Fixture {
+        let f = Fixture::new();
+        f.clock.set("2026-12-21T12:00:00Z");
+        f
+    }
+
+    #[test]
+    fn feat_price_providers_ac7_one_entry_for_all() {
+        let f = fixture();
+        let before = f.history_count();
+        let saved = f
+            .session
+            .save_fetched_prices(
+                Origin::Desktop,
+                vec![result(f.acme, "98.41", "EUR"), result(f.usd, "0.92", "EUR")],
+            )
+            .unwrap()
+            .expect("something was saved");
+        assert_eq!(saved.value.saved, 2);
+        assert!(saved.value.skipped.is_empty());
+        assert_eq!(f.history_count(), before + 1);
+        let entry = f.entry(saved.seq);
+        assert_eq!(entry.summary.key, "prices.fetched");
+        let got = online(&f);
+        assert_eq!(got.len(), 2);
+        let acme = got.iter().find(|p| p.commodity == f.acme).unwrap();
+        assert_eq!((acme.value, acme.currency), (dec!(98.41), f.eur));
+
+        f.session.undo(Origin::Desktop).unwrap();
+        assert!(online(&f).is_empty());
+    }
+
+    #[test]
+    fn feat_price_providers_ac7_same_key_replaces_online_price_keeping_its_id() {
+        let f = fixture();
+        f.session
+            .save_fetched_prices(Origin::Desktop, vec![result(f.acme, "98.41", "EUR")])
+            .unwrap();
+        let first = online(&f).remove(0);
+        f.session
+            .save_fetched_prices(Origin::Desktop, vec![result(f.acme, "99.5", "EUR")])
+            .unwrap();
+        let again = online(&f);
+        assert_eq!(again.len(), 1);
+        assert_eq!((again[0].id, again[0].value), (first.id, dec!(99.5)));
+    }
+
+    #[test]
+    fn feat_price_providers_ac16_nothing_valid_writes_nothing() {
+        let f = fixture();
+        let (history, count) = (f.history_count(), prices(&f).len());
+        let out = f
+            .session
+            .save_fetched_prices(Origin::Desktop, vec![result(f.acme, "-1", "EUR")])
+            .unwrap();
+        assert!(out.is_none());
+        assert_eq!((f.history_count(), prices(&f).len()), (history, count));
+    }
+
+    #[test]
+    fn feat_price_providers_ac16_invalid_result_is_skipped_with_its_reason() {
+        let f = fixture();
+        let saved = f
+            .session
+            .save_fetched_prices(
+                Origin::Desktop,
+                vec![result(f.acme, "-1", "EUR"), result(f.usd, "0.92", "EUR")],
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.value.saved, 1);
+        assert_eq!(
+            saved.value.skipped,
+            vec![(
+                f.acme,
+                SkipReason::Invalid(ResultField::Price, ResultReason::NotPositive)
+            )]
+        );
+    }
+
+    #[test]
+    fn feat_price_providers_ac17_deleted_commodity_skipped() {
+        let f = fixture();
+        // ARKK stands in for any security deleted while the run was going.
+        let arkk = f
+            .session
+            .create_security(
+                Origin::Desktop,
+                kuducash_app::session::SecurityDraft {
+                    namespace: "NASDAQ".into(),
+                    symbol: "ARKK".into(),
+                    name: "Ark".into(),
+                    scale: 4,
+                },
+            )
+            .unwrap()
+            .value
+            .id();
+        f.session.delete_commodity(Origin::Desktop, arkk).unwrap();
+        let saved = f
+            .session
+            .save_fetched_prices(
+                Origin::Desktop,
+                vec![result(f.acme, "98.41", "EUR"), result(arkk, "10", "EUR")],
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.value.saved, 1);
+        assert_eq!(saved.value.skipped, vec![(arkk, SkipReason::CommodityGone)]);
+    }
+
+    #[test]
+    fn feat_price_providers_ac12_user_price_wins() {
+        let f = fixture();
+        f.session
+            .set_price(
+                Origin::Desktop,
+                PriceDraft {
+                    commodity: f.acme,
+                    currency: f.eur,
+                    date: d(2026, 12, 21),
+                    value: dec!(99.00),
+                    source: PriceSource::User,
+                },
+                None,
+            )
+            .unwrap();
+        f.session
+            .save_fetched_prices(Origin::Desktop, vec![result(f.acme, "98.41", "EUR")])
+            .unwrap();
+        assert_eq!(prices(&f).len(), 2);
+        let page = f
+            .session
+            .price_list(
+                &kuducash_app::queries::prices::PriceListQuery {
+                    commodity: f.acme,
+                    user_only: false,
+                },
+                0,
+                10,
+            )
+            .unwrap();
+        let used: Vec<_> = page.rows.iter().filter(|r| r.used).collect();
+        assert_eq!(used.len(), 1);
+        assert_eq!(used[0].price.value, dec!(99.00));
+        assert_eq!(used[0].price.source, PriceSource::User);
+    }
+
+    #[test]
+    fn feat_price_providers_ac22_saving_adds_missing_currency() {
+        let f = fixture();
+        let commodities = || BookStore::read(f.book(), |r| r.commodities()).unwrap();
+        let has_gbp =
+            |c: &[kuducash_domain::money::Commodity]| c.iter().any(|c| c.symbol() == "GBP");
+        assert!(!has_gbp(&commodities()));
+        let before = f.history_count();
+        f.session
+            .save_fetched_prices(
+                Origin::Desktop,
+                vec![result(f.acme, "84.10", "GBP"), result(f.usd, "0.78", "GBP")],
+            )
+            .unwrap()
+            .unwrap();
+        assert!(has_gbp(&commodities()));
+        assert_eq!(f.history_count(), before + 1);
+        assert_eq!(online(&f).len(), 2);
+        let gbps: Vec<_> = commodities()
+            .into_iter()
+            .filter(|c| c.symbol() == "GBP")
+            .collect();
+        assert_eq!(gbps.len(), 1, "one GBP for both prices");
+
+        f.session.undo(Origin::Desktop).unwrap();
+        assert!(!has_gbp(&commodities()));
+        assert!(online(&f).is_empty());
+    }
+
+    #[derive(Debug, Clone)]
+    enum Op {
+        Create,
+        Update,
+        Delete,
+        Approve,
+        Fetch,
+        Test,
+    }
+
+    fn end(kind: u8) -> ScriptEnd {
+        match kind % 6 {
+            0 => returned_usd("98.41"),
+            1 => returned_usd("-3"),
+            2 => ScriptEnd::ScriptError {
+                message: "boom".into(),
+                line: Some(1),
+            },
+            3 => ScriptEnd::TimedOut,
+            4 => ScriptEnd::NetworkError {
+                host: "api.example.com".into(),
+                reason: "down".into(),
+            },
+            _ => ScriptEnd::LimitExceeded(kuducash_app::price_run::Limit::Requests),
+        }
+    }
+
+    fn op() -> impl Strategy<Value = Op> {
+        prop_oneof![
+            Just(Op::Create),
+            Just(Op::Update),
+            Just(Op::Delete),
+            Just(Op::Approve),
+            Just(Op::Fetch),
+            Just(Op::Test),
+        ]
+    }
+
+    /// Everything but the providers themselves: configuration is not book data history
+    /// (DOM-PRICE-PROVIDER 1), but runs must change nothing at all.
+    fn snapshot(f: &Fixture) -> String {
+        f.book()
+            .logical_dump_for_tests(DumpScope::All)
+            .unwrap()
+            .lines()
+            .filter(|l| !l.starts_with("price_provider|"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(32))]
+
+        #[test]
+        fn dom_price_provider_ac15_unsaved_runs_change_nothing(
+            ops in proptest::collection::vec((op(), any::<u8>()), 1..14)
+        ) {
+            let kind = std::sync::atomic::AtomicU8::new(0);
+            let kind = Arc::new(kind);
+            let k = kind.clone();
+            let scripts = Arc::new(FakeScripts::new(move |_| {
+                let e = end(k.load(std::sync::atomic::Ordering::SeqCst));
+                kuducash_app::price_run::ScriptRun::ended(e)
+            }));
+            let (f, _) = with_provider(fake_price_env(scripts, Arc::new(FakeHttp::new())));
+            let before = snapshot(&f);
+            let mut run_id = 0u128;
+            for (op, n) in ops {
+                kind.store(n, std::sync::atomic::Ordering::SeqCst);
+                let providers = f.session.price_providers().unwrap();
+                let pick = (!providers.is_empty()).then(|| providers[usize::from(n) % providers.len()].id);
+                let draft = ProviderDraft {
+                    name: format!("P{n}"),
+                    source: SOURCE.into(),
+                    allowed_hosts: vec!["api.example.com".into()],
+                };
+                run_id += 1;
+                match op {
+                    Op::Create => { let _ = f.session.create_price_provider(draft); }
+                    Op::Update => if let Some(id) = pick { let _ = f.session.update_price_provider(id, draft); },
+                    Op::Delete => if let Some(id) = pick { let _ = f.session.delete_price_provider(id); },
+                    Op::Approve => if let Some(id) = pick { let _ = f.session.approve_price_provider(id); },
+                    Op::Fetch => { let _ = f.session.fetch_price(scope(run_id), f.acme, f.eur, d(2026, 12, 21)); }
+                    Op::Test => { let _ = f.session.test_price_provider(scope(run_id), test_draft(&f, pick)); }
+                }
+            }
+            prop_assert_eq!(snapshot(&f), before);
+        }
+    }
+}

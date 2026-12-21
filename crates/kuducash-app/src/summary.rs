@@ -47,6 +47,8 @@ pub const EDIT_PRICE: &str = "history.edit_price";
 pub const DELETE_PRICE: &str = "history.delete_price";
 /// `{symbol}`: a commodity's ISIN, price provider or parameters changed.
 pub const SET_PRICE_LOOKUP: &str = "history.set_price_lookup";
+/// `{count}`: prices saved from provider runs (FEAT-PRICE-PROVIDERS 7.5).
+pub const PRICES_FETCHED: &str = "prices.fetched";
 /// `{}`
 pub const UPDATE_SETTINGS: &str = "history.update_settings";
 /// `{name}`

@@ -7,6 +7,7 @@ pub mod fake;
 pub mod ports;
 mod run;
 pub mod runs;
+mod save;
 
 use std::sync::Arc;
 
@@ -18,6 +19,7 @@ pub use ports::{
 };
 pub use run::{PriceOutcome, RunScope, TestDraft, TestRun};
 pub use runs::{PriceRuns, RunGuard, RunId};
+pub use save::{FetchedResult, SavedFetch, SkipReason};
 
 /// What price commands need from outside the book: per-device approvals, the script
 /// engine, the network, the run slots and a monotonic clock. One per process, shared by
