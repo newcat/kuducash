@@ -457,12 +457,12 @@ mod save {
                 Origin::Desktop,
                 vec![result(f.acme, "98.41", "EUR"), result(f.usd, "0.92", "EUR")],
             )
-            .unwrap()
-            .expect("something was saved");
-        assert_eq!(saved.value.saved, 2);
-        assert!(saved.value.skipped.is_empty());
+            .unwrap();
+        let (seq, saved) = (saved.0.expect("something was saved"), saved.1);
+        assert_eq!(saved.saved, 2);
+        assert!(saved.skipped.is_empty());
         assert_eq!(f.history_count(), before + 1);
-        let entry = f.entry(saved.seq);
+        let entry = f.entry(seq);
         assert_eq!(entry.summary.key, "prices.fetched");
         let got = online(&f);
         assert_eq!(got.len(), 2);
@@ -496,7 +496,15 @@ mod save {
             .session
             .save_fetched_prices(Origin::Desktop, vec![result(f.acme, "-1", "EUR")])
             .unwrap();
-        assert!(out.is_none());
+        assert_eq!(out.0, None);
+        assert_eq!(out.1.saved, 0);
+        assert_eq!(
+            out.1.skipped,
+            vec![(
+                f.acme,
+                SkipReason::Invalid(ResultField::Price, ResultReason::NotPositive)
+            )]
+        );
         assert_eq!((f.history_count(), prices(&f).len()), (history, count));
     }
 
@@ -510,10 +518,10 @@ mod save {
                 vec![result(f.acme, "-1", "EUR"), result(f.usd, "0.92", "EUR")],
             )
             .unwrap()
-            .unwrap();
-        assert_eq!(saved.value.saved, 1);
+            .1;
+        assert_eq!(saved.saved, 1);
         assert_eq!(
-            saved.value.skipped,
+            saved.skipped,
             vec![(
                 f.acme,
                 SkipReason::Invalid(ResultField::Price, ResultReason::NotPositive)
@@ -547,9 +555,9 @@ mod save {
                 vec![result(f.acme, "98.41", "EUR"), result(arkk, "10", "EUR")],
             )
             .unwrap()
-            .unwrap();
-        assert_eq!(saved.value.saved, 1);
-        assert_eq!(saved.value.skipped, vec![(arkk, SkipReason::CommodityGone)]);
+            .1;
+        assert_eq!(saved.saved, 1);
+        assert_eq!(saved.skipped, vec![(arkk, SkipReason::CommodityGone)]);
     }
 
     #[test]
@@ -602,7 +610,6 @@ mod save {
                 Origin::Desktop,
                 vec![result(f.acme, "84.10", "GBP"), result(f.usd, "0.78", "GBP")],
             )
-            .unwrap()
             .unwrap();
         assert!(has_gbp(&commodities()));
         assert_eq!(f.history_count(), before + 1);

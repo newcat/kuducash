@@ -33,7 +33,13 @@ struct State {
     slots: HashMap<String, Slot>,
     owners: HashMap<String, HashMap<RunId, RunCancel>>,
     books: HashMap<BookId, HashSet<(String, RunId)>>,
+    /// Cancels that arrived before their run did (the UI sends `cancel_price_run` as a
+    /// separate request): the last `EARLY_CANCELS` ids per owner.
+    early_cancels: HashMap<String, VecDeque<RunId>>,
 }
+
+/// How many cancels for not-yet-started runs are remembered per owner.
+const EARLY_CANCELS: usize = 64;
 
 #[derive(Default)]
 struct Slot {
@@ -122,6 +128,16 @@ impl PriceRuns {
     ) -> Result<RunGuard, AppError> {
         let shared = &self.shared;
         let mut state = lock(&shared.state);
+        // A cancel that overtook its run: the run never takes a slot or runs.
+        if let Some(early) = state.early_cancels.get_mut(owner)
+            && let Some(pos) = early.iter().position(|e| *e == id)
+        {
+            early.remove(pos);
+            if early.is_empty() {
+                state.early_cancels.remove(owner);
+            }
+            return Err(AppError::RunCancelled);
+        }
         let runs = state.owners.entry(owner.to_owned()).or_default();
         if runs.contains_key(&id) {
             return Err(AppError::DuplicateRun);
@@ -179,18 +195,29 @@ impl PriceRuns {
         }
     }
 
-    /// Cancels a run; an unknown or finished one is ignored.
+    /// Cancels a run. An id not known yet is remembered (bounded, per owner), so a
+    /// `start` that arrives after its cancel is refused; a finished run's cancel
+    /// is remembered the same way and is harmless.
     pub fn cancel(&self, owner: &str, id: RunId) {
-        let state = lock(&self.shared.state);
+        let mut state = lock(&self.shared.state);
         if let Some(cancel) = state.owners.get(owner).and_then(|runs| runs.get(&id)) {
             cancel.cancel();
+        } else {
+            let early = state.early_cancels.entry(owner.to_owned()).or_default();
+            if !early.contains(&id) {
+                if early.len() == EARLY_CANCELS {
+                    early.pop_front();
+                }
+                early.push_back(id);
+            }
         }
         self.shared.changed.notify_all();
     }
 
     /// Cancels every run of `owner` (a web session ending, a desktop window closing).
     pub fn cancel_owner(&self, owner: &str) {
-        let state = lock(&self.shared.state);
+        let mut state = lock(&self.shared.state);
+        state.early_cancels.remove(owner);
         for cancel in state
             .owners
             .get(owner)
@@ -334,8 +361,6 @@ mod tests {
 
         guards.pop();
         assert_eq!(sixth.join().unwrap().unwrap(), id(6));
-        // The cancelled id is forgotten, so it can be used again.
-        runs.cancel("tab", id(5));
         drop(guards);
         assert_eq!(runs.counts("s"), (0, 0));
     }
@@ -389,5 +414,38 @@ mod tests {
         runs.cancel_owner("nobody");
         runs.cancel("b", id(99));
         assert!(!theirs.cancel().is_cancelled());
+    }
+
+    #[test]
+    fn cancel_before_start_refuses_that_run_once() {
+        let runs = PriceRuns::new(1);
+        runs.cancel("tab", id(1));
+        // Takes no slot and doesn't run.
+        assert!(matches!(
+            runs.start("tab", "s", book(1), id(1)),
+            Err(AppError::RunCancelled)
+        ));
+        assert_eq!(runs.counts("s"), (0, 0));
+        // Remembered once: the id can be used again, and other owners/ids are unaffected.
+        runs.cancel("tab", id(2));
+        assert!(runs.start("other", "s", book(1), id(2)).is_ok());
+        assert!(runs.start("tab", "s", book(1), id(1)).is_ok());
+    }
+
+    #[test]
+    fn early_cancels_are_bounded_and_cleared_by_cancel_owner() {
+        let runs = PriceRuns::new(100);
+        for n in 0..=64_u128 {
+            runs.cancel("tab", id(n));
+        }
+        // The oldest of 65 was dropped; the newest 64 are remembered.
+        assert!(runs.start("tab", "s", book(1), id(0)).is_ok());
+        assert!(matches!(
+            runs.start("tab", "s", book(1), id(64)),
+            Err(AppError::RunCancelled)
+        ));
+        runs.cancel("tab", id(70));
+        runs.cancel_owner("tab");
+        assert!(runs.start("tab", "s", book(1), id(70)).is_ok());
     }
 }

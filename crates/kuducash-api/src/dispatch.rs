@@ -588,16 +588,8 @@ pub(crate) fn save_fetched_prices<S: BookStore>(
     o: Origin,
     r: SaveFetchedRequest,
 ) -> Result<SaveFetchedDto, ApiError> {
-    Ok(match s.save_fetched_prices(o, r.into_domain()?)? {
-        Some(done) => SaveFetchedDto::new(Some(done.seq), &done.value),
-        // Nothing valid: nothing written. The skipped list isn't kept, so the UI reads
-        // this as "none saved".
-        None => SaveFetchedDto {
-            seq: None,
-            saved: 0,
-            skipped: Vec::new(),
-        },
-    })
+    let (seq, saved) = s.save_fetched_prices(o, r.into_domain()?)?;
+    Ok(SaveFetchedDto::new(seq, &saved))
 }
 
 pub(crate) fn delete_price<S: BookStore>(s: &Session<S>, o: Origin, r: IdRequest) -> Out<()> {

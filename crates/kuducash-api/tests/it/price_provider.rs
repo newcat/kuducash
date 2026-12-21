@@ -355,6 +355,9 @@ fn feat_price_providers_ac17_save_fetched_prices_round_trip() {
         (none["seq"].clone(), none["saved"].clone()),
         (Value::Null, json!(0))
     );
+    // The per-row reason is still reported (AC17).
+    assert_eq!(none["skipped"][0]["reason"], "commodity_gone");
+    assert_eq!(none["skipped"][0]["commodity_id"], gone);
 }
 
 #[test]

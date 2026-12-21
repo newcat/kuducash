@@ -1,6 +1,6 @@
 //! Saving fetched prices (FEAT-PRICE-PROVIDERS 7.5): one command, one history entry.
 
-use std::cell::Cell;
+use std::cell::RefCell;
 use std::collections::HashMap;
 
 use jiff::civil::Date;
@@ -11,9 +11,9 @@ use kuducash_domain::price_provider::{
     RawPrice, RawResult, ResultField, ResultReason, validate_result,
 };
 
-use crate::history::{Change, EntityState, Summary};
+use crate::history::{Change, EntityState, Seq, Summary};
 use crate::ports::BookStore;
-use crate::session::{BookSession, Committed, Outcome};
+use crate::session::{BookSession, Outcome};
 use crate::{AppError, Origin, summary};
 
 /// A fetched price the user chose to save. `value` is decimal text, `currency` an ISO
@@ -46,14 +46,15 @@ impl<S: BookStore> BookSession<S> {
     /// Saves fetched prices as `Online` prices in one command. A price with the same key
     /// replaces the existing `Online` one, keeping its id; a `User` price on the same date
     /// is untouched and wins (DOM-PRICE rule 9). Each result is checked again, a currency
-    /// the book doesn't have is added in the same command (DOM-MONEY rule 2), and nothing
-    /// is written when no result is valid.
+    /// the book doesn't have is added in the same command (DOM-MONEY rule 2). When no
+    /// result is valid nothing is written (no history entry, `None` for the entry's seq),
+    /// and the skipped list still says why each row was left out (AC17).
     pub fn save_fetched_prices(
         &self,
         origin: Origin,
         results: Vec<FetchedResult>,
-    ) -> Result<Option<Committed<SavedFetch>>, AppError> {
-        let nothing_valid = Cell::new(false);
+    ) -> Result<(Option<Seq>, SavedFetch), AppError> {
+        let nothing_valid: RefCell<Option<Vec<(CommodityId, SkipReason)>>> = RefCell::new(None);
         let committed = self.command(origin, "save_fetched_prices", |w| {
             let mut commodities = w.commodities()?;
             let stale = w.settings()?.stale;
@@ -133,7 +134,7 @@ impl<S: BookStore> BookSession<S> {
                 }
             }
             if pending.is_empty() {
-                nothing_valid.set(true);
+                *nothing_valid.borrow_mut() = Some(skipped);
                 return Err(AppError::InvalidRequest {
                     code: "price_run.nothing_to_save",
                 });
@@ -155,9 +156,11 @@ impl<S: BookStore> BookSession<S> {
             })
         });
         match committed {
-            Ok(c) => Ok(Some(c)),
-            Err(_) if nothing_valid.get() => Ok(None),
-            Err(e) => Err(e),
+            Ok(c) => Ok((Some(c.seq), c.value)),
+            Err(e) => match nothing_valid.take() {
+                Some(skipped) => Ok((None, SavedFetch { saved: 0, skipped })),
+                None => Err(e),
+            },
         }
     }
 }
