@@ -360,7 +360,7 @@ mod closing {
         let scripts = Arc::new(FakeScripts::blocking());
         let env = fake_price_env(scripts.clone(), Arc::new(FakeHttp::new()));
         let lib = Library::new(SqliteBookFiles, Arc::new(SystemClock), Arc::new(RandomIds))
-            .with_price_env(env);
+            .with_price_env(env.clone());
         let OpenOutcome::Opened(h) = lib.open(&path, None).unwrap() else {
             panic!("expected Opened")
         };
@@ -390,7 +390,8 @@ mod closing {
                     })
                 })
                 .collect();
-            while scripts.call_count() < 4 {
+            // Four runs hold the slots and the fifth waits for one before the book closes.
+            while scripts.call_count() < 4 || env.runs.counts("tab") != (4, 1) {
                 thread::sleep(Duration::from_millis(1));
             }
             lib.release(h.clone()).unwrap();
@@ -402,8 +403,9 @@ mod closing {
         assert!(
             results
                 .iter()
-                .all(|r| matches!(r, Err(AppError::RunCancelled | AppError::BookClosed)))
+                .all(|r| matches!(r, Err(AppError::RunCancelled)))
         );
+        assert_eq!(env.runs.counts("tab"), (0, 0));
         assert!(!lib.is_open(&path));
     }
 }

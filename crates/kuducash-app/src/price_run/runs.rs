@@ -213,9 +213,11 @@ impl PriceRuns {
         self.shared.changed.notify_all();
     }
 
-    /// The runs holding a slot and the runs waiting for one.
-    #[cfg(test)]
-    fn counts(&self, slot: &str) -> (usize, usize) {
+    /// The runs holding a slot and the runs waiting for one, for tests that must wait
+    /// until a run is queued.
+    #[cfg(any(test, feature = "test-support"))]
+    #[must_use]
+    pub fn counts(&self, slot: &str) -> (usize, usize) {
         lock(&self.shared.state)
             .slots
             .get(slot)

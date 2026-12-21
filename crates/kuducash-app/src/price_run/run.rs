@@ -209,6 +209,10 @@ impl<S: BookStore> BookSession<S> {
         let guard = env
             .runs
             .start(scope.owner, scope.slot, ctx.book, scope.run_id)?;
+        // Cancelled between getting the slot and starting: the script never runs.
+        if guard.cancel().is_cancelled() {
+            return Err(AppError::RunCancelled);
+        }
         // 5. The script.
         let run = env.scripts.run(ScriptJob {
             source,
