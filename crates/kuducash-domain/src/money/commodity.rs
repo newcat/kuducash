@@ -5,6 +5,7 @@ use rust_decimal::Decimal;
 use super::iso4217::iso_currency;
 use super::{MoneyError, Scale};
 use crate::ids::{CommodityId, TransactionId};
+use crate::price_provider::{PriceLookup, ProviderError};
 use crate::text::{char_len, normalized_key};
 
 const CURRENCY_NAMESPACE: &str = "CURRENCY";
@@ -34,6 +35,7 @@ pub struct Commodity {
     symbol: String,
     name: String,
     scale: Scale,
+    lookup: PriceLookup,
 }
 
 impl Commodity {
@@ -46,6 +48,7 @@ impl Commodity {
             symbol: iso.code.to_owned(),
             name: iso.name.to_owned(),
             scale: Scale::new(iso.minor_unit)?,
+            lookup: PriceLookup::default(),
         })
     }
 
@@ -81,6 +84,7 @@ impl Commodity {
             symbol: symbol.to_owned(),
             name: name.to_owned(),
             scale: Scale::new(scale)?,
+            lookup: PriceLookup::default(),
         })
     }
 
@@ -107,6 +111,20 @@ impl Commodity {
     #[must_use]
     pub fn scale(&self) -> Scale {
         self.scale
+    }
+
+    /// The ISIN, price provider and parameters of this commodity (DOM-PRICE-PROVIDER 2).
+    #[must_use]
+    pub fn lookup(&self) -> &PriceLookup {
+        &self.lookup
+    }
+
+    /// The commodity with a new price lookup. A currency has no ISIN.
+    pub fn with_lookup(self, lookup: PriceLookup) -> Result<Commodity, ProviderError> {
+        if self.is_currency() && lookup.isin.is_some() {
+            return Err(ProviderError::IsinOnCurrency);
+        }
+        Ok(Commodity { lookup, ..self })
     }
 
     #[must_use]

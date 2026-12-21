@@ -2578,10 +2578,12 @@ version = "0.1.0"
 dependencies = [
  "icu_casemap",
  "icu_normalizer",
+ "idna",
  "jiff 1.1.0",
  "proptest",
  "rust_decimal",
  "rust_decimal_macros",
+ "sha2 0.11.3",
  "thiserror 2.0.21",
  "uuid",
 ]

@@ -1,0 +1,63 @@
+//! Price providers: user scripts that fetch prices (DOM-PRICE-PROVIDER).
+
+mod lookup;
+mod provider;
+
+pub use lookup::{Isin, PriceLookup, ProviderParams};
+pub use provider::{
+    AllowedHost, AllowedHosts, PriceProvider, ProviderName, ProviderSource, VersionHash,
+    check_unique_name, version_hash,
+};
+
+/// Errors of the price-provider module. Variants carry typed parameters, never sentences.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ProviderError {
+    #[error("a provider name has 1 to 64 characters")]
+    InvalidName,
+    #[error("another provider has this name")]
+    DuplicateName,
+    #[error("host {index} is not a host name")]
+    InvalidHost { index: usize },
+    #[error("host {index} is an address")]
+    HostIsAddress { index: usize },
+    #[error("a provider needs at least one host")]
+    NoHosts,
+    #[error("a provider has at most 10 hosts")]
+    TooManyHosts,
+    #[error("a script has 1 to 65536 bytes")]
+    InvalidSource,
+    #[error("not a valid ISIN")]
+    InvalidIsin,
+    #[error("a currency has no ISIN")]
+    IsinOnCurrency,
+    #[error("parameter {index} has an invalid key")]
+    InvalidParamKey { index: usize },
+    #[error("parameter {index} has an invalid value")]
+    InvalidParamValue { index: usize },
+    #[error("parameter {index} repeats an earlier key")]
+    DuplicateParamKey { index: usize },
+    #[error("at most 20 parameters")]
+    TooManyParams,
+}
+
+impl ProviderError {
+    /// Stable error code (NFR-I18N 7.5).
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        match self {
+            ProviderError::InvalidName => "provider.name_invalid",
+            ProviderError::DuplicateName => "provider.name_duplicate",
+            ProviderError::InvalidHost { .. } => "provider.host_invalid",
+            ProviderError::HostIsAddress { .. } => "provider.host_is_address",
+            ProviderError::NoHosts => "provider.hosts_none",
+            ProviderError::TooManyHosts => "provider.hosts_too_many",
+            ProviderError::InvalidSource => "provider.source_invalid",
+            ProviderError::InvalidIsin => "provider.isin_invalid",
+            ProviderError::IsinOnCurrency => "provider.isin_on_currency",
+            ProviderError::InvalidParamKey { .. } => "provider.param_key_invalid",
+            ProviderError::InvalidParamValue { .. } => "provider.param_value_invalid",
+            ProviderError::DuplicateParamKey { .. } => "provider.param_key_duplicate",
+            ProviderError::TooManyParams => "provider.params_too_many",
+        }
+    }
+}

@@ -13,6 +13,8 @@ uuid.workspace = true
 thiserror.workspace = true
 icu_normalizer.workspace = true
 icu_casemap.workspace = true
+idna.workspace = true
+sha2.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

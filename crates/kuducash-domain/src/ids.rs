@@ -74,3 +74,7 @@ id_type!(
     /// Identifies a price (DOM-PRICE rule 1).
     PriceId
 );
+id_type!(
+    /// Identifies a price provider (DOM-PRICE-PROVIDER rule 1).
+    PriceProviderId
+);
