@@ -28,6 +28,7 @@ use crate::import::{
 };
 use crate::open::OpenOutcome;
 use crate::ports::{BookFiles, BookStore, FileKind, StoreRead};
+use crate::price_run::PriceEnv;
 use crate::rewrite::{RewriteDone, RewriteJob, RewriteKind, RewritePhase};
 use crate::secret::{BookKey, NewEncryption, Passphrase, RawKey};
 use crate::session::BookSession;
@@ -84,6 +85,8 @@ pub struct Library<F: BookFiles> {
     /// The rewrite running on each book, if any (FEAT-BOOK-ENCRYPTION 7).
     jobs: Mutex<HashMap<PathBuf, Arc<RewriteJob>>>,
     next_generation: AtomicU64,
+    /// Handed to every session this library opens.
+    price_env: Option<Arc<PriceEnv>>,
 }
 
 /// How long a rewrite waits between checks for calls still in flight.
@@ -104,6 +107,22 @@ impl<F: BookFiles> Library<F> {
             swapped: Condvar::new(),
             jobs: Mutex::new(HashMap::new()),
             next_generation: AtomicU64::new(1),
+            price_env: None,
+        }
+    }
+
+    /// The library whose sessions use `env` for price providers.
+    #[must_use]
+    pub fn with_price_env(mut self, env: Arc<PriceEnv>) -> Library<F> {
+        self.price_env = Some(env);
+        self
+    }
+
+    fn new_session(&self, store: F::Store) -> BookSession<F::Store> {
+        let session = BookSession::new(store, self.clock.clone(), self.ids.clone());
+        match &self.price_env {
+            Some(env) => session.with_price_env(env.clone()),
+            None => session,
         }
     }
 
@@ -156,7 +175,7 @@ impl<F: BookFiles> Library<F> {
     /// Registers a book just opened or created, with one handle.
     fn insert_new(&self, path: PathBuf, store: F::Store) -> BookHandle {
         let generation = self.next_generation.fetch_add(1, Ordering::Relaxed);
-        let session = BookSession::new(store, self.clock.clone(), self.ids.clone());
+        let session = self.new_session(store);
         lock(&self.open).insert(
             path.clone(),
             Entry {
@@ -583,7 +602,7 @@ impl<F: BookFiles> Library<F> {
             Err((back, e)) => (back, Some(e)),
         };
         let session = store.map(|s| {
-            let session = BookSession::new(s, self.clock.clone(), self.ids.clone());
+            let session = self.new_session(s);
             if error.is_some() {
                 // The original came back read-only; `rewrite` turns that off.
                 session.set_read_only(true);

@@ -16,6 +16,7 @@ pub mod integrity;
 pub mod library;
 pub mod open;
 pub mod ports;
+pub mod price_run;
 pub mod queries;
 pub mod reconcile;
 pub mod recovery_key;

@@ -216,3 +216,138 @@ fn dom_price_provider_ac3_delete_keeps_reference() {
         )
         .unwrap();
 }
+
+mod device_approvals {
+    use std::path::Path;
+    use std::sync::Arc;
+
+    use kuducash_app::library::Library;
+    use kuducash_app::price_run::{MemoryApprovals, PriceEnv};
+    use kuducash_app::session::BookSession;
+    use kuducash_app::session::ProviderDraft;
+    use kuducash_app::{Origin, RandomIds, SystemClock};
+    use kuducash_domain::ids::PriceProviderId;
+    use kuducash_storage_sqlite::Book;
+    use kuducash_storage_sqlite::{Encryption, NewBook, OpenOutcome, SqliteBookFiles, create_book};
+
+    type Lib = Library<SqliteBookFiles>;
+
+    /// A device: its own library and approvals. A book file has one writer at a time, so
+    /// a device opens the book only while it acts on it.
+    struct Device {
+        lib: Lib,
+        path: std::path::PathBuf,
+    }
+
+    impl Device {
+        fn new(path: &Path) -> Device {
+            let env = Arc::new(PriceEnv {
+                approvals: Arc::new(MemoryApprovals::default()),
+            });
+            let lib = Library::new(SqliteBookFiles, Arc::new(SystemClock), Arc::new(RandomIds))
+                .with_price_env(env);
+            Device {
+                lib,
+                path: path.to_owned(),
+            }
+        }
+
+        fn on<T>(&self, f: impl FnOnce(&BookSession<Book>) -> T) -> T {
+            let OpenOutcome::Opened(h) = self.lib.open(&self.path, None).unwrap() else {
+                panic!("expected Opened")
+            };
+            let out = self.lib.with_session(&h, f).unwrap();
+            self.lib.release(h).unwrap();
+            out
+        }
+
+        fn approved(&self, id: PriceProviderId) -> bool {
+            self.on(|s| s.provider_approved(&s.price_provider(id).unwrap()).unwrap())
+        }
+    }
+
+    fn draft(name: &str, source: &str) -> ProviderDraft {
+        ProviderDraft {
+            name: name.into(),
+            source: source.into(),
+            allowed_hosts: vec!["api.example.com".into()],
+        }
+    }
+
+    #[test]
+    fn dom_price_provider_ac12_device_approval() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.kuducash");
+        create_book(
+            NewBook {
+                path: &path,
+                name: None,
+                default_currency: "EUR",
+                encryption: Encryption::None,
+                origin: Origin::Desktop,
+            },
+            &SystemClock,
+        )
+        .unwrap()
+        .close()
+        .unwrap();
+        let a = Device::new(&path);
+        let b = Device::new(&path);
+
+        // 1. Created on A: approved on A, not on B.
+        let p = a.on(|s| s.create_price_provider(draft("Bank", "return 1")).unwrap());
+        assert!(a.approved(p.id));
+        assert!(!b.approved(p.id));
+        // 2. Approve on B.
+        b.on(|s| s.approve_price_provider(p.id).unwrap());
+        assert!(b.approved(p.id));
+        // 3. A rename keeps the hash, so B stays approved.
+        b.on(|s| {
+            s.update_price_provider(p.id, draft("Bank 2", "return 1"))
+                .unwrap()
+        });
+        assert!(b.approved(p.id));
+        // 4. A rename on a device that hasn't approved leaves it unapproved.
+        let q = a.on(|s| s.create_price_provider(draft("Other", "return 9")).unwrap());
+        b.on(|s| {
+            s.update_price_provider(q.id, draft("Other 2", "return 9"))
+                .unwrap()
+        });
+        assert!(!b.approved(q.id));
+        // 5. A changes the source: A stays approved, B no longer is.
+        a.on(|s| {
+            s.update_price_provider(p.id, draft("Bank 2", "return 2"))
+                .unwrap()
+        });
+        assert!(a.approved(p.id));
+        assert!(!b.approved(p.id));
+    }
+
+    #[test]
+    fn dom_price_provider_ac12_without_an_environment_prices_are_unavailable() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.kuducash");
+        create_book(
+            NewBook {
+                path: &path,
+                name: None,
+                default_currency: "EUR",
+                encryption: Encryption::None,
+                origin: Origin::Desktop,
+            },
+            &SystemClock,
+        )
+        .unwrap()
+        .close()
+        .unwrap();
+        let lib: Lib = Library::new(SqliteBookFiles, Arc::new(SystemClock), Arc::new(RandomIds));
+        let OpenOutcome::Opened(h) = lib.open(&path, None).unwrap() else {
+            panic!("expected Opened")
+        };
+        let err = lib
+            .with_session(&h, |s| s.create_price_provider(draft("Bank", "x")))
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(err.code(), "provider.unavailable");
+    }
+}

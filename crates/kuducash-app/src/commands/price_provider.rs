@@ -12,17 +12,39 @@ use kuducash_domain::ids::{CommodityId, PriceProviderId};
 use kuducash_domain::money::Commodity;
 use kuducash_domain::price_provider::{
     AllowedHosts, Isin, PriceLookup, PriceProvider, ProviderName, ProviderParams, ProviderSource,
-    check_unique_name,
+    VersionHash, check_unique_name, version_hash,
 };
 
 use crate::history::{Change, EntityState, EntityType, Summary};
 use crate::ports::BookStore;
+use crate::price_run::PriceEnv;
 use crate::session::{BookSession, Committed, LookupDraft, Outcome, ProviderDraft};
 use crate::{AppError, Origin, summary};
 
 impl<S: BookStore> BookSession<S> {
-    /// Creates a provider (DOM-PRICE-PROVIDER 1). The name is unique ignoring case.
+    fn approvals_env(&self) -> Result<&std::sync::Arc<PriceEnv>, AppError> {
+        self.price_env().ok_or(AppError::PricesUnavailable)
+    }
+
+    /// Whether this device has approved the provider as it is saved (DOM-PRICE-PROVIDER 5).
+    pub fn provider_approved(&self, p: &PriceProvider) -> Result<bool, AppError> {
+        let env = self.approvals_env()?;
+        let book = self.store().read(|r| r.book_meta())?.book_id;
+        Ok(env.approvals.is_approved(book, p.id, &hash_of(p)))
+    }
+
+    /// Approves the provider's saved version on this device.
+    pub fn approve_price_provider(&self, id: PriceProviderId) -> Result<(), AppError> {
+        let env = self.approvals_env()?;
+        let provider = self.price_provider(id)?;
+        let book = self.store().read(|r| r.book_meta())?.book_id;
+        env.approvals.approve(book, id, &hash_of(&provider))
+    }
+
+    /// Creates a provider (DOM-PRICE-PROVIDER 1). The name is unique ignoring case. The
+    /// device that creates it approves it.
     pub fn create_price_provider(&self, draft: ProviderDraft) -> Result<PriceProvider, AppError> {
+        let env = self.approvals_env()?;
         self.configure(|w| {
             let name = ProviderName::new(&draft.name)?;
             let source = ProviderSource::new(draft.source)?;
@@ -38,6 +60,9 @@ impl<S: BookStore> BookSession<S> {
                 updated_at: now,
             };
             w.put_price_provider(&provider)?;
+            let book = w.book_meta()?.book_id;
+            env.approvals
+                .approve(book, provider.id, &hash_of(&provider))?;
             Ok(provider)
         })
     }
@@ -48,8 +73,11 @@ impl<S: BookStore> BookSession<S> {
         id: PriceProviderId,
         draft: ProviderDraft,
     ) -> Result<PriceProvider, AppError> {
+        let env = self.approvals_env()?;
         self.configure(|w| {
             let old = w.price_provider(id)?.ok_or(AppError::ProviderNotFound)?;
+            let book = w.book_meta()?.book_id;
+            let was_approved = env.approvals.is_approved(book, id, &hash_of(&old));
             let name = ProviderName::new(&draft.name)?;
             let source = ProviderSource::new(draft.source)?;
             let allowed_hosts = AllowedHosts::new(draft.allowed_hosts)?;
@@ -62,6 +90,10 @@ impl<S: BookStore> BookSession<S> {
                 ..old
             };
             w.put_price_provider(&provider)?;
+            // An edit keeps the approval only where the old version had it (AC12).
+            if was_approved {
+                env.approvals.approve(book, id, &hash_of(&provider))?;
+            }
             Ok(provider)
         })
     }
@@ -130,6 +162,10 @@ impl<S: BookStore> BookSession<S> {
             })
         })
     }
+}
+
+fn hash_of(p: &PriceProvider) -> VersionHash {
+    version_hash(&p.source, &p.allowed_hosts)
 }
 
 fn plain(a: &str, b: &str) -> Ordering {

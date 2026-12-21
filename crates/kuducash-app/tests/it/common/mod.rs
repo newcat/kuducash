@@ -129,7 +129,11 @@ impl Fixture {
             Ok(())
         })
         .unwrap();
-        let session = BookSession::new(book, clock.clone(), Arc::new(RandomIds));
+        let session = BookSession::new(book, clock.clone(), Arc::new(RandomIds)).with_price_env(
+            Arc::new(kuducash_app::price_run::PriceEnv {
+                approvals: Arc::new(kuducash_app::price_run::MemoryApprovals::default()),
+            }),
+        );
         Fixture {
             dir,
             clock,
@@ -169,7 +173,11 @@ impl Fixture {
             kuducash_storage_sqlite::OpenOutcome::Opened(b) => b,
             _ => panic!("expected Opened"),
         };
-        let session = BookSession::new(book, clock.clone(), Arc::new(RandomIds));
+        let session = BookSession::new(book, clock.clone(), Arc::new(RandomIds)).with_price_env(
+            Arc::new(kuducash_app::price_run::PriceEnv {
+                approvals: Arc::new(kuducash_app::price_run::MemoryApprovals::default()),
+            }),
+        );
         Fixture {
             dir,
             clock,

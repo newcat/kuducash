@@ -183,6 +183,9 @@ pub enum AppError {
     /// A lookup names a price provider that doesn't exist (DOM-PRICE-PROVIDER 3).
     #[error("the price provider doesn't exist")]
     LookupProviderMissing,
+    /// This process has no price environment, so providers can't be approved or run.
+    #[error("prices from providers aren't available")]
+    PricesUnavailable,
     /// A request that names neither or both of two alternatives.
     #[error("the request is invalid")]
     InvalidRequest { code: &'static str },
@@ -249,6 +252,7 @@ impl AppError {
             AppError::Provider(e) => e.code(),
             AppError::ProviderNotFound => "provider.not_found",
             AppError::LookupProviderMissing => "provider.lookup_provider_missing",
+            AppError::PricesUnavailable => "provider.unavailable",
             AppError::InvalidRequest { code } => code,
         }
     }

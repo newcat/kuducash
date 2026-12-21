@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use crate::history::{Change, HistoryKind, NewEntry, Seq, Summary};
 use crate::ports::{BookStore, StoreWrite};
+use crate::price_run::PriceEnv;
 use crate::{AppError, Clock, IdSource, Origin};
 
 /// The application's handle on one open book. In web mode every browser tab shares one
@@ -27,6 +28,8 @@ pub struct BookSession<S: BookStore> {
     serial: Mutex<()>,
     /// Set while the file is rewritten: reads work, changes fail with `app.book_busy`.
     read_only: AtomicBool,
+    /// What price commands need from the process; `None` when there is none.
+    price_env: Option<Arc<PriceEnv>>,
 }
 
 /// The result of a successful command and the `seq` of its history entry.
@@ -328,7 +331,21 @@ impl<S: BookStore> BookSession<S> {
             ids,
             serial: Mutex::new(()),
             read_only: AtomicBool::new(false),
+            price_env: None,
         }
+    }
+
+    /// The session with the process's price environment.
+    #[must_use]
+    pub fn with_price_env(mut self, env: Arc<PriceEnv>) -> BookSession<S> {
+        self.price_env = Some(env);
+        self
+    }
+
+    /// The price environment, if the process has one.
+    #[must_use]
+    pub fn price_env(&self) -> Option<&Arc<PriceEnv>> {
+        self.price_env.as_ref()
     }
 
     #[must_use]
