@@ -21,6 +21,8 @@ kuducash-api = { path = "../../crates/kuducash-api" }
 kuducash-app = { path = "../../crates/kuducash-app" }
 kuducash-import-bank = { path = "../../crates/kuducash-import-bank" }
 kuducash-import-gnucash = { path = "../../crates/kuducash-import-gnucash" }
+kuducash-net = { path = "../../crates/kuducash-net" }
+kuducash-price-script = { path = "../../crates/kuducash-price-script" }
 kuducash-domain = { path = "../../crates/kuducash-domain" }
 kuducash-storage-sqlite = { path = "../../crates/kuducash-storage-sqlite" }
 tauri = { version = "2", features = [] }
@@ -44,5 +46,7 @@ rustix.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
+# Fakes of the price-run ports (`price_run::fake`).
+kuducash-app = { path = "../../crates/kuducash-app", features = ["test-support"] }
 tauri = { version = "2", features = ["test"] }
 tempfile.workspace = true

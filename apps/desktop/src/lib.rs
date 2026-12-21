@@ -11,6 +11,7 @@ pub mod keychain;
 pub mod logging;
 pub mod navigation;
 pub mod os_open;
+pub mod price_env;
 pub mod stop;
 pub mod windows;
 
@@ -67,6 +68,14 @@ pub fn run() {
                     }
                 }
                 Err(_) => tracing::warn!(code = "import.no_data_dir", "no app data folder"),
+            }
+            // Approvals of provider versions are kept per device, in the data folder.
+            match app.path().app_data_dir() {
+                Ok(dir) => app
+                    .state::<Desktop>()
+                    .use_price_approvals_file(dir.join(price_env::APPROVALS_FILE)),
+                // They then last until the app closes.
+                Err(_) => tracing::warn!(code = "price_provider.no_data_dir", "no app data folder"),
             }
             stop::exit_on_stop_signals(app.handle().clone());
             build_window(app, "main")?;

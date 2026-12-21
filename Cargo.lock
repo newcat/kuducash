@@ -2674,6 +2674,8 @@ dependencies = [
  "kuducash-domain",
  "kuducash-import-bank",
  "kuducash-import-gnucash",
+ "kuducash-net",
+ "kuducash-price-script",
  "kuducash-storage-sqlite",
  "rustix",
  "serde",
@@ -2817,7 +2819,6 @@ dependencies = [
  "tower-http 0.7.1",
  "tracing",
  "tracing-subscriber",
- "uuid",
  "zeroize",
 ]
 

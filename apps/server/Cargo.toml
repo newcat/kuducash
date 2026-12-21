@@ -44,7 +44,6 @@ rustix.workspace = true
 kuducash-app = { path = "../../crates/kuducash-app", features = ["test-support"] }
 # `start_paused`: the 45 s run timeout is tested without waiting.
 tokio = { workspace = true, features = ["test-util"] }
-uuid.workspace = true
 futures-util.workspace = true
 # Reads a stopped book's clean-close flag directly (DOM-BOOK-AC18).
 rusqlite.workspace = true

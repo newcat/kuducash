@@ -10,6 +10,7 @@ mod import;
 mod ipc;
 mod lifecycle;
 mod os_open;
+mod price_providers;
 mod protection;
 mod statement;
 mod stop;

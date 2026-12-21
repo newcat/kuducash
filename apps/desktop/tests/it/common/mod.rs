@@ -41,6 +41,22 @@ impl Harness {
         }
     }
 
+    /// A harness whose price providers run on `env` (fakes of the engine and the network).
+    pub fn with_price_env(env: Arc<kuducash_app::price_run::PriceEnv>) -> Harness {
+        let keys = Arc::new(MemoryKeyStore::default());
+        let dir = tempfile::tempdir().unwrap();
+        let desktop = Desktop::with_price_env(Box::new(keys.clone()), env);
+        let app = kuducash_desktop::configure(mock_builder(), desktop)
+            .build(mock_context(noop_assets()))
+            .unwrap();
+        Harness {
+            dir: dir.path().canonicalize().unwrap(),
+            _dir: dir,
+            keys,
+            app,
+        }
+    }
+
     pub fn window(&self, label: &str) -> WebviewWindow<MockRuntime> {
         WebviewWindowBuilder::new(&self.app, label, Default::default())
             .build()

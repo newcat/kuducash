@@ -78,12 +78,18 @@ impl Write for RotatingFile {
     }
 }
 
+/// `info`, and nothing below `warn` from the HTTP stack.
+const DEFAULT_FILTER: &str = "info,reqwest=warn,hyper=warn,hyper_util=warn,rustls=warn";
+
 /// Logs to `dir/kuducash.log` at `info` unless `RUST_LOG` says otherwise.
 pub fn init(dir: &Path) {
     let Ok(file) = RotatingFile::new(dir, "kuducash.log", 10 * 1024 * 1024, 5) else {
         return;
     };
-    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    // The HTTP client's crates log hosts and addresses at debug; price runs reach
+    // arbitrary hosts, so those stay off unless `RUST_LOG` asks for them.
+    let filter =
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(DEFAULT_FILTER));
     let _ = tracing_subscriber::fmt()
         .json()
         .with_env_filter(filter)

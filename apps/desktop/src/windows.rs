@@ -17,12 +17,14 @@ use kuducash_api::dto::requests::EmptyRequest;
 use kuducash_api::import::{
     ImportCall, ImportOutcome, import_lifecycle_call, imported_response, source_response,
 };
+use kuducash_api::price_run::{PriceRunCall, price_run_call};
 use kuducash_api::statement::{StatementCall, statement_call, statement_source_response};
 use kuducash_api::wire::RecoveryKeyText;
 use kuducash_api::{ApiError, parse_request, to_response};
 use kuducash_app::import::{ImportSources, PendingImports};
 use kuducash_app::library::{BookHandle, Library, MigrateOutcome};
 use kuducash_app::open::OpenOutcome;
+use kuducash_app::price_run::PriceEnv;
 use kuducash_app::secret::{BookKey, NewEncryption, RawKey};
 use kuducash_app::statement::StatementSources;
 use kuducash_app::{AppError, BackupReason, Clock, Origin, RandomIds, SystemClock};
@@ -34,6 +36,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::keychain::KeyStore;
+use crate::price_env::{self, DeferredApprovals};
 
 pub struct Desktop {
     pub library: Library<SqliteBookFiles>,
@@ -53,6 +56,10 @@ pub struct Desktop {
     /// Windows opened for the import, with the dropped file if any; taken by
     /// `window_start`.
     pending_imports: Mutex<HashMap<String, Option<PathBuf>>>,
+    /// The price providers' environment; its approvals move to a file once the app data
+    /// folder is known.
+    price_env: std::sync::Arc<PriceEnv>,
+    price_approvals: Option<std::sync::Arc<DeferredApprovals>>,
 }
 
 /// A book that needs an upgrade, kept until the user agrees or cancels. The key stays here,
@@ -76,12 +83,28 @@ fn path_account(canonical: &Path) -> String {
 impl Desktop {
     #[must_use]
     pub fn new(keychain: Box<dyn KeyStore>) -> Desktop {
+        let approvals = std::sync::Arc::new(DeferredApprovals::default());
+        let mut desktop = Desktop::with_price_env(keychain, price_env::real(approvals.clone()));
+        desktop.price_approvals = Some(approvals);
+        desktop
+    }
+
+    /// Like `new`, with the price providers' environment given: tests inject fakes of the
+    /// script engine and the network.
+    #[must_use]
+    pub fn with_price_env(
+        keychain: Box<dyn KeyStore>,
+        price_env: std::sync::Arc<PriceEnv>,
+    ) -> Desktop {
         Desktop {
             library: Library::new(
                 SqliteBookFiles,
                 std::sync::Arc::new(SystemClock),
                 std::sync::Arc::new(RandomIds),
-            ),
+            )
+            .with_price_env(price_env.clone()),
+            price_env,
+            price_approvals: None,
             windows: Mutex::new(HashMap::new()),
             pending_paths: Mutex::new(HashMap::new()),
             migrations: Mutex::new(HashMap::new()),
@@ -101,6 +124,13 @@ impl Desktop {
         let removed = pending.clean_up()?;
         let _ = self.pending.set(pending);
         Ok(removed)
+    }
+
+    /// Keeps the device's approvals of price providers in `path` from now on.
+    pub fn use_price_approvals_file(&self, path: PathBuf) {
+        if let Some(approvals) = &self.price_approvals {
+            approvals.use_file(path);
+        }
     }
 
     /// Window `label` was opened for the import, with `path` at step 2 if given.
@@ -164,6 +194,7 @@ impl Desktop {
         lock(&self.pending_imports).remove(label);
         self.imports.discard_owner(label);
         self.statements.discard_owner(label);
+        self.price_env.runs.cancel_owner(label);
         lock(&self.migrations).remove(label);
         let handle = self.windows().remove(label);
         if let Some(h) = handle {
@@ -179,6 +210,7 @@ impl Desktop {
                 parse_request::<EmptyRequest>(request)?;
                 let h = self.windows().remove(label).ok_or_else(missing)?;
                 self.statements.discard_owner(label);
+                self.price_env.runs.cancel_owner(label);
                 self.library.release(h)?;
                 to_response(&EmptyResponse {})
             }
@@ -186,6 +218,7 @@ impl Desktop {
                 parse_request::<EmptyRequest>(request)?;
                 let h = self.windows().remove(label).ok_or_else(missing)?;
                 self.statements.discard_owner(label);
+                self.price_env.runs.cancel_owner(label);
                 // Closes the book in every window; the key leaves memory (decision 11).
                 self.library.close_all(&h.path)?;
                 to_response(&EmptyResponse {})
@@ -296,6 +329,20 @@ impl Desktop {
             owner: label,
         };
         statement_call(&call, name, request)
+    }
+
+    /// Runs a price run operation on window `label`'s book. The window owns the run; the
+    /// four runs at a time are counted per open book, whichever window started them.
+    pub fn price_run(&self, label: &str, name: &str, request: Value) -> Result<Value, ApiError> {
+        let handle = self.handle_of(label).ok_or_else(missing)?;
+        let slot = handle.path.to_string_lossy();
+        let call = PriceRunCall {
+            library: &self.library,
+            handle: &handle,
+            owner: label,
+            slot: &slot,
+        };
+        price_run_call(&call, name, request)
     }
 
     /// Runs a library operation on window `label`'s book, then keeps the keychain in step:
