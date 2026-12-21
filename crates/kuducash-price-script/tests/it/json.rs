@@ -131,3 +131,37 @@ fn the_spec_example_computes_the_price_per_share() {
     assert_eq!(raw.currency.as_deref(), Some("EUR"));
     assert_eq!(raw.date.as_deref(), Some("2026-12-21"));
 }
+
+#[test]
+fn encode_budget_stops_shared_subtables() {
+    // Final review I1: a tower of shared subtables is 2^40 nodes when walked; encoding
+    // stops at the output budget with a catchable error instead of walking it all.
+    assert_eq!(
+        caught(
+            "(function() local t = {} for i = 1, 40 do t = {t, t} end return json.encode(t) end)()"
+        ),
+        "This value is too large to encode as JSON."
+    );
+}
+
+#[test]
+fn encode_budget_counts_strings_before_copying_them() {
+    // Final review I1: 2000 references to an 8 MiB string would be 16 GB if copied.
+    assert_eq!(
+        caught(
+            "(function() local s = string.rep('x', 8 * 1024 * 1024) local t = {} \
+             for i = 1, 2000 do t[i] = s end return json.encode(t) end)()"
+        ),
+        "This value is too large to encode as JSON."
+    );
+    assert_eq!(
+        caught("json.encode(string.rep('x', 1024 * 1024))"),
+        "This value is too large to encode as JSON."
+    );
+    // Escaping that grows the text past the budget is caught too.
+    assert_eq!(
+        caught("json.encode(string.rep('\\1', 200 * 1024))"),
+        "This value is too large to encode as JSON."
+    );
+    is("#json.encode(string.rep('x', 1000000))", "1000002");
+}

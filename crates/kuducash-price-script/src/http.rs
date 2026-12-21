@@ -29,6 +29,12 @@ const FORBIDDEN_HEADERS: &[&str] = &[
     "keep-alive",
     "expect",
 ];
+/// The most headers a script may set on one request.
+const MAX_HEADERS: usize = 64;
+/// The most bytes of header names and values a script may set on one request.
+const MAX_HEADER_BYTES: usize = 64 * 1024;
+/// The most bytes of query names and values a script may add to one request.
+const MAX_QUERY_BYTES: usize = 64 * 1024;
 /// The headers kept on a redirect to another host.
 const CROSS_HOST_HEADERS: &[&str] = &["user-agent", "accept"];
 
@@ -104,18 +110,55 @@ fn is_token(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
 }
 
-/// The script's headers, lowercase and sorted, with the default `User-Agent` added.
+/// The name–value pairs of a script's table, as text, refused once there are more than
+/// `max_pairs` or their text passes `max_bytes`. Each pair is measured before it is
+/// copied, so a large table or value costs no more than the limit.
+fn read_pairs(
+    table: &Table,
+    max_pairs: usize,
+    max_bytes: usize,
+    too_many: &str,
+    too_large: &str,
+) -> Result<Vec<(String, String)>> {
+    let mut pairs = Vec::new();
+    let mut bytes = 0usize;
+    for pair in table.pairs::<mlua::LuaString, mlua::LuaString>() {
+        let (name, value) = pair?;
+        if pairs.len() == max_pairs {
+            return refuse(too_many);
+        }
+        bytes += name.as_bytes().len() + value.as_bytes().len();
+        if bytes > max_bytes {
+            return refuse(too_large);
+        }
+        pairs.push((name.to_str()?.to_owned(), value.to_str()?.to_owned()));
+    }
+    Ok(pairs)
+}
+
+/// The script's headers, lowercase and sorted, with the default `User-Agent` added. A
+/// name set twice in different cases is refused: a Lua table has no order, so neither
+/// spelling could win reliably.
 fn read_headers(table: Option<Table>) -> Result<Vec<(String, String)>> {
-    let mut headers = Vec::new();
+    let mut headers: Vec<(String, String)> = Vec::new();
     if let Some(table) = table {
-        for pair in table.pairs::<String, String>() {
-            let (name, value) = pair?;
+        let pairs = read_pairs(
+            &table,
+            MAX_HEADERS,
+            MAX_HEADER_BYTES,
+            "A request can have at most 64 headers.",
+            "A request's headers can be at most 64 KiB.",
+        )?;
+        for (name, value) in pairs {
             let lower = name.to_ascii_lowercase();
             if FORBIDDEN_HEADERS.contains(&lower.as_str()) || lower.starts_with("proxy-") {
                 return refuse(format!("KuduCash sets the {name} header itself."));
             }
             if !is_token(&name) || value.bytes().any(|b| matches!(b, b'\r' | b'\n' | 0)) {
                 return refuse(format!("{name} is not a valid header."));
+            }
+            if headers.iter().any(|(seen, _)| *seen == lower) {
+                return refuse(format!("The {lower} header is set twice."));
             }
             headers.push((lower, value));
         }
@@ -146,11 +189,18 @@ fn append_query(url: &mut Url, query: Option<Table>) -> Result<()> {
     let Some(query) = query else {
         return Ok(());
     };
-    let mut pairs = Vec::new();
-    for pair in query.pairs::<String, String>() {
-        let (name, value) = pair?;
-        pairs.push(format!("{}={}", encode(&name), encode(&value)));
-    }
+    // Names are unique, so all pairs but one count at least a byte: the byte limit bounds
+    // the count too.
+    let mut pairs: Vec<String> = read_pairs(
+        &query,
+        MAX_QUERY_BYTES,
+        MAX_QUERY_BYTES,
+        "A request's query can be at most 64 KiB.",
+        "A request's query can be at most 64 KiB.",
+    )?
+    .into_iter()
+    .map(|(name, value)| format!("{}={}", encode(&name), encode(&value)))
+    .collect();
     if pairs.is_empty() {
         return Ok(());
     }

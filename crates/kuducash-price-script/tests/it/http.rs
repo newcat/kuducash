@@ -291,3 +291,55 @@ fn uncaught_refusal_is_a_script_error() {
         }
     );
 }
+
+#[test]
+fn header_and_query_limits() {
+    // Final review I1: headers and query values are bounded before they are copied.
+    let http = FakeHttp::new();
+    let get = |opts: &str| {
+        caught_with(
+            &format!(
+                "(function() local big = string.rep('x', 8 * 1024 * 1024) local many = {{}} \
+                 for i = 1, 65 do many['x-h' .. i] = 'v' end \
+                 return http.get('https://api.example.com/', {opts}).status end)()"
+            ),
+            &["api.example.com"],
+            &http,
+        )
+    };
+    assert_eq!(
+        get("{ headers = many }"),
+        "A request can have at most 64 headers."
+    );
+    assert_eq!(
+        get("{ headers = { ['X-Big'] = big } }"),
+        "A request's headers can be at most 64 KiB."
+    );
+    assert_eq!(
+        get("{ query = { q = big } }"),
+        "A request's query can be at most 64 KiB."
+    );
+    assert!(http.sent().is_empty());
+    assert_eq!(
+        get(
+            "{ headers = { ['X-A'] = string.rep('x', 60000) }, query = { q = string.rep('x', 60000) } }"
+        ),
+        "no error"
+    );
+}
+
+#[test]
+fn header_names_set_twice_are_refused() {
+    // Final review M6: names are compared after lowercasing. Which of two spellings a
+    // table lists last isn't defined in Lua, so neither wins: the call is refused.
+    let http = FakeHttp::new();
+    assert_eq!(
+        caught_with(
+            "http.get('https://api.example.com/', { headers = { Accept = 'a', accept = 'b' } })",
+            &["api.example.com"],
+            &http,
+        ),
+        "The accept header is set twice."
+    );
+    assert!(http.sent().is_empty());
+}

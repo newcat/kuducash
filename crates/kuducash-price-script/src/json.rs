@@ -17,6 +17,12 @@ use crate::limits;
 const MAX_DEPTH: usize = 128;
 /// 2^53, the integers a double holds exactly.
 const MAX_EXACT_INTEGER: i64 = 1 << 53;
+/// The most text `encode` writes, in bytes. The tree `encode` builds lives outside the
+/// VM's memory limit, so its size is bounded here: every value counts at least one byte,
+/// strings and keys their length, before anything is copied. A table referred to twice
+/// is counted twice, so a tower of shared subtables can't make it walk forever.
+const MAX_ENCODE_BYTES: usize = 1024 * 1024;
+const TOO_LARGE: &str = "This value is too large to encode as JSON.";
 
 fn fail<T>(message: impl Into<String>) -> Result<T> {
     Err(Error::runtime(message.into()))
@@ -118,12 +124,35 @@ fn serialize_entries<S: Serializer>(
 }
 
 pub(crate) fn encode(value: &Value) -> Result<String> {
-    let json = to_json(value, 0)?;
-    serde_json::to_string(&json)
-        .map_err(|e| Error::runtime(format!("Can't encode this as JSON: {e}")))
+    let mut budget = MAX_ENCODE_BYTES;
+    let json = to_json(value, 0, &mut budget)?;
+    let text = serde_json::to_string(&json)
+        .map_err(|e| Error::runtime(format!("Can't encode this as JSON: {e}")))?;
+    // Escapes can make the text longer than what was counted.
+    if text.len() > MAX_ENCODE_BYTES {
+        return fail(TOO_LARGE);
+    }
+    Ok(text)
 }
 
-fn to_json(value: &Value, depth: usize) -> Result<Json> {
+/// Takes `bytes` from what's left of the output budget.
+fn spend(budget: &mut usize, bytes: usize) -> Result<()> {
+    *budget = budget
+        .checked_sub(bytes)
+        .ok_or_else(|| Error::runtime(TOO_LARGE))?;
+    Ok(())
+}
+
+/// A string's text, once it is known to fit the budget.
+fn utf8_text(s: &mlua::LuaString, budget: &mut usize, what: &str) -> Result<String> {
+    spend(budget, s.as_bytes().len())?;
+    Ok(s.to_str()
+        .map_err(|_| Error::runtime(format!("JSON {what} must be valid UTF-8.")))?
+        .to_owned())
+}
+
+fn to_json(value: &Value, depth: usize, budget: &mut usize) -> Result<Json> {
+    spend(budget, 1)?;
     Ok(match value {
         Value::Nil => Json::Null(()),
         Value::LightUserData(ud) if ud.0.is_null() => Json::Null(()),
@@ -136,11 +165,7 @@ fn to_json(value: &Value, depth: usize) -> Result<Json> {
             #[allow(clippy::cast_possible_truncation)]
             integer_json(*n as i64)?
         }
-        Value::String(s) => Json::Text(
-            s.to_str()
-                .map_err(|_| Error::runtime("JSON strings must be valid UTF-8."))?
-                .to_owned(),
-        ),
+        Value::String(s) => Json::Text(utf8_text(s, budget, "strings")?),
         Value::UserData(ud) => match ud.borrow::<LuaDecimal>() {
             Ok(d) => {
                 let text = d.0.normalize().to_string();
@@ -148,7 +173,7 @@ fn to_json(value: &Value, depth: usize) -> Result<Json> {
             }
             Err(_) => return fail("Can't encode a userdata as JSON."),
         },
-        Value::Table(table) => table_json(table, depth)?,
+        Value::Table(table) => table_json(table, depth, budget)?,
         other => return fail(format!("Can't encode a {} as JSON.", other.type_name())),
     })
 }
@@ -163,7 +188,7 @@ fn integer_json(n: i64) -> Result<Json> {
 /// A table with the keys 1..n is an array; any other (an empty one too) is an object.
 /// Object keys must be strings or integers. Integer keys come first, in numeric order,
 /// then string keys in byte order.
-fn table_json(table: &Table, depth: usize) -> Result<Json> {
+fn table_json(table: &Table, depth: usize, budget: &mut usize) -> Result<Json> {
     if depth >= MAX_DEPTH {
         return fail("This value is nested too deeply, or refers to itself.");
     }
@@ -172,17 +197,14 @@ fn table_json(table: &Table, depth: usize) -> Result<Json> {
     for pair in table.pairs::<Value, Value>() {
         let (key, value) = pair?;
         match key {
-            Value::Integer(i) => integers.push((i, to_json(&value, depth + 1)?)),
+            Value::Integer(i) => integers.push((i, to_json(&value, depth + 1, budget)?)),
             Value::Number(n) if n.fract() == 0.0 && n.abs() <= MAX_EXACT_INTEGER as f64 => {
                 #[allow(clippy::cast_possible_truncation)]
-                integers.push((n as i64, to_json(&value, depth + 1)?));
+                integers.push((n as i64, to_json(&value, depth + 1, budget)?));
             }
             Value::String(s) => {
-                let key = s
-                    .to_str()
-                    .map_err(|_| Error::runtime("JSON keys must be valid UTF-8."))?
-                    .to_owned();
-                strings.push((key, to_json(&value, depth + 1)?));
+                let key = utf8_text(&s, budget, "keys")?;
+                strings.push((key, to_json(&value, depth + 1, budget)?));
             }
             _ => return fail("JSON object keys must be strings or whole numbers."),
         }

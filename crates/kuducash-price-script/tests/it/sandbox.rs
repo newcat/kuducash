@@ -154,6 +154,19 @@ fn log_joined_by_tabs_and_capped() {
 }
 
 #[test]
+fn log_stops_formatting_once_full() {
+    // Final review I1: 2000 references to an 8 MiB string would be 16 GB if each were
+    // formatted before the cut.
+    let run_ = run(
+        "function fetch()\n  local s = string.rep('x', 8 * 1024 * 1024)\n  local t = {}\n  \
+         for i = 1, 2000 do t[i] = s end\n  log(unpack(t))\n  log('more')\n  return {}\nend",
+    );
+    assert!(matches!(run_.end, ScriptEnd::Returned(_)), "{:?}", run_.end);
+    assert_eq!(run_.log.len(), 64 * 1024);
+    assert!(run_.log.bytes().all(|b| b == b'x'));
+}
+
+#[test]
 fn commodity_and_request_tables() {
     let currency = eval_text(
         "commodity.namespace .. '|' .. commodity.symbol .. '|' .. commodity.name .. '|' \
