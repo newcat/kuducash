@@ -224,11 +224,23 @@ async function refresh(): Promise<void> {
 }
 
 async function startFetch(): Promise<void> {
-  const list = fetchable.value
-  if (phase.value === 'running' || !canFetch.value || list.length === 0) return
+  if (phase.value === 'running' || !canFetch.value) return
   states.value = {}
   stopping.value = false
   phase.value = 'running'
+  // Every listed row is fetched, whichever pages are shown (4.2): load the rest first.
+  try {
+    while (pages.hasNextPage.value) await pages.fetchNextPage()
+  } catch (e) {
+    phase.value = 'idle'
+    report(KuduCashError.from(e))
+    return
+  }
+  const list = fetchable.value
+  if (unmounted || list.length === 0) {
+    phase.value = 'idle'
+    return
+  }
   announce(t('prices.fetch.started', { count: list.length }, list.length))
   const today = localToday()
   const run = createFetchRun({
@@ -246,7 +258,8 @@ async function startFetch(): Promise<void> {
     },
     save: (results) => client.call('save_fetched_prices', { results }),
     onChange: (id, state) => {
-      states.value = { ...states.value, [id]: state }
+      const { [id]: _gone, ...rest } = states.value
+      states.value = state === null ? rest : { ...rest, [id]: state }
     },
   })
   current = run
@@ -285,7 +298,11 @@ function abandonFetch(): void {
   current = null
   run?.abandon()
 }
-onBeforeUnmount(abandonFetch)
+let unmounted = false
+onBeforeUnmount(() => {
+  unmounted = true
+  abandonFetch()
+})
 watch(
   () => shell.state.kind,
   (kind) => {
@@ -418,7 +435,7 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
           t('prices.fetch.stop')
         }}</KButton>
         <KButton
-          v-else-if="fetchable.length > 0"
+          v-else-if="fetchable.length > 0 || pages.hasNextPage.value"
           variant="primary"
           :disabled="!canFetch"
           :aria-describedby="onToday ? undefined : notTodayId"

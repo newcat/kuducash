@@ -35,7 +35,8 @@ export interface FetchRunOptions {
   call: (row: FetchRowInput, runId: string) => Promise<PriceOutcomeDto>
   cancel: (runId: string) => Promise<void>
   save: (results: FetchedResultDto[]) => Promise<SaveFetchedDto>
-  onChange: (commodityId: string, state: RowState) => void
+  /** `null`: the row has no state any more (it was queued and never started). */
+  onChange: (commodityId: string, state: RowState | null) => void
 }
 
 /**
@@ -49,6 +50,7 @@ export function createFetchRun(opts: FetchRunOptions): {
   abandon(): void
 } {
   const running = new Map<string, string>()
+  const queued = new Set<string>()
   const outcomes = new Map<string, PriceOutcomeDto>()
   let attempted = 0
   let next = 0
@@ -62,6 +64,7 @@ export function createFetchRun(opts: FetchRunOptions): {
       if (!row) return
       const runId = newRunId()
       running.set(runId, row.commodityId)
+      queued.delete(row.commodityId)
       opts.onChange(row.commodityId, { kind: 'running', runId })
       attempted++
       try {
@@ -75,7 +78,7 @@ export function createFetchRun(opts: FetchRunOptions): {
         // A cancelled run was asked for: it counts as neither fetched nor failed.
         if (code === 'price_run.cancelled') {
           attempted--
-          opts.onChange(row.commodityId, { kind: 'queued' })
+          opts.onChange(row.commodityId, null)
         } else if (code === 'api.timeout') {
           const outcome: PriceOutcomeDto = { kind: 'timed_out' }
           outcomes.set(row.commodityId, outcome)
@@ -90,8 +93,13 @@ export function createFetchRun(opts: FetchRunOptions): {
   }
 
   async function start(): Promise<FetchSummary> {
-    for (const row of opts.rows) opts.onChange(row.commodityId, { kind: 'queued' })
+    for (const row of opts.rows) {
+      queued.add(row.commodityId)
+      opts.onChange(row.commodityId, { kind: 'queued' })
+    }
     await Promise.all(Array.from({ length: opts.parallel }, () => worker()))
+    // Rows that never started (Stop) show nothing, not "Waiting".
+    for (const id of queued) opts.onChange(id, null)
     const none: FetchSummary = { fetched: 0, failed: attempted, seq: null }
     if (flags.abandoned) return none
     const results: FetchedResultDto[] = []

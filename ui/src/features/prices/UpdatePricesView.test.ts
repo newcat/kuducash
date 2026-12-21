@@ -2,7 +2,12 @@ import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { KuduCashError } from '@/api/errors'
-import type { CommodityDto, PriceOutcomeDto, SaveFetchedDto } from '@/api/generated/types'
+import type {
+  CommodityDto,
+  PriceOutcomeDto,
+  PriceUpdateRowDto,
+  SaveFetchedDto,
+} from '@/api/generated/types'
 import { resetToasts } from '@/design-system/components/toast'
 import { announcement } from '@/shell/announce'
 import { expectNoAxeViolations } from '@/test/axe'
@@ -534,5 +539,51 @@ describe('Fetch prices', () => {
     await settle()
     expect(callsOf(m, 'fetch_price')).toHaveLength(3)
     expect(m.router.currentRoute.value.query.fetch).toBeUndefined()
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC7: every listed row is fetched, also those of pages not loaded yet', async () => {
+    const fillers = Array.from({ length: 100 }, (_, i) => ({
+      ...ARKK_COMMODITY,
+      id: `f${String(i)}`,
+      symbol: `F${String(i)}`,
+      price_provider: null,
+    }))
+    const rows: PriceUpdateRowDto[] = fillers.map((c) => ({
+      commodity: c.id,
+      group: 'security' as const,
+      held: true,
+      quantity: '1.000',
+      has_provider_reference: false,
+      currency: EUR,
+      last: null,
+      value: null,
+    }))
+    const vwce = ac1Rows().find((r) => r.commodity === VWCE)
+    if (vwce) rows.push({ ...vwce, has_provider_reference: true, last: null, value: null })
+    const all = [...COMMODITIES, ...fillers]
+    const m = await open(
+      pricesBook({
+        rows,
+        over: {
+          list_commodities: (r) => ({
+            total: all.length,
+            offset: r.offset,
+            rows: all.slice(r.offset, r.offset + r.limit),
+          }),
+          fetch_price: () => fetchedEur('98.41'),
+          save_fetched_prices: (r) => saved(r.results.length),
+        },
+      }),
+    )
+    // The provider row is on page 2, yet the action is there.
+    expect(rowOf(VWCE)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch prices' }))
+    await settle()
+    expect(
+      callsOf(m, 'price_update_page').map((c) => (c.request as { offset: number }).offset),
+    ).toContain(100)
+    expect(callsOf(m, 'fetch_price')).toHaveLength(1)
+    expect(announcement.value).toContain('1 price')
+    expect(cell(VWCE).getByText('Fetched')).toBeTruthy()
   })
 })

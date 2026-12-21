@@ -56,7 +56,10 @@ function harness(
     },
     cancel,
     save,
-    onChange: (id, s) => states.set(id, s),
+    onChange: (id, s) => {
+      if (s === null) states.delete(id)
+      else states.set(id, s)
+    },
   })
   const tick = () => new Promise((r) => setTimeout(r, 0))
   return {
@@ -113,6 +116,7 @@ describe('createFetchRun', () => {
     for (const id of ['c6', 'c7', 'c8', 'c9']) await h.answer(id, fetched('2'))
     const summary = await done
     expect(h.started).toHaveLength(9)
+    expect(h.states.has('c10')).toBe(false)
     expect(h.cancel).not.toHaveBeenCalled()
     expect(h.save).toHaveBeenCalledTimes(1)
     const saved = h.save.mock.calls[0]?.[0] ?? []
@@ -189,5 +193,16 @@ describe('createFetchRun', () => {
     const summary = await done
     expect(h.states.get('c1')).toEqual({ kind: 'failed', code: 'client.network' })
     expect(summary).toEqual({ fetched: 0, failed: 1, seq: null })
+  })
+})
+
+describe('rows that never ran', () => {
+  it('an external cancel leaves the row without a state, not Waiting', async () => {
+    const h = harness(1)
+    const done = h.run.start()
+    await h.tick()
+    h.pending.get('c1')?.reject(new KuduCashError('price_run.cancelled'))
+    await done
+    expect(h.states.has('c1')).toBe(false)
   })
 })

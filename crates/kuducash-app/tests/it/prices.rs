@@ -1125,9 +1125,42 @@ fn feat_price_providers_ac9_only_online_prices_fall_back_to_default_currency() {
 
 #[test]
 fn has_provider_reference_flag() {
-    // The DTO test (price_update_row_has_provider_reference in kuducash-api) drives the
-    // flag end to end; here the core's rows carry it as false without a reference.
-    let Ac1 { f, .. } = ac1_book();
-    let page = update(&f, d(2026, 12, 9), false);
-    assert!(page.rows.iter().all(|r| !r.has_provider_reference));
+    use kuducash_app::session::{LookupDraft, ProviderDraft};
+    let Ac1 { f, vwce, .. } = ac1_book();
+    let flags = |f: &Fixture| {
+        update(f, d(2026, 12, 9), false)
+            .rows
+            .iter()
+            .map(|r| (r.commodity, r.has_provider_reference))
+            .collect::<Vec<_>>()
+    };
+    assert!(flags(&f).iter().all(|(_, has)| !has));
+    let p = f
+        .session
+        .create_price_provider(ProviderDraft {
+            name: "Bank".into(),
+            source: "return 1".into(),
+            allowed_hosts: vec!["api.example.com".into()],
+        })
+        .unwrap();
+    f.session
+        .set_price_lookup(
+            Origin::Desktop,
+            vwce,
+            LookupDraft {
+                provider: Some(p.id),
+                isin: None,
+                params: vec![],
+            },
+        )
+        .unwrap();
+    // A reference to a provider counts, whichever row it is on; the others stay false.
+    assert_eq!(
+        flags(&f)
+            .into_iter()
+            .filter(|(_, has)| *has)
+            .map(|(c, _)| c)
+            .collect::<Vec<_>>(),
+        vec![vwce]
+    );
 }
