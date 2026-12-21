@@ -206,6 +206,40 @@ import turns the session into one on the new book. The import operations are
 `PendingImports` journal, verifies it and renames it into place; the journal is cleaned
 up at start-up, so a crash leaves nothing behind.
 
+## Price providers
+
+Price providers (DOM-PRICE-PROVIDER, FEAT-PRICE-PROVIDERS, ADR 0013) fetch prices with
+scripts the user writes. The pieces:
+
+- **Ports and orchestration** live in `kuducash-app/src/price_run/`, so the core owns the
+  rules and the two outer crates only implement ports:
+  - `ports.rs`: `PriceScripts` (runs a script), `PriceHttp` (one outbound request),
+    `Monotonic` (the injectable clock for limits) and `RunCancel`.
+  - `approvals.rs`: `Approvals`, with `FileApprovals` and `MemoryApprovals`.
+  - `runs.rs`: `PriceRuns`, the limiter. It lets **4 runs go at a time** per web session
+    or per open desktop book. Further runs wait in first-in, first-out order. It also
+    remembers a cancel that arrives before its run starts, so a run cancelled while it
+    waits never takes a slot and never runs the script.
+  - `run.rs` runs one provider for one commodity (checks, script, validation of the
+    result). `save.rs` writes the fetched prices (`save_fetched_prices`) as one history
+    entry.
+- **`kuducash-price-script`** runs the script: `mlua` 0.12 with vendored Luau, the host
+  API (`fetch`, `json`, `decimal`, `log`, …) and the execution limits.
+- **`kuducash-net`** sends the requests: `reqwest` 0.13 with `rustls` (aws-lc-rs). It checks
+  the address a host name resolves to (the DNS guard), follows no redirects itself
+  (the host API follows up to 5, checking every hop against the allowed hosts), and caps
+  a response body at 1 MiB.
+- **API scope `PriceRun`:** `fetch_price`, `test_price_provider` and `cancel_price_run`
+  are neither book nor library operations. Both transports route them to the same
+  function (`kuducash-api/src/price_run.rs`), which takes the run limiter and the
+  approvals from the transport. The server gives these operations a 45 s request
+  timeout (NFR-SECURITY 5.9).
+- **Approvals** record, per book and provider, the version (a hash of its script, hosts
+  and parameters) this device approved. They are not part of the book, so a copied book
+  starts unapproved. The server keeps it at `<books_folder>/.price-provider-approvals.json`, the
+  desktop app at `<app_data_dir>/price-provider-approvals.json`. A missing or corrupt
+  file reads as "nothing approved", and an approval rewrites the file atomically.
+
 ## Request flow (example: create a transaction)
 
 1. The UI calls `client.call('create_transaction', dto)` on its `KuduCashClient`, inside a

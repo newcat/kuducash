@@ -385,8 +385,9 @@ Notes:
 ### 12. Settings
 
 1. Settings is a view with sections in a secondary list on its left: **Preferences**
-   (app preferences, stored on this device or, in web mode, in the browser) and **Book**
-   (book settings, DOM-BOOK rule 2, stored in the book).
+   (app preferences, stored on this device or, in web mode, in the browser), **Book**
+   (book settings, DOM-BOOK rule 2, stored in the book) and **Price providers**
+   (FEAT-PRICE-PROVIDERS).
 2. Preferences defined so far: Theme (System, Light, Dark), Density (Comfortable,
    Compact), Show accounting details (expert mode), Language and formats (NFR-I18N),
    Single-key shortcuts (on by default). Other specs add theirs here.

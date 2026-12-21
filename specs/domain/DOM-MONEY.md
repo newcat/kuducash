@@ -30,7 +30,8 @@ keeps the exactness and is simpler to reason about, display and store.
 
 ### Commodities
 
-1. A **commodity** has: `id` (UUIDv7), `namespace`, `symbol`, `name`, `scale`.
+1. A **commodity** has: `id` (UUIDv7), `namespace`, `symbol`, `name`, `scale`. It also
+   has `isin`, `price_provider` and `provider_params` (DOM-PRICE-PROVIDER 2).
    - `namespace` is `CURRENCY` or a user-defined namespace (e.g. `NASDAQ`, `FUND`,
      `CRYPTO`): 1–32 characters, uppercase letters, digits and `_`.
    - `symbol`: 1–32 characters, no whitespace or control characters. Unique within

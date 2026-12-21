@@ -94,7 +94,9 @@ machine or the server process while a book is unlocked.
 ### 3. Locking after inactivity
 
 1. **Inactivity** means no keyboard, pointer or touch input in KuduCash. Background
-   activity (polling, toasts, timers) doesn't count as activity.
+   activity (polling, toasts, timers) doesn't count as activity. A running fetch or test
+   run of a price provider is background activity too: it doesn't postpone an inactivity
+   lock, and a lock aborts it (DOM-PRICE-PROVIDER 4.4).
 2. **Web mode:** the session locks after **15 minutes** of inactivity (server setting,
    5–240 minutes), and always after **1 hour** (server setting, 1–72 hours), whatever
    the activity. **60 seconds before** an inactivity lock, a toast says "This book locks
@@ -163,6 +165,12 @@ machine or the server process while a book is unlocked.
    (DOM-BOOK rule 22) to unauthenticated clients. The server setting `show_book_list`
    (default true) can turn this off. The start screen then asks for the file name
    instead.
+8. **Provider runs:** at most **4 provider runs at a time per session** (web mode) or per
+   open book (desktop). Further runs wait in order until one ends, so a stuck script
+   can't make runs pile up.
+9. **Request timeout:** the operations that run a provider (FEAT-PRICE-PROVIDERS 7.4) have
+   a server-side request timeout of **45 s**: the 30 s wall time plus time waiting for a
+   slot and for the response. Other operations keep the server's default timeout.
 
 ### 6. Web and webview hardening
 
@@ -220,11 +228,13 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
 
 1. **Never logged, at any level:** passphrases, keys, recovery keys, session IDs (except
    the hash prefix from 4.6), cookies, amounts, prices, descriptions, memos, notes,
-   account and category names, commodity symbols chosen by the user, book names, and
-   any imported file content.
+   account and category names, commodity symbols chosen by the user, book names, any
+   imported file content, provider sources, `log` output, the URLs, headers and bodies of
+   provider requests, and fetched prices.
 2. **Allowed:** command and query names, entity ids (UUIDs), error codes, counts,
    durations, schema versions, KuduCash version and platform, file **paths** of books and
-   backups (needed for support), client addresses of failed unlock attempts (web mode).
+   backups (needed for support), client addresses of failed unlock attempts (web mode),
+   provider ids, outcome kinds (without messages) and request counts.
 3. **Enforced in code:** log calls use structured fields from an allowlist of types.
    Domain types that carry user data (`Money`, account names, descriptions…) implement
    `Debug` with redaction (`[redacted]`), so accidental logging leaks nothing. A lint
@@ -253,6 +263,14 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
    scripts, fonts or images (UX-DESIGN-SYSTEM-AC6).
 3. Release artefacts are built in CI. Signing and auto-update are out of scope here and
    need their own spec.
+
+### 12. Price provider scripts
+
+1. Sections 4, 5.1 and 6 of DOM-PRICE-PROVIDER (execution and limits, the host API's
+   network rules, and device approval) are security requirements. Their tests (AC5–AC13,
+   AC16, AC17) are part of the security test suite.
+2. Provider scripts are user data in the book, not code that KuduCash loads, so 11.2
+   ("Builds never fetch code at runtime") stays true.
 
 ## Acceptance criteria
 

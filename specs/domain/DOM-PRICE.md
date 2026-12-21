@@ -170,7 +170,9 @@ convert 10 XYZ: add a price"), with a direct way to add the missing price. A
 
 ## Out of scope
 
-- Fetching online quotes (`Online` is reserved for a future feature).
+The `Online` source is written by fetching (FEAT-PRICE-PROVIDERS). Rules 2 and 3 apply to it
+unchanged.
+
 - Cost basis, lots and average-cost valuation (future investment spec).
 - Trading accounts and currency-gain accounting.
 - Chains with more than one intermediate currency.

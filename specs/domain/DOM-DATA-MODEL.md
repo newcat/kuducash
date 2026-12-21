@@ -100,17 +100,34 @@ The format version is not a column. It is `PRAGMA user_version` (section 5).
 
 #### 2.3 `commodity`
 
-| Column       | Type    | Notes                                             |
-| ------------ | ------- | ------------------------------------------------- |
-| `id`         | TEXT    | Primary key                                       |
-| `namespace`  | TEXT    | `CURRENCY` or a user namespace (DOM-MONEY rule 1) |
-| `symbol`     | TEXT    |                                                   |
-| `symbol_key` | TEXT    | Normalised key (1.7)                              |
-| `name`       | TEXT    |                                                   |
-| `scale`      | INTEGER | `CHECK (scale BETWEEN 0 AND 18)`                  |
+| Column              | Type    | Notes                                                                                                                              |
+| ------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | TEXT    | Primary key                                                                                                                        |
+| `namespace`         | TEXT    | `CURRENCY` or a user namespace (DOM-MONEY rule 1)                                                                                  |
+| `symbol`            | TEXT    |                                                                                                                                    |
+| `symbol_key`        | TEXT    | Normalised key (1.7)                                                                                                               |
+| `name`              | TEXT    |                                                                                                                                    |
+| `scale`             | INTEGER | `CHECK (scale BETWEEN 0 AND 18)`                                                                                                   |
+| `isin`              | TEXT    | Nullable (DOM-PRICE-PROVIDER 2.1)                                                                                                  |
+| `price_provider_id` | TEXT    | Nullable, **no** foreign key: a deleted provider leaves a dangling id that fetching reports as an outcome (DOM-PRICE-PROVIDER 2.3) |
+| `provider_params`   | TEXT    | NOT NULL, default `'[]'`: a JSON array of `[key, value]` pairs in order; no params is `[]`                                         |
 
 Unique: (`namespace`, `symbol_key`). Currencies get a row when first used (DOM-MONEY
 rule 2).
+
+#### 2.3a `price_provider`
+
+| Column          | Type | Notes                        |
+| --------------- | ---- | ---------------------------- |
+| `id`            | TEXT | Primary key                  |
+| `name`          | TEXT |                              |
+| `name_key`      | TEXT | Unique; normalised key (1.7) |
+| `source`        | TEXT | The Luau script              |
+| `allowed_hosts` | TEXT | A JSON array of host names   |
+| `created_at`    | TEXT | UTC timestamp                |
+| `updated_at`    | TEXT | UTC timestamp                |
+
+Price providers write no history entries (DOM-PRICE-PROVIDER 1.2).
 
 #### 2.4 `account`
 
@@ -296,13 +313,15 @@ where `reconciled = 1`.
 3. The JSON is **canonical**: keys in schema order, no insignificant whitespace. This makes
    equal states equal as text, which DOM-HISTORY rule 8 relies on to compare the current
    state with the recorded "after" state.
-4. `summary_params` holds only what the summary message needs (names, formatted amounts as
+4. A **commodity** state also contains `isin`, `price_provider_id` and `provider_params`
+   (section 2.3).
+5. `summary_params` holds only what the summary message needs (names, formatted amounts as
    decimal strings with their commodity id, dates). These are user data, so they are
    never logged (NFR-SECURITY 9).
 
 ### 5. Format version and migrations
 
-1. `PRAGMA user_version` holds the **format version**, which starts at **1**. Unencrypted
+1. `PRAGMA user_version` holds the **format version**, which starts at **1**. Version **2** adds the price-lookup columns of `commodity` and the table `price_provider`. Unencrypted
    books also carry `PRAGMA application_id = 0x4B554455` (DOM-BOOK rule 6).
 2. Each KuduCash release knows the highest format version it supports, _Vmax_. A book with
    `user_version` > _Vmax_ is `TooNew`, and one with a lower version is `NeedsMigration`
@@ -320,7 +339,12 @@ where `reconciled = 1`.
    data covering every table, including voids, prices of every source, undo/redo and audit
    entries) is committed when _N_ is introduced and never changed afterwards. Tests
    migrate each fixture to _Vmax_ and verify data, history states and undo (ADR 0004).
-7. Changing the schema requires, in the same change: an edit to this spec, a migration, a
+7. **Migration v1 → v2** adds the three `commodity` columns and the table `price_provider`.
+   It transforms stored commodity states by adding `isin` and `price_provider` as absent
+   and `provider_params` as empty. The fixture `tests/fixtures/books/v2.kuducash` holds
+   providers, commodities with each lookup field, a dangling `price_provider_id` and
+   `Online` prices. _Vmax_ is 2.
+8. Changing the schema requires, in the same change: an edit to this spec, a migration, a
    new fixture, and an increment of _Vmax_.
 
 ### 6. Connection settings

@@ -34,7 +34,7 @@ survives restarts.
 
 ### History entries
 
-1. Every **command** (ADR 0003) that changes book data and succeeds produces exactly
+1. Every **command** (ADR 0003) that changes book data, except price providers (DOM-PRICE-PROVIDER 1.2), and succeeds produces exactly
    **one history entry**, written in the same database transaction as the change. A
    failed command produces no entry. Queries produce no entries.
 2. A history entry has:

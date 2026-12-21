@@ -22,9 +22,9 @@ depends_on:
 
 ## Summary
 
-KuduCash values securities and foreign currencies with the book's prices (DOM-PRICE). It
-has no online quotes, so security prices are typed in by hand. This spec gives that
-routine task a view of its own. **Update prices** lists everything the user holds that
+KuduCash values securities and foreign currencies with the book's prices (DOM-PRICE).
+Prices are typed in by hand or fetched by the user's price providers (FEAT-PRICE-PROVIDERS).
+This spec gives the routine task of typing them a view of its own. **Update prices** lists everything the user holds that
 needs a price, with its last price and how old it is. The user picks a date and tabs
 from row to row, typing the new prices. From each row, the user can drill down to the
 **price list** of that security or currency. There, prices can be viewed, added,
@@ -76,7 +76,8 @@ the drill-down for corrections.
 
 ### 3. Update prices
 
-1. **View header:** the title "Prices". There is no primary action. The overflow menu
+1. **View header:** the title "Prices". The primary action is **Fetch prices**
+   (FEAT-PRICE-PROVIDERS 4.1). The overflow menu
    holds **Show all currencies and securities** (3.8) and **Add a price…** (section 5).
 2. **Date bar** below the header: "Prices on" with an `KDateInput`, default today. It
    applies to every price entered in this view. A date later than today is rejected
@@ -102,11 +103,14 @@ policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its da
    - **New price:** an `KAmountInput` in price mode (UX-DESIGN-SYSTEM) for the value in the row currency (a decimal
      string, ADR 0005), with the currency as its affix, and a label naming the row
      ("New price for VWCE in EUR").
+   - **Online:** the state and outcome of fetching that row's price
+     (FEAT-PRICE-PROVIDERS 4.4 and 4.6). Rows without a provider reference show nothing.
    - **Value:** the holding's value as of the chosen date, with the price Last price
      shows, from the core (`value_of`, DOM-PRICE rule 12), in the row currency. It updates
      after a save. The UI never multiplies (CLAUDE.md §5.4; resolved question 8).
-5. **Row currency:** the currency of the commodity's most recent price (by date, then
-   rule 9 of DOM-PRICE). With no price at all, the book's default currency. A different
+5. **Row currency:** the currency of the commodity's most recent price **other than
+   `Online`** (by date, then rule 9 of DOM-PRICE). Fetching doesn't change it
+   (FEAT-PRICE-PROVIDERS 4.3). With no price at all, the book's default currency. A different
    currency can be chosen in the price list (section 5). For currency rows, the price
    is the exchange rate into the book's default currency ("1 USD = 0.92 EUR").
 6. **Entering:** typing a value and leaving the field (`Tab`, `Enter`, or moving focus
@@ -174,6 +178,8 @@ policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its da
    1 s.
 6. **Empty state:** "No prices for VWCE yet. Prices are needed to show what your VWCE is
    worth." with **Add price**.
+7. **Online price:** a section above the list shows the commodity's price provider, ISIN
+   and parameters, with **Edit…** (FEAT-PRICE-PROVIDERS 5.1).
 
 ### 5. Add or edit a price
 
@@ -325,7 +331,6 @@ Prices on [09.12.2026]
 
 ## Out of scope
 
-- Fetching prices online (DOM-PRICE out of scope; `Online` stays reserved).
 - Creating, renaming or deleting securities (a future FEAT-COMMODITIES; until then
   FEAT-ACCOUNTS' inline "Add security…").
 - Price charts. FEAT-REPORTS-CUSTOM may add them.

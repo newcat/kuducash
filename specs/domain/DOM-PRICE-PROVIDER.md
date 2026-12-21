@@ -22,7 +22,7 @@ attached commodity, checks the result, and saves it as an `Online` price (DOM-PR
 spec defines the provider, the commodity's price-lookup fields, the script contract, the
 host API available to the script, the sandbox and its limits, and the device approval
 that keeps scripts from other people's books from running. The engine is decided in ADR
-0013 (proposed).
+0013 (accepted).
 
 ## Context & motivation
 

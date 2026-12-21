@@ -38,6 +38,8 @@ missing, add it here before using it in a spec.
 | Money                 | An exact decimal amount paired with a commodity.                                                    | `Money { amount, commodity }`           | Amount                |
 | Price                 | The value of one unit of a commodity, expressed in a currency, on a date.                           | `Price`                                 | Price / Exchange rate |
 | Price database        | The book's history of prices.                                                                       | `PriceDb`                               | Prices                |
+| Price provider        | A user's script that fetches the price of a commodity.                                              | `PriceProvider`                         | Price provider        |
+| Price lookup          | A commodity's ISIN, provider and parameters.                                                        | `PriceLookup`                           | Online price          |
 | Rounding rule         | A named rule for rounding to a scale (default: half to even).                                       | `RoundingRule`                          | —                     |
 
 ## Accounts
