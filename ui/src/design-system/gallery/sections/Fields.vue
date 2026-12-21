@@ -5,7 +5,11 @@ import KAmountInput from '../../components/KAmountInput.vue'
 import KDateInput from '../../components/KDateInput.vue'
 import KField from '../../components/KField.vue'
 import KFieldError from '../../components/KFieldError.vue'
+import KTextarea from '../../components/KTextarea.vue'
 import KTextInput from '../../components/KTextInput.vue'
+
+const hosts = ref('api.mybank.example\ncdn.mybank.example')
+const source = ref('function fetch(commodity, request)\n  error("The bank answered 401")\nend\n')
 
 const eur: CommodityView = { kind: 'currency', code: 'EUR', scale: 2 }
 const usd: CommodityView = { kind: 'currency', code: 'USD', scale: 2 }
@@ -31,6 +35,17 @@ const date = ref<string | null>('2026-11-28')
           ><KTextInput v-model="search" type="search" placeholder="Payee or memo"
         /></KField>
         <KField label="Note"><KTextInput v-model="note" multiline /></KField>
+      </div>
+    </section>
+    <section class="gallery-component" data-component="KTextarea">
+      <h3>KTextarea</h3>
+      <div class="gallery-row">
+        <KField label="Allowed hosts" hint="One host per line"
+          ><KTextarea v-model="hosts" :rows="3" label="Allowed hosts"
+        /></KField>
+        <KField label="Script"
+          ><KTextarea v-model="source" variant="code" :rows="5" :highlight-line="2" label="Script"
+        /></KField>
       </div>
     </section>
     <section class="gallery-component" data-component="KAmountInput">

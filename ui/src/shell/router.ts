@@ -142,7 +142,7 @@ export function createKuduCashRouter(history: RouterHistory = createWebHistory()
     },
     {
       path: '/settings/price-providers/new',
-      component: () => import('./NotFoundView.vue'),
+      component: () => import('@/features/price-providers/ProviderEditorView.vue'),
       meta: { state: 'open', titleKey: 'price_providers.title', view: 'price-provider' },
     },
     {
@@ -152,7 +152,7 @@ export function createKuduCashRouter(history: RouterHistory = createWebHistory()
     },
     {
       path: '/settings/price-providers/:providerId',
-      component: () => import('./NotFoundView.vue'),
+      component: () => import('@/features/price-providers/ProviderEditorView.vue'),
       meta: { state: 'open', titleKey: 'price_providers.title', view: 'price-provider' },
     },
     {

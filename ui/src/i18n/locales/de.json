@@ -239,7 +239,11 @@
       "go_to": "Zum Entwurf",
       "many": "{count} unfertige Buchungen verwerfen?",
       "one": "Ihre unfertige Buchung in {account} verwerfen?",
-      "unnamed": "Ihre unfertige Buchung verwerfen?"
+      "unnamed": "Ihre unfertige Buchung verwerfen?",
+      "provider": "Deine ungespeicherten Änderungen am Anbieter „{name}“ verwerfen?",
+      "provider_unnamed": "Deinen ungespeicherten neuen Anbieter verwerfen?",
+      "consequence_provider": "Ungespeicherte Änderungen an einem Anbieter bleiben nicht erhalten und lassen sich nicht rückgängig machen.",
+      "many_mixed": "{count} unfertige Entwürfe verwerfen?"
     }
   },
   "ds": {
@@ -2372,6 +2376,29 @@
       "consequence_used": "{used} verwendet ihn. Die Kurse bleiben erhalten. Sie haben keinen Anbieter, bis du einen anderen wählst. Das lässt sich nicht rückgängig machen. | {used} verwenden ihn. Die Kurse bleiben erhalten. Sie haben keinen Anbieter, bis du einen anderen wählst. Das lässt sich nicht rückgängig machen.",
       "confirm": "Anbieter löschen",
       "done": "Anbieter „{name}“ gelöscht."
+    },
+    "editor": {
+      "title_new": "Neuer Anbieter",
+      "not_found_title": "Diesen Anbieter gibt es nicht mehr",
+      "not_found_text": "Er wurde vielleicht auf einem anderen Gerät oder in einem anderen Fenster gelöscht.",
+      "back": "Zurück zu den Kursanbietern",
+      "name": "Name",
+      "hosts": "Erlaubte Hosts",
+      "hosts_hint": "Ein Host pro Zeile, zum Beispiel api.example.com. Das Skript kann nur die Hosts erreichen, die du aufführst.",
+      "source": "Skript",
+      "save": "Speichern",
+      "saved": "Anbieter „{name}“ gespeichert.",
+      "discard": "Änderungen verwerfen",
+      "syntax": "Zeile {line}: {message}",
+      "banner": "Dieser Anbieter wurde woanders geschrieben oder geändert. Lies das Skript und die Hosts, die es aufruft, bevor du ihn freigibst. KuduCash führt ihn auf diesem Gerät erst danach aus.",
+      "approve": "Freigeben",
+      "approve_blocked": "Speichere oder verwirf zuerst deine Änderungen.",
+      "approved": "Anbieter „{name}“ auf diesem Gerät freigegeben.",
+      "test_title": "Testlauf",
+      "run_test": "Test ausführen",
+      "run_blocked": "Gib diesen Anbieter frei, um ihn auszuführen.",
+      "more": "Weitere Aktionen",
+      "delete": "Anbieter löschen"
     }
   },
   "search": {

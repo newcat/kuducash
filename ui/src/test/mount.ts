@@ -1,6 +1,6 @@
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { render } from '@testing-library/vue'
-import { createPinia, setActivePinia } from 'pinia'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { computed, defineComponent, type Component } from 'vue'
 import { createMemoryHistory } from 'vue-router'
 import { clientKey } from '@/api'
@@ -33,12 +33,14 @@ export async function mountComponent(
     /** The route the component is shown at. */
     path?: string
     platform?: Partial<Platform>
+    /** The stores of an earlier mount, to mount the same view again (drafts survive a visit). */
+    pinia?: Pinia
     /** The book's currency symbol, as the shell takes it from the book. */
     defaultCurrency?: string
   } = {},
 ) {
   const mode = opts.mode ?? 'web'
-  const pinia = createPinia()
+  const pinia = opts.pinia ?? createPinia()
   setActivePinia(pinia)
   const client = createMockClient(opts.handlers ?? openBookHandlers(), mode)
   const router = createKuduCashRouter(createMemoryHistory())

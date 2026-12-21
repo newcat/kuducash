@@ -239,7 +239,11 @@
       "go_to": "Go to draft",
       "many": "Discard {count} unfinished transactions?",
       "one": "Discard your unfinished transaction in {account}?",
-      "unnamed": "Discard your unfinished transaction?"
+      "unnamed": "Discard your unfinished transaction?",
+      "provider": "Discard your unsaved changes to the provider \"{name}\"?",
+      "provider_unnamed": "Discard your unsaved new provider?",
+      "consequence_provider": "Unsaved changes to a provider aren't kept and can't be undone.",
+      "many_mixed": "Discard {count} unfinished drafts?"
     }
   },
   "ds": {
@@ -2372,6 +2376,29 @@
       "consequence_used": "{used} uses it. Their prices stay. They'll have no provider until you choose another one. This can't be undone. | {used} use it. Their prices stay. They'll have no provider until you choose another one. This can't be undone.",
       "confirm": "Delete provider",
       "done": "Deleted the provider \"{name}\"."
+    },
+    "editor": {
+      "title_new": "New provider",
+      "not_found_title": "This provider no longer exists",
+      "not_found_text": "It may have been deleted on another device or in another window.",
+      "back": "Back to price providers",
+      "name": "Name",
+      "hosts": "Allowed hosts",
+      "hosts_hint": "One host per line, for example api.example.com. The script can only contact the hosts you list.",
+      "source": "Script",
+      "save": "Save",
+      "saved": "Saved the provider \"{name}\".",
+      "discard": "Discard changes",
+      "syntax": "Line {line}: {message}",
+      "banner": "This provider was written or changed somewhere else. Read the script and the hosts it contacts before you approve it. KuduCash won't run it on this device until then.",
+      "approve": "Approve",
+      "approve_blocked": "Save or discard your changes first.",
+      "approved": "Approved the provider \"{name}\" on this device.",
+      "test_title": "Test run",
+      "run_test": "Run test",
+      "run_blocked": "Approve this provider to run it.",
+      "more": "More actions",
+      "delete": "Delete provider"
     }
   },
   "search": {
