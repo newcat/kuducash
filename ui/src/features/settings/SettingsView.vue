@@ -14,15 +14,22 @@ import { resolveFormats } from '@/i18n/locale'
 import { localToday } from '@/api/queries'
 import { usePlatform } from '@/platform/platform'
 import ProtectionSection from '@/features/protection/ProtectionSection.vue'
+import ProviderListView from '@/features/price-providers/ProviderListView.vue'
 import StartingBalancesSection from './StartingBalancesSection.vue'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { usePrefsStore, type Prefs } from '@/stores/prefs'
 import { FORMAT_LOCALES, localeName } from './locales'
 
-/** Settings (UX-APP-SHELL 12): Preferences, and Book with its Protection subsection (M6a). */
+/** Settings (UX-APP-SHELL 12): Preferences, Book with its Protection subsection (M6a), and Price providers. */
 const { t } = useI18n()
 const route = useRoute()
-const section = computed(() => (route.params.section === 'book' ? 'book' : 'preferences'))
+const section = computed(() =>
+  route.path === '/settings/price-providers'
+    ? 'price-providers'
+    : route.params.section === 'book'
+      ? 'book'
+      : 'preferences',
+)
 const prefs = usePrefsStore()
 const platform = usePlatform()
 const format = useFormat()
@@ -95,6 +102,13 @@ const example = computed(() => {
       >
         {{ t('settings.section.book') }}
       </RouterLink>
+      <RouterLink
+        to="/settings/price-providers"
+        class="settings__section"
+        :aria-current="section === 'price-providers' ? 'page' : undefined"
+      >
+        {{ t('settings.section.price_providers') }}
+      </RouterLink>
     </nav>
     <section
       v-if="section === 'book'"
@@ -103,6 +117,13 @@ const example = computed(() => {
     >
       <ProtectionSection />
       <StartingBalancesSection />
+    </section>
+    <section
+      v-else-if="section === 'price-providers'"
+      class="settings__body settings__body--wide"
+      :aria-label="t('settings.section.price_providers')"
+    >
+      <ProviderListView />
     </section>
     <section v-else class="settings__body" :aria-label="t('settings.section.preferences')">
       <p class="settings__intro">{{ t('settings.preferences.intro') }}</p>

@@ -928,7 +928,8 @@
     },
     "section": {
       "book": "Buch",
-      "preferences": "Einstellungen der App"
+      "preferences": "Einstellungen der App",
+      "price_providers": "Kursanbieter"
     },
     "sections": "Einstellungsbereiche",
     "single_key": {
@@ -2331,6 +2332,46 @@
       "row_actions": "Aktionen für den Kurs vom {date}",
       "transaction_tip": "Ändern Sie die Buchung, um diesen Kurs zu ändern.",
       "used": "Verwendet"
+    }
+  },
+  "price_providers": {
+    "title": "Kursanbieter",
+    "add": "Anbieter hinzufügen",
+    "guide": "So schreibst du einen Anbieter",
+    "load_error": "Deine Kursanbieter konnten nicht geladen werden.",
+    "label": "Kursanbieter",
+    "empty": {
+      "title": "Du hast noch keine Kursanbieter",
+      "text": "Ein Anbieter ist ein kurzes Skript, das Kurse aus einer Quelle deiner Wahl abruft, zum Beispiel von deiner Bank."
+    },
+    "columns": {
+      "name": "Name",
+      "hosts": "Erlaubte Hosts",
+      "used_by": "Verwendet von",
+      "status": "Status",
+      "actions": "Aktionen"
+    },
+    "status": {
+      "approved": "Auf diesem Gerät freigegeben",
+      "needs_approval": "Braucht deine Freigabe"
+    },
+    "used": {
+      "securities": "{count} Wertpapier | {count} Wertpapiere",
+      "currencies": "{count} Währung | {count} Währungen",
+      "both": "{securities} und {currencies}",
+      "none": "Nicht verwendet"
+    },
+    "row": {
+      "actions": "Aktionen für {name}",
+      "edit": "Bearbeiten",
+      "delete": "Löschen…"
+    },
+    "delete": {
+      "title": "Den Anbieter „{name}“ löschen?",
+      "consequence": "Das lässt sich nicht rückgängig machen.",
+      "consequence_used": "{used} verwendet ihn. Die Kurse bleiben erhalten. Sie haben keinen Anbieter, bis du einen anderen wählst. Das lässt sich nicht rückgängig machen. | {used} verwenden ihn. Die Kurse bleiben erhalten. Sie haben keinen Anbieter, bis du einen anderen wählst. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Anbieter löschen",
+      "done": "Anbieter „{name}“ gelöscht."
     }
   },
   "search": {

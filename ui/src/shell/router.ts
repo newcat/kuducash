@@ -134,6 +134,28 @@ export function createKuduCashRouter(history: RouterHistory = createWebHistory()
       meta: { state: 'open', titleKey: 'prices.title', view: 'price-list' },
     },
     {
+      // FEAT-PRICE-PROVIDERS 1: the list is the Settings section; the editor and the guide are
+      // views of their own. Before `/settings/:section?`, which would take `price-providers`.
+      path: '/settings/price-providers',
+      component: () => import('@/features/settings/SettingsView.vue'),
+      meta: { state: 'open', titleKey: 'shell.settings' },
+    },
+    {
+      path: '/settings/price-providers/new',
+      component: () => import('./NotFoundView.vue'),
+      meta: { state: 'open', titleKey: 'price_providers.title', view: 'price-provider' },
+    },
+    {
+      path: '/settings/price-providers/guide',
+      component: () => import('./NotFoundView.vue'),
+      meta: { state: 'open', titleKey: 'price_providers.guide' },
+    },
+    {
+      path: '/settings/price-providers/:providerId',
+      component: () => import('./NotFoundView.vue'),
+      meta: { state: 'open', titleKey: 'price_providers.title', view: 'price-provider' },
+    },
+    {
       path: '/settings/:section?',
       component: () => import('@/features/settings/SettingsView.vue'),
       meta: { state: 'open', titleKey: 'shell.settings' },

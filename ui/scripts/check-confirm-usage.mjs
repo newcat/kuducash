@@ -13,6 +13,8 @@ export const ALLOWED_CONFIRM_USERS = [
   'src/features/protection/RemoveProtectionDialog.vue',
   // FEAT-HISTORY 7.3: shortening the history removes undo data for good (P5).
   'src/features/history/ShortenHistoryDialog.vue',
+  // FEAT-PRICE-PROVIDERS 2.4: deleting a provider can't be undone (DOM-PRICE-PROVIDER 1.2, P5).
+  'src/features/price-providers/DeleteProviderDialog.vue',
   // The dev-only gallery shows every component (UX-DESIGN-SYSTEM §12).
   'src/design-system/gallery/sections/Overlays.vue',
 ]

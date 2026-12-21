@@ -154,14 +154,14 @@ describe('Settings → Preferences', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Einstellungen')
   })
 
-  it('Preferences and Book are the sections (M6a adds Book), and lock-after shows on desktop only', async () => {
+  it('Preferences, Book and Price providers are the sections, and lock-after shows on desktop only', async () => {
     await open('/settings/preferences')
     const nav = screen.getByRole('navigation', { name: 'Settings sections' })
     expect(
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent.trim()),
-    ).toEqual(['Preferences', 'Book'])
+    ).toEqual(['Preferences', 'Book', 'Price providers'])
     expect(screen.queryByText('Lock after inactivity')).toBeNull()
     cleanup()
     await mountShell({ path: '/settings', mode: 'desktop' })

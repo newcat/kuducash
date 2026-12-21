@@ -928,7 +928,8 @@
     },
     "section": {
       "book": "Book",
-      "preferences": "Preferences"
+      "preferences": "Preferences",
+      "price_providers": "Price providers"
     },
     "sections": "Settings sections",
     "single_key": {
@@ -2331,6 +2332,46 @@
       "row_actions": "Actions for the price of {date}",
       "transaction_tip": "Change the transaction to change this price.",
       "used": "Used"
+    }
+  },
+  "price_providers": {
+    "title": "Price providers",
+    "add": "Add provider",
+    "guide": "How to write a provider",
+    "load_error": "Couldn't load your price providers.",
+    "label": "Price providers",
+    "empty": {
+      "title": "You have no price providers yet",
+      "text": "A provider is a short script that fetches prices from a source you choose, for example your bank."
+    },
+    "columns": {
+      "name": "Name",
+      "hosts": "Allowed hosts",
+      "used_by": "Used by",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "approved": "Approved on this device",
+      "needs_approval": "Needs your approval"
+    },
+    "used": {
+      "securities": "{count} security | {count} securities",
+      "currencies": "{count} currency | {count} currencies",
+      "both": "{securities} and {currencies}",
+      "none": "Not used"
+    },
+    "row": {
+      "actions": "Actions for {name}",
+      "edit": "Edit",
+      "delete": "Delete…"
+    },
+    "delete": {
+      "title": "Delete the provider \"{name}\"?",
+      "consequence": "This can't be undone.",
+      "consequence_used": "{used} uses it. Their prices stay. They'll have no provider until you choose another one. This can't be undone. | {used} use it. Their prices stay. They'll have no provider until you choose another one. This can't be undone.",
+      "confirm": "Delete provider",
+      "done": "Deleted the provider \"{name}\"."
     }
   },
   "search": {
