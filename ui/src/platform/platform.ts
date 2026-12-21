@@ -27,6 +27,8 @@ export interface Platform {
   onOpenPending(handler: () => void): () => void
   /** Copies a secret: desktop clears it after 60 s ('clears'), the web can't ('manual'). */
   copySecret(text: string): Promise<'clears' | 'manual'>
+  /** A plain copy of text that isn't secret; unlike `copySecret`, the clipboard isn't cleared. */
+  copyText(text: string): Promise<void>
   /** Saves a text file: desktop asks where, the web downloads it. False when cancelled. */
   saveTextFile(defaultName: string, contents: string): Promise<boolean>
   print(): void

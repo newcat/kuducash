@@ -16,6 +16,6 @@
     "types": ["vite/client", "node"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "*.config.ts", "scripts/**/*.ts"],
+  "include": ["src/**/*.ts", "src/**/*.vue", "*.config.ts", "vite.guide.ts", "scripts/**/*.ts"],
   "exclude": ["src/lint-fixtures/**"]
 }

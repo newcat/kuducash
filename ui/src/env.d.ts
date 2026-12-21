@@ -1,5 +1,11 @@
 /// <reference types="vite/client" />
 
+/** A Markdown file built into HTML at build time (`ui/vite.guide.ts`); `source` is the file. */
+declare module '*.md?guide' {
+  const guide: { html: string; source: string }
+  export default guide
+}
+
 interface ImportMetaEnv {
   readonly VITE_GALLERY?: string
 }

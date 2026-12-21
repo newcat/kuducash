@@ -2394,6 +2394,11 @@
     "title": "Price providers",
     "add": "Add provider",
     "guide": "How to write a provider",
+    "guide_page": {
+      "copy_all": "Copy all",
+      "copied": "Guide copied.",
+      "copy_failed": "Couldn't copy the guide."
+    },
     "load_error": "Couldn't load your price providers.",
     "label": "Price providers",
     "empty": {

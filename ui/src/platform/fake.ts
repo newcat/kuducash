@@ -30,6 +30,7 @@ export function createFakePlatform(over: Partial<Platform> = {}): Platform & {
     onFileDrop: () => () => undefined,
     onOpenPending: () => () => undefined,
     copySecret: () => Promise.resolve('manual'),
+    copyText: () => Promise.resolve(),
     saveTextFile: () => Promise.resolve(true),
     print: () => undefined,
     showInFolder: () => undefined,

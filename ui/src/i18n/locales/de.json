@@ -2394,6 +2394,11 @@
     "title": "Kursanbieter",
     "add": "Anbieter hinzufügen",
     "guide": "So schreibst du einen Anbieter",
+    "guide_page": {
+      "copy_all": "Alles kopieren",
+      "copied": "Anleitung kopiert.",
+      "copy_failed": "Die Anleitung konnte nicht kopiert werden."
+    },
     "load_error": "Deine Kursanbieter konnten nicht geladen werden.",
     "label": "Kursanbieter",
     "empty": {

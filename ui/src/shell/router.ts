@@ -147,7 +147,7 @@ export function createKuduCashRouter(history: RouterHistory = createWebHistory()
     },
     {
       path: '/settings/price-providers/guide',
-      component: () => import('./NotFoundView.vue'),
+      component: () => import('@/features/price-providers/GuideView.vue'),
       meta: { state: 'open', titleKey: 'price_providers.guide' },
     },
     {

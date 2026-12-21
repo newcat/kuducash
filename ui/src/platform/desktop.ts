@@ -90,6 +90,11 @@ export function createDesktopPlatform(
       await client.call('copy_secret', { text })
       return 'clears'
     },
+    // The webview's own clipboard, written on the user's click. The clipboard-manager plugin
+    // is only used by the core (`copy_secret`), which clears secrets; this text isn't secret.
+    async copyText(text) {
+      await navigator.clipboard.writeText(text)
+    },
     async saveTextFile(defaultName, contents) {
       return (await client.call('save_recovery_key', { default_name: defaultName, contents })).saved
     },

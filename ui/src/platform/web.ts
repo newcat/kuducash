@@ -28,6 +28,9 @@ export function createWebPlatform(): Platform {
       await navigator.clipboard.writeText(text)
       return 'manual'
     },
+    async copyText(text) {
+      await navigator.clipboard.writeText(text)
+    },
     saveTextFile(defaultName, contents) {
       const url = URL.createObjectURL(new Blob([contents], { type: 'text/plain;charset=utf-8' }))
       const a = document.createElement('a')
