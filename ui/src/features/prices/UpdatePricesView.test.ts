@@ -2,9 +2,13 @@ import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { KuduCashError } from '@/api/errors'
+import type { CommodityDto, PriceOutcomeDto, SaveFetchedDto } from '@/api/generated/types'
+import { resetToasts } from '@/design-system/components/toast'
+import { announcement } from '@/shell/announce'
+import { expectNoAxeViolations } from '@/test/axe'
 import { PREFS_KEY } from '@/stores/prefs'
 import { EUR, failWith, mountShell, settle, stubLayout } from '@/test/shell'
-import { OLDF, USD, VWCE, ACME, ac1Rows, pricesBook, price, money } from './testing'
+import { OLDF, USD, VWCE, ACME, COMMODITIES, ac1Rows, pricesBook, price, money } from './testing'
 
 // A frozen Date would make Vue skip bubbling listeners; the view's "today" is replaced instead.
 vi.mock('@/api/queries', async (importOriginal) => ({
@@ -14,6 +18,7 @@ vi.mock('@/api/queries', async (importOriginal) => ({
 
 let restore: () => void = () => undefined
 beforeEach(() => {
+  resetToasts()
   localStorage.clear()
   restore = stubLayout()
 })
@@ -268,5 +273,266 @@ describe('Update prices', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await settle()
     expect(screen.queryByText(/The prices couldn't be loaded/)).toBeNull()
+  })
+})
+
+// --- Fetch prices (FEAT-PRICE-PROVIDERS 4) ---
+
+const ARKK = 'c-arkk'
+const ARKK_COMMODITY: CommodityDto = {
+  id: ARKK,
+  namespace: 'NYSE',
+  symbol: 'ARKK',
+  name: 'ARK Innovation',
+  scale: 3,
+  is_currency: false,
+  isin: null,
+  price_provider: 'prov-1',
+  provider_params: [],
+}
+const withProvider = (c: CommodityDto): CommodityDto =>
+  [VWCE, USD].includes(c.id) ? { ...c, price_provider: 'prov-1' } : c
+
+/** ACME has no provider; VWCE, ARKK and USD name one. VWCE has no EUR price yet. */
+function fetchBook(over: Parameters<typeof pricesBook>[0] = {}) {
+  const rows = ac1Rows().map((r) => ({
+    ...r,
+    has_provider_reference: r.commodity !== ACME,
+  }))
+  const vwce = rows.find((r) => r.commodity === VWCE)
+  if (vwce) {
+    vwce.last = null
+    vwce.value = null
+  }
+  rows.splice(2, 0, {
+    commodity: ARKK,
+    group: 'security',
+    held: true,
+    quantity: '3.000',
+    has_provider_reference: true,
+    currency: EUR,
+    last: null,
+    value: null,
+  })
+  const commodities = [...COMMODITIES, ARKK_COMMODITY].map(withProvider)
+  return pricesBook({
+    rows,
+    ...over,
+    over: {
+      list_commodities: (r) => ({
+        total: commodities.length,
+        offset: r.offset,
+        rows: commodities.slice(r.offset, r.offset + r.limit),
+      }),
+      ...over.over,
+    },
+  })
+}
+const fetchedEur = (p: string): PriceOutcomeDto => ({
+  kind: 'fetched',
+  price: p,
+  currency: 'EUR',
+  date: '2026-12-09',
+  warnings: [],
+})
+const saved = (n: number, skipped: SaveFetchedDto['skipped'] = []): SaveFetchedDto => ({
+  seq: n > 0 ? 42 : null,
+  saved: n,
+  skipped,
+})
+const toastText = () =>
+  [...document.querySelectorAll('.k-toast__text')].map((e) => e.textContent).join('|')
+const cell = (id: string) => within(rowOf(id) as HTMLElement)
+
+describe('Fetch prices', () => {
+  it('FEAT-PRICE-PROVIDERS-AC7: VWCE, ARKK, USD and a fund without a provider', async () => {
+    const book = fetchBook({
+      over: {
+        fetch_price: (r) =>
+          r.commodity_id === ARKK
+            ? { kind: 'script_error', message: 'The bank answered 401', line: 7 }
+            : fetchedEur(r.commodity_id === USD ? '0.92' : '98.41'),
+        save_fetched_prices: (r) => saved(r.results.length),
+      },
+    })
+    const m = await open(book)
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch prices' }))
+    await settle()
+    expect(cell(VWCE).getByText('Fetched')).toBeTruthy()
+    expect(cell(USD).getByText('Fetched')).toBeTruthy()
+    const failed = cell(ARKK).getByText("Couldn't fetch")
+    expect(failed.getAttribute('title')).toBe('Line 7: The bank answered 401')
+    const described = failed.getAttribute('aria-describedby') ?? ''
+    expect(document.getElementById(described)?.textContent).toBe('Line 7: The bank answered 401')
+    expect((rowOf(ACME) as HTMLElement).querySelector('.fetch-cell')?.textContent ?? '').toBe('')
+    const save = callsOf(m, 'save_fetched_prices')
+    expect(save).toHaveLength(1)
+    expect(save[0]?.request).toEqual({
+      results: [
+        {
+          commodity_id: VWCE,
+          price: '98.41',
+          currency: 'EUR',
+          date: '2026-12-09',
+          request_date: '2026-12-09',
+        },
+        {
+          commodity_id: USD,
+          price: '0.92',
+          currency: 'EUR',
+          date: '2026-12-09',
+          request_date: '2026-12-09',
+        },
+      ],
+    })
+    expect(
+      callsOf(m, 'fetch_price').map((c) => (c.request as { currency_id: string }).currency_id),
+    ).toEqual([EUR, EUR, EUR])
+    expect(toastText()).toBe("Fetched 2 prices. 1 couldn't be fetched.")
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await settle()
+    expect(callsOf(m, 'undo')).toHaveLength(1)
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC8: the date bar off today disables Fetch prices with its explanation', async () => {
+    await open(fetchBook())
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Fetch prices' }).disabled).toBe(
+      false,
+    )
+    await pasteDate('2026-12-01')
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Fetch prices' })
+    expect(button.disabled).toBe(true)
+    const text = "Fetching gets today's prices. Set the date to today."
+    expect(screen.getByText(text)).toBeTruthy()
+    expect(
+      document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toBe(text.replace(/\s+/g, ' ').trim())
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC9: a price in another currency is saved as it is, with the no-rate hint', async () => {
+    const book = fetchBook({
+      over: {
+        fetch_price: (r) =>
+          r.commodity_id === VWCE
+            ? {
+                kind: 'fetched',
+                price: '105.20',
+                currency: 'USD',
+                date: '2026-12-09',
+                warnings: [],
+              }
+            : { kind: 'no_provider' },
+        save_fetched_prices: (r) => saved(r.results.length),
+      },
+    })
+    await open(book)
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch prices' }))
+    await settle()
+    const vwce = cell(VWCE)
+    expect(vwce.getByText('Saved as 1 VWCE = 105.20 USD')).toBeTruthy()
+    // The refreshed row still has no price in EUR.
+    expect(
+      vwce.getByText("There's no USD rate to convert it. Add a provider for USD or add a rate."),
+    ).toBeTruthy()
+    expect(cell(ARKK).getByText('Provider deleted. Choose another one.')).toBeTruthy()
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC11: a provider that needs approval says so, and the row menu opens it', async () => {
+    const book = fetchBook({
+      over: {
+        fetch_price: () => ({ kind: 'needs_approval' }),
+        save_fetched_prices: () => saved(0),
+      },
+    })
+    const m = await open(book)
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch prices' }))
+    await settle()
+    expect(cell(VWCE).getByText('Needs your approval')).toBeTruthy()
+    expect(callsOf(m, 'save_fetched_prices')).toHaveLength(0)
+    const link = cell(VWCE).getByRole('link', { name: 'Open provider' })
+    expect(link.getAttribute('href')).toBe('/settings/price-providers/prov-1')
+    expect(link.getAttribute('tabindex')).toBe('-1')
+    await userEvent.click(cell(VWCE).getByRole('button', { name: 'Online price actions for VWCE' }))
+    expect(screen.getByRole('menuitem', { name: 'Open provider' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Edit online price…' })).toBeTruthy()
+    await userEvent.keyboard('{Escape}')
+    await expectNoAxeViolations(document.body)
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC6: the row menu opens the Edit online price dialog', async () => {
+    const m = await open(fetchBook({ over: { list_price_providers: () => [] } }))
+    await userEvent.click(cell(ACME).getByRole('button', { name: 'Online price actions for ACME' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit online price…' }))
+    await settle()
+    expect(screen.getByRole('dialog', { name: 'Edit online price' })).toBeTruthy()
+    expect(callsOf(m, 'list_price_providers').length).toBeGreaterThan(0)
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC17: a result that could not be saved says so, and the toast counts it', async () => {
+    const book = fetchBook({
+      over: {
+        fetch_price: () => fetchedEur('98.41'),
+        save_fetched_prices: () =>
+          saved(2, [{ commodity_id: ARKK, reason: 'price.invalid', field: null }]),
+      },
+    })
+    await open(book)
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch prices' }))
+    await settle()
+    expect(
+      cell(ARKK).getByText("Couldn't save: ARKK was changed while fetching. Fetch again."),
+    ).toBeTruthy()
+    expect(toastText()).toBe("Fetched 2 prices. 1 couldn't be fetched.")
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC16: no fetched price: nothing is saved and the toast says so', async () => {
+    const book = fetchBook({ over: { fetch_price: () => ({ kind: 'timed_out' }) } })
+    const m = await open(book)
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch prices' }))
+    await settle()
+    expect(callsOf(m, 'save_fetched_prices')).toHaveLength(0)
+    expect(toastText()).toBe('No prices could be fetched.')
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC10: the start is announced, the button becomes Stop, and leaving cancels', async () => {
+    const release: (() => void)[] = []
+    const book = fetchBook({
+      over: {
+        fetch_price: () =>
+          new Promise<PriceOutcomeDto>((resolve) => {
+            release.push(() => {
+              resolve(fetchedEur('1'))
+            })
+          }),
+        cancel_price_run: () => ({}),
+      },
+    })
+    const m = await open(book)
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch prices' }))
+    await settle()
+    expect(announcement.value).toBe('Fetching 3 prices')
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy()
+    expect(cell(VWCE).getByText('Fetching…')).toBeTruthy()
+    await m.router.push('/overview')
+    await settle()
+    expect(callsOf(m, 'cancel_price_run')).toHaveLength(3)
+    for (const r of release) r()
+    await settle()
+    expect(callsOf(m, 'save_fetched_prices')).toHaveLength(0)
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC7: the palette command fetches on today with the view open', async () => {
+    const book = fetchBook({
+      over: {
+        fetch_price: () => fetchedEur('1'),
+        save_fetched_prices: (r) => saved(r.results.length),
+      },
+    })
+    const m = await open(book, '/overview')
+    await m.router.push({ path: '/prices', query: { fetch: '1' } })
+    await settle()
+    expect(callsOf(m, 'fetch_price')).toHaveLength(3)
+    expect(m.router.currentRoute.value.query.fetch).toBeUndefined()
   })
 })

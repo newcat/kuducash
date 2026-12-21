@@ -203,7 +203,9 @@
       "add": "Add a price…",
       "open": "Update prices",
       "show_all": "Show all currencies and securities",
-      "show_held": "Show only what I hold"
+      "show_held": "Show only what I hold",
+      "fetch": "Fetch prices",
+      "open_provider": "Open provider"
     },
     "price": {
       "delete": "Delete price",
@@ -2363,6 +2365,29 @@
       "test_pick": "Choose a provider to test it.",
       "save": "Save",
       "cancel": "Cancel"
+    },
+    "fetch": {
+      "action": "Fetch prices",
+      "stop": "Stop",
+      "not_today": "Fetching gets today's prices. Set the date to today.",
+      "column": "Online",
+      "waiting": "Waiting",
+      "running": "Fetching…",
+      "fetched": "Fetched",
+      "saved_as": "Saved as 1 {symbol} = {price} {currency}",
+      "no_rate": "There's no {currency} rate to convert it. Add a provider for {currency} or add a rate.",
+      "couldnt_fetch": "Couldn't fetch",
+      "needs_approval": "Needs your approval",
+      "provider_deleted": "Provider deleted. Choose another one.",
+      "couldnt_save": "Couldn't save: {symbol} was changed while fetching. Fetch again.",
+      "open_provider": "Open provider",
+      "row_actions": "Online price actions for {symbol}",
+      "started": "Fetching {count} price | Fetching {count} prices",
+      "toast_fetched": "Fetched {count} price. | Fetched {count} prices.",
+      "toast_failed": "{count} couldn't be fetched.",
+      "toast_none": "No prices could be fetched.",
+      "failed": "The prices couldn't be fetched.",
+      "row_actions_column": "Actions"
     }
   },
   "price_providers": {

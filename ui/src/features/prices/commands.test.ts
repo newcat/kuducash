@@ -27,6 +27,7 @@ describe('prices commands', () => {
     expect(item('prices.open')?.textContent).toContain('Update prices')
     expect(item('prices.open')?.textContent).toContain('G then P')
     expect(item('prices.add')?.textContent).toContain('Add a price…')
+    expect(item('prices.fetch')?.textContent).toContain('Fetch prices')
   })
 
   it('G then P opens Update prices', async () => {

@@ -25,6 +25,15 @@ export function pricesCommands(d: {
       run: () => void d.router.push('/prices'),
     }),
     defineCommand({
+      // Opens Update prices on today's date and starts fetching (FEAT-PRICE-PROVIDERS 5.3).
+      id: 'prices.fetch',
+      label: 'command.prices.fetch',
+      context: 'open',
+      group: 'book',
+      available: () => open() && !connection.readOnly,
+      run: () => void d.router.push({ path: '/prices', query: { fetch: '1' } }),
+    }),
+    defineCommand({
       // On a price list it preselects that commodity (FEAT-PRICES UX notes).
       id: 'prices.add',
       label: 'command.prices.add',
@@ -41,8 +50,34 @@ export function pricesCommands(d: {
 }
 
 /** Commands of Update prices. */
-export function pricesViewCommands(o: { showAll: () => boolean; toggle: () => void }): Command[] {
+export function pricesViewCommands(o: {
+  showAll: () => boolean
+  toggle: () => void
+  /** The row of the field that had the focus last: what its actions apply to. */
+  openProvider: () => { available: boolean; run: () => void }
+  editOnlinePrice: () => { available: boolean; run: () => void }
+}): Command[] {
   return [
+    defineCommand({
+      id: 'prices.openProvider',
+      label: 'command.prices.open_provider',
+      context: 'view:prices',
+      group: 'view',
+      available: () => o.openProvider().available,
+      run: () => {
+        o.openProvider().run()
+      },
+    }),
+    defineCommand({
+      id: 'commodity.editOnlinePrice',
+      label: 'command.commodity.edit_online_price',
+      context: 'view:prices',
+      group: 'view',
+      available: () => o.editOnlinePrice().available,
+      run: () => {
+        o.editOnlinePrice().run()
+      },
+    }),
     defineCommand({
       id: 'prices.showAll',
       // One command whose label follows its state (FEAT-PRICES UX notes).

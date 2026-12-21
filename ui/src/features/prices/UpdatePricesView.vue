@@ -3,8 +3,9 @@ import { Check, Ellipsis, TriangleAlert } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useClient } from '@/api'
+import { KuduCashError } from '@/api/errors'
 import type {
   CommodityDto,
   DateText,
@@ -14,6 +15,7 @@ import type {
 } from '@/api/generated/types'
 import { localToday, queryKeys, useAllCommodities } from '@/api/queries'
 import { useCommandRegistry } from '@/commands/registry'
+import { showUndoToast } from '@/commands/undo'
 import type { MenuItem } from '@/design-system/components/menu'
 import KButton from '@/design-system/components/KButton.vue'
 import KDateInput from '@/design-system/components/KDateInput.vue'
@@ -24,17 +26,25 @@ import KIconButton from '@/design-system/components/KIconButton.vue'
 import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import KLink from '@/design-system/components/KLink.vue'
 import KMenu from '@/design-system/components/KMenu.vue'
+import { useToast } from '@/design-system/components/toast'
 import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatDate } from '@/i18n/format/date'
 import { formatMoney, formatPrice } from '@/i18n/format/money'
 import { announce } from '@/shell/announce'
+import { useFailureReport } from '@/shell/session'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
+import { useShellStore } from '@/stores/shell'
+import { EDITOR_PATH } from '../price-providers/editor'
 import { pricesViewCommands } from './commands'
 import { usePriceDialog } from './dialog'
+import { showsRateHint } from './fetch-present'
+import { createFetchRun, type RowState } from './fetch-run'
+import FetchOutcomeCell from './FetchOutcomeCell.vue'
+import OnlinePriceHost from './OnlinePriceHost.vue'
 import { commodityTitle, priceText } from './present'
 import PriceRowInput from './PriceRowInput.vue'
 import { pricesKeys, useUpdateRows } from './queries'
@@ -42,12 +52,15 @@ import { pricesKeys, useUpdateRows } from './queries'
 /** Update prices (FEAT-PRICES 3): one row per held security or foreign currency. */
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const client = useClient()
 const ctx = useFormat()
 const prefs = usePrefsStore()
 const queryClient = useQueryClient()
 const connection = useConnectionStore()
 const dialog = usePriceDialog()
+const shell = useShellStore()
+const report = useFailureReport()
 const commodities = useAllCommodities()
 
 const date = ref<DateText>(localToday())
@@ -190,8 +203,172 @@ const menuItems = computed<MenuItem[]>(() => [
     },
   },
 ])
+
+// --- Fetch prices (FEAT-PRICE-PROVIDERS 4) ---
+const states = ref<Record<string, RowState>>({})
+const phase = ref<'idle' | 'running' | 'finished'>('idle')
+const stopping = ref(false)
+let current: ReturnType<typeof createFetchRun> | null = null
+const fetchable = computed(() => rows.value.filter((r) => r.has_provider_reference))
+/** Fetching gets today's prices only (4.1). */
+const onToday = computed(() => date.value === localToday())
+const canFetch = computed(() => onToday.value && !connection.readOnly)
+const notTodayId = 'prices-fetch-not-today'
+
+async function refresh(): Promise<void> {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: pricesKeys.all }),
+    queryClient.invalidateQueries({ queryKey: ['sidebar'] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.peekUndo }),
+  ])
+}
+
+async function startFetch(): Promise<void> {
+  const list = fetchable.value
+  if (phase.value === 'running' || !canFetch.value || list.length === 0) return
+  states.value = {}
+  stopping.value = false
+  phase.value = 'running'
+  announce(t('prices.fetch.started', { count: list.length }, list.length))
+  const today = localToday()
+  const run = createFetchRun({
+    rows: list.map((r) => ({ commodityId: r.commodity, currencyId: r.currency })),
+    date: today,
+    parallel: 4,
+    call: (row, runId) =>
+      client.call(
+        'fetch_price',
+        { run_id: runId, commodity_id: row.commodityId, currency_id: row.currencyId, date: today },
+        { background: true },
+      ),
+    cancel: async (runId) => {
+      await client.call('cancel_price_run', { run_id: runId }, { background: true })
+    },
+    save: (results) => client.call('save_fetched_prices', { results }),
+    onChange: (id, state) => {
+      states.value = { ...states.value, [id]: state }
+    },
+  })
+  current = run
+  try {
+    const summary = await run.start()
+    if (current !== run) return
+    await refresh()
+    phase.value = 'finished'
+    const text =
+      summary.fetched === 0
+        ? t('prices.fetch.toast_none')
+        : [
+            t('prices.fetch.toast_fetched', { count: summary.fetched }, summary.fetched),
+            ...(summary.failed > 0
+              ? [t('prices.fetch.toast_failed', { count: summary.failed }, summary.failed)]
+              : []),
+          ].join(' ')
+    announce(text)
+    if (summary.fetched === 0) useToast().show({ text, tone: 'warning' })
+    else showUndoToast(text)
+  } catch (e) {
+    if (current === run) phase.value = 'idle'
+    report(KuduCashError.from(e))
+  } finally {
+    if (current === run) current = null
+    if (phase.value === 'running') phase.value = 'idle'
+  }
+}
+function stopFetch(): void {
+  stopping.value = true
+  current?.stop()
+}
+/** Leaving the view or locking the book: running calls are cancelled, nothing is saved (4.5). */
+function abandonFetch(): void {
+  const run = current
+  current = null
+  run?.abandon()
+}
+onBeforeUnmount(abandonFetch)
+watch(
+  () => shell.state.kind,
+  (kind) => {
+    if (kind !== 'open') abandonFetch()
+  },
+)
+
+// ?fetch=1 (the palette command): today's date, then fetch once the rows are there (5.3).
+const pendingFetch = ref(false)
+watch(
+  () => route.query.fetch,
+  (v) => {
+    if (v === undefined) return
+    date.value = localToday()
+    pendingFetch.value = true
+    const { fetch: _fetch, ...rest } = route.query
+    void router.replace({ query: rest })
+  },
+  { immediate: true },
+)
+watch([pendingFetch, () => pages.isFetching.value, () => pages.isPending.value], () => {
+  if (!pendingFetch.value || pages.isPending.value || pages.isFetching.value) return
+  if (date.value !== localToday()) return
+  pendingFetch.value = false
+  void startFetch()
+})
+
+// Row actions of the Online column (4.6, 5.2). The cell's links are out of the tab order, so
+// the same actions are commands on the row whose field had the focus last.
+const lastRow = ref<string | null>(null)
+function onFocusin(e: FocusEvent): void {
+  const id = (e.target as HTMLElement | null)?.closest<HTMLElement>('tr[data-commodity]')?.dataset
+    .commodity
+  if (id !== undefined) lastRow.value = id
+}
+function providerPathOf(id: string | null): string | null {
+  const c = id === null ? undefined : commodityOf(id)
+  return c?.price_provider ? `${EDITOR_PATH}/${c.price_provider}` : null
+}
+const editing = ref<CommodityDto | null>(null)
+function editOnlinePrice(id: string): void {
+  const c = commodityOf(id)
+  if (c) editing.value = c
+}
+function rowMenu(row: PriceUpdateRowDto): MenuItem[] {
+  const path = providerPathOf(row.commodity)
+  return [
+    {
+      id: 'prices.openProvider',
+      label: t('prices.fetch.open_provider'),
+      disabled: path === null,
+      run: () => void router.push(path ?? EDITOR_PATH),
+    },
+    {
+      id: 'commodity.editOnlinePrice',
+      label: t('command.commodity.edit_online_price'),
+      disabled: connection.readOnly,
+      run: () => {
+        editOnlinePrice(row.commodity)
+      },
+    },
+  ]
+}
+const rowCommand = (run: (id: string) => void, ok: (id: string) => boolean) => () => {
+  const id = lastRow.value
+  const present = id !== null && rows.value.some((r) => r.commodity === id)
+  return {
+    available: present && ok(id),
+    run: () => {
+      if (id !== null) run(id)
+    },
+  }
+}
 const unregister = useCommandRegistry().register(
-  pricesViewCommands({ showAll: () => showAll.value, toggle: toggleShowAll }),
+  pricesViewCommands({
+    showAll: () => showAll.value,
+    toggle: toggleShowAll,
+    openProvider: rowCommand(
+      (id) => void router.push(providerPathOf(id) ?? EDITOR_PATH),
+      (id) => providerPathOf(id) !== null,
+    ),
+    editOnlinePrice: rowCommand(editOnlinePrice, () => !connection.readOnly),
+  }),
 )
 onBeforeUnmount(unregister)
 
@@ -215,14 +392,40 @@ function throughText(row: PriceUpdateRowDto): string | undefined {
     ? t('prices.through', { first: text(first), second: text(second) })
     : undefined
 }
+/** The Online column is there while any row has a provider reference (4.1). */
+const showOnline = computed(() => fetchable.value.length > 0)
+/** The "no rate" hint needs the refreshed row, so it waits for the end of the run (4.6). */
+function noRate(row: PriceUpdateRowDto): boolean {
+  const state = states.value[row.commodity]
+  const cur = commodityOf(row.currency)
+  return (
+    phase.value === 'finished' &&
+    state?.kind === 'done' &&
+    cur !== undefined &&
+    showsRateHint(state.outcome, cur.symbol, row.last)
+  )
+}
 function replacedText(p: PriceDto, cur: CommodityDto): string {
   return t('prices.replaced', { price: formatPrice(p.value, commodityView(cur), ctx.value) })
 }
 </script>
 
 <template>
-  <section ref="root" class="prices-view">
+  <section ref="root" class="prices-view" @focusin="onFocusin">
     <ViewHeader :title="t('prices.title')">
+      <template #primary>
+        <KButton v-if="phase === 'running'" :disabled="stopping" @click="stopFetch">{{
+          t('prices.fetch.stop')
+        }}</KButton>
+        <KButton
+          v-else-if="fetchable.length > 0"
+          variant="primary"
+          :disabled="!canFetch"
+          :aria-describedby="onToday ? undefined : notTodayId"
+          @click="startFetch"
+          >{{ t('prices.fetch.action') }}</KButton
+        >
+      </template>
       <template #menu>
         <KMenu :items="menuItems" :label="t('prices.menu.more')">
           <template #trigger>
@@ -240,6 +443,9 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
           @update:model-value="(d) => d !== null && (date = d)"
         />
       </KField>
+      <p v-if="fetchable.length > 0 && !onToday" :id="notTodayId" class="prices-view__muted">
+        {{ t('prices.fetch.not_today') }}
+      </p>
     </div>
 
     <KInlineMessage v-if="pages.isError.value" tone="danger">
@@ -271,6 +477,8 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
           <col class="prices-view__col-last" />
           <col class="prices-view__col-new" />
           <col class="prices-view__col-value" />
+          <col v-if="showOnline" class="prices-view__col-online" />
+          <col v-if="showOnline" class="prices-view__col-actions" />
         </colgroup>
         <thead>
           <tr>
@@ -279,11 +487,15 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
             <th scope="col">{{ t('prices.columns.last_price') }}</th>
             <th scope="col">{{ t('prices.columns.new_price') }}</th>
             <th scope="col" class="prices-view__num">{{ t('prices.columns.value') }}</th>
+            <th v-if="showOnline" scope="col">{{ t('prices.fetch.column') }}</th>
+            <th v-if="showOnline" scope="col">
+              <span class="k-visually-hidden">{{ t('prices.fetch.row_actions_column') }}</span>
+            </th>
           </tr>
         </thead>
         <tbody v-for="section in sections" :key="section.key">
           <tr class="prices-view__group">
-            <th scope="colgroup" colspan="5">{{ section.heading }}</th>
+            <th scope="colgroup" :colspan="showOnline ? 7 : 5">{{ section.heading }}</th>
           </tr>
           <template v-for="row in section.rows" :key="row.commodity">
             <tr
@@ -358,11 +570,45 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
                     : '—'
                 }}
               </td>
+              <td v-if="showOnline" class="prices-view__online">
+                <FetchOutcomeCell
+                  v-if="row.has_provider_reference"
+                  :state="states[row.commodity]"
+                  :symbol="(commodityOf(row.commodity) as CommodityDto).symbol"
+                  :row-currency="(commodityOf(row.currency) as CommodityDto).symbol"
+                  :no-rate="noRate(row)"
+                  :provider-path="providerPathOf(row.commodity)"
+                  :commodity-path="`/prices/${row.commodity}`"
+                />
+              </td>
+              <td v-if="showOnline" class="prices-view__actions">
+                <KMenu
+                  :items="rowMenu(row)"
+                  :label="
+                    t('prices.fetch.row_actions', {
+                      symbol: (commodityOf(row.commodity) as CommodityDto).symbol,
+                    })
+                  "
+                >
+                  <template #trigger>
+                    <KIconButton
+                      tabindex="-1"
+                      :label="
+                        t('prices.fetch.row_actions', {
+                          symbol: (commodityOf(row.commodity) as CommodityDto).symbol,
+                        })
+                      "
+                      :icon="Ellipsis"
+                    />
+                  </template>
+                </KMenu>
+              </td>
             </tr>
           </template>
         </tbody>
       </table>
     </div>
+    <OnlinePriceHost v-if="editing" :commodity="editing" @close="editing = null" />
     <div v-if="rows.length > 0 && pages.hasNextPage.value" class="prices-view__more">
       <KButton variant="ghost" @click="pages.fetchNextPage()">{{ t('prices.load_more') }}</KButton>
     </div>
@@ -410,6 +656,12 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
 }
 .prices-view__col-value {
   inline-size: calc(var(--k-space-9) * 2);
+}
+.prices-view__col-online {
+  inline-size: calc(var(--k-space-9) * 4);
+}
+.prices-view__col-actions {
+  inline-size: calc(var(--k-space-9) * 0.75);
 }
 .prices-view__table th,
 .prices-view__table td {

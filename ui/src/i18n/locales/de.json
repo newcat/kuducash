@@ -203,7 +203,9 @@
       "add": "Kurs hinzufügen…",
       "open": "Kurse aktualisieren",
       "show_all": "Alle Währungen und Wertpapiere zeigen",
-      "show_held": "Nur Gehaltenes zeigen"
+      "show_held": "Nur Gehaltenes zeigen",
+      "fetch": "Kurse abrufen",
+      "open_provider": "Anbieter öffnen"
     },
     "price": {
       "delete": "Kurs löschen",
@@ -2363,6 +2365,29 @@
       "test_pick": "Wähle einen Anbieter, um ihn zu testen.",
       "save": "Speichern",
       "cancel": "Abbrechen"
+    },
+    "fetch": {
+      "action": "Kurse abrufen",
+      "stop": "Stopp",
+      "not_today": "Beim Abrufen werden die heutigen Kurse geholt. Stellen Sie das Datum auf heute.",
+      "column": "Online",
+      "waiting": "Wartet",
+      "running": "Wird abgerufen …",
+      "fetched": "Abgerufen",
+      "saved_as": "Gespeichert als 1 {symbol} = {price} {currency}",
+      "no_rate": "Es gibt keinen {currency}-Kurs zum Umrechnen. Fügen Sie einen Anbieter für {currency} oder einen Kurs hinzu.",
+      "couldnt_fetch": "Abruf nicht möglich",
+      "needs_approval": "Braucht Ihre Freigabe",
+      "provider_deleted": "Anbieter gelöscht. Wählen Sie einen anderen.",
+      "couldnt_save": "Nicht gespeichert: {symbol} wurde während des Abrufs geändert. Rufen Sie erneut ab.",
+      "open_provider": "Anbieter öffnen",
+      "row_actions": "Aktionen zum Online-Kurs von {symbol}",
+      "started": "{count} Kurs wird abgerufen | {count} Kurse werden abgerufen",
+      "toast_fetched": "{count} Kurs abgerufen. | {count} Kurse abgerufen.",
+      "toast_failed": "{count} konnte nicht abgerufen werden. | {count} konnten nicht abgerufen werden.",
+      "toast_none": "Es konnten keine Kurse abgerufen werden.",
+      "failed": "Die Kurse konnten nicht abgerufen werden.",
+      "row_actions_column": "Aktionen"
     }
   },
   "price_providers": {
