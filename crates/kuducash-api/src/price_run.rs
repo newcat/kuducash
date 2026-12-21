@@ -5,7 +5,7 @@
 
 use kuducash_app::library::{BookHandle, Library};
 use kuducash_app::ports::BookFiles;
-use kuducash_app::price_run::RunScope;
+use kuducash_app::price_run::{RunId, RunScope};
 use serde_json::Value;
 
 use crate::dto::lifecycle::EmptyResponse;
@@ -24,6 +24,14 @@ pub struct PriceRunCall<'a, F: BookFiles> {
     pub owner: &'a str,
     /// What the 4 concurrent runs are counted per: the web session, or the open book.
     pub slot: &'a str,
+}
+
+/// The run a `fetch_price` or `test_price_provider` request names, for a transport that
+/// must cancel it (a timeout) without parsing the request itself.
+#[must_use]
+pub fn run_id_of(request: &Value) -> Option<RunId> {
+    let text = request.get("run_id")?.as_str()?;
+    text.parse().ok().map(RunId)
 }
 
 /// Runs the price run operation `name`.

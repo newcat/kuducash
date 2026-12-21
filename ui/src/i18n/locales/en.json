@@ -305,6 +305,7 @@
       "csrf": "The server refused this request because it didn't come from the KuduCash page. Reload the page and try again.",
       "internal": "Something went wrong inside KuduCash. Try again; if it keeps happening, the details below help to report it.",
       "serialize": "KuduCash couldn't prepare the answer to this request. Try again.",
+      "timeout": "The server stopped waiting for this price. Try again.",
       "unknown_operation": "This KuduCash page doesn't match the server's version. Reload the page."
     },
     "app": {

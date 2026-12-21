@@ -27,6 +27,7 @@
     "api.csrf",
     "api.internal",
     "api.serialize",
+    "api.timeout",
     "api.unknown_operation",
     "app.already_protected",
     "app.backup_failed",

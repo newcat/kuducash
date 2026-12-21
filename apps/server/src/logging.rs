@@ -21,7 +21,13 @@ pub fn init_with_writer<W>(writer: W, level: &str)
 where
     W: for<'a> MakeWriter<'a> + Send + Sync + 'static,
 {
-    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(level));
+    // The HTTP client's crates log hosts and addresses at debug; price runs reach
+    // arbitrary hosts, so those stay off unless `RUST_LOG` asks for them.
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| {
+        EnvFilter::new(format!(
+            "{level},reqwest=warn,hyper=warn,hyper_util=warn,rustls=warn"
+        ))
+    });
     let _ = tracing_subscriber::fmt()
         .json()
         .with_env_filter(filter)

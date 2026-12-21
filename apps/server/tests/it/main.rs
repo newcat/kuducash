@@ -13,6 +13,7 @@ mod limits;
 mod log_scan;
 mod migration;
 mod overview;
+mod price_providers;
 mod prices;
 mod protection;
 mod proxy;

@@ -15,6 +15,8 @@ kuducash-api = { path = "../../crates/kuducash-api" }
 kuducash-app = { path = "../../crates/kuducash-app" }
 kuducash-import-bank = { path = "../../crates/kuducash-import-bank" }
 kuducash-import-gnucash = { path = "../../crates/kuducash-import-gnucash" }
+kuducash-net = { path = "../../crates/kuducash-net" }
+kuducash-price-script = { path = "../../crates/kuducash-price-script" }
 kuducash-domain = { path = "../../crates/kuducash-domain" }
 kuducash-storage-sqlite = { path = "../../crates/kuducash-storage-sqlite" }
 axum.workspace = true
@@ -38,6 +40,11 @@ http-body-util.workspace = true
 rustix.workspace = true
 
 [dev-dependencies]
+# Fakes of the price-run ports (`price_run::fake`).
+kuducash-app = { path = "../../crates/kuducash-app", features = ["test-support"] }
+# `start_paused`: the 45 s run timeout is tested without waiting.
+tokio = { workspace = true, features = ["test-util"] }
+uuid.workspace = true
 futures-util.workspace = true
 # Reads a stopped book's clean-close flag directly (DOM-BOOK-AC18).
 rusqlite.workspace = true

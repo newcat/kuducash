@@ -114,6 +114,16 @@ impl TestApp {
         }
     }
 
+    /// A server whose price providers run on `env` (fakes of the engine and the network).
+    pub fn with_price_env(config: Config, env: Arc<kuducash_app::price_run::PriceEnv>) -> TestApp {
+        let clock = ManualClock::new();
+        TestApp {
+            state: AppState::with_price_env_for_tests(config, clock.clone(), env),
+            clock,
+            peer: "127.0.0.1:50000".parse().unwrap(),
+        }
+    }
+
     pub fn from(mut self, peer: &str) -> TestApp {
         self.peer = peer.parse().unwrap();
         self

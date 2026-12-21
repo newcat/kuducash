@@ -214,15 +214,25 @@ impl<S: BookStore> BookSession<S> {
             return Err(AppError::RunCancelled);
         }
         // 5. The script.
-        let run = env.scripts.run(ScriptJob {
-            source,
-            allowed_hosts,
-            commodity,
-            currency: ctx.currency_code.clone(),
-            date,
-            monotonic: env.monotonic.clone(),
-            http: env.http.as_ref(),
-            cancel: guard.cancel(),
+        // A panic in the engine ends this one run (the guard frees its slot on the way
+        // out); the payload may quote script text, so it is dropped unread.
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            env.scripts.run(ScriptJob {
+                source,
+                allowed_hosts,
+                commodity,
+                currency: ctx.currency_code.clone(),
+                date,
+                monotonic: env.monotonic.clone(),
+                http: env.http.as_ref(),
+                cancel: guard.cancel(),
+            })
+        }))
+        .unwrap_or_else(|_| {
+            ScriptRun::ended(ScriptEnd::ScriptError {
+                message: "The price provider stopped unexpectedly.".to_owned(),
+                line: None,
+            })
         });
         if guard.cancel().is_cancelled() {
             return Err(AppError::RunCancelled);

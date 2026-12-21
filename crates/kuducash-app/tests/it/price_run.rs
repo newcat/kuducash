@@ -312,6 +312,36 @@ fn feat_price_providers_ac18_cancel_ends_within_a_second() {
     assert!(result.1 < Duration::from_secs(1), "took {:?}", result.1);
 }
 
+/// A script engine that panics ends that one run with an error and frees its slot, so
+/// neither a server worker nor the desktop app goes down with it.
+#[test]
+fn a_panicking_script_ends_only_its_run() {
+    let scripts = Arc::new(FakeScripts::new(|_| {
+        panic!("engine bug: secret source text")
+    }));
+    let env = fake_price_env(scripts, Arc::new(FakeHttp::new()));
+    let (f, _) = with_provider(env.clone());
+    let outcome = f
+        .session
+        .fetch_price(scope(1), f.acme, f.eur, d(2026, 12, 21))
+        .unwrap();
+    // A fixed message: the panic's own text is never passed on.
+    assert_eq!(
+        outcome,
+        PriceOutcome::ScriptError {
+            message: "The price provider stopped unexpectedly.".into(),
+            line: None
+        }
+    );
+    // The slot is free and the id can be used again.
+    assert_eq!(env.runs.counts("tab"), (0, 0));
+    assert!(
+        f.session
+            .fetch_price(scope(1), f.acme, f.eur, d(2026, 12, 21))
+            .is_ok()
+    );
+}
+
 #[test]
 fn fetch_never_writes() {
     let scripts = Arc::new(FakeScripts::returning(returned_usd("98.41")));

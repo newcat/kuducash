@@ -29,10 +29,13 @@ use axum::middleware::{from_fn, from_fn_with_state};
 use axum::routing::{any, post};
 use kuducash_app::import::{ImportSources, PendingImports};
 use kuducash_app::library::Library;
+use kuducash_app::price_run::{FileApprovals, PriceEnv, PriceRuns, SystemMonotonic};
 use kuducash_app::statement::StatementSources;
 use kuducash_app::{Clock, RandomIds};
 use kuducash_import_bank::BankStatementReader;
 use kuducash_import_gnucash::GnucashReader;
+use kuducash_net::NetClient;
+use kuducash_price_script::LuauScripts;
 use kuducash_storage_sqlite::SqliteBookFiles;
 use tower_http::services::{ServeDir, ServeFile};
 
@@ -44,6 +47,13 @@ pub const MAX_BODY: usize = 1024 * 1024;
 
 /// The journal of imports being written, in the books folder.
 pub const PENDING_IMPORTS: &str = ".kuducash-pending-imports";
+
+/// Where the books folder keeps which providers this server's user approved
+/// (DOM-PRICE-PROVIDER 4.2).
+pub const PRICE_PROVIDER_APPROVALS: &str = ".price-provider-approvals.json";
+
+/// Runs at a time per web session (DOM-PRICE-PROVIDER 4.4).
+const RUNS_PER_SESSION: usize = 4;
 
 /// What every request handler shares.
 pub struct Inner {
@@ -59,6 +69,8 @@ pub struct Inner {
     pub statements: Arc<StatementSources>,
     /// The journal of imports being written and of uploads, in the books folder.
     pub pending: PendingImports,
+    /// The script engine, network, approvals and run slots of the price providers.
+    pub price_env: Arc<PriceEnv>,
 }
 
 #[derive(Clone)]
@@ -67,22 +79,47 @@ pub struct AppState(Arc<Inner>);
 impl AppState {
     #[must_use]
     pub fn new(config: Config, clock: Arc<dyn Clock>) -> AppState {
+        let env = Arc::new(PriceEnv {
+            scripts: Arc::new(LuauScripts::new()),
+            http: Arc::new(NetClient::new(env!("CARGO_PKG_VERSION"))),
+            approvals: Arc::new(FileApprovals::open(
+                config.books_folder.join(PRICE_PROVIDER_APPROVALS),
+            )),
+            runs: PriceRuns::new(RUNS_PER_SESSION),
+            monotonic: Arc::new(SystemMonotonic),
+        });
+        AppState::with_price_env_for_tests(config, clock, env)
+    }
+
+    /// Like `new`, with the price providers' environment given: tests inject fakes of
+    /// the script engine and the network.
+    #[must_use]
+    pub fn with_price_env_for_tests(
+        config: Config,
+        clock: Arc<dyn Clock>,
+        price_env: Arc<PriceEnv>,
+    ) -> AppState {
         let imports = Arc::new(ImportSources::new(Arc::new(GnucashReader)));
         let statements = Arc::new(StatementSources::new(Arc::new(BankStatementReader)));
         let (owned, owned_statements) = (imports.clone(), statements.clone());
+        let ending = price_env.clone();
         // A session that ends takes its uploads with it (ADR 0012 decision 5).
         let sessions = Sessions::new(config.idle_timeout_minutes, config.session_max_hours).on_end(
             Box::new(move |owner| {
                 owned.discard_owner(owner);
                 owned_statements.discard_owner(owner);
+                // A session that ends takes its price runs with it.
+                ending.runs.cancel_owner(owner);
             }),
         );
         AppState(Arc::new(Inner {
-            library: Library::new(SqliteBookFiles, clock.clone(), Arc::new(RandomIds)),
+            library: Library::new(SqliteBookFiles, clock.clone(), Arc::new(RandomIds))
+                .with_price_env(price_env.clone()),
             gate: gate::DerivationGate::new(),
             limiter: limiter::Limiter::new(),
             sessions,
             pending: PendingImports::new(config.books_folder.join(PENDING_IMPORTS)),
+            price_env,
             imports,
             statements,
             config,

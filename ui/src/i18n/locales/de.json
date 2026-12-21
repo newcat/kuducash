@@ -305,6 +305,7 @@
       "csrf": "Der Server hat diese Anfrage abgelehnt, weil sie nicht von der KuduCash-Seite kam. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
       "internal": "In KuduCash ist etwas schiefgegangen. Versuchen Sie es noch einmal; falls es wieder passiert, helfen die Details unten bei einer Meldung.",
       "serialize": "KuduCash konnte die Antwort auf diese Anfrage nicht vorbereiten. Versuchen Sie es noch einmal.",
+      "timeout": "Der Server hat nicht länger auf diesen Kurs gewartet. Versuchen Sie es noch einmal.",
       "unknown_operation": "Diese KuduCash-Seite passt nicht zur Version des Servers. Laden Sie die Seite neu."
     },
     "app": {

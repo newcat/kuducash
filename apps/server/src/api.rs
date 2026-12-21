@@ -3,6 +3,7 @@
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use axum::Json;
 use axum::body::Bytes;
@@ -10,6 +11,7 @@ use axum::extract::{ConnectInfo, Path, State};
 use axum::http::header::RETRY_AFTER;
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
+use kuducash_api::price_run::{PriceRunCall, price_run_call, run_id_of};
 use kuducash_api::statement::{StatementCall, statement_call};
 use kuducash_api::{ApiError, ErrorKind, OPERATIONS, Operation, Scope};
 use kuducash_app::Origin;
@@ -73,6 +75,53 @@ async fn call_statement(
         statement_call(&call, name, request)
     })
     .await;
+    match result {
+        Err(e) if e.code == "app.book_closed" => Err(web_ops::session(state, headers, true)
+            .await
+            .err()
+            .unwrap_or_else(|| ApiError::new("session.locked_elsewhere"))),
+        other => other,
+    }
+}
+
+/// How long a run may take before the server gives up on it (FEAT-PRICE-PROVIDERS 7.4).
+/// The script's own limit is 30 s; this covers waiting for a slot.
+const PRICE_RUN_TIMEOUT: Duration = Duration::from_secs(45);
+
+/// A price run operation on the caller's session's book. The run's owner and its slot
+/// are both the session, so a session has 4 runs at a time and ending it cancels them.
+async fn call_price_run(
+    state: &AppState,
+    headers: &HeaderMap,
+    name: &'static str,
+    request: Value,
+) -> Result<Value, ApiError> {
+    let background = web_ops::is_background(headers);
+    let resolved = web_ops::session(state, headers, background).await?;
+    let cookie =
+        web_ops::session_cookie(headers).ok_or_else(|| ApiError::new("session.missing"))?;
+    let owner = crate::sessions::owner_of(&cookie);
+    let run_id = run_id_of(&request);
+    let (s, o) = (state.clone(), owner.clone());
+    let work = blocking(move || {
+        let call = PriceRunCall {
+            library: &s.library,
+            handle: &resolved.handle,
+            owner: &o,
+            slot: &o,
+        };
+        price_run_call(&call, name, request)
+    });
+    let result = match tokio::time::timeout(PRICE_RUN_TIMEOUT, work).await {
+        Ok(result) => result,
+        Err(_) => {
+            // The blocking thread ends once the run sees its cancellation.
+            if let Some(id) = run_id {
+                state.price_env.runs.cancel(&owner, id);
+            }
+            Err(ApiError::new("api.timeout"))
+        }
+    };
     match result {
         Err(e) if e.code == "app.book_closed" => Err(web_ops::session(state, headers, true)
             .await
@@ -236,8 +285,7 @@ pub async fn handle(
         }
         Scope::Web => return web_ops::handle(&state, client, &headers, op.name, request).await,
         Scope::Statement => call_statement(&state, &headers, op.name, request).await,
-        // Wired with the transports (price providers plan, Task 16).
-        Scope::PriceRun => Err(ApiError::unknown_operation()),
+        Scope::PriceRun => call_price_run(&state, &headers, op.name, request).await,
         Scope::Desktop => Err(ApiError::unknown_operation()),
     };
     respond(result)
