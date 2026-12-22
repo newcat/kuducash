@@ -2,6 +2,7 @@ import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { KuduCashError } from '@/api/errors'
+import type { MockHandlers } from '@/api/mock'
 import type {
   CommodityDto,
   PriceOutcomeDto,
@@ -349,6 +350,40 @@ const toastText = () =>
   [...document.querySelectorAll('.k-toast__text')].map((e) => e.textContent).join('|')
 const cell = (id: string) => within(rowOf(id) as HTMLElement)
 
+/** 100 rows without a provider on page 1, and VWCE, which has one, on page 2. */
+function twoPageBook(over: MockHandlers) {
+  const fillers = Array.from({ length: 100 }, (_, i) => ({
+    ...ARKK_COMMODITY,
+    id: `f${String(i)}`,
+    symbol: `F${String(i)}`,
+    price_provider: null,
+  }))
+  const rows: PriceUpdateRowDto[] = fillers.map((c) => ({
+    commodity: c.id,
+    group: 'security' as const,
+    held: true,
+    quantity: '1.000',
+    has_provider_reference: false,
+    currency: EUR,
+    last: null,
+    value: null,
+  }))
+  const vwce = ac1Rows().find((r) => r.commodity === VWCE)
+  if (vwce) rows.push({ ...vwce, has_provider_reference: true, last: null, value: null })
+  const all = [...COMMODITIES, ...fillers]
+  return pricesBook({
+    rows,
+    over: {
+      list_commodities: (r) => ({
+        total: all.length,
+        offset: r.offset,
+        rows: all.slice(r.offset, r.offset + r.limit),
+      }),
+      ...over,
+    },
+  })
+}
+
 describe('Fetch prices', () => {
   it('FEAT-PRICE-PROVIDERS-AC7: VWCE, ARKK, USD and a fund without a provider', async () => {
     const book = fetchBook({
@@ -542,37 +577,10 @@ describe('Fetch prices', () => {
   })
 
   it('FEAT-PRICE-PROVIDERS-AC7: every listed row is fetched, also those of pages not loaded yet', async () => {
-    const fillers = Array.from({ length: 100 }, (_, i) => ({
-      ...ARKK_COMMODITY,
-      id: `f${String(i)}`,
-      symbol: `F${String(i)}`,
-      price_provider: null,
-    }))
-    const rows: PriceUpdateRowDto[] = fillers.map((c) => ({
-      commodity: c.id,
-      group: 'security' as const,
-      held: true,
-      quantity: '1.000',
-      has_provider_reference: false,
-      currency: EUR,
-      last: null,
-      value: null,
-    }))
-    const vwce = ac1Rows().find((r) => r.commodity === VWCE)
-    if (vwce) rows.push({ ...vwce, has_provider_reference: true, last: null, value: null })
-    const all = [...COMMODITIES, ...fillers]
     const m = await open(
-      pricesBook({
-        rows,
-        over: {
-          list_commodities: (r) => ({
-            total: all.length,
-            offset: r.offset,
-            rows: all.slice(r.offset, r.offset + r.limit),
-          }),
-          fetch_price: () => fetchedEur('98.41'),
-          save_fetched_prices: (r) => saved(r.results.length),
-        },
+      twoPageBook({
+        fetch_price: () => fetchedEur('98.41'),
+        save_fetched_prices: (r) => saved(r.results.length),
       }),
     )
     // The provider row is on page 2, yet the action is there.
@@ -585,5 +593,55 @@ describe('Fetch prices', () => {
     expect(callsOf(m, 'fetch_price')).toHaveLength(1)
     expect(announcement.value).toContain('1 price')
     expect(cell(VWCE).getByText('Fetched')).toBeTruthy()
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC10: Stop while the remaining pages load fetches nothing', async () => {
+    const book = twoPageBook({ fetch_price: () => fetchedEur('98.41') })
+    const page = book.handlers.price_update_page
+    let loadPage2 = (): void => undefined
+    book.handlers.price_update_page = (r) =>
+      r.offset === 0 || !page
+        ? (page?.(r) ?? Promise.reject(new Error('no pages')))
+        : new Promise((resolve) => {
+            loadPage2 = () => {
+              resolve(page(r))
+            }
+          })
+    const m = await open(book)
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch prices' }))
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    await settle()
+    loadPage2()
+    await settle()
+    expect(callsOf(m, 'fetch_price')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Fetch prices' })).toBeTruthy()
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC10: Stop keeps the focus while the run stops, then Fetch prices has it', async () => {
+    const release: (() => void)[] = []
+    const book = fetchBook({
+      over: {
+        fetch_price: () =>
+          new Promise<PriceOutcomeDto>((_resolve, reject) => {
+            release.push(() => {
+              reject(new KuduCashError('price_run.cancelled'))
+            })
+          }),
+        cancel_price_run: () => ({}),
+      },
+    })
+    await open(book)
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch prices' }))
+    await settle()
+    const stop = screen.getByRole('button', { name: 'Stop' })
+    await userEvent.click(stop)
+    await settle()
+    expect(document.activeElement).toBe(stop)
+    expect(stop.getAttribute('aria-disabled')).toBe('true')
+    for (const r of release) r()
+    await settle()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fetch prices' }))
   })
 })

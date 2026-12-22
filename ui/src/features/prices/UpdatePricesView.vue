@@ -208,6 +208,8 @@ const menuItems = computed<MenuItem[]>(() => [
 const states = ref<Record<string, RowState>>({})
 const phase = ref<'idle' | 'running' | 'finished'>('idle')
 const stopping = ref(false)
+/** Read through a call: Stop is pressed while `startFetch` awaits, which TS can't see. */
+const stopRequested = (): boolean => stopping.value
 let current: ReturnType<typeof createFetchRun> | null = null
 const fetchable = computed(() => rows.value.filter((r) => r.has_provider_reference))
 /** Fetching gets today's prices only (4.1). */
@@ -230,14 +232,15 @@ async function startFetch(): Promise<void> {
   phase.value = 'running'
   // Every listed row is fetched, whichever pages are shown (4.2): load the rest first.
   try {
-    while (pages.hasNextPage.value) await pages.fetchNextPage()
+    while (pages.hasNextPage.value && !stopRequested()) await pages.fetchNextPage()
   } catch (e) {
     phase.value = 'idle'
     report(KuduCashError.from(e))
     return
   }
   const list = fetchable.value
-  if (unmounted || list.length === 0) {
+  // Stopped while the pages loaded: nothing was started, so nothing is fetched.
+  if (unmounted || stopRequested() || list.length === 0) {
     phase.value = 'idle'
     return
   }
@@ -292,6 +295,18 @@ function stopFetch(): void {
   stopping.value = true
   current?.stop()
 }
+// Stop stays focusable while the run stops (it is pending, not disabled); when the run ends
+// and Fetch prices takes its place, the focus moves there instead of to the page.
+watch(
+  phase,
+  async (now, before) => {
+    if (before !== 'running' || now === 'running') return
+    if (!document.activeElement?.matches('[data-fetch-stop]')) return
+    await nextTick()
+    root.value?.querySelector<HTMLElement>('[data-fetch-start]')?.focus()
+  },
+  { flush: 'pre' },
+)
 /** Leaving the view or locking the book: running calls are cancelled, nothing is saved (4.5). */
 function abandonFetch(): void {
   const run = current
@@ -431,11 +446,16 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
   <section ref="root" class="prices-view" @focusin="onFocusin">
     <ViewHeader :title="t('prices.title')">
       <template #primary>
-        <KButton v-if="phase === 'running'" :disabled="stopping" @click="stopFetch">{{
-          t('prices.fetch.stop')
-        }}</KButton>
+        <KButton
+          v-if="phase === 'running'"
+          data-fetch-stop
+          :pending="stopping"
+          @click="stopFetch"
+          >{{ t('prices.fetch.stop') }}</KButton
+        >
         <KButton
           v-else-if="fetchable.length > 0 || pages.hasNextPage.value"
+          data-fetch-start
           variant="primary"
           :disabled="!canFetch"
           :aria-describedby="onToday ? undefined : notTodayId"
