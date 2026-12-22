@@ -138,9 +138,11 @@ The shell is always in exactly one of these states:
    scrim. `Esc` or choosing an item closes it.
 6. **Main area:** one view at a time. Each view starts with a **view header**: the view
    title as the page's only `h1` (`k-text-xl`); for an account, its parent path in
-   `text-muted` above the title; at most one primary action (`KButton primary`, at
+   `text-muted` above the title (a view below another may name that parent there as a
+   link to it); at most one primary action (`KButton primary`, at
    most one per view, UX-DESIGN-SYSTEM); and an overflow `KMenu` (`⋯`) with the
-   view's other commands. View-specific toolbars sit below the header and are defined
+   view's other commands. An editor with unsaved changes may show **Discard changes**
+   (not primary) beside the primary action. View-specific toolbars sit below the header and are defined
    by feature specs.
 7. Views never open in a separate window or tab of their own. Secondary content uses a
    **detail panel** inside the view, or an `KDialog` for short forms. Dialogs are never

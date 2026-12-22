@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import { localToday, useAllCommodities, useBookOverview } from '@/api/queries'
@@ -39,9 +39,10 @@ const expert = computed(() => prefs.prefs.expert)
 const commodityOptions = computed<ComboOption<string>[]>(() =>
   all.value.map((c) => ({ value: c.id, label: commodityTitle(c, expert.value) })),
 )
+// Every currency but the one being priced.
 const currencyOptions = computed<ComboOption<string>[]>(() =>
   all.value
-    .filter((c) => c.is_currency)
+    .filter((c) => c.is_currency && c.id !== commodity.value)
     .map((c) => ({ value: c.id, label: `${c.symbol} · ${c.name}` })),
 )
 
@@ -76,6 +77,10 @@ async function defaultCurrency(id: string): Promise<void> {
 watch(
   commodity,
   (id) => {
+    if (id !== null && currency.value === id) {
+      currency.value = null
+      currencyTouched = false
+    }
     if (id !== null && !currencyTouched) void defaultCurrency(id)
   },
   { immediate: true },
@@ -87,11 +92,18 @@ function chooseCurrency(id: string | null): void {
 
 // --- Running ---
 const { running, result, failure, run: startRun, stop } = useTestRun()
+const outcome = useTemplateRef<HTMLElement>('outcome')
 
+const symbol = computed(() =>
+  commodity.value === null ? '' : (byId.value.get(commodity.value)?.symbol ?? ''),
+)
 const hint = computed<MessageKey | null>(() => {
   if (!props.canRun) return 'price_providers.editor.run_blocked'
-  if (commodity.value === null || currency.value === null) return 'price_providers.test.choose'
-  return null
+  if (commodity.value === null) return 'price_providers.test.choose'
+  if (currency.value !== null) return null
+  return currencyOptions.value.length === 0
+    ? 'price_providers.test.no_other_currency'
+    : 'price_providers.test.choose_currency'
 })
 const runnable = computed(() => hint.value === null && !running.value)
 
@@ -110,12 +122,11 @@ async function run(): Promise<void> {
     date: localToday(),
   })
   if (answer) emit('highlight', answer.outcome.kind === 'script_error' ? answer.outcome.line : null)
+  // What came back may be below the fold.
+  await nextTick()
+  if (result.value || failure.value) outcome.value?.scrollIntoView({ block: 'nearest' })
 }
 defineExpose({ run })
-
-const symbol = computed(() =>
-  commodity.value === null ? '' : (byId.value.get(commodity.value)?.symbol ?? ''),
-)
 </script>
 
 <template>
@@ -154,11 +165,15 @@ const symbol = computed(() =>
         <KPending />
         <KButton @click="stop">{{ t('price_providers.test.stop') }}</KButton>
       </template>
-      <span v-if="hint !== null" id="test-run-hint" class="test-run__hint">{{ t(hint) }}</span>
+      <span v-if="hint !== null" id="test-run-hint" class="test-run__hint">{{
+        t(hint, { symbol })
+      }}</span>
     </div>
 
-    <KInlineMessage v-if="failure" tone="danger">{{ failure }}</KInlineMessage>
-    <TestRunResult v-if="result" :result="result" :symbol="symbol" />
+    <div v-show="failure || result" ref="outcome">
+      <KInlineMessage v-if="failure" tone="danger">{{ failure }}</KInlineMessage>
+      <TestRunResult v-if="result" :result="result" :symbol="symbol" />
+    </div>
   </section>
 </template>
 
@@ -174,8 +189,13 @@ const symbol = computed(() =>
 }
 .test-run__fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--k-space-9) * 3), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--k-space-9) * 4), 1fr));
   gap: var(--k-space-4);
+}
+/* A combobox is otherwise as wide as its input likes, and spills into its neighbour. */
+.test-run__fields :deep(.k-combobox) {
+  box-sizing: border-box;
+  inline-size: 100%;
 }
 .test-run__run {
   display: flex;

@@ -37,7 +37,11 @@ function onClick(event: MouseEvent): void {
 
 <template>
   <section class="guide">
-    <ViewHeader :title="t('price_providers.guide')" :parent-path="t('price_providers.title')">
+    <ViewHeader
+      :title="t('price_providers.guide')"
+      :parent-path="t('price_providers.title')"
+      parent-to="/settings/price-providers"
+    >
       <template #primary>
         <KButton @click="copyAll">{{ t('price_providers.guide_page.copy_all') }}</KButton>
       </template>
@@ -48,7 +52,11 @@ function onClick(event: MouseEvent): void {
 </template>
 
 <style scoped>
+/* Prose keeps a readable line length; code may use more, so it need not scroll sideways. */
 .guide__body {
+  max-inline-size: calc(var(--k-space-9) * 14);
+}
+.guide__body :deep(:is(h1, h2, h3, p, ul, ol)) {
   max-inline-size: var(--k-measure);
 }
 .guide__body :deep(h2),

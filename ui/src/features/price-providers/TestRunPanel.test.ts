@@ -148,6 +148,16 @@ describe('Test run panel', () => {
     expect(m.emitted().highlight).toEqual([[null], [7]])
   })
 
+  it('FEAT-PRICE-PROVIDERS-AC24: the outcome of a run is scrolled into view', async () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined)
+    await open()
+    await run()
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' })
+    const target = scroll.mock.contexts.at(-1) as Element
+    expect(target.textContent).toContain('1 VWCE = 98.412 EUR on 21 Dec 2026')
+    scroll.mockRestore()
+  })
+
   it('a new run clears the highlight first', async () => {
     const m = await open()
     await run()
@@ -215,6 +225,44 @@ describe('Test run panel', () => {
     expect(
       within(screen.getByRole('region', { name: 'Test run' })).getAllByRole('combobox'),
     ).toHaveLength(2)
+  })
+})
+
+describe('Test run panel: a currency is never priced in itself', () => {
+  const USD = 'c-usd'
+  const usd: CommodityDto = {
+    ...(commodities[0] as CommodityDto),
+    id: USD,
+    symbol: 'USD',
+    name: 'US Dollar',
+  }
+  /** The default currency has no row, so "Price in" falls back to the book's default: itself. */
+  const eurAttached = [{ ...(commodities[0] as CommodityDto), price_provider: 'pp-bank' }]
+  const noRow = () => {
+    throw new KuduCashError('price.not_found')
+  }
+  const priceIn = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Price in' })
+
+  it('FEAT-PRICE-PROVIDERS-AC2: the only currency of the book: empty "Price in", and why', async () => {
+    const m = await open({
+      list_commodities: () => ({ total: 1, offset: 0, rows: eurAttached }),
+      price_update_row: noRow,
+    })
+    await settle()
+    expect(priceIn().value).toBe('')
+    expect(runButton().disabled).toBe(true)
+    expect(screen.getByText('This book has no other currency to price EUR in.')).toBeTruthy()
+    expect(callsOf(m, 'test_price_provider')).toHaveLength(0)
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC2: with another currency, asks to choose it', async () => {
+    await open({
+      list_commodities: () => ({ total: 2, offset: 0, rows: [...eurAttached, usd] }),
+      price_update_row: noRow,
+    })
+    await settle()
+    expect(priceIn().value).toBe('')
+    expect(screen.getByText('Choose the currency for the price.')).toBeTruthy()
   })
 })
 

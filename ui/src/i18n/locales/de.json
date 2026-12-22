@@ -253,7 +253,8 @@
   },
   "ds": {
     "combobox": {
-      "empty": "Keine Treffer"
+      "empty": "Keine Treffer",
+      "show": "Optionen anzeigen"
     },
     "confirm": {
       "cancel": "Abbrechen"
@@ -2360,6 +2361,8 @@
       "add_param": "Parameter hinzufügen",
       "param_name": "Name von Parameter {n}",
       "param_value": "Wert von Parameter {n}",
+      "param_name_heading": "Name",
+      "param_value_heading": "Wert",
       "param_remove": "Parameter {n} entfernen",
       "test": "Testen",
       "test_pick": "Wählen Sie einen Anbieter, um ihn zu testen.",
@@ -2441,7 +2444,7 @@
       "back": "Zurück zu den Kursanbietern",
       "name": "Name",
       "hosts": "Erlaubte Hosts",
-      "hosts_hint": "Ein Host pro Zeile, zum Beispiel api.example.com. Das Skript kann nur die Hosts erreichen, die Sie aufführen.",
+      "hosts_hint": "Pflichtfeld. Ein Host pro Zeile, zum Beispiel api.example.com. Das Skript kann nur die Hosts erreichen, die Sie aufführen.",
       "source": "Skript",
       "save": "Speichern",
       "saved": "Anbieter „{name}“ gespeichert.",
@@ -2462,6 +2465,8 @@
       "price_in": "Kurs in",
       "stop": "Stopp",
       "choose": "Wählen Sie ein Wertpapier oder eine Währung zum Testen.",
+      "choose_currency": "Wählen Sie die Währung für den Kurs.",
+      "no_other_currency": "In diesem Buch gibt es keine andere Währung, um {symbol} zu bewerten.",
       "log": "Protokoll",
       "log_note": "Nur hier sichtbar. Wird nicht gespeichert.",
       "requests": "Anfragen",
@@ -2475,6 +2480,14 @@
       "no_provider": "Es ist kein Kursanbieter gesetzt.",
       "invalid_request": "Für den {date} kann kein Kurs abgerufen werden.",
       "invalid_result": "Die Antwort des Anbieters hat ein Problem bei {field}: {reason}",
+      "result_not_decimal": "Der Anbieter hat keinen Kurs als Dezimalzahl geliefert.",
+      "result_number_not_decimal": "Geben Sie den Kurs als Dezimalwert (decimal) zurück, nicht als Zahl.",
+      "result_not_positive": "Der gelieferte Kurs ist nicht größer als null.",
+      "result_too_many_digits": "Der gelieferte Kurs hat zu viele Stellen.",
+      "result_unknown_currency": "Der Anbieter hat keinen bekannten Währungscode wie EUR geliefert.",
+      "result_same_as_commodity": "Der Anbieter hat {symbol} als Währung des Kurses geliefert. Ein Kurs muss in einer anderen Währung angegeben sein.",
+      "result_invalid_date": "Das Datum des Anbieters ist kein Datum wie 2026-12-21.",
+      "result_after_request": "Das Datum des Anbieters liegt nach dem angefragten Tag.",
       "network_error": "{host} war nicht erreichbar: {reason}",
       "timed_out": "Der Anbieter hat zu lange gebraucht und wurde gestoppt.",
       "limit_memory": "Das Skript hat zu viel Speicher gebraucht und wurde gestoppt.",

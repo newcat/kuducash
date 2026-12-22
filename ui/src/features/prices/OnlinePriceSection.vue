@@ -72,11 +72,16 @@ const providerText = computed(() => {
 </template>
 
 <style scoped>
+/* A bordered card keeps Edit next to what it edits, however wide the view is. */
 .online {
   display: flex;
   flex-direction: column;
   gap: var(--k-space-3);
+  max-inline-size: calc(var(--k-space-9) * 9);
   margin-block-end: var(--k-space-5);
+  padding: var(--k-space-4);
+  border: 1px solid var(--k-color-border-subtle);
+  border-radius: var(--k-radius-md);
 }
 .online__head {
   display: flex;

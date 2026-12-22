@@ -507,7 +507,7 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
       </template>
     </KEmptyState>
     <div v-else class="prices-view__scroll">
-      <table class="prices-view__table">
+      <table class="prices-view__table" :class="{ 'prices-view__table--online': showOnline }">
         <colgroup>
           <col />
           <col class="prices-view__col-held" />
@@ -682,6 +682,10 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
   font-size: var(--k-text-body);
   line-height: var(--k-text-body-lh);
 }
+/* The Online column and the row actions come on top, not out of the name's room. */
+.prices-view__table--online {
+  min-inline-size: calc(var(--k-space-9) * 17.25);
+}
 .prices-view__col-held {
   inline-size: calc(var(--k-space-9) * 2.5);
 }
@@ -695,7 +699,7 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
   inline-size: calc(var(--k-space-9) * 2);
 }
 .prices-view__col-online {
-  inline-size: calc(var(--k-space-9) * 4);
+  inline-size: calc(var(--k-space-9) * 3);
 }
 .prices-view__col-actions {
   inline-size: calc(var(--k-space-9) * 0.75);

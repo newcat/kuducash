@@ -279,111 +279,137 @@ const title = computed(() =>
 
 <template>
   <section class="editor" @keydown="onKeydown">
-    <ViewHeader :title="title" :parent-path="t('price_providers.title')">
-      <template v-if="ready" #primary>
-        <KButton
-          variant="primary"
-          :pending="saving"
-          :disabled="connection.readOnly"
-          @click="save"
-          >{{ t('price_providers.editor.save') }}</KButton
-        >
-      </template>
-      <template v-if="!isNew && ready" #menu>
-        <KMenu :items="menuItems" :label="t('price_providers.editor.more')">
-          <template #trigger>
-            <KIconButton :icon="Ellipsis" :label="t('price_providers.editor.more')" />
-          </template>
-        </KMenu>
-      </template>
-    </ViewHeader>
-
-    <KEmptyState
-      v-if="notFound"
-      :title="t('price_providers.editor.not_found_title')"
-      :text="t('price_providers.editor.not_found_text')"
-    >
-      <template #actions>
-        <KLink :to="EDITOR_PATH">{{ t('price_providers.editor.back') }}</KLink>
-      </template>
-    </KEmptyState>
-    <KInlineMessage v-else-if="provider.isError.value" tone="danger">
-      {{ t('price_providers.load_error') }}
-      <template #action>
-        <KButton @click="provider.refetch()">{{ t('shell.fatal.retry') }}</KButton>
-      </template>
-    </KInlineMessage>
-    <KSkeleton v-else-if="!ready" :rows="6" />
-    <template v-else>
-      <KInlineMessage v-if="needsApproval" tone="warning" class="editor__banner">
-        {{ t('price_providers.editor.banner') }}
-        <template #action>
-          <div class="editor__approve">
-            <KButton
-              :disabled="!canApprove({ dirty }) || connection.readOnly"
-              :aria-describedby="dirty ? 'editor-approve-hint' : undefined"
-              @click="approve"
-              >{{ t('price_providers.editor.approve') }}</KButton
-            >
-            <span v-if="dirty" id="editor-approve-hint" class="editor__hint">{{
-              t('price_providers.editor.approve_blocked')
-            }}</span>
-          </div>
-        </template>
-      </KInlineMessage>
-
-      <div class="editor__fields">
-        <KField :label="t('price_providers.editor.name')" :error="nameError">
-          <KTextInput v-model="draft.name" />
-        </KField>
-        <KField
-          :label="t('price_providers.editor.hosts')"
-          :hint="t('price_providers.editor.hosts_hint')"
-          :error="hostsText"
-        >
-          <KTextarea v-model="draft.hosts" :rows="3" :label="t('price_providers.editor.hosts')" />
-        </KField>
-        <KField :label="t('price_providers.editor.source')" :error="sourceText">
-          <KTextarea
-            v-model="draft.source"
-            variant="code"
-            :rows="16"
-            :highlight-line="highlightLine"
-            :label="t('price_providers.editor.source')"
-          />
-        </KField>
-        <div v-if="dirty" class="editor__discard">
-          <KButton variant="ghost" @click="discard">{{
+    <div class="editor__page">
+      <ViewHeader :title="title" :parent-path="t('price_providers.title')" :parent-to="EDITOR_PATH">
+        <template v-if="ready" #primary>
+          <KButton v-if="dirty" variant="ghost" @click="discard">{{
             t('price_providers.editor.discard')
           }}</KButton>
+          <KButton
+            variant="primary"
+            :pending="saving"
+            :disabled="connection.readOnly"
+            @click="save"
+            >{{ t('price_providers.editor.save') }}</KButton
+          >
+        </template>
+        <template v-if="!isNew && ready" #menu>
+          <KMenu :items="menuItems" :label="t('price_providers.editor.more')">
+            <template #trigger>
+              <KIconButton :icon="Ellipsis" :label="t('price_providers.editor.more')" />
+            </template>
+          </KMenu>
+        </template>
+      </ViewHeader>
+
+      <KEmptyState
+        v-if="notFound"
+        :title="t('price_providers.editor.not_found_title')"
+        :text="t('price_providers.editor.not_found_text')"
+      >
+        <template #actions>
+          <KLink :to="EDITOR_PATH">{{ t('price_providers.editor.back') }}</KLink>
+        </template>
+      </KEmptyState>
+      <KInlineMessage v-else-if="provider.isError.value" tone="danger">
+        {{ t('price_providers.load_error') }}
+        <template #action>
+          <KButton @click="provider.refetch()">{{ t('shell.fatal.retry') }}</KButton>
+        </template>
+      </KInlineMessage>
+      <KSkeleton v-else-if="!ready" :rows="6" />
+      <template v-else>
+        <KInlineMessage v-if="needsApproval" tone="warning" class="editor__banner">
+          {{ t('price_providers.editor.banner') }}
+          <template #action>
+            <div class="editor__approve">
+              <KButton
+                :disabled="!canApprove({ dirty }) || connection.readOnly"
+                :aria-describedby="dirty ? 'editor-approve-hint' : undefined"
+                @click="approve"
+                >{{ t('price_providers.editor.approve') }}</KButton
+              >
+              <span v-if="dirty" id="editor-approve-hint" class="editor__hint">{{
+                t('price_providers.editor.approve_blocked')
+              }}</span>
+            </div>
+          </template>
+        </KInlineMessage>
+
+        <div class="editor__columns">
+          <div class="editor__fields">
+            <KField :label="t('price_providers.editor.name')" :error="nameError">
+              <KTextInput v-model="draft.name" />
+            </KField>
+            <KField
+              :label="t('price_providers.editor.hosts')"
+              :hint="t('price_providers.editor.hosts_hint')"
+              :error="hostsText"
+            >
+              <KTextarea
+                v-model="draft.hosts"
+                :rows="3"
+                :label="t('price_providers.editor.hosts')"
+              />
+            </KField>
+            <KField :label="t('price_providers.editor.source')" :error="sourceText">
+              <KTextarea
+                v-model="draft.source"
+                variant="code"
+                :rows="16"
+                :highlight-line="highlightLine"
+                :label="t('price_providers.editor.source')"
+              />
+            </KField>
+          </div>
+
+          <TestRunPanel
+            ref="panel"
+            :provider-id="providerId"
+            :source="draft.source"
+            :hosts="testHosts"
+            :can-run="canRun"
+            @highlight="testLine = $event"
+          />
         </div>
-      </div>
+      </template>
 
-      <TestRunPanel
-        ref="panel"
-        :provider-id="providerId"
-        :source="draft.source"
-        :hosts="testHosts"
-        :can-run="canRun"
-        @highlight="testLine = $event"
+      <DeleteProviderDialog
+        v-if="deleting && provider.data.value"
+        :provider="provider.data.value"
+        @deleted="deleted"
+        @close="deleting = false"
       />
-    </template>
-
-    <DeleteProviderDialog
-      v-if="deleting && provider.data.value"
-      :provider="provider.data.value"
-      @deleted="deleted"
-      @close="deleting = false"
-    />
+    </div>
   </section>
 </template>
 
 <style scoped>
+/* The script and its test run sit side by side where the view is wide enough for both
+   (FEAT-PRICE-PROVIDERS 3): the view's own width counts, as the sidebar can be resized. */
 .editor {
+  container-type: inline-size;
+}
+.editor__page {
   display: flex;
   flex-direction: column;
   gap: var(--k-gap-stack);
   max-inline-size: calc(var(--k-space-9) * 12);
+}
+.editor__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--k-space-6);
+}
+/* 80rem leaves the script column room for the template's lines. */
+@container (min-width: 80rem) {
+  .editor__page {
+    max-inline-size: calc(var(--k-space-9) * 20);
+  }
+  .editor__columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
 }
 .editor__fields {
   display: flex;

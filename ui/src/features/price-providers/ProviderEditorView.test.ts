@@ -164,6 +164,27 @@ describe('Provider editor', () => {
     expect(useDraftsStore().count).toBe(0)
   })
 
+  it('FEAT-PRICE-PROVIDERS-AC23: the parent above the title leads back to the list', async () => {
+    await open(NEW)
+    const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement
+    const link = within(header).getByRole('link', { name: 'Price providers' })
+    expect(link.getAttribute('href')).toBe('/settings/price-providers')
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC23: Discard changes sits with Save in the header', async () => {
+    await open('/settings/price-providers/pp-bank')
+    await settle()
+    const header = screen.getByRole('button', { name: 'Save' }).closest('header') as HTMLElement
+    expect(within(header).queryByRole('button', { name: 'Discard changes' })).toBeNull()
+    await userEvent.type(field('Name'), '!')
+    expect(within(header).getByRole('button', { name: 'Discard changes' })).toBeTruthy()
+  })
+
+  it('the hosts hint says they are required', async () => {
+    await open(NEW)
+    expect(screen.getByText(/^Required\. One host per line/)).toBeTruthy()
+  })
+
   it('an unknown provider shows "no longer exists" with a way back', async () => {
     await open('/settings/price-providers/gone', {
       get_price_provider: () => {

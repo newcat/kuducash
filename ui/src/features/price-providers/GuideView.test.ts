@@ -57,4 +57,11 @@ describe('Guide view', () => {
     expect(calls).toEqual([])
     await expectNoAxeViolations(container)
   })
+
+  it('FEAT-PRICE-PROVIDERS-AC23: the parent above the title leads back to the list', async () => {
+    await mountComponent(GuideView, { path: PATH, handlers: openBookHandlers() })
+    expect(screen.getByRole('link', { name: 'Price providers' }).getAttribute('href')).toBe(
+      '/settings/price-providers',
+    )
+  })
 })

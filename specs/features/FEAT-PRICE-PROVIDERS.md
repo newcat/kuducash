@@ -76,15 +76,25 @@ exactly what came back, save. Fetching then takes one action a month.
    sentence is left out.
 5. **Empty state:** "You have no price providers yet. A provider is a short script that
    fetches prices from a source you choose, for example your bank." with **Add provider**
-   and **How to write a provider**.
+   and **How to write a provider**. While the list is empty, the view header leaves these
+   two out, so each appears once.
 6. **Loading and errors:** as FEAT-PRICES 3.10.
 
 ### 3. Editor
 
+**Layout.** The fields and the **Test run** panel (3.4) stand side by side, fields first,
+when the view is at least 1280 px wide (80 rem). Otherwise the panel is below the script.
+The view's own width counts, not the window's, so a wide sidebar stacks them. The order
+for the keyboard and screen readers is the same in both.
+
+**Header.** The parent above the title, "Price providers", is a link to the list
+(UX-APP-SHELL 3.6), here and in the guide. While there are unsaved changes, **Discard
+changes** sits next to **Save**.
+
 1. **Fields:**
    - **Name** (`KTextInput`), required, unique (DOM-PRICE-PROVIDER 1.1).
    - **Allowed hosts** (`KTextarea`, one host per line), required, 1–10. Inline errors
-     per line (P8).
+     per line (P8). The hint says that the field is required.
    - **Script** (`KTextarea` in a monospace font, spellcheck off, `Tab` inserts two
      spaces, `Escape` then `Tab` leaves the field so the keyboard isn't trapped). Line
      numbers are shown in the gutter. There's no syntax highlighting.
@@ -98,7 +108,7 @@ exactly what came back, save. Fetching then takes one action a month.
      or locking with a draft asks as 4.7 says ("Discard your unsaved changes to the
      provider "My bank"?"). Drafts are held in memory only, never written to disk or
      browser storage, because a draft may contain a key.
-4. **Test run** panel, below the script:
+4. **Test run** panel, beside or below the script (see Layout):
    - **Security or currency** (`KCombobox`), default: the first commodity that uses this
      provider, otherwise none. **Price in**: default as FEAT-PRICES 3.5.
    - **Run test** runs the script **as currently typed, without saving it**, with the
@@ -118,6 +128,7 @@ exactly what came back, save. Fetching then takes one action a month.
      provider to run it." The test uses the typed hosts and script. The core enforces
      the same rule (7.4), so the UI's check is only a convenience.
    - **Stop** cancels the run (`cancel_price_run`, 7.4).
+   - When a run ends, its outcome is scrolled into view, as little as needed.
 5. **Approval banner:** on a provider that isn't approved on this device, a
    `KInlineMessage` (warning) at the top of the editor: "This provider was written or
    changed somewhere else. Read the script and the hosts it contacts before you approve
@@ -172,8 +183,9 @@ exactly what came back, save. Fetching then takes one action a month.
    - `NeedsApproval`: "Needs your approval" (link to the editor).
    - `InvalidRequest`, `ScriptError`, `InvalidResult`, `NetworkError`, `TimedOut`,
      `LimitExceeded`:
-     `triangle-alert` icon, "Couldn't fetch", and the message of DOM-PRICE-PROVIDER in a
-     tooltip and in the row's accessible description, with a link **Open provider**.
+     `triangle-alert` icon, "Couldn't fetch", and below it the message of
+     DOM-PRICE-PROVIDER (up to three lines; all of it in a tooltip and in the row's
+     accessible description), with a link **Open provider**.
 7. Rows without a provider reference show nothing in the Online column. Typing prices works as
    before during and after a fetch (FEAT-PRICES 3.6). A price typed while a fetch is
    running is saved at once as a `User` price. A fetched `Online` price for the same day
@@ -367,6 +379,11 @@ Applied with the acceptance of this spec.
 - **FEAT-PRICE-PROVIDERS-AC22**: Given a book without USD and a provider returning
   105.20 USD for VWCE, when the fetch is saved, then USD is added to the book and the
   `Online` price is stored in USD, in one history entry. Undo removes both.
+- **FEAT-PRICE-PROVIDERS-AC23**: Given the editor or the guide, then "Price providers"
+  above the title is a link to the list. Given unsaved changes in the editor, then
+  **Discard changes** is in the header with **Save**, and without them it isn't shown.
+- **FEAT-PRICE-PROVIDERS-AC24**: Given a test run started from the editor, when its
+  outcome arrives, then it is scrolled into view.
 
 ## UX notes
 

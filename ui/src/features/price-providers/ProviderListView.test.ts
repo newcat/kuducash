@@ -38,10 +38,8 @@ describe('Price provider list', () => {
   it('FEAT-PRICE-PROVIDERS-AC1: with no providers, the empty state offers Add provider and the guide', async () => {
     await open([])
     expect(screen.getByText('You have no price providers yet')).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Add provider' }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: 'How to write a provider' }).length).toBeGreaterThan(
-      0,
-    )
+    expect(screen.getAllByRole('button', { name: 'Add provider' })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: 'How to write a provider' })).toHaveLength(1)
   })
 
   it('FEAT-PRICE-PROVIDERS-AC1: a new provider is listed as Not used and Approved on this device', async () => {

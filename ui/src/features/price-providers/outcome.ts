@@ -24,6 +24,18 @@ const LIMIT_KEY = {
   response_size: msg('price_providers.outcome.limit_response_size'),
 } as const satisfies Record<LimitDto, MessageKey>
 
+/** One sentence per reason of an `InvalidResult` (DOM-PRICE-PROVIDER 3.4). */
+const RESULT_KEY: Record<string, MessageKey> = {
+  not_decimal: msg('price_providers.outcome.result_not_decimal'),
+  number_not_decimal: msg('price_providers.outcome.result_number_not_decimal'),
+  not_positive: msg('price_providers.outcome.result_not_positive'),
+  too_many_digits: msg('price_providers.outcome.result_too_many_digits'),
+  unknown_currency: msg('price_providers.outcome.result_unknown_currency'),
+  same_as_commodity: msg('price_providers.outcome.result_same_as_commodity'),
+  invalid_date: msg('price_providers.outcome.result_invalid_date'),
+  after_request: msg('price_providers.outcome.result_after_request'),
+}
+
 /**
  * The plain message of one outcome (DOM-PRICE-PROVIDER 3.6, FEAT-PRICE-PROVIDERS 3.4), and
  * the script line it points at, if any. Nothing here turns a price into a number.
@@ -58,10 +70,14 @@ export function outcomeMessage(
             text: t('price_providers.editor.syntax', { line: String(o.line), message: o.message }),
             line: o.line,
           }
-    case 'invalid_result':
+    case 'invalid_result': {
+      const key = RESULT_KEY[o.reason]
       return {
-        text: t('price_providers.outcome.invalid_result', { field: o.field, reason: o.reason }),
+        text: key
+          ? t(key, { symbol: ctx.symbol })
+          : t('price_providers.outcome.invalid_result', { field: o.field, reason: o.reason }),
       }
+    }
     case 'network_error':
       return {
         text: t('price_providers.outcome.network_error', { host: o.host, reason: o.reason }),

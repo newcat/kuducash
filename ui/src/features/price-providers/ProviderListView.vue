@@ -66,25 +66,25 @@ const columns = computed<KColumn<PriceProviderRowDto>[]>(() => [
   {
     id: 'name',
     header: t('price_providers.columns.name'),
-    minWidth: 'calc(var(--k-space-9) * 2)',
+    minWidth: 'calc(var(--k-space-9) * 1.75)',
     cell: (r) => r.name,
   },
   {
     id: 'hosts',
     header: t('price_providers.columns.hosts'),
-    minWidth: 'calc(var(--k-space-9) * 3)',
+    minWidth: 'calc(var(--k-space-9) * 2)',
     cell: (r) => r.allowed_hosts.join(', '),
   },
   {
     id: 'used_by',
     header: t('price_providers.columns.used_by'),
-    minWidth: 'calc(var(--k-space-9) * 2)',
+    minWidth: 'calc(var(--k-space-9) * 1.5)',
     cell: (r) => usedByText(r, tr),
   },
   {
     id: 'status',
     header: t('price_providers.columns.status'),
-    minWidth: 'calc(var(--k-space-9) * 3)',
+    minWidth: 'calc(var(--k-space-9) * 2)',
     cell: (r) =>
       r.approved
         ? t('price_providers.status.approved')
@@ -96,7 +96,7 @@ const columns = computed<KColumn<PriceProviderRowDto>[]>(() => [
   {
     id: 'actions',
     header: t('price_providers.columns.actions'),
-    width: 'calc(var(--k-space-9) * 1)',
+    width: 'calc(var(--k-space-9) * 1.5)',
     cell: (r) =>
       h(
         KMenu,
@@ -119,7 +119,8 @@ const columns = computed<KColumn<PriceProviderRowDto>[]>(() => [
       <h2 id="price-providers-title" class="providers__title" tabindex="-1">
         {{ t('price_providers.title') }}
       </h2>
-      <div class="providers__actions">
+      <!-- The empty state offers both itself: each appears once (2.5). -->
+      <div v-if="list.data.value?.length !== 0" class="providers__actions">
         <KLink :to="GUIDE">{{ t('price_providers.guide') }}</KLink>
         <KButton variant="primary" @click="router.push(ADD)">{{
           t('price_providers.add')
@@ -189,6 +190,13 @@ const columns = computed<KColumn<PriceProviderRowDto>[]>(() => [
 }
 .providers__table {
   max-block-size: calc(var(--k-row-height) * 12);
+}
+/* Long names, hosts and states wrap: nothing is cut off in a narrow window. */
+.providers__table :deep(.k-table__header),
+.providers__table :deep(.k-table__cell) {
+  padding-block: var(--k-space-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 :deep(.providers__attention) {
   display: inline-flex;

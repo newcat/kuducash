@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import KLink from '@/design-system/components/KLink.vue'
 import Banners from './Banners.vue'
 import { onMounted, watch } from 'vue'
 import { useShellStore } from '@/stores/shell'
 import { announce } from './announce'
 import { applyFocusRequest } from './focus'
 
-/** The view header (UX-APP-SHELL 3.6): the page's only h1, at most one primary action, a menu. */
-const props = defineProps<{ title: string; parentPath?: string }>()
+/**
+ * The view header (UX-APP-SHELL 3.6): the page's only h1, at most one primary action, a menu.
+ * With `parentTo`, the parent above the title is a link back to it.
+ */
+const props = defineProps<{ title: string; parentPath?: string; parentTo?: string }>()
 const shell = useShellStore()
 
 function publish() {
@@ -23,7 +27,10 @@ watch(() => props.title, publish)
 <template>
   <header class="view-header">
     <div class="view-header__titles">
-      <p v-if="parentPath" class="view-header__path">{{ parentPath }}</p>
+      <p v-if="parentPath" class="view-header__path">
+        <KLink v-if="parentTo" :to="parentTo">{{ parentPath }}</KLink>
+        <template v-else>{{ parentPath }}</template>
+      </p>
       <h1 class="view-header__title" tabindex="-1">{{ title }}</h1>
     </div>
     <div class="view-header__actions">

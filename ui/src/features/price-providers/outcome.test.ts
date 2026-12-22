@@ -21,6 +21,28 @@ const ctx = { symbol: 'VWCE', formatDate, formatPrice: (v: string) => v }
 const msgOf = (o: PriceOutcomeDto) => outcomeMessage(o, t, ctx)
 
 describe('outcomeMessage', () => {
+  it('DOM-PRICE-PROVIDER-AC6: a wrong result is said in words, never in codes', () => {
+    const reasons = {
+      not_decimal: 'price',
+      number_not_decimal: 'price',
+      not_positive: 'price',
+      too_many_digits: 'price',
+      unknown_currency: 'currency',
+      same_as_commodity: 'currency',
+      invalid_date: 'date',
+      after_request: 'date',
+    }
+    const texts = Object.entries(reasons).map(
+      ([reason, field]) => msgOf({ kind: 'invalid_result', field, reason }).text,
+    )
+    expect(new Set(texts).size).toBe(texts.length)
+    for (const text of texts) expect(text).not.toMatch(/_|price_providers/)
+    expect(
+      msgOf({ kind: 'invalid_result', field: 'currency', reason: 'same_as_commodity' }).text,
+    ).toBe(
+      "The provider returned VWCE as the price's currency. A price has to be in another currency.",
+    )
+  })
   it('fetched says what one unit costs', () => {
     expect(
       msgOf({ kind: 'fetched', price: '98.412', currency: 'EUR', date: '2026-12-21', warnings: [] })

@@ -40,6 +40,7 @@ if (import.meta.env.DEV && !slots.actions) {
 }
 .k-empty-state__actions {
   display: flex;
+  align-items: center;
   gap: var(--k-space-3);
 }
 </style>

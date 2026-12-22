@@ -75,7 +75,8 @@ export function useTestRun() {
 
 /**
  * The default of "Price in" (FEAT-PRICES 3.5): the commodity's row currency, otherwise the
- * book's default currency (`fallback`).
+ * book's default currency (`fallback`). Null when that is the commodity itself, which can't be
+ * priced in itself (DOM-PRICE-PROVIDER 3.4).
  */
 export async function defaultPriceIn(
   client: KuduCashClient,
@@ -83,10 +84,13 @@ export async function defaultPriceIn(
   today: string,
   fallback: string | null,
 ): Promise<string | null> {
+  let currency = fallback
   try {
-    return (await client.call('price_update_row', { commodity, date: today }, { background: true }))
-      .currency
+    currency = (
+      await client.call('price_update_row', { commodity, date: today }, { background: true })
+    ).currency
   } catch {
-    return fallback
+    // No row for this commodity: the fallback stands.
   }
+  return currency === commodity ? null : currency
 }

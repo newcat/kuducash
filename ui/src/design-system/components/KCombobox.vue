@@ -256,7 +256,11 @@ function onFreeKeydown(e: KeyboardEvent) {
         :title="isTree && chosen ? optionPath(chosen) : undefined"
         @keydown="onTab"
       />
-      <ComboboxTrigger class="k-combobox__trigger" tabindex="-1">
+      <ComboboxTrigger
+        class="k-combobox__trigger"
+        tabindex="-1"
+        :aria-label="t('ds.combobox.show')"
+      >
         <KIcon :icon="ChevronDown" />
       </ComboboxTrigger>
     </ComboboxAnchor>

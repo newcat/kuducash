@@ -404,6 +404,8 @@ describe('Fetch prices', () => {
     expect(failed.getAttribute('title')).toBe('Line 7: The bank answered 401')
     const described = failed.getAttribute('aria-describedby') ?? ''
     expect(document.getElementById(described)?.textContent).toBe('Line 7: The bank answered 401')
+    // The reason is there to read, not only on hover.
+    expect(document.getElementById(described)?.classList.contains('k-visually-hidden')).toBe(false)
     expect((rowOf(ACME) as HTMLElement).querySelector('.fetch-cell')?.textContent ?? '').toBe('')
     const save = callsOf(m, 'save_fetched_prices')
     expect(save).toHaveLength(1)

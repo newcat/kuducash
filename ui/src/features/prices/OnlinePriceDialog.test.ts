@@ -207,6 +207,15 @@ describe('Edit online price dialog', () => {
     expect(within(dialog()).getByText(/lower-case letters, digits or underscores/)).toBeTruthy()
   })
 
+  it('FEAT-PRICE-PROVIDERS-AC15: parameter columns have visible headings', async () => {
+    await open()
+    await openDialog()
+    expect(within(dialog()).queryByText('Value')).toBeNull()
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Add parameter' }))
+    expect(within(dialog()).getByText('Name')).toBeTruthy()
+    expect(within(dialog()).getByText('Value')).toBeTruthy()
+  })
+
   it('a parameter row can be removed', async () => {
     await open()
     await openDialog()
@@ -240,6 +249,33 @@ describe('Edit online price dialog', () => {
     })
     expect(within(dialog()).getByText('1 VWCE = 98.412 EUR on Dec 21, 2026')).toBeTruthy()
     expect(calls(m, 'set_price_lookup')).toHaveLength(0)
+  })
+
+  it('FEAT-PRICE-PROVIDERS-AC6: Test is off, and says why, when there is no other currency', async () => {
+    const m = await open(
+      { ...WITH_PROVIDERS, provider: BANK_ROW.id, provider_name: BANK_ROW.name },
+      {
+        // The row currency comes out as the commodity itself.
+        price_update_row: () => ({
+          commodity: VWCE,
+          group: 'currency',
+          held: true,
+          quantity: '1',
+          has_provider_reference: true,
+          currency: VWCE,
+          last: null,
+          value: null,
+        }),
+      },
+    )
+    await userEvent.click(within(section()).getByRole('button', { name: 'Edit…' }))
+    await settle()
+    const button = within(dialog()).getByRole<HTMLButtonElement>('button', { name: 'Test' })
+    expect(button.disabled).toBe(true)
+    expect(
+      within(dialog()).getByText('This book has no other currency to price VWCE in.'),
+    ).toBeTruthy()
+    expect(calls(m, 'test_price_provider')).toHaveLength(0)
   })
 
   it('a provider that needs approval says so when tested', async () => {

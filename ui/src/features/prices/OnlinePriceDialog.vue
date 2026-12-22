@@ -166,7 +166,8 @@ async function save(): Promise<void> {
 
 // --- Test: the provider as saved, with the ISIN and parameters as typed ---
 const saved = useProvider(providerId)
-const priceIn = ref<string | null>(null)
+/** Undefined while it is looked up; null when there is no currency to price this one in. */
+const priceIn = ref<string | null | undefined>(undefined)
 void defaultPriceIn(
   client,
   props.commodityId,
@@ -177,11 +178,17 @@ void defaultPriceIn(
 })
 const { running, result, failure, run, stop } = useTestRun()
 const testable = computed(
-  () => saved.data.value !== undefined && priceIn.value !== null && !running.value,
+  () => saved.data.value !== undefined && typeof priceIn.value === 'string' && !running.value,
 )
+const testHint = computed(() => {
+  if (providerId.value === null) return t('prices.online.test_pick')
+  if (priceIn.value === null)
+    return t('price_providers.test.no_other_currency', { symbol: props.symbol })
+  return ''
+})
 async function test(): Promise<void> {
   const p = saved.data.value
-  if (!p || priceIn.value === null || !testable.value) return
+  if (!p || typeof priceIn.value !== 'string' || !testable.value) return
   const typed = isin.value.trim()
   const { params } = submitParams(rows.value)
   await run({
@@ -215,6 +222,11 @@ function onOpen(value: boolean): void {
       <fieldset class="online-dialog__params">
         <legend class="online-dialog__legend">{{ t('prices.online.params') }}</legend>
         <p class="online-dialog__help">{{ t('prices.online.params_help') }}</p>
+        <!-- Sighted headings only: each field already has its own name. -->
+        <div v-if="rows.length > 0" class="online-dialog__row" aria-hidden="true">
+          <span class="online-dialog__help">{{ t('prices.online.param_name_heading') }}</span>
+          <span class="online-dialog__help">{{ t('prices.online.param_value_heading') }}</span>
+        </div>
         <div v-for="(row, i) in rows" :key="i" class="online-dialog__row">
           <KField
             :label="t('prices.online.param_name', { n: String(i + 1) })"
@@ -249,7 +261,7 @@ function onOpen(value: boolean): void {
           <KButton
             v-if="!running"
             :disabled="!testable"
-            :aria-describedby="providerId === null ? 'online-test-hint' : undefined"
+            :aria-describedby="testHint === '' ? undefined : 'online-test-hint'"
             @click="test"
             >{{ t('prices.online.test') }}</KButton
           >
@@ -257,8 +269,8 @@ function onOpen(value: boolean): void {
             <KPending />
             <KButton @click="stop">{{ t('price_providers.test.stop') }}</KButton>
           </template>
-          <span v-if="providerId === null" id="online-test-hint" class="online-dialog__help">{{
-            t('prices.online.test_pick')
+          <span v-if="testHint !== ''" id="online-test-hint" class="online-dialog__help">{{
+            testHint
           }}</span>
         </div>
         <KInlineMessage v-if="failure" tone="danger">{{ failure }}</KInlineMessage>
@@ -302,7 +314,7 @@ function onOpen(value: boolean): void {
 }
 .online-dialog__row {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr 1fr var(--k-control-height);
   align-items: start;
   gap: var(--k-space-3);
 }

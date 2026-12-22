@@ -129,7 +129,9 @@ const link = computed(() => (props.state && opensProvider(props.state)) || false
         <KIcon :icon="TriangleAlert" />
         {{ t('prices.fetch.couldnt_fetch') }}
       </span>
-      <span :id="describedBy" class="k-visually-hidden">{{ message }}</span>
+      <small :id="describedBy" class="fetch-cell__muted fetch-cell__reason" :title="message">{{
+        message
+      }}</small>
       <KLink v-if="link && providerPath" :to="providerPath" tabindex="-1">{{
         t('prices.fetch.open_provider')
       }}</KLink>
@@ -157,6 +159,14 @@ const link = computed(() => (props.state && opensProvider(props.state)) || false
   color: var(--k-color-text-muted);
   font-size: var(--k-text-sm);
   line-height: var(--k-text-sm-lh);
+}
+/* A script's message can be long: three lines here, all of it in the tooltip. */
+.fetch-cell__reason {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .fetch-cell__spinner {
   animation: fetch-spin calc(var(--k-duration-slow) * 4) linear infinite;

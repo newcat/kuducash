@@ -253,7 +253,8 @@
   },
   "ds": {
     "combobox": {
-      "empty": "No matches"
+      "empty": "No matches",
+      "show": "Show options"
     },
     "confirm": {
       "cancel": "Cancel"
@@ -2360,6 +2361,8 @@
       "add_param": "Add parameter",
       "param_name": "Parameter {n} name",
       "param_value": "Parameter {n} value",
+      "param_name_heading": "Name",
+      "param_value_heading": "Value",
       "param_remove": "Remove parameter {n}",
       "test": "Test",
       "test_pick": "Choose a provider to test it.",
@@ -2441,7 +2444,7 @@
       "back": "Back to price providers",
       "name": "Name",
       "hosts": "Allowed hosts",
-      "hosts_hint": "One host per line, for example api.example.com. The script can only contact the hosts you list.",
+      "hosts_hint": "Required. One host per line, for example api.example.com. The script can only contact the hosts you list.",
       "source": "Script",
       "save": "Save",
       "saved": "Saved the provider \"{name}\".",
@@ -2462,6 +2465,8 @@
       "price_in": "Price in",
       "stop": "Stop",
       "choose": "Choose a security or currency to test with.",
+      "choose_currency": "Choose the currency for the price.",
+      "no_other_currency": "This book has no other currency to price {symbol} in.",
       "log": "Log",
       "log_note": "Shown only here. Not saved.",
       "requests": "Requests",
@@ -2475,6 +2480,14 @@
       "no_provider": "No price provider is set.",
       "invalid_request": "A price can't be fetched for {date}.",
       "invalid_result": "The provider's answer has a problem in {field}: {reason}",
+      "result_not_decimal": "The provider didn't return a price as a decimal number.",
+      "result_number_not_decimal": "Return the price as a decimal, not a number.",
+      "result_not_positive": "The price the provider returned isn't above zero.",
+      "result_too_many_digits": "The price the provider returned has too many digits.",
+      "result_unknown_currency": "The provider didn't return a known currency code, such as EUR.",
+      "result_same_as_commodity": "The provider returned {symbol} as the price's currency. A price has to be in another currency.",
+      "result_invalid_date": "The provider's date isn't a date like 2026-12-21.",
+      "result_after_request": "The provider's date is later than the day asked for.",
       "network_error": "Couldn't reach {host}: {reason}",
       "timed_out": "The provider took too long and was stopped.",
       "limit_memory": "The script used too much memory and was stopped.",
