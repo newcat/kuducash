@@ -539,6 +539,37 @@ mod save {
     }
 
     #[test]
+    fn dom_price_provider_ac6_request_date_checked_again_when_saving() {
+        // Final review M2: the request date comes from the client, so it is checked
+        // against the clock again. Today is 2026-12-21; the 23rd is more than a day ahead.
+        let f = fixture();
+        let late = FetchedResult {
+            date: d(2026, 12, 23),
+            request_date: d(2026, 12, 23),
+            ..result(f.acme, "98.41", "EUR")
+        };
+        let next_day = FetchedResult {
+            date: d(2026, 12, 22),
+            request_date: d(2026, 12, 22),
+            ..result(f.usd, "0.92", "EUR")
+        };
+        let saved = f
+            .session
+            .save_fetched_prices(Origin::Desktop, vec![late, next_day])
+            .unwrap()
+            .1;
+        assert_eq!(saved.saved, 1);
+        assert_eq!(
+            saved.skipped,
+            vec![(
+                f.acme,
+                SkipReason::Invalid(ResultField::Date, ResultReason::AfterRequest)
+            )]
+        );
+        assert_eq!(online(&f).len(), 1);
+    }
+
+    #[test]
     fn feat_price_providers_ac16_invalid_result_is_skipped_with_its_reason() {
         let f = fixture();
         let saved = f

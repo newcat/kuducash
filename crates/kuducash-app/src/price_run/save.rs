@@ -8,7 +8,7 @@ use kuducash_domain::ids::{CommodityId, PriceId};
 use kuducash_domain::money::{Commodity, Namespace};
 use kuducash_domain::price::{Price, PriceSource, validate_price};
 use kuducash_domain::price_provider::{
-    RawPrice, RawResult, ResultField, ResultReason, validate_result,
+    RawPrice, RawResult, ResultField, ResultReason, check_request_date, validate_result,
 };
 
 use crate::history::{Change, EntityState, Seq, Summary};
@@ -74,6 +74,15 @@ impl<S: BookStore> BookSession<S> {
                     skipped.push((result.commodity, SkipReason::CommodityGone));
                     continue;
                 };
+                // The request date comes from the client: check it against the clock
+                // again, as `fetch_price` did (DOM-PRICE-PROVIDER 3.3).
+                if check_request_date(result.request_date, self.clock().now()).is_err() {
+                    skipped.push((
+                        result.commodity,
+                        SkipReason::Invalid(ResultField::Date, ResultReason::AfterRequest),
+                    ));
+                    continue;
+                }
                 let raw = RawResult {
                     price: RawPrice::Text(result.value.clone()),
                     currency: Some(result.currency.clone()),
