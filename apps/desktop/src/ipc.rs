@@ -15,7 +15,7 @@ use kuducash_api::dto::statement::ChooseStatementFileRequest;
 use kuducash_api::{ApiError, OPERATIONS, Scope, parse_request, to_response};
 use kuducash_app::Origin;
 use serde_json::Value;
-use tauri::{AppHandle, Manager, Runtime, State, Window};
+use tauri::{AppHandle, Manager, Runtime, Window};
 
 use crate::clipboard::{SecretClipboard, TauriClipboard, ThreadSleeper};
 use crate::windows::{Desktop, locked};
@@ -162,14 +162,22 @@ fn with_app<R: Runtime>(
     }
 }
 
-/// Runs off the main thread, so key derivation doesn't freeze the window.
-#[tauri::command(async)]
-pub fn api<R: Runtime>(
+/// Runs on Tauri's blocking pool, off the main thread and off the async workers: key
+/// derivation takes a while, and a price run blocks for up to 30 s, waiting for one of
+/// its book's four slots or running its script. On a worker, a few runs would take every
+/// worker, and a cancel or any other call would wait behind them.
+#[tauri::command]
+pub async fn api<R: Runtime>(
     app: AppHandle<R>,
     window: Window<R>,
-    state: State<'_, Desktop>,
     name: String,
     request: Value,
 ) -> Result<Value, ApiError> {
-    dispatch(&app, state.inner(), window.label(), &name, request)
+    let label = window.label().to_owned();
+    tauri::async_runtime::spawn_blocking(move || {
+        let desktop = app.state::<Desktop>();
+        dispatch(&app, desktop.inner(), &label, &name, request)
+    })
+    .await
+    .unwrap_or_else(|_| Err(ApiError::new("api.internal")))
 }

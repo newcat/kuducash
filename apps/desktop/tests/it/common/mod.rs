@@ -1,6 +1,8 @@
 //! Tauri's mock runtime with the desktop state, for the lifecycle tests.
 #![allow(dead_code)]
 
+pub mod price;
+
 use std::sync::Arc;
 
 use kuducash_desktop::keychain::{KeyStore, MemoryKeyStore};
