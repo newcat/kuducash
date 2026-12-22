@@ -462,3 +462,19 @@ test("UX-DESIGN-SYSTEM-AC5: compact makes controls and tree rows 28 px, keeping 
     Math.abs(((await anchor.boundingBox())?.y ?? Number.NaN) - before),
   ).toBeLessThanOrEqual(1);
 });
+
+test("UX-DESIGN-SYSTEM: a code text area with more lines than rows keeps its height", async ({
+  page,
+}) => {
+  await openGallery(page);
+  const area = page
+    .locator('[data-component="KTextarea"]')
+    .getByRole("textbox", { name: "Script" });
+  const height = () =>
+    area.evaluate((el) =>
+      Math.round(el.closest(".k-textarea")!.getBoundingClientRect().height),
+    );
+  const before = await height();
+  await area.fill("-- line\n".repeat(40));
+  expect(await height()).toBe(before);
+});

@@ -147,9 +147,11 @@ watch(
   text-align: end;
   user-select: none;
 }
+/* No height of its own: the box is as tall as the text area, however many lines there are. */
 .k-textarea__numbers {
   display: flex;
   flex-direction: column;
+  block-size: 0;
 }
 .k-textarea__number {
   line-height: var(--k-textarea-lh);
