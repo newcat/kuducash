@@ -2461,16 +2461,13 @@
       "commodity": "Security or currency",
       "price_in": "Price in",
       "stop": "Stop",
-      "running": "Running the test…",
       "choose": "Choose a security or currency to test with.",
-      "result": "Result",
       "log": "Log",
       "log_note": "Shown only here. Not saved.",
       "requests": "Requests",
       "no_requests": "The script made no requests.",
       "request": "{method} {where} → {status}, {seconds} s",
-      "request_no_answer": "{method} {where} → no answer, {seconds} s",
-      "failed": "The test couldn't be run."
+      "request_no_answer": "{method} {where} → no answer, {seconds} s"
     },
     "outcome": {
       "fetched": "1 {symbol} = {price} {currency} on {date}",

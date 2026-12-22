@@ -245,8 +245,8 @@
       "many": "{count} unfertige Buchungen verwerfen?",
       "one": "Ihre unfertige Buchung in {account} verwerfen?",
       "unnamed": "Ihre unfertige Buchung verwerfen?",
-      "provider": "Deine ungespeicherten Änderungen am Anbieter „{name}“ verwerfen?",
-      "provider_unnamed": "Deinen ungespeicherten neuen Anbieter verwerfen?",
+      "provider": "Ihre ungespeicherten Änderungen am Anbieter „{name}“ verwerfen?",
+      "provider_unnamed": "Ihren ungespeicherten neuen Anbieter verwerfen?",
       "consequence_provider": "Ungespeicherte Änderungen an einem Anbieter bleiben nicht erhalten und lassen sich nicht rückgängig machen.",
       "many_mixed": "{count} unfertige Entwürfe verwerfen?"
     }
@@ -403,35 +403,35 @@
       "unknown_commodity": "Eine Währung oder ein Wertpapier, auf das sich dieser Kurs bezieht, gibt es nicht mehr. Laden Sie neu und versuchen Sie es noch einmal."
     },
     "price_lookup": {
-      "duplicate_param_key": "Zwei Parameter haben denselben Namen. Gib jedem Parameter einen eigenen Namen.",
+      "duplicate_param_key": "Zwei Parameter haben denselben Namen. Geben Sie jedem Parameter einen eigenen Namen.",
       "invalid_isin": "Das ist keine gültige ISIN. Eine ISIN hat 12 Zeichen, zum Beispiel IE00BK5BQT80.",
-      "invalid_param_key": "Verwende für einen Parameternamen 1 bis 32 Kleinbuchstaben, Ziffern oder Unterstriche.",
-      "invalid_param_value": "Verwende für einen Parameterwert 1 bis 256 Zeichen ohne Zeilenumbrüche.",
-      "isin_on_currency": "Eine Währung hat keine ISIN. Lass die ISIN leer.",
-      "too_many_params": "Ein Wertpapier kann höchstens 20 Parameter haben. Entferne vor dem Speichern einen."
+      "invalid_param_key": "Verwenden Sie für einen Parameternamen 1 bis 32 Kleinbuchstaben, Ziffern oder Unterstriche.",
+      "invalid_param_value": "Verwenden Sie für einen Parameterwert 1 bis 256 Zeichen ohne Zeilenumbrüche.",
+      "isin_on_currency": "Eine Währung hat keine ISIN. Lassen Sie die ISIN leer.",
+      "too_many_params": "Ein Wertpapier kann höchstens 20 Parameter haben. Entfernen Sie vor dem Speichern einen."
     },
     "price_provider": {
-      "approvals_unwritable": "Dieses Gerät konnte nicht speichern, welche Anbieter es freigegeben hat. Prüfe, ob die App in ihren Einstellungsordner schreiben darf, und versuche es erneut.",
-      "duplicate_name": "Ein anderer Anbieter hat bereits diesen Namen. Wähle einen anderen Namen.",
-      "host_is_address": "Gib den Host als Namen ein, nicht als Adresse aus Zahlen.",
-      "invalid_host": "Einer der erlaubten Hosts ist kein gültiger Hostname. Gib nur den Namen ein, ohne https:// und ohne Pfad.",
-      "invalid_name": "Verwende für einen Anbieternamen 1 bis 64 Zeichen.",
-      "invalid_source": "Verwende für ein Skript 1 bis 65.536 Zeichen.",
-      "no_hosts": "Füge mindestens einen erlaubten Host hinzu. Das Skript kann nur die aufgeführten Hosts erreichen.",
-      "syntax": "Das Skript enthält einen Fehler und kann nicht gespeichert werden. Korrigiere Zeile {line}: {message}",
-      "too_many_hosts": "Ein Anbieter kann höchstens 10 erlaubte Hosts haben. Entferne vor dem Speichern einen."
+      "approvals_unwritable": "Dieses Gerät konnte nicht speichern, welche Anbieter es freigegeben hat. Prüfen Sie, ob die App in ihren Einstellungsordner schreiben darf, und versuchen Sie es erneut.",
+      "duplicate_name": "Ein anderer Anbieter hat bereits diesen Namen. Wählen Sie einen anderen Namen.",
+      "host_is_address": "Geben Sie den Host als Namen ein, nicht als Adresse aus Zahlen.",
+      "invalid_host": "Einer der erlaubten Hosts ist kein gültiger Hostname. Geben Sie nur den Namen ein, ohne https:// und ohne Pfad.",
+      "invalid_name": "Verwenden Sie für einen Anbieternamen 1 bis 64 Zeichen.",
+      "invalid_source": "Verwenden Sie für ein Skript 1 bis 65.536 Zeichen.",
+      "no_hosts": "Fügen Sie mindestens einen erlaubten Host hinzu. Das Skript kann nur die aufgeführten Hosts erreichen.",
+      "syntax": "Das Skript enthält einen Fehler und kann nicht gespeichert werden. Korrigieren Sie Zeile {line}: {message}",
+      "too_many_hosts": "Ein Anbieter kann höchstens 10 erlaubte Hosts haben. Entfernen Sie vor dem Speichern einen."
     },
     "price_run": {
-      "cancelled": "Der Abruf wurde abgebrochen. Starte ihn erneut, wenn du so weit bist.",
-      "duplicate_id": "Dieser Abruf läuft bereits. Warte, bis er fertig ist.",
-      "no_lookup": "Für dieses Wertpapier ist kein Online-Kursanbieter eingestellt. Wähle einen im Abschnitt Online-Kurs.",
-      "not_a_currency": "Kurse können nur in einer Währung abgerufen werden. Wähle eine Währung.",
-      "nothing_to_save": "Es gibt keine Kurse zum Speichern. Rufe zuerst Kurse ab."
+      "cancelled": "Der Abruf wurde abgebrochen. Starten Sie ihn erneut, wenn Sie so weit sind.",
+      "duplicate_id": "Dieser Abruf läuft bereits. Warten Sie, bis er fertig ist.",
+      "no_lookup": "Für dieses Wertpapier ist kein Online-Kursanbieter eingestellt. Wählen Sie einen im Abschnitt Online-Kurs.",
+      "not_a_currency": "Kurse können nur in einer Währung abgerufen werden. Wählen Sie eine Währung.",
+      "nothing_to_save": "Es gibt keine Kurse zum Speichern. Rufen Sie zuerst Kurse ab."
     },
     "provider": {
-      "lookup_provider_missing": "Dieser Kursanbieter existiert nicht mehr. Wähle einen anderen.",
-      "not_found": "Dieser Kursanbieter existiert nicht mehr. Lade neu und versuche es erneut.",
-      "unavailable": "Das Abrufen von Kursen bei Anbietern ist hier nicht verfügbar. Öffne das Buch in der KuduCash-App oder auf dem KuduCash-Server."
+      "lookup_provider_missing": "Dieser Kursanbieter existiert nicht mehr. Wählen Sie einen anderen.",
+      "not_found": "Dieser Kursanbieter existiert nicht mehr. Laden Sie neu und versuchen Sie es erneut.",
+      "unavailable": "Das Abrufen von Kursen bei Anbietern ist hier nicht verfügbar. Öffnen Sie das Buch in der KuduCash-App oder auf dem KuduCash-Server."
     },
     "recovery_key": {
       "checksum": "Dieser Wiederherstellungsschlüssel enthält einen Tippfehler. Prüfen Sie jede Zeichengruppe.",
@@ -2356,13 +2356,13 @@
       "provider_label": "Anbieter",
       "provider_none": "Keiner",
       "isin_label": "ISIN",
-      "params_help": "Werte, die dein Anbieter braucht, zum Beispiel eine Fondsnummer. Gib hier keine Passwörter oder Schlüssel ein: Sie bleiben im Änderungsverlauf gespeichert.",
+      "params_help": "Werte, die Ihr Anbieter braucht, zum Beispiel eine Fondsnummer. Geben Sie hier keine Passwörter oder Schlüssel ein: Diese Werte bleiben im Änderungsverlauf gespeichert.",
       "add_param": "Parameter hinzufügen",
       "param_name": "Name von Parameter {n}",
       "param_value": "Wert von Parameter {n}",
       "param_remove": "Parameter {n} entfernen",
       "test": "Testen",
-      "test_pick": "Wähle einen Anbieter, um ihn zu testen.",
+      "test_pick": "Wählen Sie einen Anbieter, um ihn zu testen.",
       "save": "Speichern",
       "cancel": "Abbrechen"
     },
@@ -2393,17 +2393,17 @@
   "price_providers": {
     "title": "Kursanbieter",
     "add": "Anbieter hinzufügen",
-    "guide": "So schreibst du einen Anbieter",
+    "guide": "So schreiben Sie einen Anbieter",
     "guide_page": {
       "copy_all": "Alles kopieren",
       "copied": "Anleitung kopiert.",
       "copy_failed": "Die Anleitung konnte nicht kopiert werden."
     },
-    "load_error": "Deine Kursanbieter konnten nicht geladen werden.",
+    "load_error": "Ihre Kursanbieter konnten nicht geladen werden.",
     "label": "Kursanbieter",
     "empty": {
-      "title": "Du hast noch keine Kursanbieter",
-      "text": "Ein Anbieter ist ein kurzes Skript, das Kurse aus einer Quelle deiner Wahl abruft, zum Beispiel von deiner Bank."
+      "title": "Sie haben noch keine Kursanbieter",
+      "text": "Ein Anbieter ist ein kurzes Skript, das Kurse aus einer Quelle Ihrer Wahl abruft, zum Beispiel von Ihrer Bank."
     },
     "columns": {
       "name": "Name",
@@ -2414,7 +2414,7 @@
     },
     "status": {
       "approved": "Auf diesem Gerät freigegeben",
-      "needs_approval": "Braucht deine Freigabe"
+      "needs_approval": "Braucht Ihre Freigabe"
     },
     "used": {
       "securities": "{count} Wertpapier | {count} Wertpapiere",
@@ -2430,7 +2430,7 @@
     "delete": {
       "title": "Den Anbieter „{name}“ löschen?",
       "consequence": "Das lässt sich nicht rückgängig machen.",
-      "consequence_used": "{used} verwendet ihn. Die Kurse bleiben erhalten. Sie haben keinen Anbieter, bis du einen anderen wählst. Das lässt sich nicht rückgängig machen. | {used} verwenden ihn. Die Kurse bleiben erhalten. Sie haben keinen Anbieter, bis du einen anderen wählst. Das lässt sich nicht rückgängig machen.",
+      "consequence_used": "{used} verwendet ihn. Die Kurse bleiben erhalten. Bis Sie einen anderen Anbieter wählen, ist dort keiner eingestellt. Das lässt sich nicht rückgängig machen. | {used} verwenden ihn. Die Kurse bleiben erhalten. Bis Sie einen anderen Anbieter wählen, ist dort keiner eingestellt. Das lässt sich nicht rückgängig machen.",
       "confirm": "Anbieter löschen",
       "done": "Anbieter „{name}“ gelöscht."
     },
@@ -2441,19 +2441,19 @@
       "back": "Zurück zu den Kursanbietern",
       "name": "Name",
       "hosts": "Erlaubte Hosts",
-      "hosts_hint": "Ein Host pro Zeile, zum Beispiel api.example.com. Das Skript kann nur die Hosts erreichen, die du aufführst.",
+      "hosts_hint": "Ein Host pro Zeile, zum Beispiel api.example.com. Das Skript kann nur die Hosts erreichen, die Sie aufführen.",
       "source": "Skript",
       "save": "Speichern",
       "saved": "Anbieter „{name}“ gespeichert.",
       "discard": "Änderungen verwerfen",
       "syntax": "Zeile {line}: {message}",
-      "banner": "Dieser Anbieter wurde woanders geschrieben oder geändert. Lies das Skript und die Hosts, die es aufruft, bevor du ihn freigibst. KuduCash führt ihn auf diesem Gerät erst danach aus.",
+      "banner": "Dieser Anbieter wurde woanders geschrieben oder geändert. Lesen Sie das Skript und die Hosts, die es aufruft, bevor Sie ihn freigeben. KuduCash führt ihn auf diesem Gerät erst danach aus.",
       "approve": "Freigeben",
-      "approve_blocked": "Speichere oder verwirf zuerst deine Änderungen.",
+      "approve_blocked": "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
       "approved": "Anbieter „{name}“ auf diesem Gerät freigegeben.",
       "test_title": "Testlauf",
       "run_test": "Test ausführen",
-      "run_blocked": "Gib diesen Anbieter frei, um ihn auszuführen.",
+      "run_blocked": "Geben Sie diesen Anbieter frei, um ihn auszuführen.",
       "more": "Weitere Aktionen",
       "delete": "Anbieter löschen"
     },
@@ -2461,16 +2461,13 @@
       "commodity": "Wertpapier oder Währung",
       "price_in": "Kurs in",
       "stop": "Stopp",
-      "running": "Test läuft…",
-      "choose": "Wähle ein Wertpapier oder eine Währung zum Testen.",
-      "result": "Ergebnis",
+      "choose": "Wählen Sie ein Wertpapier oder eine Währung zum Testen.",
       "log": "Protokoll",
       "log_note": "Nur hier sichtbar. Wird nicht gespeichert.",
       "requests": "Anfragen",
       "no_requests": "Das Skript hat keine Anfragen gestellt.",
       "request": "{method} {where} → {status}, {seconds} s",
-      "request_no_answer": "{method} {where} → keine Antwort, {seconds} s",
-      "failed": "Der Test konnte nicht ausgeführt werden."
+      "request_no_answer": "{method} {where} → keine Antwort, {seconds} s"
     },
     "outcome": {
       "fetched": "1 {symbol} = {price} {currency} am {date}",
