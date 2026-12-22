@@ -1,8 +1,5 @@
 # Writing a price provider
 
-> **Status:** draft, describing DOM-PRICE-PROVIDER and FEAT-PRICE-PROVIDERS, which aren't
-> implemented yet.
-
 KuduCash doesn't come with built-in quote sources. Instead, you write a **price
 provider**: a short script that asks a source of your choice for a price. The source can
 be your bank, a public quote API or an exchange-rate service. KuduCash runs the script
@@ -100,8 +97,10 @@ Comparing a decimal with a plain number with `==` is always false, so compare wi
 
 Each run may take at most 30 seconds (including waiting for answers), make 10 requests
 (redirects count), use 16 MiB of memory, and read 1 MiB per response. A run that hits a
-limit ends, even inside `pcall`. Requests must use `https`, must go to an allowed host,
-and can only reach public internet addresses, never your own network (such as
+limit ends, even inside `pcall`. A request may also have at most 64 headers, 64 KiB of
+headers and 64 KiB of query, and `json.encode` writes at most 1 MiB; going past these
+raises an error your script can catch. Requests must use `https`, must go to an allowed
+host, and can only reach public internet addresses, never your own network (such as
 `192.168.…` or `localhost`). When a request is redirected to another host, your
 `Authorization` and other headers aren't sent there.
 
