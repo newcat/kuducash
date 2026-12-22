@@ -1,7 +1,7 @@
 ---
 id: FEAT-PRICE-PROVIDERS
 title: "Price providers: write, test and approve scripts, attach them, fetch prices"
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,

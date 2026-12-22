@@ -130,10 +130,6 @@ watch(
   font-size: var(--k-text-body);
   overflow: hidden;
 }
-.k-textarea:focus-within {
-  outline: var(--k-focus-ring);
-  outline-offset: var(--k-focus-ring-offset);
-}
 .k-textarea:has([aria-invalid='true']) {
   border-color: var(--k-color-danger);
 }
@@ -187,7 +183,10 @@ watch(
   font: inherit;
   line-height: var(--k-textarea-lh);
   resize: vertical;
-  outline: none;
+}
+.k-textarea__input:focus-visible {
+  outline: var(--k-focus-ring);
+  outline-offset: var(--k-focus-ring-offset-inset);
 }
 .k-textarea--code .k-textarea__input {
   white-space: pre;

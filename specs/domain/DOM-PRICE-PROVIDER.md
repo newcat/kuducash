@@ -1,7 +1,7 @@
 ---
 id: DOM-PRICE-PROVIDER
 title: Price providers, the script contract, the sandbox and device approval
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,
