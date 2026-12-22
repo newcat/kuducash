@@ -90,7 +90,9 @@ function skipToMain(e: Event) {
           @click="shell.toggleSidebar()"
         />
       </div>
-      <RouterView />
+      <RouterView v-slot="{ Component, route: shown }">
+        <component :is="Component" :key="shown.meta.remount ? shown.path : undefined" />
+      </RouterView>
       <KToastHost />
     </main>
     <AccountDialogHost />

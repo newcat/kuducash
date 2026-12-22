@@ -20,6 +20,11 @@ declare module 'vue-router' {
     bare?: boolean
     /** The view's command context (`view:<name>`), e.g. the register's commands. */
     view?: string
+    /**
+     * The view is mounted afresh when the path changes, e.g. from one provider to another,
+     * instead of being reused with new params. For views that read their params once.
+     */
+    remount?: boolean
   }
 }
 
@@ -143,7 +148,12 @@ export function createKuduCashRouter(history: RouterHistory = createWebHistory()
     {
       path: '/settings/price-providers/new',
       component: () => import('@/features/price-providers/ProviderEditorView.vue'),
-      meta: { state: 'open', titleKey: 'price_providers.title', view: 'price-provider' },
+      meta: {
+        state: 'open',
+        titleKey: 'price_providers.title',
+        view: 'price-provider',
+        remount: true,
+      },
     },
     {
       path: '/settings/price-providers/guide',
@@ -153,7 +163,12 @@ export function createKuduCashRouter(history: RouterHistory = createWebHistory()
     {
       path: '/settings/price-providers/:providerId',
       component: () => import('@/features/price-providers/ProviderEditorView.vue'),
-      meta: { state: 'open', titleKey: 'price_providers.title', view: 'price-provider' },
+      meta: {
+        state: 'open',
+        titleKey: 'price_providers.title',
+        view: 'price-provider',
+        remount: true,
+      },
     },
     {
       path: '/settings/:section?',
