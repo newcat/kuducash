@@ -1,4 +1,6 @@
 import { vi } from 'vitest'
+import { trackDigests } from './digest'
+
 // jsdom lacks a few layout and pointer APIs that Reka UI calls.
 if (typeof window !== 'undefined') {
   const proto = Element.prototype as unknown as Record<string, unknown>
@@ -70,6 +72,9 @@ if (typeof window !== 'undefined') {
 // `waitFor` and `settle` first ends the pauses of the calls before it, so typing "rewe" in one
 // call is still one pause.
 vi.mock('@/lib/debounce', async () => ({ debounce: (await import('./debounce')).testDebounce }))
+
+// `settle` waits for digests, which run on a background thread (src/test/digest.ts).
+trackDigests()
 
 // Testing Library only matters with a DOM: tests in the node environment don't load it.
 if (typeof window !== 'undefined') {
