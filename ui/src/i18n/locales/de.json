@@ -411,6 +411,10 @@
       "isin_on_currency": "Eine Währung hat keine ISIN. Lassen Sie die ISIN leer.",
       "too_many_params": "Ein Wertpapier kann höchstens 20 Parameter haben. Entfernen Sie vor dem Speichern einen."
     },
+    "security": {
+      "isin_or_symbol_required": "Geben Sie eine ISIN oder ein Symbol ein.",
+      "reserved_exchange": "Dieser Name ist für Währungen reserviert. Wählen Sie einen anderen."
+    },
     "price_provider": {
       "approvals_unwritable": "Dieses Gerät konnte nicht speichern, welche Anbieter es freigegeben hat. Prüfen Sie, ob die App in ihren Einstellungsordner schreiben darf, und versuchen Sie es erneut.",
       "duplicate_name": "Ein anderer Anbieter hat bereits diesen Namen. Wählen Sie einen anderen Namen.",

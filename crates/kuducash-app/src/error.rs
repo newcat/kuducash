@@ -56,6 +56,12 @@ pub enum AppError {
     /// Something still refers to the commodity (DOM-MONEY rule 5).
     #[error("the commodity is in use")]
     CommodityInUse,
+    /// A security with neither an ISIN nor a symbol (FEAT-COMMODITIES 2.2).
+    #[error("a security needs an ISIN or a symbol")]
+    SecurityNeedsCode,
+    /// `CURRENCY` as a security's exchange (FEAT-COMMODITIES 2.3).
+    #[error("the exchange name is reserved for currencies")]
+    ReservedExchange,
     /// Transaction prices change only with their transaction (DOM-PRICE rule 5).
     #[error("a transaction price can't be changed directly")]
     DerivedPrice,
@@ -222,6 +228,8 @@ impl AppError {
             AppError::Book(e) => e.code(),
             AppError::Money(e) => e.code(),
             AppError::CommodityInUse => "app.commodity_in_use",
+            AppError::SecurityNeedsCode => "security.isin_or_symbol_required",
+            AppError::ReservedExchange => "security.reserved_exchange",
             AppError::DerivedPrice => "app.derived_price",
             AppError::FuturePrice => "price.future_date",
             AppError::PriceNotEditable => "price.not_editable",

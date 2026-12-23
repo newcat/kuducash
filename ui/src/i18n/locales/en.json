@@ -411,6 +411,10 @@
       "isin_on_currency": "A currency has no ISIN. Leave the ISIN empty.",
       "too_many_params": "A security can have at most 20 parameters. Remove one before saving."
     },
+    "security": {
+      "isin_or_symbol_required": "Enter an ISIN or a symbol.",
+      "reserved_exchange": "This name is reserved for currencies. Choose another one."
+    },
     "price_provider": {
       "approvals_unwritable": "This device couldn't save which providers it approved. Check that the app can write to its settings folder, then try again.",
       "duplicate_name": "Another provider already has this name. Choose a different name.",

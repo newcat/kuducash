@@ -5,8 +5,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use jiff::civil::Date;
-use kuducash_domain::account::{AccountClass, AccountKind, AccountName};
+use kuducash_domain::account::{Account, AccountClass, AccountKind, AccountName};
 use kuducash_domain::ids::{AccountId, CommodityId, SplitId, TransactionId};
+use kuducash_domain::money::Commodity;
 use kuducash_domain::price::{Price, PriceSource};
 use kuducash_domain::transaction::{ReconcileState, Transaction};
 use rust_decimal::Decimal;
@@ -216,6 +217,57 @@ impl fmt::Debug for SecurityDraft {
             .field("name", &"[redacted]")
             .field("scale", &self.scale)
             .finish_non_exhaustive()
+    }
+}
+
+/// A security as entered (FEAT-COMMODITIES 2.2); the core applies the defaults of 2.3.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SecurityInput {
+    pub name: String,
+    pub isin: Option<String>,
+    pub symbol: Option<String>,
+    pub exchange: Option<String>,
+    pub scale: u8,
+}
+
+impl fmt::Debug for SecurityInput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SecurityInput")
+            .field("name", &"[redacted]")
+            .field("symbol", &"[redacted]")
+            .field("scale", &self.scale)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The account created with a security, to hold it (FEAT-COMMODITIES 2.5).
+#[derive(Clone, PartialEq, Eq)]
+pub struct SecurityAccountDraft {
+    pub name: AccountName,
+    pub parent: Option<AccountId>,
+}
+
+impl fmt::Debug for SecurityAccountDraft {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SecurityAccountDraft")
+            .field("parent", &self.parent)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A new security and, if asked for, its account.
+#[derive(Clone, PartialEq, Eq)]
+pub struct CreatedSecurity {
+    pub security: Commodity,
+    pub account: Option<Account>,
+}
+
+impl fmt::Debug for CreatedSecurity {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CreatedSecurity")
+            .field("security", &self.security.id())
+            .field("account", &self.account.as_ref().map(|a| a.id))
+            .finish()
     }
 }
 

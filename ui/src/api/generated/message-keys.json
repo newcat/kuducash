@@ -155,6 +155,8 @@
     "report.unknown_account",
     "search.amount_range",
     "search.status_category",
+    "security.isin_or_symbol_required",
+    "security.reserved_exchange",
     "session.idle",
     "session.import_pending",
     "session.locked",
