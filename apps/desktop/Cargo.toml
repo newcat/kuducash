@@ -50,3 +50,5 @@ tokio.workspace = true
 kuducash-app = { path = "../../crates/kuducash-app", features = ["test-support"] }
 tauri = { version = "2", features = ["test"] }
 tempfile.workspace = true
+# The app itself needs it on Unix only; `tests/ipc_workers.rs` builds a runtime everywhere.
+tokio.workspace = true
