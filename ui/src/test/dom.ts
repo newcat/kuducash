@@ -75,3 +75,14 @@ export function setClock(at: Date): void {
   let last = 0
   Date.now = () => (last = Math.max(last + 0.001, fakeNow()))
 }
+
+/** An answer a test holds back, to give or refuse when it says so. */
+export function held<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (error: unknown) => void
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes
+    reject = no
+  })
+  return { promise, resolve, reject }
+}

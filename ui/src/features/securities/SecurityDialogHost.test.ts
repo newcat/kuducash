@@ -9,13 +9,14 @@ import { resetToasts, useToast } from '@/design-system/components/toast'
 import { createKuduCashI18n } from '@/i18n'
 import { useConnectionStore } from '@/stores/connection'
 import type { useShellStore } from '@/stores/shell'
+import { KuduCashError } from '@/api/errors'
 import { failWith } from '@/test/book'
-import { setClock, settle } from '@/test/dom'
+import { held, setClock, settle } from '@/test/dom'
 import { mountComponent } from '@/test/mount'
 import { securitiesCommands, securityCommands } from './commands'
 import { useSecurityDialogs } from './dialog'
 import SecurityDialogHost from './SecurityDialogHost.vue'
-import { account, commodity, EURO, securityHandlers, VWCE } from './testing'
+import { account, commodity, EURO, SECURITY_ACCOUNTS, securityHandlers, VWCE } from './testing'
 
 beforeEach(() => {
   setClock(new Date(2026, 11, 23, 12, 0))
@@ -102,6 +103,20 @@ describe('editing', () => {
     expect(within(dialog()).getByLabelText<HTMLInputElement>('Name').value).toBe(VWCE.name)
     await click(within(dialog()).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('FEAT-COMMODITIES-AC12: saving closes the dialog and fetches the securities again', async () => {
+    const renamed = { ...VWCE, name: 'Renamed' }
+    const m = await open({ update_security: () => ({ seq: 1, security: renamed }) })
+    useSecurityDialogs().openEdit(VWCE.id)
+    await settle()
+    const fetched = requests(m, 'list_commodities').length
+    await userEvent.type(within(dialog()).getByLabelText('Name'), ' 2')
+    await click(within(dialog()).getByRole('button', { name: 'Save' }))
+    expect(requests(m, 'update_security')).toHaveLength(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(useSecurityDialogs().open).toBeNull()
+    expect(requests(m, 'list_commodities').length).toBeGreaterThan(fetched)
   })
 })
 
@@ -213,6 +228,119 @@ describe('deleting', () => {
     expect(
       within(dialog()).getByText("VWCE can't be deleted, because these accounts use it:"),
     ).toBeTruthy()
+  })
+
+  const used: SecurityUsageDto = {
+    accounts: [{ account: 'a-vwce', balance: { amount: '1', commodity: VWCE.id } }],
+    prices: 0,
+  }
+  const allAccounts = { total: SECURITY_ACCOUNTS.length, offset: 0, rows: SECURITY_ACCOUNTS }
+  const links = () => within(dialog()).queryAllByRole('link')
+  const linkNames = () => links().map((l) => l.textContent.trim())
+
+  it('FEAT-COMMODITIES-AC16: asks again also when no price is left', async () => {
+    let asked = 0
+    const m = await open({
+      ...usage({ prices: 24 }),
+      delete_commodity: () =>
+        ++asked === 1
+          ? failWith('security.price_count_changed', { count: '0' })()
+          : { value: null, seq: 1 },
+    })
+    await remove()
+    await confirm()
+    screen.getByRole('dialog', { name: 'Delete VWCE?' })
+    expect(within(dialog()).getByText(/is now 0, so nothing was deleted/)).toBeTruthy()
+    await confirm()
+    expect(requests(m, 'delete_commodity').at(-1)).toEqual({ id: VWCE.id, prices: 0 })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('stays open while deleting, so a late error is not lost', async () => {
+    const answer = held<never>()
+    await open({ ...usage({ prices: 2 }), delete_commodity: () => answer.promise })
+    await remove()
+    await confirm()
+    await userEvent.keyboard('{Escape}')
+    await click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+    await click(within(dialog()).getByRole('button', { name: 'Close' }))
+    expect(useSecurityDialogs().open).not.toBeNull()
+    answer.reject(new KuduCashError('client.network'))
+    await settle()
+    expect(within(dialog()).getByText(/can't reach its server/)).toBeTruthy()
+  })
+
+  it('FEAT-COMMODITIES-AC15: waits for the accounts before listing them', async () => {
+    const answer = held<typeof allAccounts>()
+    await open({ security_usage: () => used, list_accounts: () => answer.promise })
+    await remove()
+    expect(dialog().querySelector('.k-skeleton')).not.toBeNull()
+    expect(links()).toEqual([])
+    answer.resolve(allAccounts)
+    await settle()
+    expect(dialog().querySelector('.k-skeleton')).toBeNull()
+    expect(linkNames()).toEqual(['My broker › All-World'])
+  })
+
+  it('FEAT-COMMODITIES-AC15: says when the accounts fail to load, and tries again', async () => {
+    let fail = true
+    await open({
+      security_usage: () => used,
+      list_accounts: () => (fail ? failWith('app.not_found')() : allAccounts),
+    })
+    await remove()
+    expect(within(dialog()).getByText("The accounts couldn't be loaded.")).toBeTruthy()
+    expect(links()).toEqual([])
+    fail = false
+    await click(within(dialog()).getByRole('button', { name: 'Try again' }))
+    expect(linkNames()).toEqual(['My broker › All-World'])
+  })
+
+  it('FEAT-COMMODITIES-AC15: fetches the accounts again for one it does not know', async () => {
+    let fetched = 0
+    await open({
+      security_usage: () => used,
+      // The first list is from before the account was created.
+      list_accounts: () => (++fetched === 1 ? { total: 0, offset: 0, rows: [] } : allAccounts),
+    })
+    await remove()
+    expect(fetched).toBe(2)
+    expect(linkNames()).toEqual(['My broker › All-World'])
+  })
+
+  it('deletes nothing when closed while the usage loads', async () => {
+    const answer = held<SecurityUsageDto>()
+    const m = await open({ security_usage: () => answer.promise })
+    await remove()
+    useSecurityDialogs().close()
+    await settle()
+    answer.resolve(unused)
+    await settle()
+    expect(requests(m, 'delete_commodity')).toEqual([])
+  })
+
+  it('says when the usage cannot be read, and deletes nothing', async () => {
+    const m = await open({ security_usage: failWith('client.network') })
+    await remove()
+    expect(within(dialog()).getByText(/can't reach its server/)).toBeTruthy()
+    expect(within(dialog()).queryByRole('button', { name: 'Delete security' })).toBeNull()
+    expect(requests(m, 'delete_commodity')).toEqual([])
+  })
+
+  it('says why an unused security could not be deleted', async () => {
+    await open({ delete_commodity: failWith('client.network') })
+    await remove()
+    screen.getByRole('dialog', { name: 'Delete security' })
+    expect(within(dialog()).getByText(/can't reach its server/)).toBeTruthy()
+    expect(within(dialog()).queryByRole('button', { name: 'Delete security' })).toBeNull()
+    expect(toast()).toBeUndefined()
+  })
+
+  it('drops the request when the book is left', async () => {
+    const m = await open(usage({ prices: 2 }))
+    await remove()
+    m.unmount()
+    expect(useSecurityDialogs().open).toBeNull()
   })
 
   it('never asks for the usage of a currency', async () => {

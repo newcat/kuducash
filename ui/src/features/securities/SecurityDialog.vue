@@ -62,11 +62,16 @@ const commoditiesQ = useAllCommodities()
 const accounts = computed(() => accountsQ.data.value ?? [])
 const commodities = computed(() => commoditiesQ.data.value ?? [])
 
+const pending = ref(false)
 const form = ref<SecurityForm>(props.security ? formOf(props.security) : emptyForm())
+/** Not while it saves: the write completes anyway, and its result would be lost. */
+function close(): void {
+  if (!pending.value) emit('close')
+}
 const open = computed({
   get: () => true,
   set: (v: boolean) => {
-    if (!v) emit('close')
+    if (!v) close()
   },
 })
 const title = computed(() =>
@@ -178,8 +183,6 @@ const create = useKuduCashMutation({
 const update = useKuduCashMutation({
   mutationFn: (v: { id: string; draft: SecurityDraftDto }) => client.call('update_security', v),
 })
-const pending = ref(false)
-
 /** What the form says about an error of the core; `places` is the number it refused. */
 async function messageOf(e: KuduCashError, places: number): Promise<string> {
   const plain = presentError(
@@ -336,7 +339,7 @@ const optional = (error: string | undefined) => (error ? { error } : {})
         <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
       </div>
       <footer class="security-dialog__footer">
-        <KButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</KButton>
+        <KButton @click="close">{{ t('accounts.dialog.cancel') }}</KButton>
         <KButton variant="primary" type="submit" :pending="pending">{{ submitLabel }}</KButton>
       </footer>
     </form>

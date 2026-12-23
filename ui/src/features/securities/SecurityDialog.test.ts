@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { CommodityDto, CreatedSecurityDto } from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { usePrefsStore } from '@/stores/prefs'
+import { KuduCashError } from '@/api/errors'
 import { failWith } from '@/test/book'
-import { settle } from '@/test/dom'
+import { held, settle } from '@/test/dom'
 import { mountComponent } from '@/test/mount'
 import { expectNoForbiddenTerm } from '@/test/terms'
 import SecurityDialog from './SecurityDialog.vue'
@@ -164,6 +165,28 @@ describe('adding a security', () => {
     expect(requests(client, 'create_security')).toMatchObject([{ account: null }])
   })
 
+  it('FEAT-COMMODITIES-AC9: an emptied Account name is asked for, and nothing is sent', async () => {
+    const { client } = await open()
+    await type('Name', 'Acme')
+    await type('Symbol', 'ACME')
+    await type('Account name', '')
+    await save()
+    expect(describedBy('Account name')).toContain('Enter a name.')
+    expect(document.activeElement).toBe(field('Account name'))
+    expect(requests(client, 'create_security')).toEqual([])
+  })
+
+  it('shows an error about the account at the form while the box is unticked', async () => {
+    await open({ create_security: failWith('account.duplicate_name') })
+    await type('Name', 'Acme')
+    await type('Symbol', 'ACME')
+    await click(field('Create an account to track what you own'))
+    await save()
+    expect(
+      within(dialog()).getByText("There's already an account called 'Acme' here."),
+    ).toBeTruthy()
+  })
+
   it('the account name follows Name until it is edited', async () => {
     await open()
     await type('Name', 'Acme')
@@ -229,6 +252,41 @@ describe('adding a security', () => {
     expect(field('Name').value).toBe('Acme')
     expect(field('Symbol').value).toBe('ACME')
     expect(view.emitted().close).toBeUndefined()
+  })
+})
+
+describe('closing while it saves', () => {
+  const tryToClose = async () => {
+    await userEvent.keyboard('{Escape}')
+    await click(button('Cancel'))
+    await click(button('Close'))
+  }
+
+  it('is ignored, so the new security still arrives', async () => {
+    const answer = held<{ value: CreatedSecurityDto; seq: number }>()
+    const view = await open({ create_security: () => answer.promise })
+    await type('Name', 'Acme')
+    await type('Symbol', 'ACME')
+    await save()
+    await tryToClose()
+    expect(view.emitted().close).toBeUndefined()
+    answer.resolve({ value: created, seq: 1 })
+    await settle()
+    expect(view.emitted().created).toEqual([[created]])
+  })
+
+  it('works again after a failed save', async () => {
+    const answer = held<never>()
+    const view = await open({ create_security: () => answer.promise })
+    await type('Name', 'Acme')
+    await type('Symbol', 'ACME')
+    await save()
+    await tryToClose()
+    answer.reject(new KuduCashError('client.network'))
+    await settle()
+    expect(view.emitted().close).toBeUndefined()
+    await click(button('Cancel'))
+    expect(view.emitted().close).toHaveLength(1)
   })
 })
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useClient } from '@/api'
@@ -10,6 +10,7 @@ import { localToday, useAllAccounts } from '@/api/queries'
 import KButton from '@/design-system/components/KButton.vue'
 import KDialog from '@/design-system/components/KDialog.vue'
 import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
+import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import { parseCount } from '@/i18n/parse/count'
 import { buildTree } from '@/shell/tree'
 import { usePrefsStore } from '@/stores/prefs'
@@ -27,16 +28,21 @@ const { t } = i18n
 const client = useClient()
 const prefs = usePrefsStore()
 const accounts = useAllAccounts()
-const open = computed({
-  get: () => true,
-  set: (v: boolean) => {
-    if (!v) emit('close')
-  },
-})
-
 const usage = shallowRef<SecurityUsageDto | null>(null)
 const error = ref<string | null>(null)
 const pending = ref(false)
+/** The number of prices changed, so the user is asked again, even about none. */
+const askedAgain = ref(false)
+/** Not while it deletes: a refusal would have nowhere to be shown. */
+function close(): void {
+  if (!pending.value) emit('close')
+}
+const open = computed({
+  get: () => true,
+  set: (v: boolean) => {
+    if (!v) close()
+  },
+})
 /** Closed or replaced while the usage loads: nothing may be deleted any more. */
 let gone = false
 onBeforeUnmount(() => {
@@ -73,6 +79,7 @@ async function remove(prices: number): Promise<void> {
     if (err.code === 'security.price_count_changed') {
       // Nothing was deleted: ask again with the number there is now.
       usage.value = { accounts: [], prices: parseCount(err.params.count, 0) }
+      askedAgain.value = true
       error.value = messageOf(err)
     } else if (err.code === 'app.commodity_in_use') {
       await load()
@@ -87,6 +94,24 @@ onMounted(async () => {
   await load()
   const found = usage.value
   if (!gone && found && found.accounts.length === 0 && found.prices === 0) await remove(0)
+})
+
+/** Whether every account that uses it is in the list of accounts. */
+const complete = computed(() => {
+  const known = new Set(accounts.data.value?.map((a) => a.id))
+  return usage.value?.accounts.every((a) => known.has(a.account)) ?? true
+})
+// The list of accounts may be older than the usage: fetch it once more for one it lacks.
+const fetchingAgain = ref(false)
+let fetchedFor: SecurityUsageDto | null = null
+watch([usage, () => accounts.isFetching.value], () => {
+  if (!accounts.data.value || accounts.isFetching.value || complete.value) return
+  if (fetchedFor === usage.value) return
+  fetchedFor = usage.value
+  fetchingAgain.value = true
+  void accounts.refetch().finally(() => {
+    fetchingAgain.value = false
+  })
 })
 
 /** The accounts that use it, by full name, in sidebar order. */
@@ -105,7 +130,7 @@ const users = computed(() => {
 
 const state = computed(() => {
   if (usage.value?.accounts.length) return 'blocked'
-  if (usage.value && usage.value.prices > 0) return 'confirm'
+  if (usage.value && (usage.value.prices > 0 || askedAgain.value)) return 'confirm'
   return error.value === null ? null : 'failed'
 })
 const title = computed(() => {
@@ -123,22 +148,34 @@ const description = computed(() =>
 
 <template>
   <KDialog v-if="state" v-model:open="open" :title="title" v-bind="description">
-    <ul v-if="state === 'blocked'" class="delete-security__accounts">
-      <li v-for="a in users" :key="a.id">
-        <RouterLink :to="`/accounts/${a.id}`" @click="emit('close')">{{ a.name }}</RouterLink>
-      </li>
-    </ul>
+    <template v-if="state === 'blocked'">
+      <ul v-if="complete" class="delete-security__accounts">
+        <li v-for="a in users" :key="a.id">
+          <RouterLink :to="`/accounts/${a.id}`" @click="emit('close')">{{ a.name }}</RouterLink>
+        </li>
+      </ul>
+      <KSkeleton
+        v-else-if="accounts.isFetching.value || fetchingAgain"
+        :rows="usage?.accounts.length ?? 1"
+      />
+      <KInlineMessage v-else tone="danger">
+        {{ t('securities.accounts.load_error') }}
+        <template #action>
+          <KButton @click="accounts.refetch()">{{ t('shell.fatal.retry') }}</KButton>
+        </template>
+      </KInlineMessage>
+    </template>
     <div aria-live="polite">
       <KInlineMessage v-if="error" tone="danger">{{ error }}</KInlineMessage>
     </div>
     <footer class="delete-security__footer">
       <template v-if="state === 'confirm'">
-        <KButton @click="emit('close')">{{ t('accounts.dialog.cancel') }}</KButton>
+        <KButton @click="close">{{ t('accounts.dialog.cancel') }}</KButton>
         <KButton variant="primary" :pending="pending" @click="remove(usage?.prices ?? 0)">
           {{ t('securities.delete.submit') }}
         </KButton>
       </template>
-      <KButton v-else @click="emit('close')">{{ t('securities.delete.close') }}</KButton>
+      <KButton v-else @click="close">{{ t('securities.delete.close') }}</KButton>
     </footer>
   </KDialog>
 </template>
