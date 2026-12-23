@@ -388,8 +388,8 @@
       "commodity_mismatch": "These amounts are in different currencies and can't be combined without an exchange rate. Enter an exchange rate.",
       "currency_scale_fixed": "A currency's decimal places are fixed. Only a security's can change.",
       "duplicate_commodity": "This currency or security already exists in the book. Use the existing one.",
-      "invalid_name": "That name can't be used. Enter a name of up to 100 characters.",
-      "invalid_namespace": "That exchange name can't be used. Use letters, digits and dashes.",
+      "invalid_name": "That name can't be used. Enter a name of up to 200 characters.",
+      "invalid_namespace": "That exchange name can't be used. Enter a name of up to 32 characters.",
       "invalid_scale": "That number of decimal places isn't possible. Choose 0 to 18.",
       "invalid_symbol": "That symbol can't be used. Use letters, digits, dots and dashes.",
       "not_canonical": "KuduCash received an amount in an unexpected form. Reload the page and try again.",
@@ -425,7 +425,7 @@
       "reserved_exchange": "This name is reserved for currencies. Choose another one.",
       "price_count_changed": "The number of prices for this security is now {count}, so nothing was deleted. Check the number and try again.",
       "not_a_security": "Only a security can be changed. Currencies are built in.",
-      "statement_needs_places": "An account's statement balance needs more decimal places. Keep at least as many decimal places.",
+      "statement_needs_places": "An account's statement balance needs more decimal places. Choose a higher number of decimal places.",
       "unchanged": "Nothing changed, so there is nothing to save. Change a field, or choose Cancel."
     },
     "price_provider": {
@@ -2728,7 +2728,7 @@
     "delete": {
       "blocked": "{symbol} can't be deleted, because these accounts use it:",
       "close": "Close",
-      "confirm": "Delete {symbol} and its price? | Delete {symbol} and its {count} prices?",
+      "confirm": "Delete {symbol}? | Delete {symbol} and its price? | Delete {symbol} and its {count} prices?",
       "submit": "Delete security",
       "title": "Delete security"
     },

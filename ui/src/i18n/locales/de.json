@@ -388,8 +388,8 @@
       "commodity_mismatch": "Diese Beträge sind in verschiedenen Währungen und lassen sich ohne Kurs nicht verrechnen. Geben Sie einen Kurs ein.",
       "currency_scale_fixed": "Die Nachkommastellen einer Währung sind fest. Nur die eines Wertpapiers lassen sich ändern.",
       "duplicate_commodity": "Diese Währung oder dieses Wertpapier gibt es bereits im Buch. Verwenden Sie das vorhandene.",
-      "invalid_name": "Dieser Name ist nicht möglich. Geben Sie einen Namen mit höchstens 100 Zeichen ein.",
-      "invalid_namespace": "Dieser Börsenname ist nicht möglich. Verwenden Sie Buchstaben, Ziffern und Bindestriche.",
+      "invalid_name": "Dieser Name ist nicht möglich. Geben Sie einen Namen mit höchstens 200 Zeichen ein.",
+      "invalid_namespace": "Dieser Börsenname ist nicht möglich. Geben Sie einen Namen mit höchstens 32 Zeichen ein.",
       "invalid_scale": "Diese Anzahl Nachkommastellen ist nicht möglich. Wählen Sie 0 bis 18.",
       "invalid_symbol": "Dieses Symbol ist nicht möglich. Verwenden Sie Buchstaben, Ziffern, Punkte und Bindestriche.",
       "not_canonical": "KuduCash hat einen Betrag in unerwarteter Form erhalten. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
@@ -425,7 +425,7 @@
       "reserved_exchange": "Dieser Name ist für Währungen reserviert. Wählen Sie einen anderen.",
       "price_count_changed": "Die Anzahl der Kurse dieses Wertpapiers ist jetzt {count}, daher wurde nichts gelöscht. Prüfen Sie die Anzahl und versuchen Sie es erneut.",
       "not_a_security": "Nur ein Wertpapier kann geändert werden. Währungen sind fest vorgegeben.",
-      "statement_needs_places": "Der Auszugssaldo eines Kontos braucht mehr Nachkommastellen. Behalten Sie mindestens so viele Nachkommastellen.",
+      "statement_needs_places": "Der Auszugssaldo eines Kontos braucht mehr Nachkommastellen. Wählen Sie eine höhere Zahl von Nachkommastellen.",
       "unchanged": "Es hat sich nichts geändert, daher gibt es nichts zu speichern. Ändern Sie ein Feld oder wählen Sie Abbrechen."
     },
     "price_provider": {
@@ -2728,7 +2728,7 @@
     "delete": {
       "blocked": "{symbol} kann nicht gelöscht werden, weil diese Konten es verwenden:",
       "close": "Schließen",
-      "confirm": "{symbol} und den zugehörigen Kurs löschen? | {symbol} und die {count} zugehörigen Kurse löschen?",
+      "confirm": "{symbol} löschen? | {symbol} und den zugehörigen Kurs löschen? | {symbol} und die {count} zugehörigen Kurse löschen?",
       "submit": "Wertpapier löschen",
       "title": "Wertpapier löschen"
     },
