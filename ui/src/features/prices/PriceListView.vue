@@ -433,6 +433,7 @@ const lastText = computed(() => {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-block-size: 0;
 }
 /* With a security's cards above, the view scrolls rather than squeezing the prices away. */
 .price-list__table--security {
