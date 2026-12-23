@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/vue'
+import { cleanup, fireEvent, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MockHandlers } from '@/api/mock'
@@ -160,6 +160,38 @@ describe('Securities', () => {
     expect(registry.byId('security.edit')?.available()).toBe(true)
     await registry.byId('security.delete')?.run()
     expect(useSecurityDialogs().open).toEqual({ kind: 'delete', id: ACME.id })
+  })
+
+  const menu = () => screen.queryAllByRole('menuitem')
+  async function rightClick(el: Element) {
+    await fireEvent.contextMenu(el, { button: 2 })
+    await settle()
+  }
+
+  it.each([
+    ['a group heading', () => within(grid()).getByText('Not held')],
+    ['the header', () => within(grid()).getByRole('columnheader', { name: 'Name' })],
+    ['the empty space of the list', () => grid()],
+  ])('a right-click on %s opens no menu for the selected security', async (_, target) => {
+    await open()
+    await arrowTo(1)
+    await rightClick(target())
+    expect(menu()).toEqual([])
+  })
+
+  it("a right-click on a security's cell opens that security's menu", async () => {
+    await open()
+    await arrowTo(1)
+    await rightClick(within(grid()).getByText('Old Fund'))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete security…' }))
+    expect(useSecurityDialogs().open).toEqual({ kind: 'delete', id: OLDF.id })
+  })
+
+  it("FEAT-COMMODITIES-AC20: Shift+F10 opens the selected security's menu", async () => {
+    await open()
+    await arrowTo(1)
+    await press('{Shift>}{F10}{/Shift}')
+    expect(menu()).toHaveLength(3)
   })
 
   it('disables changes in a read-only book', async () => {

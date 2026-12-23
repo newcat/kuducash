@@ -393,7 +393,11 @@ const lastText = computed(() => {
         >
       </template>
     </KEmptyState>
-    <div v-else class="price-list__table">
+    <div
+      v-else
+      class="price-list__table"
+      :class="{ 'price-list__table--security': security !== null }"
+    >
       <KContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
         <KTable
           :rows="pages.rows.value"
@@ -429,7 +433,9 @@ const lastText = computed(() => {
   display: flex;
   flex-direction: column;
   flex: 1;
-  /* With the cards above, the view scrolls rather than squeezing the prices away. */
+}
+/* With a security's cards above, the view scrolls rather than squeezing the prices away. */
+.price-list__table--security {
   min-block-size: calc(var(--k-space-9) * 4);
 }
 .price-list__muted {

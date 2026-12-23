@@ -95,6 +95,17 @@ function onClick(e: MouseEvent): void {
   const row = rows.value[parseCount(index, -1)]
   if (row) openPage(row)
 }
+/**
+ * The table selects on a right-click of a cell only: elsewhere the menu would act on another
+ * security than the one under the pointer. Shift+F10 comes from the list itself, without a
+ * mouse button.
+ */
+function onContextMenu(e: MouseEvent): void {
+  const target = e.target as Element
+  if (target.closest('[data-column]')) return
+  if (e.button === 0 && target.getAttribute('role') === 'grid') return
+  e.stopPropagation()
+}
 
 function itemsFor(id: string): MenuItem[] {
   return [
@@ -165,7 +176,9 @@ const columns = computed<KColumn<SecurityListRow>[]>(() => [
     cell: cellOf((row, c) => {
       const currency = commodityOf(row.price.currency)
       return currency
-        ? h('div', [h(LastPrice, { row: row.price, commodity: c, currency, commodityOf })])
+        ? h('div', { class: 'securities__last' }, [
+            h(LastPrice, { row: row.price, commodity: c, currency, commodityOf }),
+          ])
         : ''
     }),
   },
@@ -231,7 +244,7 @@ watch(
         }}</KButton>
       </template>
     </KEmptyState>
-    <div v-else class="securities__table" @click="onClick">
+    <div v-else class="securities__table" @click="onClick" @contextmenu.capture="onContextMenu">
       <KContextMenu :items="rowMenuItems" :disabled="rowMenuItems.length === 0">
         <KTable
           :rows="rows"
@@ -267,6 +280,11 @@ watch(
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* Two lines in a cell: keep them off the row's edges. */
+.securities__table :deep(.securities__name),
+.securities__table :deep(.securities__last) {
+  padding-block: var(--k-space-3);
 }
 .securities__table :deep(.securities__code) {
   display: block;

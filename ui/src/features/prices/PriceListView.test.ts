@@ -267,7 +267,7 @@ describe("A security's page", () => {
     ).toBeTruthy()
   })
 
-  it('FEAT-COMMODITIES-AC3: Create account… asks for the account dialog with this security', async () => {
+  it('FEAT-COMMODITIES 3.4: Create account… asks for the account dialog with this security', async () => {
     await openSecurity(SECURITY.VWCE.id)
     await userEvent.click(
       within(section('Accounts')).getByRole('button', { name: 'Create account…' }),
@@ -291,14 +291,14 @@ describe("A security's page", () => {
     expect(within(section('Accounts')).getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 
-  it('FEAT-COMMODITIES-AC19: shows the details, with "—" for what is missing', async () => {
+  it('FEAT-COMMODITIES 3.3: shows the details, with "—" for what is missing', async () => {
     await openSecurity(SECURITY.ISIN_ONLY.id)
     expect(values('Details')).toEqual([SECURITY.ISIN_ONLY.name, '—', 'IE00B4L5Y983', '—', '4'])
     await userEvent.click(within(section('Details')).getByRole('button', { name: 'Edit…' }))
     expect(useSecurityDialogs().open).toEqual({ kind: 'edit', id: SECURITY.ISIN_ONLY.id })
   })
 
-  it('FEAT-COMMODITIES-AC19: links back to Securities above the title', async () => {
+  it('FEAT-COMMODITIES 3.1: links back to Securities above the title', async () => {
     await openSecurity(SECURITY.VWCE.id)
     expect(screen.getByRole('link', { name: 'Securities' }).getAttribute('href')).toBe(
       '/securities',
@@ -312,6 +312,25 @@ describe("A security's page", () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete security…' }))
     expect(useSecurityDialogs().open).toEqual({ kind: 'delete', id: SECURITY.VWCE.id })
   })
+
+  it.each([
+    ['a security', SECURITY.VWCE.id, true],
+    ['a currency', SECURITY.EURO.id, false],
+  ])(
+    'FEAT-COMMODITIES 3.1: the prices keep their height on %s page only: %s',
+    async (_, id, kept) => {
+      await openSecurity(id, {
+        price_list: (r) => ({
+          total: 1,
+          offset: r.offset,
+          lookup: NO_LOOKUP,
+          rows: [listRow(price('p-1', VWCE, EUR, '2026-12-01', '101.00'))],
+        }),
+      })
+      const table = screen.getByRole('grid').closest('.price-list__table')!
+      expect(table.classList.contains('price-list__table--security')).toBe(kept)
+    },
+  )
 
   it('FEAT-COMMODITIES-AC17: a currency has none of this, and its usage is never asked', async () => {
     const m = await openSecurity(SECURITY.EURO.id)
