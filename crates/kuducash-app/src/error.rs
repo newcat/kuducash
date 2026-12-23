@@ -66,6 +66,10 @@ pub enum AppError {
     /// (DOM-MONEY rule 4); `account` names it by id, because names are user data.
     #[error("an account's statement balance needs more decimal places")]
     StatementNeedsPlaces { account: AccountId },
+    /// A security to delete has another number of prices than the user agreed to delete
+    /// (FEAT-COMMODITIES 6.5); `count` is the number now.
+    #[error("the number of prices changed")]
+    PriceCountChanged { count: u64 },
     /// Currencies are built in and can't be edited (FEAT-COMMODITIES 4).
     #[error("only a security can be changed")]
     NotASecurity,
@@ -238,6 +242,7 @@ impl AppError {
             AppError::SecurityNeedsCode => "security.isin_or_symbol_required",
             AppError::ReservedExchange => "security.reserved_exchange",
             AppError::StatementNeedsPlaces { .. } => "security.statement_needs_places",
+            AppError::PriceCountChanged { .. } => "security.price_count_changed",
             AppError::NotASecurity => "security.not_a_security",
             AppError::DerivedPrice => "app.derived_price",
             AppError::FuturePrice => "price.future_date",

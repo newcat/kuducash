@@ -1,16 +1,19 @@
 use crate::common;
 
 use common::*;
+use kuducash_app::price_run::FetchedResult;
 use kuducash_app::session::{
-    AccountDraft, CommodityChoice, LookupDraft, ProviderDraft, SecurityAccountDraft, SecurityDraft,
-    SecurityInput,
+    AccountDraft, CommodityChoice, LookupDraft, PriceDraft, ProviderDraft, SecurityAccountDraft,
+    SecurityDraft, SecurityInput,
 };
 use kuducash_app::{AppError, Origin};
 use kuducash_domain::account::{Account, AccountClass, AccountKind, AccountName, Statement};
-use kuducash_domain::ids::{AccountId, CommodityId};
-use kuducash_domain::money::Commodity;
+use kuducash_domain::ids::{AccountId, CommodityId, TransactionId};
+use kuducash_domain::money::{Commodity, MoneyError};
+use kuducash_domain::price::{Price, PriceSource};
 use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
+use uuid::Uuid;
 
 #[test]
 fn dom_money_ac8_a_currency_in_use_cannot_change_scale_or_be_deleted() {
@@ -22,12 +25,12 @@ fn dom_money_ac8_a_currency_in_use_cannot_change_scale_or_be_deleted() {
     assert_eq!(err.code(), "money.currency_scale_fixed");
     let err = f
         .session
-        .delete_commodity(Origin::Desktop, f.eur)
+        .delete_commodity(Origin::Desktop, f.eur, 0)
         .unwrap_err();
     assert_eq!(err.code(), "app.commodity_in_use");
     let err = f
         .session
-        .delete_commodity(Origin::Desktop, f.acme)
+        .delete_commodity(Origin::Desktop, f.acme, 0)
         .unwrap_err();
     assert_eq!(err.code(), "app.commodity_in_use");
 }
@@ -59,7 +62,7 @@ fn an_unused_security_can_be_deleted_and_restored() {
     );
     assert_eq!(dup.unwrap_err().code(), "money.duplicate_commodity");
     f.session
-        .delete_commodity(Origin::Desktop, vwce.id())
+        .delete_commodity(Origin::Desktop, vwce.id(), 0)
         .unwrap();
     assert!(!f.book().read(|r| r.commodities()).unwrap().contains(&vwce));
     f.session.undo(Origin::Desktop).unwrap();
@@ -308,7 +311,7 @@ fn current(c: &Commodity) -> SecurityInput {
 }
 
 /// Books `amount` shares into the ACME account.
-fn buy(f: &Fixture, amount: Decimal) {
+fn buy(f: &Fixture, amount: Decimal) -> TransactionId {
     f.session
         .create_transaction(
             Origin::Desktop,
@@ -322,7 +325,9 @@ fn buy(f: &Fixture, amount: Decimal) {
                 ],
             ),
         )
-        .unwrap();
+        .unwrap()
+        .value
+        .id
 }
 
 fn update(f: &Fixture, id: CommodityId, input: SecurityInput) -> Result<Commodity, AppError> {
@@ -426,7 +431,7 @@ fn an_unchanged_update_writes_nothing() {
 #[test]
 fn feat_commodities_ac14_places_go_up_and_only_down_if_they_fit() {
     let f = Fixture::new();
-    buy(&f, dec!(1.1250));
+    let bought = buy(&f, dec!(1.1250));
     let with_scale = |scale| {
         let mut input = current(&commodity(&f, f.acme));
         input.scale = scale;
@@ -436,6 +441,11 @@ fn feat_commodities_ac14_places_go_up_and_only_down_if_they_fit() {
     assert_eq!(with_scale(4).unwrap().scale().get(), 4);
     let err = with_scale(2).unwrap_err();
     assert_eq!(err.code(), "money.scale_decrease_blocked");
+    assert!(matches!(
+        err,
+        AppError::Money(MoneyError::ScaleDecreaseBlocked { transactions })
+            if transactions == [bought]
+    ));
     assert_eq!(commodity(&f, f.acme).scale().get(), 4);
     assert_eq!(f.own_balance(f.acme_shares), dec!(1.1250));
 }
@@ -481,6 +491,26 @@ fn feat_commodities_ac22_a_statement_balance_blocks_fewer_places() {
 }
 
 #[test]
+fn feat_commodities_ac22_a_statement_balance_that_fits_does_not_block() {
+    let f = Fixture::new();
+    buy(&f, dec!(1.00));
+    record_account_change(&f, f.acme_shares, |a| {
+        a.last_statement = Some(Statement {
+            date: d(2026, 2, 28),
+            ending_balance: dec!(1.1200),
+        });
+    });
+    let mut input = current(&commodity(&f, f.acme));
+    input.scale = 2;
+    assert_eq!(update(&f, f.acme, input).unwrap().scale().get(), 2);
+    let account = accounts(&f)
+        .into_iter()
+        .find(|a| a.id == f.acme_shares)
+        .unwrap();
+    assert_eq!(account.last_statement.unwrap().ending_balance, dec!(1.12));
+}
+
+#[test]
 fn feat_commodities_ac17_a_currency_cannot_be_updated() {
     let f = Fixture::new();
     let old = commodity(&f, f.eur);
@@ -497,4 +527,173 @@ fn an_update_to_a_taken_symbol_is_refused() {
     let err = update(&f, f.acme, input("Acme", None, Some("oth"), Some("NASDAQ"))).unwrap_err();
     assert_eq!(err.code(), "money.duplicate_commodity");
     assert_eq!(commodity(&f, f.acme), old);
+}
+
+fn set_price(
+    f: &Fixture,
+    commodity: CommodityId,
+    currency: CommodityId,
+    date: jiff::civil::Date,
+    source: PriceSource,
+) {
+    let origin = match source {
+        PriceSource::Import => Origin::Import("csv".into()),
+        _ => Origin::Desktop,
+    };
+    f.session
+        .set_price(
+            origin,
+            PriceDraft {
+                commodity,
+                currency,
+                date,
+                value: dec!(98.41),
+                source,
+            },
+            None,
+        )
+        .unwrap();
+}
+
+/// `count` prices of `commodity` in EUR, entered by the user on the days of 2026.
+fn user_prices(f: &Fixture, commodity: CommodityId, count: i8) {
+    for day in 1..=count {
+        set_price(f, commodity, f.eur, d(2026, 1, day), PriceSource::User);
+    }
+}
+
+fn prices(f: &Fixture) -> Vec<Price> {
+    f.book().read(|r| r.prices()).unwrap()
+}
+
+fn delete(f: &Fixture, id: CommodityId, count: u64) -> Result<(), AppError> {
+    f.session
+        .delete_commodity(Origin::Desktop, id, count)
+        .map(|_| ())
+}
+
+fn unused_security(f: &Fixture) -> Commodity {
+    add(f, input("All-World", None, Some("VWCE"), Some("XETRA"))).unwrap()
+}
+
+#[test]
+fn feat_commodities_ac15_a_security_with_an_account_stays() {
+    let f = Fixture::new();
+    user_prices(&f, f.acme, 2);
+    let before = (f.history_count(), commodities(&f), prices(&f));
+    for count in [0, 2] {
+        let err = delete(&f, f.acme, count).unwrap_err();
+        assert_eq!(err.code(), "app.commodity_in_use");
+    }
+    assert_eq!((f.history_count(), commodities(&f), prices(&f)), before);
+}
+
+#[test]
+fn feat_commodities_ac16_prices_go_with_their_security() {
+    let f = Fixture::new();
+    let security = unused_security(&f);
+    user_prices(&f, security.id(), 22);
+    set_price(&f, security.id(), f.eur, d(2026, 2, 1), PriceSource::Import);
+    f.session
+        .save_fetched_prices(
+            Origin::Desktop,
+            vec![FetchedResult {
+                commodity: security.id(),
+                value: "99.10".into(),
+                currency: "EUR".into(),
+                date: d(2026, 2, 2),
+                request_date: d(2026, 2, 2),
+            }],
+        )
+        .unwrap();
+    // A price of another security stays.
+    user_prices(&f, f.acme, 1);
+    let before = prices(&f);
+    assert_eq!(before.len(), 25);
+    for source in [PriceSource::Import, PriceSource::Online] {
+        assert_eq!(before.iter().filter(|p| p.source == source).count(), 1);
+    }
+    let history = f.history_count();
+
+    delete(&f, security.id(), 24).unwrap();
+    assert!(!commodities(&f).contains(&security));
+    assert!(prices(&f).iter().all(|p| p.commodity == f.acme));
+    assert_eq!(prices(&f).len(), 1);
+    assert_eq!(f.history_count(), history + 1);
+
+    f.session.undo(Origin::Desktop).unwrap();
+    assert!(commodities(&f).contains(&security));
+    // Every field, `entered_at` included.
+    assert_eq!(prices(&f), before);
+
+    f.session.redo(Origin::Desktop).unwrap();
+    assert!(!commodities(&f).contains(&security));
+    assert_eq!(prices(&f).len(), 1);
+}
+
+#[test]
+fn feat_commodities_ac16_a_changed_count_deletes_nothing() {
+    for (actual, agreed) in [(25, 24), (1, 0), (0, 1)] {
+        let f = Fixture::new();
+        let security = unused_security(&f);
+        user_prices(&f, security.id(), actual);
+        let before = (f.history_count(), commodities(&f), prices(&f));
+        let err = delete(&f, security.id(), agreed).unwrap_err();
+        assert_eq!(err.code(), "security.price_count_changed");
+        assert!(matches!(
+            err,
+            AppError::PriceCountChanged { count } if count == u64::try_from(actual).unwrap()
+        ));
+        assert_eq!((f.history_count(), commodities(&f), prices(&f)), before);
+    }
+}
+
+#[test]
+fn undoing_a_deletion_works_after_its_provider_is_deleted() {
+    let f = Fixture::new();
+    let security = unused_security(&f);
+    let provider = f
+        .session
+        .create_price_provider(ProviderDraft {
+            name: "Bank".into(),
+            source: "return 1".into(),
+            allowed_hosts: vec!["api.example.com".into()],
+        })
+        .unwrap();
+    f.session
+        .set_price_lookup(
+            Origin::Desktop,
+            security.id(),
+            LookupDraft {
+                provider: Some(provider.id),
+                isin: None,
+                params: Vec::new(),
+            },
+        )
+        .unwrap();
+    user_prices(&f, security.id(), 1);
+    let before = prices(&f);
+    delete(&f, security.id(), 1).unwrap();
+    f.session.delete_price_provider(provider.id).unwrap();
+
+    f.session.undo(Origin::Desktop).unwrap();
+    assert_eq!(
+        commodity(&f, security.id()).lookup().provider,
+        Some(provider.id)
+    );
+    assert_eq!(prices(&f), before);
+}
+
+#[test]
+fn a_currency_with_prices_still_cannot_be_deleted() {
+    let f = Fixture::new();
+    let gbp = Commodity::currency(CommodityId::from_uuid(Uuid::from_u128(300)), "GBP").unwrap();
+    f.book().write(|w| w.insert_commodity(&gbp)).unwrap();
+    set_price(&f, gbp.id(), f.eur, d(2026, 1, 1), PriceSource::User);
+    let before = (commodities(&f), prices(&f));
+    for count in [0, 1] {
+        let err = delete(&f, gbp.id(), count).unwrap_err();
+        assert_eq!(err.code(), "app.commodity_in_use");
+    }
+    assert_eq!((commodities(&f), prices(&f)), before);
 }

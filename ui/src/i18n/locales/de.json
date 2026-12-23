@@ -324,7 +324,7 @@
       "batch": "Eine der Buchungen konnte nicht gespeichert werden, deshalb wurde keine gespeichert. Prüfen Sie die markierte Buchung und versuchen Sie es noch einmal.",
       "book_busy": "Das Buch wird gerade neu geschrieben und kann im Moment nur gelesen werden. Versuchen Sie es erneut, wenn der Vorgang abgeschlossen ist.",
       "book_closed": "Dieses Buch wurde geschlossen. Öffnen Sie es erneut, um weiterzuarbeiten.",
-      "commodity_in_use": "Diese Währung oder dieses Wertpapier wird noch von Konten, Buchungen oder Kursen verwendet. Entfernen Sie diese zuerst.",
+      "commodity_in_use": "Diese Währung oder dieses Wertpapier wird noch von Konten oder Buchungen verwendet. Entfernen Sie diese Verwendungen zuerst.",
       "compaction_in_future": "Der Verlauf kann nur bis heute gekürzt werden. Wählen Sie ein früheres Datum.",
       "cutoff_not_on_date": "Mit diesem Datum lässt sich der Verlauf nicht kürzen. Wählen Sie ein anderes Datum.",
       "derived_price": "Dieser Kurs stammt aus einer Buchung. Ändern Sie stattdessen die Buchung.",
@@ -414,6 +414,7 @@
     "security": {
       "isin_or_symbol_required": "Geben Sie eine ISIN oder ein Symbol ein.",
       "reserved_exchange": "Dieser Name ist für Währungen reserviert. Wählen Sie einen anderen.",
+      "price_count_changed": "Die Anzahl der Kurse dieses Wertpapiers ist jetzt {count}, daher wurde nichts gelöscht. Prüfen Sie die Anzahl und versuchen Sie es erneut.",
       "not_a_security": "Nur ein Wertpapier kann geändert werden. Währungen sind fest vorgegeben.",
       "statement_needs_places": "Der Auszugssaldo eines Kontos braucht mehr Nachkommastellen.",
       "unchanged": "Es hat sich nichts geändert, daher gibt es nichts zu speichern."

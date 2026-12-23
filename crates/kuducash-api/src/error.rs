@@ -110,6 +110,7 @@ impl From<AppError> for ApiError {
             AppError::ChildNameTaken { child } => base.with("account", child.to_string()),
             // The account's id, not its name, as above.
             AppError::StatementNeedsPlaces { account } => base.with("account", account.to_string()),
+            AppError::PriceCountChanged { count } => base.with("count", count.to_string()),
             // A byte count; the UI formats it (FEAT-BOOK-ENCRYPTION 7.1.1).
             AppError::NotEnoughSpace { missing } => base.with("size", missing.to_string()),
             AppError::Batch { index, error } => ApiError {

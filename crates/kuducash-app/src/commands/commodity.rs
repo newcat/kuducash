@@ -208,20 +208,37 @@ impl<S: BookStore> BookSession<S> {
         })
     }
 
-    /// Deletes a commodity nothing refers to (DOM-MONEY rule 5).
+    /// Deletes a commodity nothing refers to; a security's own prices go with it, in the
+    /// same entry (DOM-MONEY rule 5). `prices` is the number of them the user agreed to
+    /// delete: any other number deletes nothing (FEAT-COMMODITIES 6.5).
     pub fn delete_commodity(
         &self,
         origin: Origin,
         id: CommodityId,
+        prices: u64,
     ) -> Result<Committed<()>, AppError> {
         self.command(origin, "delete_commodity", |w| {
             let old = find(w.commodities()?, id)?;
-            if w.commodity_in_use(id)? {
+            // A currency's own prices keep it in use; a security's don't.
+            if w.commodity_in_use(id, old.is_currency())? {
                 return Err(AppError::CommodityInUse);
             }
+            // Nothing is priced in an unused commodity, so these are its own prices.
+            let own = w.commodity_prices(id, false, 0, u32::MAX)?;
+            let count = own.len() as u64;
+            if count != prices {
+                return Err(AppError::PriceCountChanged { count });
+            }
+            let summary = Summary::new(summary::DELETE_COMMODITY).with("symbol", old.symbol());
+            // The prices come first: they refer to the commodity, and undo runs in reverse.
+            let mut changes: Vec<Change> = own
+                .into_iter()
+                .map(|p| Change::delete(EntityState::Price(p)))
+                .collect();
+            changes.push(Change::delete(EntityState::Commodity(old)));
             Ok(Outcome {
-                summary: Summary::new(summary::DELETE_COMMODITY).with("symbol", old.symbol()),
-                changes: vec![Change::delete(EntityState::Commodity(old))],
+                summary,
+                changes,
                 value: (),
             })
         })

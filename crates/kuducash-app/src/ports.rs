@@ -307,7 +307,8 @@ pub trait StoreRead {
         dates: &[Date],
     ) -> Result<Vec<Price>, AppError>;
     /// Whether an account, transaction, price or the settings refer to the commodity.
-    fn commodity_in_use(&self, id: CommodityId) -> Result<bool, AppError>;
+    /// Prices *in* it always count; prices *of* it only with `own_prices`.
+    fn commodity_in_use(&self, id: CommodityId, own_prices: bool) -> Result<bool, AppError>;
     /// Every amount and value stored in the commodity, with its transaction (for scale
     /// changes, DOM-MONEY rule 4).
     fn commodity_amounts(&self, id: CommodityId)

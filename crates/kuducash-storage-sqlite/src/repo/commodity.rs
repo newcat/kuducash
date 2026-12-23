@@ -36,11 +36,18 @@ fn params_column(c: &Commodity) -> String {
 
 impl BookReader<'_> {
     /// Whether an account, transaction, price or the book's settings refer to the
-    /// commodity (DOM-MONEY rule 5).
-    pub fn commodity_in_use(&self, id: CommodityId) -> Result<bool, StorageError> {
-        Ok(self
-            .conn()
-            .query_row(queries::COMMODITY_IN_USE, [id.to_string()], |r| r.get(0))?)
+    /// commodity (DOM-MONEY rule 5). Prices in it always count; its own prices only with
+    /// `own_prices`.
+    pub fn commodity_in_use(
+        &self,
+        id: CommodityId,
+        own_prices: bool,
+    ) -> Result<bool, StorageError> {
+        Ok(self.conn().query_row(
+            queries::COMMODITY_IN_USE,
+            params![id.to_string(), own_prices],
+            |r| r.get(0),
+        )?)
     }
 
     /// Every amount and value stored in the commodity, with its transaction.

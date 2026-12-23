@@ -51,11 +51,12 @@ pub(crate) const UPDATE_COMMODITY: &str = "UPDATE commodity SET
 
 pub(crate) const DELETE_COMMODITY: &str = "DELETE FROM commodity WHERE id = ?1";
 
-/// Whether anything refers to a commodity (DOM-MONEY rule 5).
+/// Whether anything refers to a commodity (DOM-MONEY rule 5). `?2` is 1 to count its own
+/// prices too, not only those in it.
 pub(crate) const COMMODITY_IN_USE: &str = "SELECT
        EXISTS (SELECT 1 FROM account WHERE commodity_id = ?1)
     OR EXISTS (SELECT 1 FROM txn WHERE currency_id = ?1)
-    OR EXISTS (SELECT 1 FROM price WHERE commodity_id = ?1 OR currency_id = ?1)
+    OR EXISTS (SELECT 1 FROM price WHERE currency_id = ?1 OR (?2 AND commodity_id = ?1))
     OR EXISTS (SELECT 1 FROM book_settings WHERE default_currency_id = ?1)";
 
 /// Every stored amount and value in a commodity, with its transaction (DOM-MONEY rule 4):

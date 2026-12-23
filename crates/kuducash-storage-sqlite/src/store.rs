@@ -160,8 +160,12 @@ macro_rules! store_read {
             ) -> Result<Vec<Price>, AppError> {
                 Ok(self.r().commodity_prices_on(commodity, dates)?)
             }
-            fn commodity_in_use(&self, id: CommodityId) -> Result<bool, AppError> {
-                Ok(self.r().commodity_in_use(id)?)
+            fn commodity_in_use(
+                &self,
+                id: CommodityId,
+                own_prices: bool,
+            ) -> Result<bool, AppError> {
+                Ok(self.r().commodity_in_use(id, own_prices)?)
             }
             fn commodity_amounts(
                 &self,

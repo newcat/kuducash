@@ -157,6 +157,7 @@
     "search.status_category",
     "security.isin_or_symbol_required",
     "security.not_a_security",
+    "security.price_count_changed",
     "security.reserved_exchange",
     "security.statement_needs_places",
     "security.unchanged",

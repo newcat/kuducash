@@ -349,7 +349,8 @@ pub(crate) fn set_commodity_scale<S: BookStore>(
 pub(crate) fn delete_commodity<S: BookStore>(s: &Session<S>, o: Origin, r: IdRequest) -> Out<()> {
     let commodity = id(&r.id, "id", CommodityId::from_uuid)?;
     Ok(CommittedDto::map(
-        s.delete_commodity(o, commodity)?,
+        // The request can't name a number of prices yet: a security with prices is refused.
+        s.delete_commodity(o, commodity, 0)?,
         std::convert::identity,
     ))
 }

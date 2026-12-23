@@ -608,7 +608,9 @@ mod save {
             .unwrap()
             .value
             .id();
-        f.session.delete_commodity(Origin::Desktop, arkk).unwrap();
+        f.session
+            .delete_commodity(Origin::Desktop, arkk, 0)
+            .unwrap();
         let saved = f
             .session
             .save_fetched_prices(

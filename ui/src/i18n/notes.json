@@ -33,6 +33,7 @@
   "error.app.not_enough_space": "Copy fixed by FEAT-BOOK-ENCRYPTION 7.1.1. {size} is a formatted file size such as \"12 MB\".",
   "error.details": "Shown under a 'Details' disclosure below an error. {code} is the technical error code with its parameters; don't translate it.",
   "error.import.mismatch": "Copy fixed by FEAT-IMPORT-GNUCASH 12.3.",
+  "error.security.price_count_changed": "{count}: the number of prices the security has now.",
   "error.unlock.too_many_attempts": "{retry_after_seconds}: whole seconds until the next unlock attempt is allowed.",
   "history.change_passphrase": "Audit entry, FEAT-BOOK-ENCRYPTION 4.",
   "history.check_book": "{problems}, {repairs}: counts.",
