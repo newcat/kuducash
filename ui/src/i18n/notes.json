@@ -59,6 +59,7 @@
   "history.remove_protection": "Audit entry, FEAT-BOOK-ENCRYPTION 8.",
   "history.rename_account": "Past-tense summary of a change, also read after 'Undo: '. {old}: the previous account name; {name}: the new one.",
   "history.rename_book": "{name}: the new book name.",
+  "history.update_security": "{symbol}: the security's new symbol, for example VWCE.",
   "history.set_commodity_scale": "{symbol}: a security symbol; {scale}: number of decimal places.",
   "history.set_starting_balance": "Past-tense summary of a change, also read after 'Undo: '. {name}: the account name.",
   "history.set_up_accounts": "Past-tense summary of the setup step that adds the user's accounts, also read after 'Undo: '. {count} (not shown): the number of accounts.",

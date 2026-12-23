@@ -1,13 +1,15 @@
 //! Commodity commands (DOM-MONEY).
 
+use std::cell::RefCell;
+
 use kuducash_domain::account::{Account, AccountClass, AccountKind};
 use kuducash_domain::ids::{AccountId, CommodityId};
 use kuducash_domain::money::{Commodity, check_unique};
 use kuducash_domain::price_provider::{Isin, PriceLookup};
 
 use super::starting_balance::Working;
-use crate::history::{Change, EntityState, EntityType, Summary};
-use crate::ports::BookStore;
+use crate::history::{Change, EntityState, EntityType, Seq, Summary};
+use crate::ports::{BookStore, StoreRead};
 use crate::session::{
     BookSession, Committed, CreatedSecurity, Outcome, SecurityAccountDraft, SecurityDraft,
     SecurityInput,
@@ -132,6 +134,56 @@ impl<S: BookStore> BookSession<S> {
         })
     }
 
+    /// Changes every detail of a security, also while it is in use (FEAT-COMMODITIES
+    /// 4.1-4.3); the price provider and its parameters are kept. When nothing changes,
+    /// nothing is written (no history entry, `None` for the entry's seq).
+    pub fn update_security(
+        &self,
+        origin: Origin,
+        id: CommodityId,
+        input: SecurityInput,
+    ) -> Result<(Option<Seq>, Commodity), AppError> {
+        let unchanged: RefCell<Option<Commodity>> = RefCell::new(None);
+        let committed = self.command(origin, "update_security", |w| {
+            let all = w.commodities()?;
+            let old = find(all.clone(), id)?;
+            if old.is_currency() {
+                return Err(AppError::NotASecurity);
+            }
+            let built = build(id, &input)?;
+            check_unique(&all, &built)?;
+            // `build` already holds the new scale; this checks that the amounts fit it.
+            rescaled(w, &old, input.scale)?;
+            let lookup = PriceLookup {
+                isin: built.lookup().isin.clone(),
+                ..old.lookup().clone()
+            };
+            let new = built.with_lookup(lookup)?;
+            if new == old {
+                *unchanged.borrow_mut() = Some(old);
+                // Rolls the command back; the error is replaced below.
+                return Err(AppError::InvalidRequest {
+                    code: "security.unchanged",
+                });
+            }
+            Ok(Outcome {
+                summary: Summary::new(summary::UPDATE_SECURITY).with("symbol", new.symbol()),
+                changes: vec![Change::update(
+                    EntityState::Commodity(old),
+                    EntityState::Commodity(new.clone()),
+                )],
+                value: new,
+            })
+        });
+        match committed {
+            Ok(c) => Ok((Some(c.seq), c.value)),
+            Err(e) => match unchanged.take() {
+                Some(old) => Ok((None, old)),
+                None => Err(e),
+            },
+        }
+    }
+
     /// Changes a security's scale (DOM-MONEY rule 4): increasing always works, decreasing
     /// only while every stored amount fits; currency scales are fixed.
     pub fn set_commodity_scale(
@@ -142,7 +194,7 @@ impl<S: BookStore> BookSession<S> {
     ) -> Result<Committed<Commodity>, AppError> {
         self.command(origin, "set_commodity_scale", |w| {
             let old = find(w.commodities()?, id)?;
-            let new = old.with_scale(scale, w.commodity_amounts(id)?)?;
+            let new = rescaled(w, &old, scale)?;
             Ok(Outcome {
                 summary: Summary::new(summary::SET_COMMODITY_SCALE)
                     .with("symbol", new.symbol())
@@ -174,6 +226,27 @@ impl<S: BookStore> BookSession<S> {
             })
         })
     }
+}
+
+/// `old` with `scale` (DOM-MONEY rule 4). Lowering works only if every stored amount fits,
+/// the statement balances of the commodity's accounts included.
+fn rescaled(r: &dyn StoreRead, old: &Commodity, scale: u8) -> Result<Commodity, AppError> {
+    let new = old.with_scale(scale, r.commodity_amounts(old.id())?)?;
+    if new.scale() < old.scale() {
+        let too_fine = r.accounts()?.into_iter().find(|a| {
+            a.commodity == old.id()
+                && [&a.last_statement, &a.pending_statement]
+                    .into_iter()
+                    .flatten()
+                    .any(|s| s.ending_balance.normalize().scale() > u32::from(scale))
+        });
+        if let Some(account) = too_fine {
+            return Err(AppError::StatementNeedsPlaces {
+                account: account.id,
+            });
+        }
+    }
+    Ok(new)
 }
 
 fn find(all: Vec<Commodity>, id: CommodityId) -> Result<Commodity, AppError> {

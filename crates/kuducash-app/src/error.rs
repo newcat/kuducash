@@ -62,6 +62,13 @@ pub enum AppError {
     /// `CURRENCY` as a security's exchange (FEAT-COMMODITIES 2.3).
     #[error("the exchange name is reserved for currencies")]
     ReservedExchange,
+    /// An account's last or pending statement balance wouldn't fit fewer decimal places
+    /// (DOM-MONEY rule 4); `account` names it by id, because names are user data.
+    #[error("an account's statement balance needs more decimal places")]
+    StatementNeedsPlaces { account: AccountId },
+    /// Currencies are built in and can't be edited (FEAT-COMMODITIES 4).
+    #[error("only a security can be changed")]
+    NotASecurity,
     /// Transaction prices change only with their transaction (DOM-PRICE rule 5).
     #[error("a transaction price can't be changed directly")]
     DerivedPrice,
@@ -230,6 +237,8 @@ impl AppError {
             AppError::CommodityInUse => "app.commodity_in_use",
             AppError::SecurityNeedsCode => "security.isin_or_symbol_required",
             AppError::ReservedExchange => "security.reserved_exchange",
+            AppError::StatementNeedsPlaces { .. } => "security.statement_needs_places",
+            AppError::NotASecurity => "security.not_a_security",
             AppError::DerivedPrice => "app.derived_price",
             AppError::FuturePrice => "price.future_date",
             AppError::PriceNotEditable => "price.not_editable",

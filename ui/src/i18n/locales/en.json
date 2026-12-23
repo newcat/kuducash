@@ -413,7 +413,10 @@
     },
     "security": {
       "isin_or_symbol_required": "Enter an ISIN or a symbol.",
-      "reserved_exchange": "This name is reserved for currencies. Choose another one."
+      "reserved_exchange": "This name is reserved for currencies. Choose another one.",
+      "not_a_security": "Only a security can be changed. Currencies are built in.",
+      "statement_needs_places": "An account's statement balance needs more decimal places.",
+      "unchanged": "Nothing changed, so there is nothing to save."
     },
     "price_provider": {
       "approvals_unwritable": "This device couldn't save which providers it approved. Check that the app can write to its settings folder, then try again.",
@@ -826,6 +829,7 @@
     "unhide_account": "Showed '{name}' again",
     "unvoid_transaction": "Restored transaction '{description}'",
     "update_account": "Changed '{name}'",
+    "update_security": "Changed the security {symbol}",
     "update_settings": "Changed the book settings",
     "update_transaction": "Changed transaction '{description}'",
     "value": {

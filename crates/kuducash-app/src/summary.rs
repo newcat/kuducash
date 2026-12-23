@@ -38,6 +38,7 @@ pub const STOP_RECONCILIATION: &str = "history.stop_reconciliation";
 pub const FINISH_RECONCILIATION: &str = "history.finish_reconciliation";
 /// `{symbol}`
 pub const CREATE_SECURITY: &str = "history.create_security";
+pub const UPDATE_SECURITY: &str = "history.update_security";
 pub const DELETE_COMMODITY: &str = "history.delete_commodity";
 /// `{symbol, scale}`
 pub const SET_COMMODITY_SCALE: &str = "history.set_commodity_scale";

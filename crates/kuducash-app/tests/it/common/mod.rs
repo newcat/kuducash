@@ -283,6 +283,15 @@ pub fn record_statement(
     account: AccountId,
     last: Option<kuducash_domain::account::Statement>,
 ) -> Seq {
+    record_account_change(f, account, |a| a.last_statement = last)
+}
+
+/// Records `edit` of `account` as one `Command` entry, for states no command can reach.
+pub fn record_account_change(
+    f: &Fixture,
+    account: AccountId,
+    edit: impl FnOnce(&mut Account),
+) -> Seq {
     use kuducash_app::history::{Change, EntityState, HistoryKind, NewEntry, Summary};
     let now = f.clock.now();
     let entry = NewEntry {
@@ -298,7 +307,7 @@ pub fn record_statement(
     BookStore::write(f.book(), |w| {
         let before = w.accounts_by_id(&[account])?.remove(0);
         let mut after = before.clone();
-        after.last_statement = last;
+        edit(&mut after);
         w.record(
             &entry,
             &[Change::update(

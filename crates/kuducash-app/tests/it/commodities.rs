@@ -2,12 +2,14 @@ use crate::common;
 
 use common::*;
 use kuducash_app::session::{
-    AccountDraft, CommodityChoice, SecurityAccountDraft, SecurityDraft, SecurityInput,
+    AccountDraft, CommodityChoice, LookupDraft, ProviderDraft, SecurityAccountDraft, SecurityDraft,
+    SecurityInput,
 };
 use kuducash_app::{AppError, Origin};
-use kuducash_domain::account::{Account, AccountClass, AccountKind, AccountName};
-use kuducash_domain::ids::AccountId;
+use kuducash_domain::account::{Account, AccountClass, AccountKind, AccountName, Statement};
+use kuducash_domain::ids::{AccountId, CommodityId};
 use kuducash_domain::money::Commodity;
+use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
 
 #[test]
@@ -197,6 +199,12 @@ fn feat_commodities_ac6_the_exchange_is_normalised() {
     assert_eq!(c.namespace().as_str(), "NYSE_ARCA");
     let err = add(&f, input("ACME", None, Some("ACN"), Some("currency"))).unwrap_err();
     assert_eq!(err.code(), "security.reserved_exchange");
+    // Too long is refused, never truncated.
+    let before = commodities(&f);
+    let long = "X".repeat(33);
+    let err = add(&f, input("ACME", None, Some("ACO"), Some(&long))).unwrap_err();
+    assert_eq!(err.code(), "money.invalid_namespace");
+    assert_eq!(commodities(&f), before);
 }
 
 #[test]
@@ -269,8 +277,224 @@ fn feat_commodities_ac9_an_invalid_account_creates_nothing() {
 }
 
 #[test]
+fn feat_commodities_ac9_without_an_account_only_the_security_is_created() {
+    let f = Fixture::new();
+    let before = (f.history_count(), accounts(&f));
+    let c = add(&f, input("ACME", None, Some("ACM"), None)).unwrap();
+    assert!(commodities(&f).contains(&c));
+    assert_eq!((f.history_count(), accounts(&f)), (before.0 + 1, before.1));
+}
+
+#[test]
 fn names_and_symbols_are_trimmed() {
     let f = Fixture::new();
     let c = add(&f, input(" ACME ", None, Some(" ACM "), None)).unwrap();
     assert_eq!((c.name(), c.symbol()), ("ACME", "ACM"));
+}
+
+fn commodity(f: &Fixture, id: CommodityId) -> Commodity {
+    commodities(f).into_iter().find(|c| c.id() == id).unwrap()
+}
+
+/// The current values of a security, as its edit form would send them.
+fn current(c: &Commodity) -> SecurityInput {
+    SecurityInput {
+        name: c.name().to_owned(),
+        isin: c.lookup().isin.as_ref().map(|i| i.as_str().to_owned()),
+        symbol: Some(c.symbol().to_owned()),
+        exchange: Some(c.namespace().as_str().to_owned()),
+        scale: c.scale().get(),
+    }
+}
+
+/// Books `amount` shares into the ACME account.
+fn buy(f: &Fixture, amount: Decimal) {
+    f.session
+        .create_transaction(
+            Origin::Desktop,
+            draft(
+                f.eur,
+                d(2026, 3, 1),
+                "Buy",
+                &[
+                    (f.acme_shares, dec!(100.00), amount),
+                    (f.checking, dec!(-100.00), dec!(-100.00)),
+                ],
+            ),
+        )
+        .unwrap();
+}
+
+fn update(f: &Fixture, id: CommodityId, input: SecurityInput) -> Result<Commodity, AppError> {
+    f.session
+        .update_security(Origin::Desktop, id, input)
+        .map(|(_, c)| c)
+}
+
+#[test]
+fn feat_commodities_ac12_everything_can_be_corrected_in_use() {
+    let f = Fixture::new();
+    buy(&f, dec!(5.5000));
+    let old = commodity(&f, f.acme);
+    let before = f.history_count();
+    let (seq, new) = f
+        .session
+        .update_security(
+            Origin::Desktop,
+            f.acme,
+            input(
+                "Acme Corporation",
+                Some("IE00BK5BQT80"),
+                Some("ACM"),
+                Some("NYSE Arca"),
+            ),
+        )
+        .unwrap();
+    assert_eq!(commodity(&f, f.acme), new);
+    assert_eq!(
+        (new.name(), new.symbol(), new.namespace().as_str()),
+        ("Acme Corporation", "ACM", "NYSE_ARCA")
+    );
+    assert_eq!(new.lookup().isin.as_ref().unwrap().as_str(), "IE00BK5BQT80");
+    assert_eq!(f.own_balance(f.acme_shares), dec!(5.5));
+    assert_eq!(f.history_count(), before + 1);
+    let entry = f.entry(seq.unwrap());
+    assert_eq!(entry.summary.key, "history.update_security");
+    assert_eq!(
+        entry.summary.params.get("symbol").map(String::as_str),
+        Some("ACM")
+    );
+    f.session.undo(Origin::Desktop).unwrap();
+    assert_eq!(commodity(&f, f.acme), old);
+}
+
+#[test]
+fn an_update_keeps_provider_and_params() {
+    let f = Fixture::new();
+    let provider = f
+        .session
+        .create_price_provider(ProviderDraft {
+            name: "Bank".into(),
+            source: "return 1".into(),
+            allowed_hosts: vec!["api.example.com".into()],
+        })
+        .unwrap();
+    f.session
+        .set_price_lookup(
+            Origin::Desktop,
+            f.acme,
+            LookupDraft {
+                provider: Some(provider.id),
+                isin: None,
+                params: vec![("pair".into(), "x".into())],
+            },
+        )
+        .unwrap();
+    let old = commodity(&f, f.acme);
+    let new = update(
+        &f,
+        f.acme,
+        input(
+            "Renamed",
+            Some("IE00BK5BQT80"),
+            Some("ACME"),
+            Some("NASDAQ"),
+        ),
+    )
+    .unwrap();
+    assert_eq!(new.lookup().provider, Some(provider.id));
+    assert_eq!(new.lookup().params, old.lookup().params);
+    assert_eq!(commodity(&f, f.acme), new);
+}
+
+#[test]
+fn an_unchanged_update_writes_nothing() {
+    let f = Fixture::new();
+    add(&f, input("Other", None, Some("OTH"), None)).unwrap();
+    f.session.undo(Origin::Desktop).unwrap();
+    let old = commodity(&f, f.acme);
+    let before = f.history_count();
+    let (seq, same) = f
+        .session
+        .update_security(Origin::Desktop, f.acme, current(&old))
+        .unwrap();
+    assert_eq!((seq, same), (None, old));
+    assert_eq!(f.history_count(), before);
+    f.session.redo(Origin::Desktop).unwrap();
+}
+
+#[test]
+fn feat_commodities_ac14_places_go_up_and_only_down_if_they_fit() {
+    let f = Fixture::new();
+    buy(&f, dec!(1.1250));
+    let with_scale = |scale| {
+        let mut input = current(&commodity(&f, f.acme));
+        input.scale = scale;
+        update(&f, f.acme, input)
+    };
+    assert_eq!(with_scale(6).unwrap().scale().get(), 6);
+    assert_eq!(with_scale(4).unwrap().scale().get(), 4);
+    let err = with_scale(2).unwrap_err();
+    assert_eq!(err.code(), "money.scale_decrease_blocked");
+    assert_eq!(commodity(&f, f.acme).scale().get(), 4);
+    assert_eq!(f.own_balance(f.acme_shares), dec!(1.1250));
+}
+
+#[test]
+fn feat_commodities_ac22_a_statement_balance_blocks_fewer_places() {
+    for pending in [true, false] {
+        let f = Fixture::new();
+        buy(&f, dec!(1.00));
+        // Written directly: a security account can't be reconciled here, but its book
+        // may hold statements all the same.
+        let statement = Some(Statement {
+            date: d(2026, 2, 28),
+            ending_balance: dec!(1.1250),
+        });
+        record_account_change(&f, f.acme_shares, |a| {
+            if pending {
+                a.pending_statement = statement;
+            } else {
+                a.last_statement = statement;
+            }
+        });
+        let old = commodity(&f, f.acme);
+        let before = f.history_count();
+        let mut input = current(&old);
+        input.scale = 2;
+        let errors = [
+            update(&f, f.acme, input).unwrap_err(),
+            f.session
+                .set_commodity_scale(Origin::Desktop, f.acme, 2)
+                .unwrap_err(),
+        ];
+        for err in errors {
+            assert_eq!(err.code(), "security.statement_needs_places");
+            assert!(matches!(
+                err,
+                AppError::StatementNeedsPlaces { account } if account == f.acme_shares
+            ));
+        }
+        assert_eq!(commodity(&f, f.acme), old);
+        assert_eq!(f.history_count(), before);
+    }
+}
+
+#[test]
+fn feat_commodities_ac17_a_currency_cannot_be_updated() {
+    let f = Fixture::new();
+    let old = commodity(&f, f.eur);
+    let err = update(&f, f.eur, input("Euro", None, Some("EUR"), None)).unwrap_err();
+    assert_eq!(err.code(), "security.not_a_security");
+    assert_eq!(commodity(&f, f.eur), old);
+}
+
+#[test]
+fn an_update_to_a_taken_symbol_is_refused() {
+    let f = Fixture::new();
+    add(&f, input("Other", None, Some("OTH"), Some("NASDAQ"))).unwrap();
+    let old = commodity(&f, f.acme);
+    let err = update(&f, f.acme, input("Acme", None, Some("oth"), Some("NASDAQ"))).unwrap_err();
+    assert_eq!(err.code(), "money.duplicate_commodity");
+    assert_eq!(commodity(&f, f.acme), old);
 }
