@@ -1,7 +1,7 @@
 ---
 id: FEAT-COMMODITIES
 title: "Securities: list, add, edit and delete securities"
-status: accepted
+status: implemented
 depends_on:
   [
     DOM-GLOSSARY,
