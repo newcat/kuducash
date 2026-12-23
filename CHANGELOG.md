@@ -4,6 +4,50 @@ What changes in each KuduCash release, written for the people who use it. The se
 version becomes the notes of its GitHub release (`just release-notes <version>`), so each
 section starts with a heading `## <version>`, and the newest comes first.
 
+## 0.2.0
+
+KuduCash can now fetch prices for you, and funds, stocks and other securities have a place
+of their own.
+
+**Before you update:** this version changes the book format. When you open a book from
+0.1.0, KuduCash asks first, writes a backup copy and then upgrades the book. After that,
+0.1.0 can't open it any more, so update KuduCash on every device that uses the book.
+
+### New
+
+- **Fetch prices online** with price providers: short scripts (in Luau) that you write or
+  paste in, to get prices and exchange rates from a source you choose, such as your bank.
+  - Write and test a provider in Settings, under Price providers. A test shows the result,
+    the script's log and its requests, and saves nothing.
+  - Choose a provider for a security or currency on its price page, with an ISIN and any
+    other values the script needs.
+  - **Fetch prices** in Update prices then gets today's prices in one go. One undo takes
+    them all back.
+  - A guide in the app explains everything, with worked examples. You can copy it as a
+    whole, for example to give it to an AI assistant that writes the script for you.
+  - Scripts run in a sandbox and can contact only the hosts you allow. A provider that was
+    written or changed on another device doesn't run until you approve it on yours.
+- **Securities screen** in the book menu: every fund, stock and other security, with how
+  much you own and its last price.
+  - **Add a security** with its name and an ISIN or symbol, and create the account that
+    tracks it in the same step. You can also do this from Update prices and from the
+    dialogs for prices and accounts. Expert mode is no longer needed.
+  - **Correct** a security's name, symbol, ISIN, exchange or decimal places even while
+    it's in use. Decimal places can be lowered only if every recorded amount still fits.
+  - **Delete** a security that no account uses, together with its prices. You can undo it.
+
+### Improved
+
+- A security's page also shows its details and the accounts that hold it.
+- Update prices can list every security, also one without prices and accounts.
+- The history shows changes to a security's name, ISIN and exchange.
+
+Not in this release: export, scheduled transactions, budgets, and buy, sell and dividend
+forms (see the README).
+
+The installers aren't signed yet, so your system warns before installing them: see
+[Installing](https://github.com/newcat/kuducash#installing) in the README.
+
 ## 0.1.0
 
 The first release of KuduCash: double-entry bookkeeping for personal finances, as a

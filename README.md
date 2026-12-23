@@ -85,12 +85,17 @@ Your data stays open in the MVP too: a book is a documented SQLite file
 ([DOM-DATA-MODEL](specs/domain/DOM-DATA-MODEL.md)) that standard SQLite and SQLCipher
 tools can read.
 
+**Added in 0.2.0**
+
+- Fetching prices online with your own price provider scripts
+- Securities: add, correct and delete funds, stocks and other investments
+
 **Next**
 
 - Export to CSV and open formats
 - Scheduled / recurring transactions
 - Budgets
-- Investments: buy, sell and dividend forms, lots, capital gains; managing securities
+- Investments: buy, sell and dividend forms, lots, capital gains
 - Customisable reports and charts
 - Scheduled backups, "Save a copy as"
 
