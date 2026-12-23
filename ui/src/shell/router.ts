@@ -134,6 +134,12 @@ export function createKuduCashRouter(history: RouterHistory = createWebHistory()
       meta: { state: 'open', titleKey: 'prices.title', view: 'prices' },
     },
     {
+      // FEAT-COMMODITIES 1: the securities of the book.
+      path: '/securities',
+      component: () => import('@/features/securities/SecuritiesView.vue'),
+      meta: { state: 'open', titleKey: 'securities.title', view: 'securities' },
+    },
+    {
       path: '/prices/:commodityId',
       component: () => import('@/features/prices/PriceListView.vue'),
       meta: { state: 'open', titleKey: 'prices.title', view: 'price-list' },

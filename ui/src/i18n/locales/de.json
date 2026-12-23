@@ -2733,6 +2733,31 @@
       "added": "{name} hinzugefügt",
       "deleted": "{name} gelöscht",
       "open_account": "Konto öffnen"
+    },
+    "title": "Wertpapiere",
+    "add": "Wertpapier hinzufügen",
+    "empty": "Noch keine Wertpapiere. Fügen Sie einen Fonds, eine Aktie oder eine andere Anlage hinzu, um Ihren Bestand zu verfolgen.",
+    "load_error": "Die Wertpapiere konnten nicht geladen werden.",
+    "no_account": "Kein Konto",
+    "row_actions": "Aktionen für {name}",
+    "columns": {
+      "name": "Name",
+      "owned": "Ihr Bestand",
+      "last_price": "Letzter Kurs",
+      "actions": "Aktionen"
+    },
+    "group": {
+      "held": "Ihr Bestand",
+      "not_held": "Nicht gehalten"
+    },
+    "details": {
+      "title": "Details",
+      "edit": "Bearbeiten…"
+    },
+    "accounts": {
+      "title": "Konten",
+      "empty": "Noch kein Konto. Legen Sie eines an, um Ihren Bestand zu verfolgen.",
+      "load_error": "Die Konten konnten nicht geladen werden."
     }
   }
 }

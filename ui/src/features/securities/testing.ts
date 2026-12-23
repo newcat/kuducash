@@ -1,5 +1,11 @@
 /** Fixtures of the securities tests: two broker accounts and the securities held in them. */
-import type { AccountDto, CommodityDto } from '@/api/generated/types'
+import type {
+  AccountDto,
+  CommodityDto,
+  LastPriceDto,
+  PriceUpdateRowDto,
+  SecurityRowDto,
+} from '@/api/generated/types'
 import type { MockHandlers } from '@/api/mock'
 import { openBookHandlers } from '@/test/book'
 
@@ -91,4 +97,72 @@ export function securityHandlers(
     account_name_free: () => true,
     ...over,
   })
+}
+
+export const ACME = commodity({ id: 'c-acme', symbol: 'ACME', name: 'Acme Corp' })
+export const OLDF = commodity({ id: 'c-oldf', symbol: 'OLDF', name: 'Old Fund' })
+
+/** A row of `securities_page`: held with one account and no price, unless said otherwise. */
+export function securityRow(
+  c: CommodityDto,
+  over: Partial<PriceUpdateRowDto> & { accounts?: number } = {},
+): SecurityRowDto {
+  const { accounts = 1, ...price } = over
+  return {
+    accounts,
+    price: {
+      commodity: c.id,
+      group: 'security',
+      held: true,
+      quantity: '1',
+      currency: EURO.id,
+      last: null,
+      value: null,
+      has_provider_reference: false,
+      ...price,
+    },
+  }
+}
+
+/** `securities_page` over `rows`, which list the held securities first. */
+export function securitiesPage(
+  rows: SecurityRowDto[],
+): NonNullable<MockHandlers['securities_page']> {
+  return (r) => ({
+    total: rows.length,
+    held_total: rows.filter((row) => row.price.held).length,
+    offset: r.offset,
+    rows: rows.slice(r.offset, r.offset + r.limit),
+  })
+}
+
+/** A last price of `rate` EUR, entered for `date`. */
+export function lastPrice(
+  c: CommodityDto,
+  date: string,
+  rate: string,
+  ageDays: number,
+  stale = false,
+): LastPriceDto {
+  return {
+    rate,
+    date,
+    age_days: ageDays,
+    stale,
+    used: [
+      {
+        inverse: false,
+        price: {
+          id: `p-${c.id}`,
+          commodity: c.id,
+          currency: EURO.id,
+          date,
+          value: rate,
+          source: 'user',
+          transaction: null,
+          entered_at: `${date}T08:00:00Z`,
+        },
+      },
+    ],
+  }
 }

@@ -33,6 +33,10 @@ import { useFailureReport } from '@/shell/session'
 import ViewHeader from '@/shell/ViewHeader.vue'
 import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
+import SecurityAccounts from '../securities/SecurityAccounts.vue'
+import { securityCommands } from '../securities/commands'
+import { useSecurityDialogs } from '../securities/dialog'
+import SecurityDetails from '../securities/SecurityDetails.vue'
 import { commodityPriceCommands, priceListCommands } from './commands'
 import { usePriceDialog } from './dialog'
 import OnlinePriceSection from './OnlinePriceSection.vue'
@@ -51,6 +55,7 @@ const registry = useCommandRegistry()
 const connection = useConnectionStore()
 const queryClient = useQueryClient()
 const dialog = usePriceDialog()
+const securityDialogs = useSecurityDialogs()
 const commodities = useAllCommodities()
 
 const commodityId = computed(() => String(route.params.commodityId ?? ''))
@@ -60,6 +65,10 @@ const pages = usePriceListPages(commodityId, userOnly)
 const summary = usePriceRow(commodityId, ref(today))
 const byId = computed(() => new Map((commodities.data.value ?? []).map((c) => [c.id, c])))
 const commodity = computed(() => byId.value.get(commodityId.value))
+/** The security whose page this is; `null` for a currency, and until the list is there. */
+const security = computed(() =>
+  commodity.value && !commodity.value.is_currency ? commodity.value : null,
+)
 const expert = computed(() => prefs.prefs.expert)
 /** Unknown to the core, or not a commodity of the book at all (a malformed id, 2.3). */
 const notFound = computed(() => {
@@ -123,6 +132,11 @@ const unregister = registry.register([
       editingOnline.value = true
     },
     shown: () => pages.lookup.value !== null && commodity.value !== undefined,
+    readOnly: () => connection.readOnly,
+  }),
+  ...securityCommands({
+    context: 'view:price-list',
+    current: () => security.value?.id ?? null,
     readOnly: () => connection.readOnly,
   }),
 ])
@@ -242,7 +256,29 @@ const menuItems = computed<MenuItem[]>(() => [
       userOnly.value = !userOnly.value
     },
   },
+  ...securityItems(security.value?.id),
 ])
+function securityItems(id: string | undefined): MenuItem[] {
+  if (id === undefined) return []
+  return [
+    {
+      id: 'security.edit',
+      label: t('command.security.edit'),
+      disabled: connection.readOnly,
+      run: () => {
+        securityDialogs.openEdit(id)
+      },
+    },
+    {
+      id: 'security.delete',
+      label: t('command.security.delete'),
+      disabled: connection.readOnly,
+      run: () => {
+        securityDialogs.openDelete(id)
+      },
+    },
+  ]
+}
 
 const quantityText = computed(() => {
   const c = commodity.value
@@ -264,7 +300,10 @@ const lastText = computed(() => {
 <template>
   <NotFoundView v-if="notFound" />
   <section v-else class="price-list">
-    <ViewHeader :title="title">
+    <ViewHeader
+      :title="title"
+      v-bind="security ? { parentPath: t('securities.title'), parentTo: '/securities' } : {}"
+    >
       <template #primary>
         <KButton
           variant="primary"
@@ -309,6 +348,15 @@ const lastText = computed(() => {
         <span>{{ t('prices.no_price_yet') }}</span>
       </template>
     </p>
+
+    <template v-if="security">
+      <SecurityDetails
+        :security="security"
+        :read-only="connection.readOnly"
+        @edit="securityDialogs.openEdit(security.id)"
+      />
+      <SecurityAccounts :key="security.id" :security="security" />
+    </template>
 
     <OnlinePriceSection
       v-if="pages.lookup.value && commodity"
@@ -381,7 +429,8 @@ const lastText = computed(() => {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-block-size: 0;
+  /* With the cards above, the view scrolls rather than squeezing the prices away. */
+  min-block-size: calc(var(--k-space-9) * 4);
 }
 .price-list__muted {
   color: var(--k-color-text-muted);

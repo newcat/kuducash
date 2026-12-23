@@ -263,5 +263,6 @@
   "securities.delete.blocked": "{symbol}: the security's symbol, e.g. VWCE. A list of accounts follows.",
   "securities.delete.confirm": "Plural: one price | several. {symbol}: the security's symbol, e.g. VWCE; {count}: the number of prices.",
   "securities.toast.added": "{name}: the new security's name.",
-  "securities.toast.deleted": "{name}: the deleted security's name."
+  "securities.toast.deleted": "{name}: the deleted security's name.",
+  "securities.row_actions": "Accessible name of a row's action menu. {name}: the security's name."
 }

@@ -76,7 +76,7 @@ export function useKuduCashMutation<TData, TVariables = void>(
 }
 
 /** Every page of a paged list, in order (NFR-PERFORMANCE 3.1: at most 500 per call). */
-async function allPages<T>(
+export async function allPages<T>(
   fetchPage: (offset: number) => Promise<{ total: number; rows: T[] }>,
 ): Promise<T[]> {
   const rows: T[] = []

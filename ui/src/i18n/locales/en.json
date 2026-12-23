@@ -2733,6 +2733,31 @@
       "added": "Added {name}",
       "deleted": "Deleted {name}",
       "open_account": "Open account"
+    },
+    "title": "Securities",
+    "add": "Add security",
+    "empty": "No securities yet. Add a fund, stock or other investment to track what you own.",
+    "load_error": "The securities couldn't be loaded.",
+    "no_account": "No account",
+    "row_actions": "Actions for {name}",
+    "columns": {
+      "name": "Name",
+      "owned": "You own",
+      "last_price": "Last price",
+      "actions": "Actions"
+    },
+    "group": {
+      "held": "You own",
+      "not_held": "Not held"
+    },
+    "details": {
+      "title": "Details",
+      "edit": "Edit…"
+    },
+    "accounts": {
+      "title": "Accounts",
+      "empty": "No account yet. Create one to track what you own.",
+      "load_error": "The accounts couldn't be loaded."
     }
   }
 }

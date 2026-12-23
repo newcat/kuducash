@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Ellipsis, TriangleAlert } from '@lucide/vue'
+import { Ellipsis } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -21,7 +21,6 @@ import KButton from '@/design-system/components/KButton.vue'
 import KDateInput from '@/design-system/components/KDateInput.vue'
 import KEmptyState from '@/design-system/components/KEmptyState.vue'
 import KField from '@/design-system/components/KField.vue'
-import KIcon from '@/design-system/components/KIcon.vue'
 import KIconButton from '@/design-system/components/KIconButton.vue'
 import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import KLink from '@/design-system/components/KLink.vue'
@@ -30,7 +29,6 @@ import { useToast } from '@/design-system/components/toast'
 import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
-import { formatDate } from '@/i18n/format/date'
 import { formatMoney, formatPrice } from '@/i18n/format/money'
 import { announce } from '@/shell/announce'
 import { useFailureReport } from '@/shell/session'
@@ -44,8 +42,9 @@ import { usePriceDialog } from './dialog'
 import { showsRateHint } from './fetch-present'
 import { createFetchRun, type RowState } from './fetch-run'
 import FetchOutcomeCell from './FetchOutcomeCell.vue'
+import LastPrice from './LastPrice.vue'
 import OnlinePriceHost from './OnlinePriceHost.vue'
-import { commodityTitle, priceText } from './present'
+import { commodityTitle } from './present'
 import PriceRowInput from './PriceRowInput.vue'
 import { pricesKeys, useUpdateRows } from './queries'
 
@@ -408,22 +407,6 @@ const expert = computed(() => prefs.prefs.expert)
 function quantityText(row: PriceUpdateRowDto, c: CommodityDto): string {
   return formatMoney(row.quantity, commodityView(c), ctx.value, { expert: expert.value })
 }
-function lastPriceText(row: PriceUpdateRowDto, c: CommodityDto, cur: CommodityDto): string {
-  return row.last ? priceText({ commodity: c, currency: cur, value: row.last.rate }, ctx.value) : ''
-}
-function throughText(row: PriceUpdateRowDto): string | undefined {
-  const used = row.last?.used ?? []
-  if (used.length < 2) return undefined
-  const text = (u: (typeof used)[number]) => {
-    const a = commodityOf(u.price.commodity)
-    const b = commodityOf(u.price.currency)
-    return a && b ? priceText({ commodity: a, currency: b, value: u.price.value }, ctx.value) : ''
-  }
-  const [first, second] = used
-  return first && second
-    ? t('prices.through', { first: text(first), second: text(second) })
-    : undefined
-}
 /** The Online column is there while any row has a provider reference (4.1). */
 const showOnline = computed(() => fetchable.value.length > 0)
 /** The "no rate" hint needs the refreshed row, so it waits for the end of the run (4.6). */
@@ -548,32 +531,13 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
                 {{ quantityText(row, commodityOf(row.commodity) as CommodityDto) }}
               </td>
               <td>
-                <div v-if="row.last" class="prices-view__last" :title="throughText(row)">
-                  <span>{{
-                    lastPriceText(
-                      row,
-                      commodityOf(row.commodity) as CommodityDto,
-                      commodityOf(row.currency) as CommodityDto,
-                    )
-                  }}</span>
-                  <KIcon
-                    v-if="row.last.stale"
-                    :icon="TriangleAlert"
-                    :label="t('prices.old_icon')"
-                  />
-                  <KIcon v-if="feedback[row.commodity]" :icon="Check" :label="t('prices.saved')" />
-                </div>
-                <div v-else class="prices-view__last">
-                  <KIcon :icon="TriangleAlert" />
-                  <span>{{ t('prices.no_price_yet') }}</span>
-                </div>
-                <small v-if="row.last" class="prices-view__muted">
-                  {{ formatDate(row.last.date, ctx, 'medium') }}
-                  <template v-if="row.last.stale && row.last.age_days !== null">
-                    ·
-                    {{ t('prices.days_old', { count: row.last.age_days }, row.last.age_days) }}
-                  </template>
-                </small>
+                <LastPrice
+                  :row="row"
+                  :commodity="commodityOf(row.commodity) as CommodityDto"
+                  :currency="commodityOf(row.currency) as CommodityDto"
+                  :commodity-of="commodityOf"
+                  :saved="!!feedback[row.commodity]"
+                />
                 <small v-if="feedback[row.commodity]?.replaced" class="prices-view__muted">
                   {{
                     replacedText(
@@ -756,13 +720,6 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
   line-height: var(--k-text-sm-lh);
   font-weight: var(--k-weight-semibold);
   background: var(--k-color-surface-sunken);
-}
-.prices-view__last {
-  display: flex;
-  white-space: nowrap;
-  align-items: center;
-  gap: var(--k-space-2);
-  font-variant-numeric: var(--k-font-numeric);
 }
 .prices-view__muted {
   display: block;

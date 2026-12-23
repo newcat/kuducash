@@ -2,9 +2,14 @@ import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EUR, failWith, mountShell, settle, stubLayout } from '@/test/shell'
+import type { MockHandlers } from '@/api/mock'
 import { useCommandRegistry } from '@/commands/registry'
+import { mountComponent } from '@/test/mount'
+import { useSecurityDialogs } from '../securities/dialog'
+import * as SECURITY from '../securities/testing'
 import { BANK_ROW } from '../price-providers/testing'
 import { resetToasts } from '@/design-system/components/toast'
+import PriceListView from './PriceListView.vue'
 import { NO_LOOKUP, USD, VWCE, ac1Rows, listRow, price, pricesBook } from './testing'
 
 vi.mock('@/api/queries', async (importOriginal) => ({
@@ -176,7 +181,8 @@ describe('Price list', () => {
     })
     const reg = useCommandRegistry()
     expect(reg.byId('commodity.editOnlinePrice')?.available()).toBe(true)
-    await userEvent.click(screen.getByRole('button', { name: 'Edit…' }))
+    const online = screen.getByRole('region', { name: 'Online price' })
+    await userEvent.click(within(online).getByRole('button', { name: 'Edit…' }))
     await settle()
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
     await settle()
@@ -200,5 +206,161 @@ describe('Price list', () => {
     void useCommandRegistry().byId('commodity.editOnlinePrice')?.run()
     await settle()
     expect(screen.getByRole('dialog', { name: 'Edit online price' })).toBeTruthy()
+  })
+})
+
+/** A security's page, mounted on its own (FEAT-COMMODITIES 3). */
+async function openSecurity(
+  id: string,
+  over: MockHandlers = {},
+  securities = [SECURITY.VWCE, SECURITY.ISIN_ONLY],
+) {
+  const handlers = SECURITY.securityHandlers(
+    {
+      price_list: () => ({ total: 0, offset: 0, rows: [], lookup: NO_LOOKUP }),
+      price_update_row: () => ac1Rows()[1]!,
+      security_usage: () => ({
+        prices: 0,
+        accounts: [
+          { account: 'a-vwce', balance: { amount: '10', commodity: SECURITY.VWCE.id } },
+          { account: 'a-oldf', balance: { amount: '2.375', commodity: SECURITY.VWCE.id } },
+        ],
+      }),
+      list_accounts: () => ({
+        total: SECURITY.SECURITY_ACCOUNTS.length,
+        offset: 0,
+        rows: SECURITY.SECURITY_ACCOUNTS.map((a) =>
+          a.id === 'a-oldf' ? { ...a, hidden: true } : a,
+        ),
+      }),
+      ...over,
+    },
+    securities,
+  )
+  return await mountComponent(PriceListView, { path: `/prices/${id}`, handlers })
+}
+const section = (name: string) => screen.getByRole('region', { name })
+const values = (name: string) =>
+  [...section(name).querySelectorAll('dd')].map((d) => d.textContent.trim())
+
+describe("A security's page", () => {
+  it('FEAT-COMMODITIES-AC19: lists the accounts with balances and marks the hidden one', async () => {
+    const m = await openSecurity(SECURITY.VWCE.id)
+    expect(m.client.calls.find((c) => c.name === 'security_usage')?.request).toEqual({
+      id: SECURITY.VWCE.id,
+      today: '2026-12-09',
+    })
+    const items = within(section('Accounts')).getAllByRole('listitem')
+    expect(items.map((i) => i.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+      'My broker › All-World10.0000 VWCE',
+      'Old broker › Old fundHidden2.3750 VWCE',
+    ])
+    expect(within(items[0]!).getByRole('link').getAttribute('href')).toBe('/accounts/a-vwce')
+  })
+
+  it('says so when there is no account', async () => {
+    await openSecurity(SECURITY.VWCE.id, { security_usage: () => ({ accounts: [], prices: 0 }) })
+    expect(
+      within(section('Accounts')).getByText('No account yet. Create one to track what you own.'),
+    ).toBeTruthy()
+  })
+
+  it('a failed usage says so and tries again', async () => {
+    await openSecurity(SECURITY.VWCE.id, { security_usage: failWith('app.not_found') })
+    expect(within(section('Accounts')).getByRole('button', { name: 'Try again' })).toBeTruthy()
+  })
+
+  it('FEAT-COMMODITIES-AC19: shows the details, with "—" for what is missing', async () => {
+    await openSecurity(SECURITY.ISIN_ONLY.id)
+    expect(values('Details')).toEqual([SECURITY.ISIN_ONLY.name, '—', 'IE00B4L5Y983', '—', '4'])
+    await userEvent.click(within(section('Details')).getByRole('button', { name: 'Edit…' }))
+    expect(useSecurityDialogs().open).toEqual({ kind: 'edit', id: SECURITY.ISIN_ONLY.id })
+  })
+
+  it('FEAT-COMMODITIES-AC19: links back to Securities above the title', async () => {
+    await openSecurity(SECURITY.VWCE.id)
+    expect(screen.getByRole('link', { name: 'Securities' }).getAttribute('href')).toBe(
+      '/securities',
+    )
+  })
+
+  it('offers Edit and Delete in the menu and as commands', async () => {
+    await openSecurity(SECURITY.VWCE.id)
+    expect(useCommandRegistry().byId('security.edit')?.available()).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete security…' }))
+    expect(useSecurityDialogs().open).toEqual({ kind: 'delete', id: SECURITY.VWCE.id })
+  })
+
+  it('FEAT-COMMODITIES-AC17: a currency has none of this, and its usage is never asked', async () => {
+    const m = await openSecurity(SECURITY.EURO.id)
+    expect(screen.queryByRole('region', { name: 'Details' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Accounts' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Securities' })).toBeNull()
+    expect(useCommandRegistry().byId('security.edit')?.available()).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    expect(screen.queryByRole('menuitem', { name: 'Edit security…' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Delete security…' })).toBeNull()
+    expect(m.client.calls.filter((c) => c.name === 'security_usage')).toEqual([])
+  })
+
+  it('says "not found" once the security is gone from the book', async () => {
+    let gone = false
+    const m = await openSecurity(SECURITY.VWCE.id, {
+      list_commodities: () => {
+        const rows = gone ? [SECURITY.EURO] : [SECURITY.EURO, SECURITY.VWCE]
+        return { total: rows.length, offset: 0, rows }
+      },
+    })
+    gone = true
+    await m.queryClient.invalidateQueries()
+    await settle()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/not found/i)
+  })
+})
+
+// The shell's part: it loads the list's view and moves the focus after the navigation.
+describe('focus after deleting from the page', () => {
+  async function deleteFromPage(prices: number) {
+    let gone = false
+    const handlers = SECURITY.securityHandlers({
+      list_commodities: () => {
+        const rows = gone ? [SECURITY.EURO] : [SECURITY.EURO, SECURITY.VWCE]
+        return { total: rows.length, offset: 0, rows }
+      },
+      securities_page: (r) =>
+        SECURITY.securitiesPage(
+          gone ? [SECURITY.securityRow(SECURITY.ACME)] : [SECURITY.securityRow(SECURITY.VWCE)],
+        )(r),
+      security_usage: () => ({ accounts: [], prices }),
+      price_list: () => ({ total: 0, offset: 0, rows: [], lookup: NO_LOOKUP }),
+      price_update_row: () => ac1Rows()[1]!,
+      delete_commodity: () => {
+        gone = true
+        return { value: null, seq: 1 }
+      },
+      peek_undo: () => null,
+      peek_redo: () => null,
+    })
+    await mountShell({ path: `/prices/${SECURITY.VWCE.id}`, handlers })
+    await settle()
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete security…' }))
+    await settle()
+  }
+  const heading = () => screen.getByRole('heading', { level: 1, name: 'Securities' })
+
+  it('FEAT-COMMODITIES-AC20: the list heading has it when deleted at once', async () => {
+    await deleteFromPage(0)
+    expect(document.activeElement).toBe(heading())
+  })
+
+  it('FEAT-COMMODITIES-AC20: the list has it after confirming', async () => {
+    await deleteFromPage(3)
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete security' }),
+    )
+    await settle()
+    expect(document.activeElement).toBe(heading())
   })
 })
