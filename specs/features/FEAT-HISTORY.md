@@ -203,7 +203,8 @@ changes** needs a list of changes to reconciled transactions (FEAT-RECONCILE AC1
      type (DOM-PRICE).
    - **Book:** the book's name; the book settings' default currency, fiscal year start,
      price policy and the two staleness limits.
-   - **Commodity:** its symbol and smallest unit.
+   - **Commodity:** its name, symbol, ISIN, exchange (`OTHER` shows as "—") and smallest
+     unit.
 4. **References to other items** (a split's account, an account's parent, a price's
    commodity) are shown by their current name. If that item no longer exists, by its
    name in the most recent recorded state, followed by "(deleted)".
@@ -456,7 +457,7 @@ Go to transaction
   now).
 - Exporting the history or audit trail (DOM-HISTORY out of scope; FEAT-EXPORT).
 - History of commodities and securities as views of their own. Their changes appear in
-  the book-wide list with type Book, until FEAT-COMMODITIES.
+  the book-wide list with type Book.
 - Automatic or scheduled shortening (DOM-HISTORY resolved question 2).
 - A sidebar entry for History (UX-APP-SHELL resolved question 5).
 
@@ -512,7 +513,7 @@ None.
     shown for transactions, accounts and prices only. (Proposal: as built in M7c: the
     book's name; the book settings' default currency, fiscal year start, price policy and
     the two staleness limits; a commodity's symbol and smallest unit.)
-    _Proposal accepted_
+    _Proposal accepted_. _FEAT-COMMODITIES added a commodity's name, ISIN and exchange._
 11. **Reconcile chip without a reconciliation.** When the account has never been
     reconciled and no shortened history hides one, section 6 doesn't say what the chip
     reads. (Proposal: as built, "Reconciled transactions in {account} changed since an

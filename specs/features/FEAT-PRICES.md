@@ -78,7 +78,8 @@ the drill-down for corrections.
 
 1. **View header:** the title "Prices". The primary action is **Fetch prices**
    (FEAT-PRICE-PROVIDERS 4.1). The overflow menu
-   holds **Show all currencies and securities** (3.8) and **Add a price…** (section 5).
+   holds **Show all currencies and securities** (3.8), **Add a price…** (section 5), and
+   **Add security…** and **Manage securities** (FEAT-COMMODITIES 1.1 and 2.1).
 2. **Date bar** below the header: "Prices on" with an `KDateInput`, default today. It
    applies to every price entered in this view. A date later than today is rejected
    with "Prices can't be dated in the future." (resolved question 4). Changing the
@@ -133,13 +134,14 @@ policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its da
    field. If the commodity isn't held (no row), the view shows all commodities (3.8)
    and focuses that row.
 8. **Show all currencies and securities:** a toggle in the overflow menu. It adds rows
-   for every commodity that isn't held but has prices or is used by an account (for
-   example sold funds), below the held ones, under the heading "Not held". This is a
-   per-device preference.
+   for every security that isn't held (for example sold funds, or one just added), and
+   every currency that isn't held but has prices or is used by an account, below the held
+   ones, under the heading "Not held". This is a per-device preference.
 9. **Empty state** (nothing held): "You don't hold any securities or foreign currencies,
    so there are no prices to update." with **Show all currencies and securities**, and
    **Add a price…** as secondary actions. If the book has no securities and no other
-   currencies at all, only **Add a price…** is offered.
+   currencies at all, only **Add a price…** and **Add security…** are offered. With
+   securities or other currencies, **Add security…** is offered too.
 10. **Loading and errors:** `KSkeleton` rows while loading. A failed query shows an
     `KInlineMessage` with **Try again**. A failed save keeps the typed value in the field
     with the error message (P8), and nothing else in the view changes.
@@ -180,12 +182,16 @@ policy)` (DOM-PRICE rule 6), as "1 VWCE = 98.41 EUR" (NFR-I18N 3.4), with its da
    worth." with **Add price**.
 7. **Online price:** a section above the list shows the commodity's price provider, ISIN
    and parameters, with **Edit…** (FEAT-PRICE-PROVIDERS 5.1).
+8. **Securities:** a security's page also has its Details and Accounts, a link to
+   Securities above the title, and **Edit security…** and **Delete security…** in the
+   overflow menu (FEAT-COMMODITIES 3).
 
 ### 5. Add or edit a price
 
 1. An `KDialog` "Add a price" or "Edit price", with:
    - **Security or currency** (`KCombobox`; expert: Commodity): fixed when opened from a
-     price list or an existing price. Otherwise required.
+     price list or an existing price. Otherwise required, with **Add security…** below it
+     (FEAT-COMMODITIES 5.1).
    - **Price in** (`KCombobox` of currencies): default as in 3.5. Must differ from the
      security or currency being priced (DOM-PRICE rule 1).
    - **Date** (`KDateInput`): default today (in the Update prices view: its chosen date).
@@ -331,8 +337,6 @@ Prices on [09.12.2026]
 
 ## Out of scope
 
-- Creating, renaming or deleting securities (a future FEAT-COMMODITIES; until then
-  FEAT-ACCOUNTS' inline "Add security…").
 - Price charts. FEAT-REPORTS-CUSTOM may add them.
 - Importing price files (CSV of quotes). A later import spec may add them.
 - Changing the book's price policy and stale thresholds. They are book settings

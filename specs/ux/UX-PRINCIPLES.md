@@ -56,7 +56,8 @@ Each principle has rules (**must**) that feature specs and reviews check against
   uses it (the **Split** button, "Split across several categories"); the noun stays out.
 - Expert mode additionally shows: debit/credit columns and raw signs, account classes,
   all splits expanded (FEAT-REGISTER 2.7), commodity namespaces, price sources, and
-  history details.
+  history details. Plain mode shows a namespace only as "Exchange", in a security's
+  details and form (FEAT-COMMODITIES).
 - Transactions with more than two splits are fully usable in plain mode (shown as
   "split across several categories"). Expert mode only changes the presentation.
 

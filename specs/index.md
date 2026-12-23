@@ -64,5 +64,5 @@ Planned and existing specs, in rough dependency order. Status values are defined
 | FEAT-BUDGETS                                             | Budgets                                                        | planned     |
 | FEAT-REPORTS-CUSTOM                                      | Customisable reports and charts                                | planned     |
 | FEAT-INVESTMENTS                                         | Buy/sell/dividend forms, lots and capital gains                | planned     |
-| FEAT-COMMODITIES                                         | Manage securities                                              | planned     |
+| [FEAT-COMMODITIES](features/FEAT-COMMODITIES.md)         | Securities: list, add, edit and delete securities              | accepted    |
 | FEAT-BACKUP                                              | Scheduled backups, "Save a copy as", backup retention          | planned     |

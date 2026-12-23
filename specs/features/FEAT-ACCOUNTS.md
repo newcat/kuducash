@@ -80,20 +80,20 @@ merge undoable single actions.
 
 1. A short-form `KDialog` (UX-APP-SHELL 3.7) with these fields, in order:
 
-   | Field                    | Plain label                      | Rules                                                                                                                                                         |
-   | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | Name                     | Name                             | DOM-ACCOUNT rules 1 and 6. Duplicate check while typing: "There's already an account called 'Groceries' here."                                                |
-   | Type                     | Type                             | Section 1. Expert: Class + Kind                                                                                                                               |
-   | Parent                   | Inside                           | `KCombobox` of accounts of the **same class**, plus "Top level". Placeholder and non-placeholder parents are both allowed                                     |
-   | Currency                 | Currency                         | Currencies (ISO list), plus securities for types that allow them (DOM-ACCOUNT rule 3). Default: the parent's commodity, otherwise the book's default currency |
-   | Starting balance         | Starting balance                 | Asset and Liability types only, and only when creating. Section 4                                                                                             |
-   | Group                    | Use only to group other accounts | Placeholder flag (DOM-ACCOUNT rule 11)                                                                                                                        |
-   | Code                     | Account number                   | Optional; collapsed under "More" in plain mode                                                                                                                |
-   | Description              | Description                      | Optional; under "More"                                                                                                                                        |
-   | Notes                    | Notes                            | Optional; under "More"                                                                                                                                        |
-   | Hidden                   | Hide from lists                  | Edit only (section 6)                                                                                                                                         |
-   | Statement account number | Statement account number         | Expert mode, edit only; editable and clearable (FEAT-IMPORT-BANK 10.3)                                                                                        |
-   | CSV layout               | CSV layout                       | Expert mode, edit only, when saved: "Saved" with **Forget layout** (undoable, FEAT-IMPORT-CSV 5.4)                                                            |
+   | Field                    | Plain label                      | Rules                                                                                                                                                                                                                          |
+   | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | Name                     | Name                             | DOM-ACCOUNT rules 1 and 6. Duplicate check while typing: "There's already an account called 'Groceries' here."                                                                                                                 |
+   | Type                     | Type                             | Section 1. Expert: Class + Kind                                                                                                                                                                                                |
+   | Parent                   | Inside                           | `KCombobox` of accounts of the **same class**, plus "Top level". Placeholder and non-placeholder parents are both allowed                                                                                                      |
+   | Currency                 | Currency                         | Currencies (ISO list), plus securities for types that allow them (DOM-ACCOUNT rule 3). Default: the parent's commodity, otherwise the book's default currency. **Add security…** and the Investment hint: FEAT-COMMODITIES 5.2 |
+   | Starting balance         | Starting balance                 | Asset and Liability types only, and only when creating. Section 4                                                                                                                                                              |
+   | Group                    | Use only to group other accounts | Placeholder flag (DOM-ACCOUNT rule 11)                                                                                                                                                                                         |
+   | Code                     | Account number                   | Optional; collapsed under "More" in plain mode                                                                                                                                                                                 |
+   | Description              | Description                      | Optional; under "More"                                                                                                                                                                                                         |
+   | Notes                    | Notes                            | Optional; under "More"                                                                                                                                                                                                         |
+   | Hidden                   | Hide from lists                  | Edit only (section 6)                                                                                                                                                                                                          |
+   | Statement account number | Statement account number         | Expert mode, edit only; editable and clearable (FEAT-IMPORT-BANK 10.3)                                                                                                                                                         |
+   | CSV layout               | CSV layout                       | Expert mode, edit only, when saved: "Saved" with **Forget layout** (undoable, FEAT-IMPORT-CSV 5.4)                                                                                                                             |
 
 2. **Choosing a type limits the parent list** to accounts of the matching class.
    Choosing a parent first makes a type of the parent's class the default, but every type
@@ -330,9 +330,7 @@ only for accounts it offers it for), Rename, Move to…, Merge into…, Hide, De
 ## Out of scope
 
 - Book creation and starter account templates (FEAT-BOOK-CREATE).
-- The price editor (FEAT-PRICES) and creating securities (a future FEAT-COMMODITIES;
-  until then, securities come from import or expert-mode creation inline in the
-  Currency field: "Add security…").
+- The price editor (FEAT-PRICES) and managing securities (FEAT-COMMODITIES).
 - Manual ordering of accounts.
 - Bulk editing several accounts at once.
 - Account-level budgets and goals.
@@ -361,7 +359,7 @@ None.
 5. **Security creation before FEAT-COMMODITIES.** Allow "Add security…" inline in the
    Currency field in expert mode only? (Proposal: yes, with namespace, symbol, name and
    scale per DOM-MONEY rule 1.)
-   _Proposal accepted_
+   _Proposal accepted_. _Superseded by FEAT-COMMODITIES 5.2: available in both modes._
 6. **Starting balance for security accounts.** An account holding a security (an
    Investment in VWCE) has no Starting balance field, and the core refuses one
    (`account.starting_balance_needs_currency`). An opening position needs a price and a

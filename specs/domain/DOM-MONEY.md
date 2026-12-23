@@ -47,8 +47,13 @@ keeps the exactness and is simpler to reason about, display and store.
 4. **Changing scale:** a commodity's scale may be _increased_ at any time. It may be
    _decreased_ only if every stored amount and value in that commodity is exactly
    representable at the new scale. Otherwise the change is rejected with a list of the
-   offending transactions. Currency scales follow ISO and cannot be changed.
-5. A commodity referenced by any account, transaction or price cannot be deleted.
+   offending transactions. "Every stored amount and value" includes the last and pending
+   statement balances of accounts in the commodity. Currency scales follow ISO and cannot
+   be changed.
+5. A commodity referenced by any account or transaction can't be deleted. A currency
+   referenced by a price can't be deleted either. Deleting a security deletes its prices in
+   the same command (FEAT-COMMODITIES 4.4).
+   _(Rules 4 and 5 were amended with the acceptance of FEAT-COMMODITIES.)_
 
 ### Money
 
