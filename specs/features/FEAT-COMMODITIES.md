@@ -186,8 +186,7 @@ KuduCash says so where it matters (2.5, 5.2).
    - **Used by an account:** not possible. A dialog says why: "VWCE can't be deleted,
      because these accounts use it:", with links to the accounts, and the button **Close**.
      Accounts without transactions can be deleted first (FEAT-ACCOUNTS 7).
-   - **Not used by an account, but with prices:** a confirmation (`KConfirmDialog`,
-     destructive): "Delete VWCE and its 24 prices?" with **Delete security** and
+   - **Not used by an account, but with prices:** a confirmation (`KDialog`): "Delete VWCE and its 24 prices?" with **Delete security** and
      **Cancel**.
    - **Neither:** deleted at once.
 
