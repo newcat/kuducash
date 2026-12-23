@@ -198,7 +198,9 @@ describe('adding a security', () => {
     await type('Exchange', 'currency')
     await click(button('More'))
     await save()
-    expect(describedBy('Exchange')).toContain('This name is reserved for currencies.')
+    expect(describedBy('Exchange')).toContain(
+      'This name is reserved for currencies. Choose another one.',
+    )
     expect(document.activeElement).toBe(field('Exchange'))
   })
 

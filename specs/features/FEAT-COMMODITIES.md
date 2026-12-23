@@ -115,7 +115,7 @@ KuduCash says so where it matters (2.5, 5.2).
    - The exchange is stored in uppercase, with every character other than `A–Z`, `0–9` and
      `_` replaced by `_`, as FEAT-IMPORT-GNUCASH 4.3 does ("NYSE Arca" → `NYSE_ARCA`).
      With no exchange, the namespace is `OTHER`. The form shows `OTHER` as an empty field.
-   - `CURRENCY` is refused as an exchange: "This name is reserved for currencies."
+   - `CURRENCY` is refused as an exchange: "This name is reserved for currencies. Choose another one."
 4. **Duplicates:**
    - The same symbol in the same exchange is refused (DOM-MONEY rule 1), on the Symbol
      field: "You already have {name} with the symbol {symbol}. Use another symbol or

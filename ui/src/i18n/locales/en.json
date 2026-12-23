@@ -422,11 +422,11 @@
     },
     "security": {
       "isin_or_symbol_required": "Enter an ISIN or a symbol.",
-      "reserved_exchange": "This name is reserved for currencies.",
+      "reserved_exchange": "This name is reserved for currencies. Choose another one.",
       "price_count_changed": "The number of prices for this security is now {count}, so nothing was deleted. Check the number and try again.",
       "not_a_security": "Only a security can be changed. Currencies are built in.",
-      "statement_needs_places": "An account's statement balance needs more decimal places.",
-      "unchanged": "Nothing changed, so there is nothing to save."
+      "statement_needs_places": "An account's statement balance needs more decimal places. Keep at least as many decimal places.",
+      "unchanged": "Nothing changed, so there is nothing to save. Change a field, or choose Cancel."
     },
     "price_provider": {
       "approvals_unwritable": "This device couldn't save which providers it approved. Check that the app can write to its settings folder, then try again.",

@@ -422,11 +422,11 @@
     },
     "security": {
       "isin_or_symbol_required": "Geben Sie eine ISIN oder ein Symbol ein.",
-      "reserved_exchange": "Dieser Name ist für Währungen reserviert.",
+      "reserved_exchange": "Dieser Name ist für Währungen reserviert. Wählen Sie einen anderen.",
       "price_count_changed": "Die Anzahl der Kurse dieses Wertpapiers ist jetzt {count}, daher wurde nichts gelöscht. Prüfen Sie die Anzahl und versuchen Sie es erneut.",
       "not_a_security": "Nur ein Wertpapier kann geändert werden. Währungen sind fest vorgegeben.",
-      "statement_needs_places": "Der Auszugssaldo eines Kontos braucht mehr Nachkommastellen.",
-      "unchanged": "Es hat sich nichts geändert, daher gibt es nichts zu speichern."
+      "statement_needs_places": "Der Auszugssaldo eines Kontos braucht mehr Nachkommastellen. Behalten Sie mindestens so viele Nachkommastellen.",
+      "unchanged": "Es hat sich nichts geändert, daher gibt es nichts zu speichern. Ändern Sie ein Feld oder wählen Sie Abbrechen."
     },
     "price_provider": {
       "approvals_unwritable": "Dieses Gerät konnte nicht speichern, welche Anbieter es freigegeben hat. Prüfen Sie, ob die App in ihren Einstellungsordner schreiben darf, und versuchen Sie es erneut.",
