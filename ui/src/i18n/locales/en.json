@@ -234,6 +234,15 @@
     },
     "commodity": {
       "edit_online_price": "Edit online price…"
+    },
+    "securities": {
+      "open": "Securities"
+    },
+    "security": {
+      "add": "Add security…",
+      "delete": "Delete security…",
+      "edit": "Edit security…",
+      "synonyms": "ETF fund stock share symbol ticker crypto"
     }
   },
   "drafts": {
@@ -2712,6 +2721,18 @@
       "statement_places": "The statement balance of {account} needs more decimal places.",
       "symbol": "Symbol",
       "symbol_help": "The short trading code, such as VWCE"
+    },
+    "delete": {
+      "blocked": "{symbol} can't be deleted, because these accounts use it:",
+      "close": "Close",
+      "confirm": "Delete {symbol} and its price? | Delete {symbol} and its {count} prices?",
+      "submit": "Delete security",
+      "title": "Delete security"
+    },
+    "toast": {
+      "added": "Added {name}",
+      "deleted": "Deleted {name}",
+      "open_account": "Open account"
     }
   }
 }

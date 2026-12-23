@@ -36,6 +36,7 @@ const bookItems = computed(() =>
     'settings.open',
     'history.open',
     'prices.open',
+    'securities.open',
     'book.lock',
     'book.lockEverywhere',
     'book.close',

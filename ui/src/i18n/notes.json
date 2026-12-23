@@ -259,5 +259,9 @@
   "securities.form.blocked": "Plural: singular | plural. {count}: the number of transactions.",
   "securities.form.duplicate": "{name}: the existing security's name; {symbol}: its symbol, e.g. VWCE.",
   "securities.form.same_isin": "{name}: the existing security's name.",
-  "securities.form.statement_places": "{account}: the account's name."
+  "securities.form.statement_places": "{account}: the account's name.",
+  "securities.delete.blocked": "{symbol}: the security's symbol, e.g. VWCE. A list of accounts follows.",
+  "securities.delete.confirm": "Plural: one price | several. {symbol}: the security's symbol, e.g. VWCE; {count}: the number of prices.",
+  "securities.toast.added": "{name}: the new security's name.",
+  "securities.toast.deleted": "{name}: the deleted security's name."
 }

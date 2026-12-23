@@ -260,4 +260,18 @@ describe('sidebar values', () => {
     await settle()
     expect(router.currentRoute.value.path).toBe('/history')
   })
+
+  it('the book menu lists Securities after Update prices, and G then S opens them', async () => {
+    const { router } = await mountShell({ path: '/overview' })
+    await userEvent.click(screen.getByRole('button', { name: /Household/ }))
+    await settle()
+    const labels = screen.getAllByRole('menuitem').map((m) => m.textContent.trim())
+    const at = (label: string) => labels.findIndex((l) => l.startsWith(label))
+    expect(at('Securities')).toBe(at('Update prices') + 1)
+    await userEvent.keyboard('{Escape}')
+    await settle()
+    await userEvent.keyboard('gs')
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/securities')
+  })
 })

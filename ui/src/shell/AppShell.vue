@@ -8,6 +8,7 @@ import { queryKeys } from '@/api/queries'
 import { globalCommands } from '@/commands/global'
 import { historyCommands } from '@/features/history/commands'
 import { pricesCommands } from '@/features/prices/commands'
+import { securitiesCommands } from '@/features/securities/commands'
 import { cycleRegion, installKeyboard } from '@/commands/keyboard'
 import { useCommandRegistry } from '@/commands/registry'
 import CommandPalette from '@/commands/palette/CommandPalette.vue'
@@ -196,6 +197,7 @@ const stopOpenDrop = platform.onFileDrop((paths) => {
 const unregisterPrefs = registry.register(prefsCommands(prefs))
 const unregisterHistory = registry.register(historyCommands({ router, shell }))
 const unregisterPrices = registry.register(pricesCommands({ router, shell }))
+const unregisterSecurities = registry.register(securitiesCommands({ router, shell }))
 const unregisterProtection = registry.register(
   protectionCommands({
     client,
@@ -310,6 +312,7 @@ onBeforeUnmount(() => {
   stopOpenDrop()
   unregisterHistory()
   unregisterPrices()
+  unregisterSecurities()
   unregisterProtection()
   installUndo(null)
   stopListening()

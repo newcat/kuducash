@@ -11,6 +11,7 @@ import AccountDialogHost from '@/features/accounts/AccountDialogHost.vue'
 import TargetAccountDialogHost from '@/features/import-bank/TargetAccountDialogHost.vue'
 import PriceDialogHost from '@/features/prices/PriceDialogHost.vue'
 import StatementDialogHost from '@/features/reconcile/StatementDialogHost.vue'
+import SecurityDialogHost from '@/features/securities/SecurityDialogHost.vue'
 import { usePrefsStore } from '@/stores/prefs'
 import { NARROW_MAX, useShellStore } from '@/stores/shell'
 import Sidebar from './Sidebar.vue'
@@ -98,6 +99,7 @@ function skipToMain(e: Event) {
     <AccountDialogHost />
     <StatementDialogHost />
     <PriceDialogHost />
+    <SecurityDialogHost />
     <TargetAccountDialogHost />
   </div>
 </template>
