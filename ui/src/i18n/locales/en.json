@@ -324,7 +324,7 @@
       "batch": "One of the transactions couldn't be saved, so none were. Check the marked transaction and try again.",
       "book_busy": "The book is being rewritten and can only be read right now. Try again when it's finished.",
       "book_closed": "This book was closed. Open it again to continue.",
-      "commodity_in_use": "This currency or security is still used by accounts or transactions. Remove those uses first.",
+      "commodity_in_use": "This currency or security is still used by accounts, transactions or prices. Remove those uses first.",
       "compaction_in_future": "The history can only be shortened up to today. Choose an earlier date.",
       "cutoff_not_on_date": "That date can't be used to shorten the history. Choose another date.",
       "derived_price": "This exchange rate comes from a transaction. Change the transaction instead.",
