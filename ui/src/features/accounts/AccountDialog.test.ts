@@ -12,6 +12,7 @@ import { mountComponent } from '@/test/mount'
 import { expectNoForbiddenTerm } from '@/test/terms'
 import AccountDialogHost from './AccountDialogHost.vue'
 import { useAccountDialogs } from './dialogs'
+import * as SECURITY from '../securities/testing'
 
 const EUR: CommodityDto = {
   id: 'c-eur',
@@ -451,18 +452,22 @@ describe('Add / Edit account dialog', () => {
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
-  it('expert "Add security…" opens SecurityDialog and selects the created security', async () => {
-    const ACME: CommodityDto = {
-      id: 'c-acme',
-      namespace: 'NYSE',
-      symbol: 'ACME',
-      name: 'Acme Corp',
-      scale: 0,
-      is_currency: false,
-      isin: null,
-      price_provider: null,
-      provider_params: [],
-    }
+  const HINT =
+    'For a fund or stock, choose the security itself. Each security needs its own account.'
+  const addSecurity = () => within(dialog()).queryByRole('button', { name: 'Add security…' })
+
+  it('FEAT-COMMODITIES-AC3: plain Investment offers Add security… with a hint, Bank account neither', async () => {
+    await open()
+    await runCommand('account.new')
+    expect(addSecurity()).toBeNull()
+    expect(within(dialog()).queryByText(HINT)).toBeNull()
+    await choose('Type', 'Investment')
+    expect(addSecurity()).toBeTruthy()
+    expect(within(dialog()).getByText(HINT)).toBeTruthy()
+  })
+
+  it('FEAT-COMMODITIES-AC11: the security added from the dialog is its currency, without an account section', async () => {
+    const ACME: CommodityDto = { ...VWCE, id: 'c-acme', symbol: 'ACME', name: 'Acme Corp' }
     let commodities = [EUR, VWCE]
     const { client } = await open({
       list_commodities: () => ({ total: commodities.length, offset: 0, rows: commodities }),
@@ -471,24 +476,41 @@ describe('Add / Edit account dialog', () => {
         return committed({ security: ACME, account: null })
       },
     })
-    usePrefsStore().set('expert', true)
     await runCommand('account.new')
-    await choose('Kind', 'Investment')
-    await userEvent.click(within(dialog()).getByRole('button', { name: 'Add security…' }))
+    await userEvent.type(field('Name'), 'My Acme')
+    await choose('Type', 'Investment')
+    await userEvent.click(addSecurity() as HTMLElement)
     await settle()
     const security = screen.getByRole('dialog', { name: 'Add security' })
-    await userEvent.type(within(security).getByLabelText('Exchange'), 'NYSE')
+    expect(within(security).queryByLabelText('Create an account to track what you own')).toBeNull()
     await userEvent.type(within(security).getByLabelText('Name'), 'Acme Corp')
     await userEvent.type(within(security).getByLabelText('Symbol'), 'ACME')
-    await userEvent.clear(within(security).getByLabelText('Decimal places'))
-    await userEvent.type(within(security).getByLabelText('Decimal places'), '0')
     await userEvent.click(within(security).getByRole('button', { name: 'Add security' }))
     await settle()
-    expect(client.calls.find((c) => c.name === 'create_security')?.request).toEqual({
-      draft: { name: 'Acme Corp', isin: null, symbol: 'ACME', namespace: 'NYSE', scale: 0 },
+    expect(client.calls.find((c) => c.name === 'create_security')?.request).toMatchObject({
       account: null,
     })
     expect(screen.queryByRole('dialog', { name: 'Add security' })).toBeNull()
-    expect((field('Currency') as HTMLInputElement).value).toContain('ACME')
+    expect(val(field('Currency'))).toContain('ACME')
+    expect(val(field('Name'))).toBe('My Acme')
+    expect(document.activeElement).toBe(addSecurity())
+    // A parent chosen afterwards doesn't take the security away.
+    await choose('Inside', 'Checking')
+    expect(val(field('Currency'))).toContain('ACME')
+  })
+
+  it('FEAT-COMMODITIES-AC3: opened for a security, it is Investment in it, inside the broker', async () => {
+    await open({
+      list_accounts: () => ({
+        total: SECURITY.SECURITY_ACCOUNTS.length,
+        offset: 0,
+        rows: SECURITY.SECURITY_ACCOUNTS,
+      }),
+    })
+    useAccountDialogs().openAdd({ security: VWCE.id })
+    await settle()
+    expect(field('Type').textContent).toContain('Investment')
+    expect(val(field('Currency'))).toContain('VWCE')
+    expect(val(field('Inside'))).toBe('My broker')
   })
 })

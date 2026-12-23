@@ -7,6 +7,8 @@ import { useCommandRegistry } from '@/commands/registry'
 import { mountComponent } from '@/test/mount'
 import { useSecurityDialogs } from '../securities/dialog'
 import * as SECURITY from '../securities/testing'
+import { useAccountDialogs } from '../accounts/dialogs'
+import { useConnectionStore } from '@/stores/connection'
 import { BANK_ROW } from '../price-providers/testing'
 import { resetToasts } from '@/design-system/components/toast'
 import PriceListView from './PriceListView.vue'
@@ -263,6 +265,25 @@ describe("A security's page", () => {
     expect(
       within(section('Accounts')).getByText('No account yet. Create one to track what you own.'),
     ).toBeTruthy()
+  })
+
+  it('FEAT-COMMODITIES-AC3: Create account… asks for the account dialog with this security', async () => {
+    await openSecurity(SECURITY.VWCE.id)
+    await userEvent.click(
+      within(section('Accounts')).getByRole('button', { name: 'Create account…' }),
+    )
+    expect(useAccountDialogs().open).toMatchObject({ kind: 'add', security: SECURITY.VWCE.id })
+  })
+
+  it('FEAT-COMMODITIES 4.5: a read-only book disables Create account…', async () => {
+    await openSecurity(SECURITY.VWCE.id)
+    useConnectionStore().rewriting = true
+    await settle()
+    expect(
+      within(section('Accounts')).getByRole<HTMLButtonElement>('button', {
+        name: 'Create account…',
+      }).disabled,
+    ).toBe(true)
   })
 
   it('a failed usage says so and tries again', async () => {

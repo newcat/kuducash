@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import { KuduCashError } from '@/api/errors'
-import type { DateText, DecimalText, PriceDto } from '@/api/generated/types'
+import type { CreatedSecurityDto, DateText, DecimalText, PriceDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday, queryKeys, useAllCommodities, useBookOverview } from '@/api/queries'
 import type { ComboOption } from '@/design-system/components/menu'
@@ -16,6 +16,7 @@ import KField from '@/design-system/components/KField.vue'
 import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import KSkeleton from '@/design-system/components/KSkeleton.vue'
 import KAmountInput from '@/design-system/components/KAmountInput.vue'
+import SecurityDialog from '@/features/securities/SecurityDialog.vue'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatPrice } from '@/i18n/format/money'
@@ -152,6 +153,13 @@ const replaceText = computed(() => {
     : null
 })
 
+// "Add security…" below the field (FEAT-COMMODITIES 5.1); what is typed here stays.
+const addingSecurity = ref(false)
+function securityCreated(r: CreatedSecurityDto): void {
+  addingSecurity.value = false
+  commodity.value = r.security.id
+}
+
 const errors = ref<{
   commodity?: string
   currency?: string
@@ -277,6 +285,11 @@ const currencyView = computed<CommodityView | null>(() => {
           :label="commodityLabel"
           :disabled="fixed"
         />
+        <div v-if="!fixed">
+          <KButton :disabled="connection.readOnly" @click="addingSecurity = true">{{
+            t('command.security.add')
+          }}</KButton>
+        </div>
       </KField>
       <KField :label="t('prices.dialog.price_in')" :error="errors.currency ?? ''">
         <KCombobox
@@ -318,6 +331,12 @@ const currencyView = computed<CommodityView | null>(() => {
       </footer>
     </form>
   </KDialog>
+  <SecurityDialog
+    v-if="addingSecurity"
+    with-account
+    @close="addingSecurity = false"
+    @created="securityCreated"
+  />
 </template>
 
 <style scoped>

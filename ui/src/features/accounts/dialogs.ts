@@ -8,6 +8,8 @@ export type AccountDialogState =
       parent: string | null
       /** The name typed where the dialog was opened from. */
       name?: string
+      /** The security the new account is for (FEAT-COMMODITIES 3.4). */
+      security?: string
       /** Opened from an entry: creating returns there instead of opening the account. */
       returnTo?: 'entry'
     }
@@ -26,8 +28,13 @@ export const useAccountDialogs = defineStore('accountDialogs', {
     renaming: null as string | null,
   }),
   actions: {
-    openAdd(opts: { category?: boolean; parent?: string } = {}) {
-      this.open = { kind: 'add', category: opts.category ?? false, parent: opts.parent ?? null }
+    openAdd(opts: { category?: boolean; parent?: string; security?: string } = {}) {
+      this.open = {
+        kind: 'add',
+        category: opts.category ?? false,
+        parent: opts.parent ?? null,
+        ...(opts.security === undefined ? {} : { security: opts.security }),
+      }
     },
     /**
      * "Create category…" from an entry (FEAT-REGISTER 5.7, FEAT-ACCOUNTS 2.4): the add dialog

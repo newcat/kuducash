@@ -1398,7 +1398,7 @@
       "parent_reset": "'Inside' is back to Top level, because {parent} holds a different type.",
       "currency": "Currency",
       "currency_locked": "The currency can't change because this account has transactions.",
-      "add_security": "Add security…",
+      "currency_investment": "For a fund or stock, choose the security itself. Each security needs its own account.",
       "starting_balance": "Starting balance",
       "direction": "Direction",
       "as_of": "As of",
@@ -2298,7 +2298,8 @@
     "load_error": "The prices couldn't be loaded. Check the connection and try again.",
     "load_more": "Show more",
     "menu": {
-      "more": "More actions"
+      "more": "More actions",
+      "manage_securities": "Manage securities"
     },
     "new_price_for": "New price for {symbol} in {currency}",
     "no_price_yet": "No price yet",
@@ -2757,7 +2758,8 @@
     "accounts": {
       "title": "Accounts",
       "empty": "No account yet. Create one to track what you own.",
-      "load_error": "The accounts couldn't be loaded."
+      "load_error": "The accounts couldn't be loaded.",
+      "create": "Create account…"
     }
   }
 }

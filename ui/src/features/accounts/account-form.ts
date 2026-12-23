@@ -110,6 +110,21 @@ export function showsStartingBalance(
   return c.kind === 'currency' || commodities.find((x) => x.id === c.id)?.is_currency === true
 }
 
+/**
+ * The currency of a new account once it is put inside `parent` (FEAT-ACCOUNTS 2.1): a chosen
+ * security stays, a currency gives way to the parent's commodity (FEAT-COMMODITIES 2.7).
+ */
+export function currencyAfterParent(
+  current: CommodityChoiceDto,
+  parent: AccountDto,
+  commodities: readonly CommodityDto[],
+): CommodityChoiceDto {
+  const security =
+    current.kind === 'existing' &&
+    commodities.find((c) => c.id === current.id)?.is_currency === false
+  return security ? current : { kind: 'existing', id: parent.commodity }
+}
+
 const directionFor = (cls: AccountClassDto, kind: AccountKindDto): Direction => {
   const t = typeOf(cls, kind)
   return t && t.directions !== null && t.directions !== 'asset' ? 'minus' : 'plus'
@@ -120,6 +135,8 @@ export function initialForm(opts: {
   account?: AccountDto
   parent?: AccountDto
   category?: boolean
+  /** Create: the security the account is for (FEAT-COMMODITIES 3.4). */
+  security?: string
   defaultCurrency: string
 }): AccountForm {
   const a = opts.account
@@ -145,11 +162,13 @@ export function initialForm(opts: {
   }
   const p = opts.parent
   // A new account takes the parent's class; its first plain type, or the class's first kind.
-  const type: AccountType | null = p
-    ? (typesFor(p, false)[0] ?? null)
-    : opts.category
-      ? (ACCOUNT_TYPES.find((t) => t.key === 'spending') ?? null)
-      : accountType('bank')
+  const type: AccountType | null = opts.security
+    ? accountType('investment')
+    : p
+      ? (typesFor(p, false)[0] ?? null)
+      : opts.category
+        ? (ACCOUNT_TYPES.find((t) => t.key === 'spending') ?? null)
+        : accountType('bank')
   const cls = p?.class ?? type?.class ?? 'asset'
   const kind = type?.kind ?? KINDS[cls][0] ?? 'other'
   return {
@@ -158,7 +177,7 @@ export function initialForm(opts: {
     cls,
     kind,
     parent: p?.id ?? null,
-    currency: { kind: 'existing', id: p?.commodity ?? opts.defaultCurrency },
+    currency: { kind: 'existing', id: opts.security ?? p?.commodity ?? opts.defaultCurrency },
     startingAmount: null,
     direction: directionFor(cls, kind),
     asOf: localToday(),

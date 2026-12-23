@@ -13,6 +13,10 @@ import { resetToasts } from '@/design-system/components/toast'
 import { announcement } from '@/shell/announce'
 import { expectNoAxeViolations } from '@/test/axe'
 import { PREFS_KEY } from '@/stores/prefs'
+import { useConnectionStore } from '@/stores/connection'
+import { mountComponent } from '@/test/mount'
+import { useSecurityDialogs } from '../securities/dialog'
+import UpdatePricesView from './UpdatePricesView.vue'
 import { EUR, failWith, mountShell, settle, stubLayout } from '@/test/shell'
 import { OLDF, USD, VWCE, ACME, COMMODITIES, ac1Rows, pricesBook, price, money } from './testing'
 
@@ -645,5 +649,43 @@ describe('Fetch prices', () => {
     for (const r of release) r()
     await settle()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fetch prices' }))
+  })
+})
+
+describe('Update prices: securities', () => {
+  async function mount(book = pricesBook()) {
+    return await mountComponent(UpdatePricesView, { path: '/prices', handlers: book.handlers })
+  }
+  async function chooseFromMenu(name: string) {
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name }))
+    await settle()
+  }
+
+  it('FEAT-COMMODITIES-AC3: the menu adds a security and leads to Securities', async () => {
+    const m = await mount()
+    await chooseFromMenu('Add security…')
+    expect(useSecurityDialogs().open).toEqual({ kind: 'add' })
+    await chooseFromMenu('Manage securities')
+    expect(m.router.currentRoute.value.path).toBe('/securities')
+  })
+
+  it('FEAT-COMMODITIES-AC3: the empty state offers Add security…', async () => {
+    await mount(pricesBook({ rows: [], hasPriceable: false }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add security…' }))
+    expect(useSecurityDialogs().open).toEqual({ kind: 'add' })
+  })
+
+  it('FEAT-COMMODITIES 4.5: a read-only book disables Add security…', async () => {
+    await mount(pricesBook({ rows: [] }))
+    useConnectionStore().rewriting = true
+    await settle()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add security…' }).disabled).toBe(
+      true,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    expect(
+      screen.getByRole('menuitem', { name: 'Add security…' }).getAttribute('aria-disabled'),
+    ).toBe('true')
   })
 })

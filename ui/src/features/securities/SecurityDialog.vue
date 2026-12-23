@@ -22,9 +22,9 @@ import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import KTextInput from '@/design-system/components/KTextInput.vue'
 import type { ComboOption } from '@/design-system/components/menu'
 import { useNameTaken } from '@/features/accounts/name-taken'
-import { buildTree, flattenVisible } from '@/shell/tree'
 import { usePrefsStore } from '@/stores/prefs'
 import {
+  assetParents,
   defaultParent,
   emptyForm,
   fieldOfError,
@@ -94,15 +94,7 @@ const accountName = computed({
 })
 
 const TOP = '__top'
-/** The Asset accounts in sidebar order. */
-const parents = computed(() => {
-  const tree = buildTree(accounts.value, {
-    expert: true,
-    showHidden: false,
-    language: prefs.language,
-  })
-  return flattenVisible(tree, new Set(tree.byId.keys())).filter((n) => n.class === 'asset')
-})
+const parents = computed(() => assetParents(accounts.value, prefs.language))
 const parentOptions = computed<ComboOption<string>[]>(() => [
   { value: TOP, label: t('accounts.dialog.top_level') },
   ...parents.value.map((n) => ({ value: n.id, label: n.name, depth: n.depth + 1 })),

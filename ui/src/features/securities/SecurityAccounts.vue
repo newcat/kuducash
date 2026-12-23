@@ -8,19 +8,23 @@ import KButton from '@/design-system/components/KButton.vue'
 import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import KLink from '@/design-system/components/KLink.vue'
 import KSkeleton from '@/design-system/components/KSkeleton.vue'
+import { useAccountDialogs } from '@/features/accounts/dialogs'
 import { useFormat } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatMoney } from '@/i18n/format/money'
 import { buildTree } from '@/shell/tree'
+import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
 import { usageRows } from './present'
 import { useSecurityUsage } from './queries'
 
-/** The accounts in a security, with their own balances (FEAT-COMMODITIES 3.4). */
+/** The accounts in a security, with their own balances, and a new one (FEAT-COMMODITIES 3.4). */
 const props = defineProps<{ security: CommodityDto }>()
 const { t } = useI18n()
 const ctx = useFormat()
 const prefs = usePrefsStore()
+const connection = useConnectionStore()
+const accountDialogs = useAccountDialogs()
 const accounts = useAllAccounts()
 const usage = useSecurityUsage(toRef(() => props.security.id))
 
@@ -57,18 +61,27 @@ const balanceText = (balance: string) =>
       </template>
     </KInlineMessage>
     <KSkeleton v-else-if="pending" :rows="2" />
-    <p v-else-if="rows.length === 0" class="accounts__text">
-      {{ t('securities.accounts.empty') }}
-    </p>
-    <ul v-else class="accounts__list">
-      <li v-for="row in rows" :key="row.id">
-        <span class="accounts__name">
-          <KLink :to="`/accounts/${row.id}`">{{ row.name }}</KLink>
-          <KBadge v-if="row.hidden">{{ t('shell.tree.hidden') }}</KBadge>
-        </span>
-        <span class="accounts__balance">{{ balanceText(row.balance.amount) }}</span>
-      </li>
-    </ul>
+    <template v-else>
+      <p v-if="rows.length === 0" class="accounts__text">
+        {{ t('securities.accounts.empty') }}
+      </p>
+      <ul v-else class="accounts__list">
+        <li v-for="row in rows" :key="row.id">
+          <span class="accounts__name">
+            <KLink :to="`/accounts/${row.id}`">{{ row.name }}</KLink>
+            <KBadge v-if="row.hidden">{{ t('shell.tree.hidden') }}</KBadge>
+          </span>
+          <span class="accounts__balance">{{ balanceText(row.balance.amount) }}</span>
+        </li>
+      </ul>
+      <div>
+        <KButton
+          :disabled="connection.readOnly"
+          @click="accountDialogs.openAdd({ security: security.id })"
+          >{{ t('securities.accounts.create') }}</KButton
+        >
+      </div>
+    </template>
   </section>
 </template>
 

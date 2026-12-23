@@ -27,12 +27,14 @@ import type { ComboOption } from '@/design-system/components/menu'
 import { currencyOptions } from '@/features/book/create/currencies'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { buildTree, flattenVisible } from '@/shell/tree'
+import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
 import {
   allowsSecurity,
   chooseClassKind,
   chooseType,
   CLASSES,
+  currencyAfterParent,
   currencyChoice,
   currencyChoices,
   currencyValue,
@@ -48,6 +50,7 @@ import { ACCOUNT_TYPES, applyTypedSign } from './account-types'
 import type { AccountActions } from './actions'
 import { useNameTaken } from './name-taken'
 import SecurityDialog from '@/features/securities/SecurityDialog.vue'
+import { assetParents, defaultParent } from '@/features/securities/security-form'
 
 /** Add / Edit account (FEAT-ACCOUNTS 2): a short-form dialog. */
 const props = defineProps<{
@@ -59,6 +62,8 @@ const props = defineProps<{
   category?: boolean
   /** Create: the name typed where the dialog was opened from. */
   name?: string
+  /** Create: the security the account is for (FEAT-COMMODITIES 3.4). */
+  security?: string
   /** Create from an entry: return there with the new account (FEAT-ACCOUNTS 2.4). */
   returnTo?: 'entry' | null
   defaultCurrency: string
@@ -76,18 +81,29 @@ const accounts = computed(() => accountsQ.data.value ?? [])
 const byId = computed(() => new Map(accounts.value.map((a) => [a.id, a])))
 const commodities = computed(() => commoditiesQ.data.value ?? [])
 const expert = computed(() => prefs.prefs.expert)
+const connection = useConnectionStore()
 
 const csvId = useId()
 const editing = computed<AccountDto | null>(() =>
   props.mode === 'edit' && props.accountId ? (byId.value.get(props.accountId) ?? null) : null,
 )
+/** The account the new one starts inside: the one asked for, or the usual one for securities. */
+function startParent(): AccountDto | undefined {
+  const id = props.security
+    ? defaultParent(
+        accounts.value,
+        assetParents(accounts.value, prefs.language).map((n) => n.id),
+      )
+    : props.parentId
+  return id ? byId.value.get(id) : undefined
+}
+const parent = startParent()
 const form = ref<AccountForm>(
   initialForm({
     mode: props.mode,
     ...(editing.value ? { account: editing.value } : {}),
-    ...(props.parentId && byId.value.get(props.parentId)
-      ? { parent: byId.value.get(props.parentId) as AccountDto }
-      : {}),
+    ...(parent ? { parent } : {}),
+    ...(props.security ? { security: props.security } : {}),
     category: props.category,
     defaultCurrency: props.defaultCurrency,
   }),
@@ -208,7 +224,8 @@ const parentModel = computed<string | null>({
     parentResetFrom.value = null
     // A parent of a new account suggests its commodity (§2.1).
     if (props.mode === 'create' && parent) {
-      form.value = { ...form.value, currency: { kind: 'existing', id: parent.commodity } }
+      const currency = currencyAfterParent(form.value.currency, parent, commodities.value)
+      form.value = { ...form.value, currency }
       fixCurrency()
     }
   },
@@ -351,7 +368,12 @@ async function focusInvalid(): Promise<void> {
   root.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
 
-// Expert: "Add security…" in the Currency field (Out of scope note; resolved question 5).
+const currencyHint = computed(() => {
+  if (hasTransactions.value) return t('accounts.dialog.currency_locked')
+  return form.value.kind === 'investment' ? t('accounts.dialog.currency_investment') : ''
+})
+
+// "Add security…" below the Currency field (FEAT-COMMODITIES 5.2).
 const addingSecurity = ref(false)
 function securityCreated(r: CreatedSecurityDto): void {
   addingSecurity.value = false
@@ -410,18 +432,17 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
           :label="t('accounts.dialog.inside')"
         />
       </KField>
-      <KField
-        :label="t('accounts.dialog.currency')"
-        v-bind="optional(hasTransactions ? t('accounts.dialog.currency_locked') : '')"
-      >
+      <KField :label="t('accounts.dialog.currency')" v-bind="optional(currencyHint)">
         <KCombobox
           v-model="currencyModel"
           :options="currencyItems"
           :label="t('accounts.dialog.currency')"
           :disabled="hasTransactions"
         />
-        <div v-if="expert && securityAllowed && !hasTransactions">
-          <KButton @click="addingSecurity = true">{{ t('accounts.dialog.add_security') }}</KButton>
+        <div v-if="securityAllowed && !hasTransactions">
+          <KButton :disabled="connection.readOnly" @click="addingSecurity = true">{{
+            t('command.security.add')
+          }}</KButton>
         </div>
       </KField>
       <div v-if="showStarting" class="account-dialog__row">

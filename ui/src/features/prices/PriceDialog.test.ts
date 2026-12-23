@@ -8,7 +8,7 @@ import { settle, stubLayout } from '@/test/dom'
 import { mountComponent } from '@/test/mount'
 import { usePriceDialog } from './dialog'
 import PriceDialogHost from './PriceDialogHost.vue'
-import { ACME, VWCE, listRow, price, pricesBook } from './testing'
+import { ACME, COMMODITIES, VWCE, listRow, price, pricesBook } from './testing'
 
 // A frozen Date would make Vue skip bubbling listeners; the dialog's "today" is replaced instead.
 vi.mock('@/api/queries', async (importOriginal) => ({
@@ -203,5 +203,58 @@ describe('Add a price dialog', () => {
     loaded()
     await settle()
     expect(priceField().value).toBe('101.00')
+  })
+
+  const addSecurity = () => within(dialog()).queryByRole('button', { name: 'Add security…' })
+
+  it('FEAT-COMMODITIES-AC11: a security added from the dialog is selected; date and price stay', async () => {
+    const added = { ...COMMODITIES[2]!, id: 'c-new', symbol: 'NEW', name: 'New Fund' }
+    let commodities = COMMODITIES
+    const m = await open({
+      list_commodities: () => ({ total: commodities.length, offset: 0, rows: commodities }),
+      create_security: () => {
+        commodities = [...commodities, added]
+        return { value: { security: added, account: null }, seq: 1 }
+      },
+    })
+    usePriceDialog().openAdd()
+    await settle()
+    await pasteDate('2026-12-01')
+    await userEvent.type(priceField(), '98.50')
+    // Cancelled first: nothing is lost, and the focus is back on the button.
+    await userEvent.click(addSecurity() as HTMLElement)
+    await settle()
+    const security = () => screen.getByRole('dialog', { name: 'Add security' })
+    await userEvent.click(within(security()).getByRole('button', { name: 'Cancel' }))
+    await settle()
+    expect(priceField().value).toBe('98.50')
+    expect(document.activeElement).toBe(addSecurity())
+
+    await userEvent.click(addSecurity() as HTMLElement)
+    await settle()
+    // The account is offered here.
+    expect(
+      within(security()).getByLabelText('Create an account to track what you own'),
+    ).toBeTruthy()
+    await userEvent.type(within(security()).getByLabelText('Name'), 'New Fund')
+    await userEvent.type(within(security()).getByLabelText('Symbol'), 'NEW')
+    await userEvent.click(within(security()).getByRole('button', { name: 'Add security' }))
+    await settle()
+    expect(screen.queryByRole('dialog', { name: 'Add security' })).toBeNull()
+    expect(
+      within(dialog()).getByRole<HTMLInputElement>('combobox', { name: 'Security or currency' })
+        .value,
+    ).toContain('NEW')
+    await save()
+    expect(calls(m, 'set_price')[0]?.request).toMatchObject({
+      draft: { commodity: 'c-new', date: '2026-12-01', value: '98.50' },
+    })
+  })
+
+  it('FEAT-COMMODITIES-AC11: no Add security… when the security is fixed', async () => {
+    await open()
+    usePriceDialog().openAdd({ commodity: VWCE })
+    await settle()
+    expect(addSecurity()).toBeNull()
   })
 })

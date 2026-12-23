@@ -45,6 +45,7 @@ onBeforeUnmount(unregister)
     :parent-id="dialogs.open.parent"
     :category="dialogs.open.category"
     :name="dialogs.open.name ?? ''"
+    v-bind="dialogs.open.security ? { security: dialogs.open.security } : {}"
     :return-to="dialogs.open.returnTo ?? null"
     :default-currency="defaultCurrency"
     :actions="actions"

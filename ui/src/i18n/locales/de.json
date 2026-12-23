@@ -1398,7 +1398,7 @@
       "parent_reset": "„In“ steht wieder auf Oberste Ebene, weil {parent} einen anderen Typ enthält.",
       "currency": "Währung",
       "currency_locked": "Die Währung kann sich nicht ändern, weil dieses Konto Buchungen hat.",
-      "add_security": "Wertpapier hinzufügen…",
+      "currency_investment": "Wählen Sie bei einem Fonds oder einer Aktie das Wertpapier selbst. Jedes Wertpapier braucht ein eigenes Konto.",
       "starting_balance": "Anfangsbestand",
       "direction": "Richtung",
       "as_of": "Stand",
@@ -2298,7 +2298,8 @@
     "load_error": "Die Kurse konnten nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
     "load_more": "Mehr zeigen",
     "menu": {
-      "more": "Weitere Aktionen"
+      "more": "Weitere Aktionen",
+      "manage_securities": "Wertpapiere verwalten"
     },
     "new_price_for": "Neuer Kurs für {symbol} in {currency}",
     "no_price_yet": "Noch kein Kurs",
@@ -2757,7 +2758,8 @@
     "accounts": {
       "title": "Konten",
       "empty": "Noch kein Konto. Legen Sie eines an, um Ihren Bestand zu verfolgen.",
-      "load_error": "Die Konten konnten nicht geladen werden."
+      "load_error": "Die Konten konnten nicht geladen werden.",
+      "create": "Konto anlegen…"
     }
   }
 }

@@ -37,6 +37,7 @@ import { useConnectionStore } from '@/stores/connection'
 import { usePrefsStore } from '@/stores/prefs'
 import { useShellStore } from '@/stores/shell'
 import { EDITOR_PATH } from '../price-providers/editor'
+import { useSecurityDialogs } from '../securities/dialog'
 import { pricesViewCommands } from './commands'
 import { usePriceDialog } from './dialog'
 import { showsRateHint } from './fetch-present'
@@ -58,6 +59,7 @@ const prefs = usePrefsStore()
 const queryClient = useQueryClient()
 const connection = useConnectionStore()
 const dialog = usePriceDialog()
+const securityDialogs = useSecurityDialogs()
 const shell = useShellStore()
 const report = useFailureReport()
 const commodities = useAllCommodities()
@@ -200,6 +202,19 @@ const menuItems = computed<MenuItem[]>(() => [
     run: () => {
       dialog.openAdd({ date: date.value })
     },
+  },
+  {
+    id: 'security.add',
+    label: t('command.security.add'),
+    disabled: connection.readOnly,
+    run: () => {
+      securityDialogs.openAdd()
+    },
+  },
+  {
+    id: 'securities.manage',
+    label: t('prices.menu.manage_securities'),
+    run: () => void router.push('/securities'),
   },
 ])
 
@@ -486,6 +501,9 @@ function replacedText(p: PriceDto, cur: CommodityDto): string {
         }}</KButton>
         <KButton :disabled="connection.readOnly" @click="dialog.openAdd({ date })">{{
           t('command.prices.add')
+        }}</KButton>
+        <KButton :disabled="connection.readOnly" @click="securityDialogs.openAdd()">{{
+          t('command.security.add')
         }}</KButton>
       </template>
     </KEmptyState>

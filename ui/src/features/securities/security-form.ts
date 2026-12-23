@@ -1,6 +1,8 @@
 /** The rules of the security form (FEAT-COMMODITIES 2), without the dialog around them. */
 import type { AccountDto, CommodityDto, SecurityDraftDto } from '@/api/generated/types'
+import type { UiLanguage } from '@/i18n/locale'
 import { msg, type MessageKey } from '@/i18n/msg'
+import { buildTree, flattenVisible, type TreeNode } from '@/shell/tree'
 
 /** The namespace of a security without an exchange (§2.3); the form shows it as empty. */
 export const NO_EXCHANGE = 'OTHER'
@@ -119,6 +121,12 @@ const ERROR_FIELDS: Readonly<Record<string, SecurityField>> = {
 
 /** The field an error of the core belongs to, if any. */
 export const fieldOfError = (code: string): SecurityField | null => ERROR_FIELDS[code] ?? null
+
+/** The Asset accounts an account for a security can go inside, in sidebar order (§2.5). */
+export function assetParents(accounts: readonly AccountDto[], language: UiLanguage): TreeNode[] {
+  const tree = buildTree(accounts, { expert: true, showHidden: false, language })
+  return flattenVisible(tree, new Set(tree.byId.keys())).filter((n) => n.class === 'asset')
+}
 
 /**
  * The parent that most Investment accounts have (§2.5); `null` is the top level. `order` is

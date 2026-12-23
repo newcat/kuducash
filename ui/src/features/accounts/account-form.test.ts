@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import type { CommodityDto } from '@/api/generated/types'
+import type { CommodityChoiceDto, CommodityDto } from '@/api/generated/types'
 import { ACCOUNTS } from '@/test/book'
 import { accountType, ACCOUNT_TYPES } from './account-types'
 import {
   chooseType,
   currencyChoice,
+  currencyAfterParent,
   currencyChoices,
   currencyValue,
   initialForm,
@@ -194,5 +195,16 @@ describe('starting balance (FEAT-ACCOUNTS 4)', () => {
     ['edit', 'asset', eur, false],
   ] as const)('%s %s in %o: shown %s', (mode, cls, currency, shown) => {
     expect(showsStartingBalance(mode, { cls, currency }, [EUR, VWCE])).toBe(shown)
+  })
+})
+
+describe('the currency under a new parent', () => {
+  it('FEAT-COMMODITIES-AC11: a chosen security stays under another parent, a currency gives way', () => {
+    const commodity = (id: string, is_currency: boolean) => ({ id, is_currency }) as CommodityDto
+    const all = [commodity('c-eur', true), commodity('c-usd', true), commodity('c-vwce', false)]
+    const after = (current: CommodityChoiceDto) => currencyAfterParent(current, checking, all)
+    expect(after({ kind: 'existing', id: 'c-vwce' })).toEqual({ kind: 'existing', id: 'c-vwce' })
+    expect(after({ kind: 'existing', id: 'c-usd' })).toEqual({ kind: 'existing', id: 'c-eur' })
+    expect(after({ kind: 'currency', code: 'CHF' })).toEqual({ kind: 'existing', id: 'c-eur' })
   })
 })
