@@ -478,14 +478,14 @@ describe('Add / Edit account dialog', () => {
     await settle()
     const security = screen.getByRole('dialog', { name: 'Add security' })
     await userEvent.type(within(security).getByLabelText('Exchange'), 'NYSE')
-    await userEvent.type(within(security).getByLabelText('Symbol'), 'ACME')
     await userEvent.type(within(security).getByLabelText('Name'), 'Acme Corp')
+    await userEvent.type(within(security).getByLabelText('Symbol'), 'ACME')
     await userEvent.clear(within(security).getByLabelText('Decimal places'))
     await userEvent.type(within(security).getByLabelText('Decimal places'), '0')
     await userEvent.click(within(security).getByRole('button', { name: 'Add security' }))
     await settle()
     expect(client.calls.find((c) => c.name === 'create_security')?.request).toEqual({
-      draft: { namespace: 'NYSE', isin: null, symbol: 'ACME', name: 'Acme Corp', scale: 0 },
+      draft: { name: 'Acme Corp', isin: null, symbol: 'ACME', namespace: 'NYSE', scale: 0 },
       account: null,
     })
     expect(screen.queryByRole('dialog', { name: 'Add security' })).toBeNull()

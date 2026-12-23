@@ -255,5 +255,9 @@
   "overview.attention.stale": "Plural: one | several. {count}: number of out-of-date prices; {list}: e.g. \"VWCE (38 days), USD (5 days)\".",
   "overview.attention.stale_item": "Plural by days: one | several. {symbol}: commodity symbol; {count}: days since its last price.",
   "overview.attention.reconciling": "{account}: the account name; {date}: the statement date, formatted.",
-  "overview.attention.coming_up": "Plural: one | other. {count}: transactions dated tomorrow through 7 days from today."
+  "overview.attention.coming_up": "Plural: one | other. {count}: transactions dated tomorrow through 7 days from today.",
+  "securities.form.blocked": "Plural: singular | plural. {count}: the number of transactions.",
+  "securities.form.duplicate": "{name}: the existing security's name; {symbol}: its symbol, e.g. VWCE.",
+  "securities.form.same_isin": "{name}: the existing security's name.",
+  "securities.form.statement_places": "{account}: the account's name."
 }

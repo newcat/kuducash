@@ -413,7 +413,7 @@
     },
     "security": {
       "isin_or_symbol_required": "Geben Sie eine ISIN oder ein Symbol ein.",
-      "reserved_exchange": "Dieser Name ist für Währungen reserviert. Wählen Sie einen anderen.",
+      "reserved_exchange": "Dieser Name ist für Währungen reserviert.",
       "price_count_changed": "Die Anzahl der Kurse dieses Wertpapiers ist jetzt {count}, daher wurde nichts gelöscht. Prüfen Sie die Anzahl und versuchen Sie es erneut.",
       "not_a_security": "Nur ein Wertpapier kann geändert werden. Währungen sind fest vorgegeben.",
       "statement_needs_places": "Der Auszugssaldo eines Kontos braucht mehr Nachkommastellen.",
@@ -1455,14 +1455,6 @@
       "other": {
         "expert": "Sonstige"
       }
-    },
-    "security": {
-      "name": "Name",
-      "namespace": "Börse",
-      "scale": "Nachkommastellen",
-      "scale_invalid": "Gib die Nachkommastellen als ganze Zahl ein, zum Beispiel 4.",
-      "symbol": "Symbol",
-      "title": "Wertpapier hinzufügen"
     },
     "move": {
       "submit": "Verschieben",
@@ -2696,6 +2688,30 @@
       "title": "Dieser Monat",
       "title_year": "Dieses Jahr",
       "line": "Einnahmen {income} · Ausgaben {spending}"
+    }
+  },
+  "securities": {
+    "form": {
+      "account": "Ein Konto anlegen, um den Bestand zu verfolgen",
+      "account_help": "Jedes Wertpapier braucht ein eigenes Konto, damit dessen Saldo eine Stückzahl ist.",
+      "account_name": "Kontoname",
+      "add_title": "Wertpapier hinzufügen",
+      "blocked": "{count} Buchung braucht mehr Nachkommastellen. | {count} Buchungen brauchen mehr Nachkommastellen.",
+      "duplicate": "Sie haben bereits {name} mit dem Symbol {symbol}. Verwenden Sie ein anderes Symbol oder eine andere Börse.",
+      "edit_title": "Wertpapier bearbeiten",
+      "exchange": "Börse",
+      "isin": "ISIN",
+      "isin_help": "12 Zeichen, steht auf der Abrechnung Ihres Brokers",
+      "name": "Name",
+      "name_missing": "Geben Sie einen Namen ein.",
+      "places": "Nachkommastellen",
+      "places_help": "Wie fein Sie es besitzen können. Wählen Sie eine höhere Zahl, wenn Ihre Abrechnung mehr Nachkommastellen zeigt, etwa 8 bei manchen Kryptowährungen",
+      "places_invalid": "Geben Sie die Nachkommastellen als ganze Zahl ein, zum Beispiel 4.",
+      "same_isin": "Sie haben bereits {name} mit dieser ISIN.",
+      "save": "Speichern",
+      "statement_places": "Der Auszugssaldo von {account} braucht mehr Nachkommastellen.",
+      "symbol": "Symbol",
+      "symbol_help": "Das kurze Börsenkürzel, zum Beispiel VWCE"
     }
   }
 }

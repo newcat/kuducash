@@ -413,7 +413,7 @@
     },
     "security": {
       "isin_or_symbol_required": "Enter an ISIN or a symbol.",
-      "reserved_exchange": "This name is reserved for currencies. Choose another one.",
+      "reserved_exchange": "This name is reserved for currencies.",
       "price_count_changed": "The number of prices for this security is now {count}, so nothing was deleted. Check the number and try again.",
       "not_a_security": "Only a security can be changed. Currencies are built in.",
       "statement_needs_places": "An account's statement balance needs more decimal places.",
@@ -1455,14 +1455,6 @@
       "other": {
         "expert": "Other"
       }
-    },
-    "security": {
-      "name": "Name",
-      "namespace": "Exchange",
-      "scale": "Decimal places",
-      "scale_invalid": "Enter the decimal places as a whole number, for example 4.",
-      "symbol": "Symbol",
-      "title": "Add security"
     },
     "move": {
       "submit": "Move",
@@ -2696,6 +2688,30 @@
       "title": "This month",
       "title_year": "This year",
       "line": "Income {income} · Spending {spending}"
+    }
+  },
+  "securities": {
+    "form": {
+      "account": "Create an account to track what you own",
+      "account_help": "Each security needs its own account, so that the account's balance is a number of shares.",
+      "account_name": "Account name",
+      "add_title": "Add security",
+      "blocked": "{count} transaction needs more decimal places. | {count} transactions need more decimal places.",
+      "duplicate": "You already have {name} with the symbol {symbol}. Use another symbol or exchange.",
+      "edit_title": "Edit security",
+      "exchange": "Exchange",
+      "isin": "ISIN",
+      "isin_help": "12 characters, on your broker statement",
+      "name": "Name",
+      "name_missing": "Enter a name.",
+      "places": "Decimal places",
+      "places_help": "How finely you can own it. Use a higher number if your statement shows more decimals, such as 8 for some cryptos",
+      "places_invalid": "Enter the decimal places as a whole number, for example 4.",
+      "same_isin": "You already have {name} with this ISIN.",
+      "save": "Save",
+      "statement_places": "The statement balance of {account} needs more decimal places.",
+      "symbol": "Symbol",
+      "symbol_help": "The short trading code, such as VWCE"
     }
   }
 }

@@ -9,6 +9,7 @@ import type {
   AccountDto,
   AccountKindDto,
   CommodityDto,
+  CreatedSecurityDto,
 } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { localToday, useAllAccounts, useAllCommodities } from '@/api/queries'
@@ -46,7 +47,7 @@ import {
 } from './account-form'
 import { ACCOUNT_TYPES, applyTypedSign } from './account-types'
 import type { AccountActions } from './actions'
-import SecurityDialog from './SecurityDialog.vue'
+import SecurityDialog from '@/features/securities/SecurityDialog.vue'
 
 /** Add / Edit account (FEAT-ACCOUNTS 2): a short-form dialog. */
 const props = defineProps<{
@@ -372,9 +373,9 @@ async function focusInvalid(): Promise<void> {
 
 // Expert: "Add security…" in the Currency field (Out of scope note; resolved question 5).
 const addingSecurity = ref(false)
-function securityCreated(c: CommodityDto): void {
+function securityCreated(r: CreatedSecurityDto): void {
   addingSecurity.value = false
-  form.value = { ...form.value, currency: { kind: 'existing', id: c.id } }
+  form.value = { ...form.value, currency: { kind: 'existing', id: r.security.id } }
 }
 
 const optional = (s: string | undefined) => (s ? { hint: s } : {})
@@ -528,6 +529,7 @@ const optional = (s: string | undefined) => (s ? { hint: s } : {})
   </KDialog>
   <SecurityDialog
     v-if="addingSecurity"
+    :with-account="false"
     @close="addingSecurity = false"
     @created="securityCreated"
   />
