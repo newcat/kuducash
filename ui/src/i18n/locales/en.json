@@ -680,9 +680,11 @@
       "entered_at": {
         "expert": "Entered"
       },
+      "exchange": "Exchange",
       "fiscal_year_start": "Financial year starts",
       "group": "Group",
       "hidden": "Hidden",
+      "isin": "ISIN",
       "last_statement": "Last statement",
       "line_account": "Account or category",
       "memo": "Memo",

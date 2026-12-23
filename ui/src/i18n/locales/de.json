@@ -680,9 +680,11 @@
       "entered_at": {
         "expert": "Erfasst"
       },
+      "exchange": "Börse",
       "fiscal_year_start": "Geschäftsjahr beginnt",
       "group": "Gruppe",
       "hidden": "Ausgeblendet",
+      "isin": "ISIN",
       "last_statement": "Letzter Kontoauszug",
       "line_account": "Konto oder Kategorie",
       "memo": "Memo",

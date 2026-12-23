@@ -217,6 +217,36 @@ describe('field diffs', () => {
     ])
   })
 
+  it('FEAT-COMMODITIES-AC21: a security shows its old and new name, ISIN and exchange', () => {
+    const fund: CommodityDto = {
+      ...EUR,
+      id: 'c-vwce',
+      namespace: 'OTHER',
+      symbol: 'VWCE',
+      name: 'All-World',
+      scale: 4,
+      is_currency: false,
+    }
+    const com = (state: CommodityDto): EntityStateDto => ({ entity: 'commodity', state })
+    const after = { ...fund, namespace: 'XETRA', name: 'FTSE All-World', isin: 'IE00BK5BQT80' }
+    expect(rows(diffChange(change(com(fund), com(after)), ctx()))).toEqual([
+      'Name: All-World → FTSE All-World',
+      'ISIN: – → IE00BK5BQT80',
+      'Exchange: — → XETRA',
+    ])
+    expect(rows(diffChange(change(com(after), com(fund)), ctx()))).toContain('Exchange: XETRA → —')
+    // A creation lists only the fields with a value.
+    expect(rows(diffChange(change(null, com(fund)), ctx()))).toEqual([
+      'Name: – → All-World',
+      'Symbol: – → VWCE',
+      'Decimal places: – → 4',
+    ])
+    expect(rows(diffChange(change(null, com(EUR)), ctx()))).toEqual([
+      'Symbol: – → EUR',
+      'Decimal places: – → 2',
+    ])
+  })
+
   it('csv_layout_history_field: expert history shows the CSV layout as Saved when it appears', () => {
     const before = account('groceries', 'Groceries')
     const after = { ...before, csv_layout_saved: true }

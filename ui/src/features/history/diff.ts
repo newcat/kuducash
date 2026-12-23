@@ -21,6 +21,7 @@ import type {
 } from '@/api/generated/types'
 import { typeOf } from '@/features/accounts/account-types'
 import { directionsFor, fullName } from '@/features/register/present'
+import { NO_EXCHANGE } from '@/features/securities/security-form'
 import type { FormatContext, Translate } from '@/i18n/context'
 import { commodityView } from '@/i18n/format/commodity'
 import { formatDate, formatTimestamp } from '@/i18n/format/date'
@@ -301,11 +302,25 @@ function priceFields(p: PriceDto, ctx: DiffContext): Fields {
   return fields
 }
 
-function commodityFields(c: CommodityDto): Fields {
-  return [
-    ['history.field.symbol', text(c.symbol)],
-    ['history.field.scale', { kind: 'text', text: String(c.scale) }],
-  ]
+/** A security without an exchange shows "—" in a change; elsewhere the field is left out. */
+function exchange(namespace: string, changed: boolean): FieldValue | null {
+  if (namespace !== NO_EXCHANGE) return text(namespace)
+  return changed ? text('—') : null
+}
+
+/** A currency shows only its symbol and decimal places. */
+function commodityFields(c: CommodityDto, changed: boolean): Fields {
+  const security = !c.is_currency
+  const fields: Fields = []
+  if (security) fields.push(['history.field.name', text(c.name)])
+  fields.push(['history.field.symbol', text(c.symbol)])
+  if (security)
+    fields.push(
+      ['history.field.isin', text(c.isin)],
+      ['history.field.exchange', exchange(c.namespace, changed)],
+    )
+  fields.push(['history.field.scale', { kind: 'text', text: String(c.scale) }])
+  return fields
 }
 
 function metaFields(m: BookMetaDto): Fields {
@@ -331,7 +346,7 @@ function settingsFields(s: BookSettingsDto, ctx: DiffContext): Fields {
   ]
 }
 
-function fieldsOf(s: EntityStateDto | null, ctx: DiffContext): Fields | null {
+function fieldsOf(s: EntityStateDto | null, ctx: DiffContext, changed: boolean): Fields | null {
   if (!s) return null
   switch (s.entity) {
     case 'account':
@@ -339,7 +354,7 @@ function fieldsOf(s: EntityStateDto | null, ctx: DiffContext): Fields | null {
     case 'price':
       return priceFields(s.state, ctx)
     case 'commodity':
-      return commodityFields(s.state)
+      return commodityFields(s.state, changed)
     case 'book_meta':
       return metaFields(s.state)
     case 'book_settings':
@@ -359,7 +374,8 @@ export function diffChange(change: ChangeViewDto, ctx: DiffContext): FieldDiff {
     const ta = a?.entity === 'transaction' ? a.state : null
     return { kind, ...transactionDiff(tb, ta, change, ctx) }
   }
-  return { kind, fields: compare(fieldsOf(b, ctx), fieldsOf(a, ctx)), lines: [] }
+  const changed = kind === 'changed'
+  return { kind, fields: compare(fieldsOf(b, ctx, changed), fieldsOf(a, ctx, changed)), lines: [] }
 }
 
 function money(value: DecimalText, c: CommodityDto | null, ctx: FormatContext): string {
