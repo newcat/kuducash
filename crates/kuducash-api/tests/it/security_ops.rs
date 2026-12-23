@@ -93,7 +93,55 @@ fn feat_commodities_ac22_the_error_names_the_account_by_id() {
 }
 
 #[test]
-fn securities_page_and_usage_round_trip() {
+fn feat_commodities_ac9_rejected_input_names_the_field_and_creates_nothing() {
+    let f = Fixture::new();
+    let id = f.account("Checking", "asset");
+    let with_account =
+        |account: Value| json!({"draft": draft("Vanguard", "VWCE"), "account": account});
+    let cases = [
+        (
+            "create_security",
+            with_account(json!({"name": "World", "parent": "not-an-id"})),
+            "api.bad_request",
+            Some("account.parent"),
+        ),
+        (
+            "create_security",
+            with_account(json!({"name": "  ", "parent": null})),
+            "account.invalid_name",
+            None,
+        ),
+        (
+            "create_security",
+            with_account(json!({"name": "World", "parent": null, "hidden": true})),
+            "api.bad_request",
+            None,
+        ),
+        (
+            "security_usage",
+            json!({"id": id, "today": "23.12.2026"}),
+            "api.bad_request",
+            Some("today"),
+        ),
+    ];
+    for (operation, request, code, field) in cases {
+        let err = f.call(Origin::Desktop, operation, request).unwrap_err();
+        assert_eq!(err.code, code, "{operation}: {:?}", err.params);
+        assert_eq!(
+            err.params.get("field").map(String::as_str),
+            field,
+            "{operation}: {code}"
+        );
+    }
+    let page = f.ok(
+        "securities_page",
+        json!({"date": "2026-12-23", "language": "en", "offset": 0, "limit": 10}),
+    );
+    assert_eq!(page["total"], json!(0));
+}
+
+#[test]
+fn feat_commodities_ac1_securities_page_and_usage_round_trip() {
     let f = Fixture::new();
     let checking = f.account("Checking", "asset");
     let r = f.ok(

@@ -1,6 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useConnectionStore } from '@/stores/connection'
 import { PREFS_KEY } from '@/stores/prefs'
 import { expectNoForbiddenTerm } from '@/test/terms'
 import { EUR, failWith } from '@/test/book'
@@ -249,6 +250,15 @@ describe('Add a price dialog', () => {
     expect(calls(m, 'set_price')[0]?.request).toMatchObject({
       draft: { commodity: 'c-new', date: '2026-12-01', value: '98.50' },
     })
+  })
+
+  it('FEAT-COMMODITIES 4.5: a read-only book disables Add security…', async () => {
+    await open()
+    usePriceDialog().openAdd()
+    await settle()
+    useConnectionStore().rewriting = true
+    await settle()
+    expect((addSecurity() as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('FEAT-COMMODITIES-AC11: no Add security… when the security is fixed', async () => {

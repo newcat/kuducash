@@ -11,6 +11,7 @@ import { settle, stubLayout } from '@/test/dom'
 import { mountComponent } from '@/test/mount'
 import { expectNoForbiddenTerm } from '@/test/terms'
 import AccountDialogHost from './AccountDialogHost.vue'
+import { useConnectionStore } from '@/stores/connection'
 import { useAccountDialogs } from './dialogs'
 import * as SECURITY from '../securities/testing'
 
@@ -466,6 +467,15 @@ describe('Add / Edit account dialog', () => {
     expect(within(dialog()).getByText(HINT)).toBeTruthy()
   })
 
+  it('FEAT-COMMODITIES 4.5: a read-only book disables Add security…', async () => {
+    await open()
+    await runCommand('account.new')
+    await choose('Type', 'Investment')
+    useConnectionStore().rewriting = true
+    await settle()
+    expect((addSecurity() as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('FEAT-COMMODITIES-AC11: the security added from the dialog is its currency, without an account section', async () => {
     const ACME: CommodityDto = { ...VWCE, id: 'c-acme', symbol: 'ACME', name: 'Acme Corp' }
     let commodities = [EUR, VWCE]
@@ -499,7 +509,7 @@ describe('Add / Edit account dialog', () => {
     expect(val(field('Currency'))).toContain('ACME')
   })
 
-  it('FEAT-COMMODITIES-AC3: opened for a security, it is Investment in it, inside the broker', async () => {
+  it('FEAT-COMMODITIES 3.4: opened for a security, it is Investment in it, inside the broker', async () => {
     await open({
       list_accounts: () => ({
         total: SECURITY.SECURITY_ACCOUNTS.length,
