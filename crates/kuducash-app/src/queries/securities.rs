@@ -129,7 +129,8 @@ impl<S: BookStore> BookSession<S> {
                 balance.rescale(u32::from(scale.get()));
                 accounts.push((a.id, Money::new(balance, id)));
             }
-            let prices = r.prices()?.iter().filter(|p| p.commodity == id).count() as u64;
+            // Nothing is priced in a security, so this list holds its own prices only.
+            let prices = r.commodity_prices(id, false, 0, u32::MAX)?.len() as u64;
             Ok(SecurityUsage { accounts, prices })
         })
     }

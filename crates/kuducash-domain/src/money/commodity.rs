@@ -1,5 +1,7 @@
 //! Commodities: currencies from ISO 4217 and user-defined securities (DOM-MONEY 1–5).
 
+use std::collections::HashSet;
+
 use rust_decimal::Decimal;
 
 use super::iso4217::iso_currency;
@@ -155,9 +157,10 @@ impl Commodity {
         }
         if scale < self.scale {
             let mut offending: Vec<TransactionId> = Vec::new();
+            let mut seen = HashSet::new();
             for (transaction, amount) in stored {
                 let fits = amount.normalize().scale() <= u32::from(new_scale);
-                if !fits && !offending.contains(&transaction) {
+                if !fits && seen.insert(transaction) {
                     offending.push(transaction);
                 }
             }

@@ -31,6 +31,14 @@ fn dom_money_ac7_scale_decrease_only_when_amounts_fit() {
         }
     );
     assert_eq!(acme().with_scale(6, []).unwrap().scale().get(), 6);
+    // Each offending transaction once, in input order.
+    let amounts = [tid(3), tid(1), tid(3), tid(2), tid(1)].map(|t| (t, dec!(1.125)));
+    assert_eq!(
+        acme().with_scale(2, amounts).unwrap_err(),
+        MoneyError::ScaleDecreaseBlocked {
+            transactions: vec![tid(3), tid(1), tid(2)]
+        }
+    );
 }
 
 #[test]

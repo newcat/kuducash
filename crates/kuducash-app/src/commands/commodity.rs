@@ -248,7 +248,13 @@ impl<S: BookStore> BookSession<S> {
 /// `old` with `scale` (DOM-MONEY rule 4). Lowering works only if every stored amount fits,
 /// the statement balances of the commodity's accounts included.
 fn rescaled(r: &dyn StoreRead, old: &Commodity, scale: u8) -> Result<Commodity, AppError> {
-    let new = old.with_scale(scale, r.commodity_amounts(old.id())?)?;
+    // Only fewer decimal places can be refused, so only then are the amounts read.
+    let stored = if scale < old.scale().get() {
+        r.commodity_amounts(old.id())?
+    } else {
+        Vec::new()
+    };
+    let new = old.with_scale(scale, stored)?;
     if new.scale() < old.scale() {
         let too_fine = r.accounts()?.into_iter().find(|a| {
             a.commodity == old.id()
