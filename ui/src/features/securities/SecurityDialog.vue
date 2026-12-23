@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import { KuduCashError } from '@/api/errors'
@@ -21,7 +21,7 @@ import KField from '@/design-system/components/KField.vue'
 import KInlineMessage from '@/design-system/components/KInlineMessage.vue'
 import KTextInput from '@/design-system/components/KTextInput.vue'
 import type { ComboOption } from '@/design-system/components/menu'
-import { debounce } from '@/lib/debounce'
+import { useNameTaken } from '@/features/accounts/name-taken'
 import { buildTree, flattenVisible } from '@/shell/tree'
 import { usePrefsStore } from '@/stores/prefs'
 import {
@@ -125,23 +125,11 @@ const parentModel = computed<string | null>({
 })
 
 // Duplicate check while typing, as in the account dialog (FEAT-ACCOUNTS 2.1).
-const taken = ref<string | null>(null)
-const checkName = debounce((name: string, inside: string | null) => {
-  void client
-    .call('account_name_free', { parent: inside, name, except: null }, { background: true })
-    .then((free) => {
-      if (!free && accountName.value.trim() === name && parent.value === inside) taken.value = name
-    })
-    .catch(() => undefined)
-}, 150)
-watch([() => (tracking.value ? accountName.value.trim() : ''), parent], ([name, inside]) => {
-  checkName.cancel()
-  taken.value = null
-  if (name !== '') checkName(name, inside)
-})
-onBeforeUnmount(() => {
-  checkName.cancel()
-})
+const taken = useNameTaken(
+  () => (tracking.value ? accountName.value.trim() : ''),
+  () => parent.value,
+  () => null,
+)
 
 type Errors = Partial<Record<SecurityField, string | undefined>>
 const errors = ref<Errors>({})
