@@ -280,11 +280,12 @@ pub struct RowPosition {
 }
 
 /// One book read, shared by the update queries.
-struct UpdateCtx {
+pub(super) struct UpdateCtx {
     default: CommodityId,
     commodities: HashMap<CommodityId, Commodity>,
     quantities: HashMap<CommodityId, Decimal>,
-    in_accounts: BTreeSet<CommodityId>,
+    /// The number of accounts in each commodity that has any.
+    in_accounts: HashMap<CommodityId, u64>,
     prices: Vec<Price>,
     /// Index into `prices` by id, built once per read.
     by_id: HashMap<PriceId, usize>,
@@ -293,15 +294,15 @@ struct UpdateCtx {
 }
 
 impl UpdateCtx {
-    fn load(r: &dyn StoreRead, date: Date) -> Result<UpdateCtx, AppError> {
+    pub(super) fn load(r: &dyn StoreRead, date: Date) -> Result<UpdateCtx, AppError> {
         let settings = r.settings()?;
         let commodities: HashMap<CommodityId, Commodity> =
             r.commodities()?.into_iter().map(|c| (c.id(), c)).collect();
         let default = settings.default_currency;
         let mut quantities: HashMap<CommodityId, Decimal> = HashMap::new();
-        let mut in_accounts = BTreeSet::new();
+        let mut in_accounts: HashMap<CommodityId, u64> = HashMap::new();
         for a in r.accounts()? {
-            in_accounts.insert(a.commodity);
+            *in_accounts.entry(a.commodity).or_default() += 1;
             // The default currency never gets a price, so its quantity is never read: skip the
             // balance query for those accounts (most of a book).
             if a.commodity == default {
@@ -333,12 +334,25 @@ impl UpdateCtx {
         self.quantities.get(&c).copied().unwrap_or_default()
     }
 
-    fn held(&self, c: CommodityId) -> bool {
+    pub(super) fn account_count(&self, c: CommodityId) -> u64 {
+        self.in_accounts.get(&c).copied().unwrap_or_default()
+    }
+
+    /// Every security of the book, in no particular order.
+    pub(super) fn securities(&self) -> Vec<&Commodity> {
+        self.commodities
+            .values()
+            .filter(|c| !c.is_currency())
+            .collect()
+    }
+
+    pub(super) fn held(&self, c: CommodityId) -> bool {
         !self.quantity(c).is_zero()
     }
 
     /// The rows a query lists, in order: held, then (with `show_all`) not held; in each
-    /// part securities, then currencies, by symbol (decision 1).
+    /// part securities, then currencies, by symbol (decision 1). Not held, `show_all` lists
+    /// every security, and the currencies that have a price or an account.
     fn candidates(&self, show_all: bool) -> Vec<CommodityId> {
         let priced: BTreeSet<CommodityId> = self
             .prices
@@ -352,7 +366,9 @@ impl UpdateCtx {
             .filter(|c| {
                 self.held(c.id())
                     || (show_all
-                        && (priced.contains(&c.id()) || self.in_accounts.contains(&c.id())))
+                        && (!c.is_currency()
+                            || priced.contains(&c.id())
+                            || self.in_accounts.contains_key(&c.id())))
             })
             .collect();
         listed.sort_by(|a, b| {
@@ -426,7 +442,7 @@ impl UpdateCtx {
         }
     }
 
-    fn row(&self, id: CommodityId, date: Date) -> Result<PriceUpdateRow, AppError> {
+    pub(super) fn row(&self, id: CommodityId, date: Date) -> Result<PriceUpdateRow, AppError> {
         let c = &self.commodities[&id];
         let currency = self.row_currency(c);
         let mut quantity = self.quantity(id);

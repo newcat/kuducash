@@ -36,6 +36,17 @@ fn dom_money_ac8_a_currency_in_use_cannot_change_scale_or_be_deleted() {
 }
 
 #[test]
+fn a_price_quoted_in_a_currency_keeps_it_in_use() {
+    let f = Fixture::new();
+    let chf = Commodity::currency(CommodityId::from_uuid(Uuid::from_u128(202)), "CHF").unwrap();
+    f.book().write(|w| w.insert_commodity(&chf)).unwrap();
+    set_price(&f, f.acme, chf.id(), d(2026, 1, 1), PriceSource::User);
+    let err = delete(&f, chf.id(), 0).unwrap_err();
+    assert_eq!(err.code(), "app.commodity_in_use");
+    assert!(commodities(&f).contains(&chf));
+}
+
+#[test]
 fn an_unused_security_can_be_deleted_and_restored() {
     let f = Fixture::new();
     let vwce = f

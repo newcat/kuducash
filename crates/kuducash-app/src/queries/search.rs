@@ -416,14 +416,14 @@ pub(super) fn matching(r: &dyn StoreRead, c: &SearchCriteria) -> Result<Matched,
     })
 }
 
-/// Compares descriptions in the UI language's collation, tertiary strength (4.6).
-enum Compare {
+/// Compares descriptions and names in the UI language's collation, tertiary strength (4.6).
+pub(super) enum Compare {
     Collator(CollatorBorrowed<'static>),
     Plain,
 }
 
 impl Compare {
-    fn new(language: &str) -> Compare {
+    pub(super) fn new(language: &str) -> Compare {
         let mut options = CollatorOptions::default();
         options.strength = Some(Strength::Tertiary);
         let locale = if language == "de" {
@@ -434,7 +434,7 @@ impl Compare {
         Collator::try_new(locale.into(), options).map_or(Compare::Plain, Compare::Collator)
     }
 
-    fn compare(&self, a: &str, b: &str) -> Ordering {
+    pub(super) fn compare(&self, a: &str, b: &str) -> Ordering {
         match self {
             Compare::Collator(c) => c.compare(a, b),
             Compare::Plain => a.cmp(b),

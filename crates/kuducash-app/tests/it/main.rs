@@ -33,6 +33,7 @@ mod recovery_key;
 mod register;
 mod reports;
 mod search;
+mod securities;
 mod setup;
 mod sidebar;
 mod starting_balances;

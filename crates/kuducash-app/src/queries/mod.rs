@@ -13,4 +13,5 @@ pub mod register;
 pub mod report;
 pub mod search;
 pub mod search_total;
+pub mod securities;
 pub mod sidebar;

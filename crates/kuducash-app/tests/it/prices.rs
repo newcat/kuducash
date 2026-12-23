@@ -588,6 +588,33 @@ fn a_later_price_has_no_age() {
 }
 
 #[test]
+fn feat_commodities_ac18_show_all_lists_every_security() {
+    let f = Fixture::new();
+    let new = Commodity::security(
+        CommodityId::from_uuid(Uuid::from_u128(350)),
+        "XETRA",
+        "NEW",
+        "New Fund",
+        4,
+    )
+    .unwrap();
+    let chf = Commodity::currency(CommodityId::from_uuid(Uuid::from_u128(351)), "CHF").unwrap();
+    f.book()
+        .write(|w| {
+            w.insert_commodity(&new)?;
+            w.insert_commodity(&chf)
+        })
+        .unwrap();
+    let today = d(2026, 12, 9);
+    let page = update(&f, today, true);
+    let row = page.rows.iter().find(|r| r.commodity == new.id()).unwrap();
+    assert!(!row.held);
+    assert!(page.rows.iter().all(|r| r.commodity != chf.id()));
+    let page = update(&f, today, false);
+    assert!(page.rows.iter().all(|r| r.commodity != new.id()));
+}
+
+#[test]
 fn feat_prices_ac7_show_all_lists_oldf_not_held() {
     let Ac1 { f, oldf, .. } = ac1_book();
     let page = update(&f, d(2026, 12, 9), true);
