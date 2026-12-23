@@ -154,11 +154,17 @@ export type CreateBookRequest = { folder: string | null, name: string, default_c
 
 export type CreateDefaultsDto = { folder: string, };
 
-export type CreateSecurityRequest = { draft: SecurityDraftDto, };
+export type CreateSecurityRequest = { draft: SecurityDraftDto, 
+/**
+ * May be left out: only the security is created.
+ */
+account: SecurityAccountDto | null, };
 
 export type CreateTransactionRequest = { draft: TransactionDraftDto, };
 
 export type CreateTransactionsRequest = { drafts: Array<TransactionDraftDto>, };
+
+export type CreatedSecurityDto = { security: CommodityDto, account: AccountDto | null, };
 
 export type CsvColumnsDto = { layout: CsvLayoutDto, 
 /**
@@ -221,6 +227,12 @@ export type DecimalSeparatorDto = "point" | "comma";
 export type DecimalText = string;
 
 export type DeleteAccountMovingRequest = { id: IdText, transactions_to: IdText | null, children_to: ParentChoiceDto | null, };
+
+export type DeleteCommodityRequest = { id: IdText, 
+/**
+ * The number of prices the user agreed to delete with a security.
+ */
+prices: number, };
 
 export type DeletedRefDto = { entity: EntityRefDto, name: string, 
 /**
@@ -722,6 +734,14 @@ export type SaveRecoveryKeyRequest = { default_name: string, contents: SecretTex
 
 export type SavedDto = { saved: boolean, };
 
+export type ScaleBlockerDto = { date: DateText, description: string, };
+
+export type ScaleCheckDto = { transactions: number, 
+/**
+ * The oldest of them, at most five.
+ */
+first: Array<ScaleBlockerDto>, };
+
 export type ScoreDto = { matching: number, available: number, };
 
 export type SearchCriteriaDto = { terms: Array<SearchTermDto>, close_matches: boolean, from: DateText | null, to: DateText | null, account: RegisterScopeDto | null, amount_from: DecimalText | null, amount_to: DecimalText | null, status: RowStatusDto | null, sort: SearchSortDto, language: SearchLanguageDto, sign: SignModeDto, };
@@ -757,9 +777,47 @@ export type SearchTotalRequest = { criteria: SearchCriteriaDto, today: DateText,
 
 export type SecretText = string;
 
+export type SecuritiesPageDto = { total: number, 
+/**
+ * Held ones among them; they come first.
+ */
+held_total: number, offset: number, rows: Array<SecurityRowDto>, };
+
+export type SecuritiesPageRequest = { date: DateText, language: SearchLanguageDto, offset: number, limit: number, };
+
+export type SecurityAccountDto = { name: string, parent: IdText | null, };
+
+export type SecurityBalanceDto = { account: IdText, balance: MoneyDto, };
+
 export type SecurityColumnsDto = { value: DecimalText, price: DecimalText | null, };
 
-export type SecurityDraftDto = { namespace: string, symbol: string, name: string, scale: number, };
+export type SecurityDraftDto = { name: string, isin: string | null, symbol: string | null, 
+/**
+ * The exchange, as typed.
+ */
+namespace: string | null, scale: number, };
+
+export type SecurityRowDto = { 
+/**
+ * The accounts in the security.
+ */
+accounts: number, price: PriceUpdateRowDto, };
+
+export type SecurityScaleCheckRequest = { id: IdText, scale: number, };
+
+export type SecurityUpdatedDto = { 
+/**
+ * The history entry; `null` when nothing changed.
+ */
+seq: number | null, security: CommodityDto, };
+
+export type SecurityUsageDto = { accounts: Array<SecurityBalanceDto>, prices: number, };
+
+export type SecurityUsageRequest = { id: IdText, 
+/**
+ * The device's local date, up to which balances count.
+ */
+today: DateText, };
 
 export type SeriesRowDto = { 
 /**
@@ -945,6 +1003,8 @@ export type UpdateAccountRequest = { account: AccountDto, };
 
 export type UpdateProviderRequest = { id: IdText, draft: ProviderDraftDto, };
 
+export type UpdateSecurityRequest = { id: IdText, draft: SecurityDraftDto, };
+
 export type UpdateSettingsRequest = { settings: BookSettingsDto, };
 
 export type UpdateTransactionRequest = { id: IdText, draft: TransactionDraftDto, };
@@ -999,9 +1059,13 @@ export interface Operations {
   account_name_free: { request: AccountNameFreeRequest; response: boolean };
   starting_balances: { request: EmptyRequest; response: Array<StartingBalanceRowDto> };
   set_starting_balance: { request: SetStartingBalanceRequest; response: CommittedDto<IdText | null> };
-  create_security: { request: CreateSecurityRequest; response: CommittedDto<CommodityDto> };
+  create_security: { request: CreateSecurityRequest; response: CommittedDto<CreatedSecurityDto> };
+  update_security: { request: UpdateSecurityRequest; response: SecurityUpdatedDto };
+  securities_page: { request: SecuritiesPageRequest; response: SecuritiesPageDto };
+  security_usage: { request: SecurityUsageRequest; response: SecurityUsageDto };
+  security_scale_check: { request: SecurityScaleCheckRequest; response: ScaleCheckDto };
   set_commodity_scale: { request: SetCommodityScaleRequest; response: CommittedDto<CommodityDto> };
-  delete_commodity: { request: IdRequest; response: CommittedDto<null> };
+  delete_commodity: { request: DeleteCommodityRequest; response: CommittedDto<null> };
   set_price: { request: SetPriceRequest; response: CommittedDto<PriceSetDto> };
   edit_price: { request: EditPriceRequest; response: CommittedDto<PriceSetDto> };
   user_price_on: { request: UserPriceOnRequest; response: PriceDto | null };

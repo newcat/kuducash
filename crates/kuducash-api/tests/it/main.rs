@@ -18,6 +18,7 @@ mod price_provider;
 mod reconcile_ops;
 mod report_ops;
 mod search_ops;
+mod security_ops;
 mod setup_ops;
 mod statement_ops;
 mod wire;

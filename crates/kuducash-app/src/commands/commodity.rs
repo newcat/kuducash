@@ -266,7 +266,8 @@ fn rescaled(r: &dyn StoreRead, old: &Commodity, scale: u8) -> Result<Commodity, 
     Ok(new)
 }
 
-fn find(all: Vec<Commodity>, id: CommodityId) -> Result<Commodity, AppError> {
+/// The commodity `id` names among `all`.
+pub(crate) fn find(all: Vec<Commodity>, id: CommodityId) -> Result<Commodity, AppError> {
     all.into_iter()
         .find(|c| c.id() == id)
         .ok_or(AppError::NotFound {

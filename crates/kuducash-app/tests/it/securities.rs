@@ -163,6 +163,19 @@ fn names_sort_by_the_language() {
 }
 
 #[test]
+fn equal_names_sort_by_symbol() {
+    let f = Fixture::new();
+    for symbol in ["ZZZ", "AAA", "MMM"] {
+        add(&f, "Same Fund", symbol);
+    }
+    // The fixture's "Acme" sorts before them.
+    assert_eq!(
+        symbols(&f, &page(&f, "en", 0, 100)),
+        ["ACME", "AAA", "MMM", "ZZZ"]
+    );
+}
+
+#[test]
 fn a_security_without_an_account_is_not_held() {
     let f = Fixture::new();
     let new = add(&f, "New Fund", "NEW");

@@ -8,9 +8,10 @@ use super::account::{
     AccountDraftDto, AccountDto, ParentChoiceDto, StartingBalanceDto, TargetPurposeDto,
 };
 use super::book::BookSettingsDto;
-use super::commodity::SecurityDraftDto;
+use super::commodity::{SecurityAccountDto, SecurityDraftDto};
 use super::price::PriceDraftDto;
 use super::register::{RegisterQueryDto, RegisterScopeDto};
+use super::search::SearchLanguageDto;
 use super::setup::StartingBalanceLabelsDto;
 use super::sidebar::{CategoryPeriodDto, SignModeDto};
 use super::transaction::TransactionDraftDto;
@@ -136,6 +137,47 @@ pub struct UpdateAccountRequest {
 #[serde(deny_unknown_fields)]
 pub struct CreateSecurityRequest {
     pub draft: SecurityDraftDto,
+    /// May be left out: only the security is created.
+    pub account: Option<SecurityAccountDto>,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateSecurityRequest {
+    pub id: IdText,
+    pub draft: SecurityDraftDto,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct DeleteCommodityRequest {
+    pub id: IdText,
+    /// The number of prices the user agreed to delete with a security.
+    pub prices: u64,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct SecuritiesPageRequest {
+    pub date: DateText,
+    pub language: SearchLanguageDto,
+    pub offset: u64,
+    pub limit: u32,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct SecurityUsageRequest {
+    pub id: IdText,
+    /// The device's local date, up to which balances count.
+    pub today: DateText,
+}
+
+#[derive(Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct SecurityScaleCheckRequest {
+    pub id: IdText,
+    pub scale: u8,
 }
 
 #[derive(Serialize, Deserialize, TS)]

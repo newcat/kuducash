@@ -85,6 +85,16 @@ pub enum SearchLanguageDto {
     De,
 }
 
+impl SearchLanguageDto {
+    /// The language as the application's queries take it.
+    pub(crate) fn code(self) -> &'static str {
+        match self {
+            SearchLanguageDto::En => "en",
+            SearchLanguageDto::De => "de",
+        }
+    }
+}
+
 /// What a search asks for (FEAT-SEARCH 3). Criteria combine with AND.
 #[derive(Serialize, Deserialize, TS, Clone)]
 #[serde(deny_unknown_fields)]
@@ -122,11 +132,7 @@ impl TryFrom<&SearchCriteriaDto> for SearchCriteria {
             amount_to: amount(&c.amount_to, "criteria.amount_to")?,
             status: c.status.map(Into::into),
             sort: c.sort.into(),
-            language: match c.language {
-                SearchLanguageDto::En => "en",
-                SearchLanguageDto::De => "de",
-            }
-            .to_owned(),
+            language: c.language.code().to_owned(),
             sign: c.sign.into(),
         })
     }

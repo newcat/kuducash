@@ -11,7 +11,7 @@ use super::prices::{PriceUpdateRow, UpdateCtx};
 use super::register::check_limit;
 use super::search::Compare;
 use crate::AppError;
-use crate::history::EntityType;
+use crate::commands::commodity::find;
 use crate::ports::{BookStore, StoreRead};
 use crate::session::BookSession;
 
@@ -70,13 +70,7 @@ impl fmt::Debug for ScaleCheck {
 
 /// The security `id` names; currencies are refused.
 fn security(r: &dyn StoreRead, id: CommodityId) -> Result<Commodity, AppError> {
-    let commodity =
-        r.commodities()?
-            .into_iter()
-            .find(|c| c.id() == id)
-            .ok_or(AppError::NotFound {
-                entity: EntityType::Commodity,
-            })?;
+    let commodity = find(r.commodities()?, id)?;
     if commodity.is_currency() {
         return Err(AppError::NotASecurity);
     }

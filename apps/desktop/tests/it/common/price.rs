@@ -70,7 +70,7 @@ pub fn setup(env: Arc<PriceEnv>) -> (Setup, WebviewWindow<MockRuntime>) {
         &w,
         "create_security",
         json!({"draft": {"namespace": "XETRA", "symbol": "VWCE", "name": "Vanguard", "scale": 3}}),
-    )["value"]["id"]
+    )["value"]["security"]["id"]
         .as_str()
         .unwrap()
         .to_owned();

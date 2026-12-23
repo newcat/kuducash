@@ -179,7 +179,7 @@ fn sidebar_valued_row_has_holding() {
         "create_security",
         json!({"draft": {"namespace": "XETRA", "symbol": "VWCE", "name": "Vanguard", "scale": 4}}),
     );
-    let sec_id = sec["value"]["id"].as_str().unwrap();
+    let sec_id = sec["value"]["security"]["id"].as_str().unwrap();
     let out = f.ok(
         "create_account",
         json!({"draft": {

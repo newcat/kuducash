@@ -55,7 +55,7 @@ fn security(f: &Fixture) -> String {
         "create_security",
         json!({"draft": {"namespace": "XETRA", "symbol": "VWCE", "name": "Vanguard", "scale": 3}}),
     );
-    r["value"]["id"].as_str().unwrap().to_owned()
+    r["value"]["security"]["id"].as_str().unwrap().to_owned()
 }
 
 fn provider(f: &Fixture, name: &str) -> String {

@@ -199,6 +199,10 @@ fn nfr_performance_ac3_desktop_caps_page_sizes() {
     let checking = account(&w, "Checking", "asset");
     let requests = [
         (
+            "securities_page",
+            json!({"date": "2026-12-09", "language": "en", "offset": 0, "limit": 501}),
+        ),
+        (
             "price_update_page",
             json!({"date": "2026-03-01", "show_all": false, "offset": 0, "limit": 501}),
         ),

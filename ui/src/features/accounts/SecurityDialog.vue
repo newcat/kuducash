@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClient } from '@/api'
 import { KuduCashError } from '@/api/errors'
-import type { CommodityDto } from '@/api/generated/types'
+import type { CommodityDto, SecurityDraftDto } from '@/api/generated/types'
 import { presentError } from '@/api/present'
 import { queryKeys, useKuduCashMutation } from '@/api/queries'
 import KButton from '@/design-system/components/KButton.vue'
@@ -33,8 +33,7 @@ const open = computed({
   },
 })
 const create = useKuduCashMutation({
-  mutationFn: (draft: { namespace: string; symbol: string; name: string; scale: number }) =>
-    client.call('create_security', { draft }),
+  mutationFn: (draft: SecurityDraftDto) => client.call('create_security', { draft, account: null }),
 })
 
 async function submit(): Promise<void> {
@@ -49,12 +48,13 @@ async function submit(): Promise<void> {
   try {
     const done = await create.mutateAsync({
       namespace: namespace.value.trim(),
+      isin: null,
       symbol: symbol.value.trim(),
       name: name.value.trim(),
       scale: places,
     })
     await queryClient.invalidateQueries({ queryKey: queryKeys.commodities })
-    emit('created', done.value)
+    emit('created', done.value.security)
   } catch (e) {
     error.value = presentError(
       KuduCashError.from(e),

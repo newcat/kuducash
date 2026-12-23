@@ -19,7 +19,10 @@ use crate::dto::SummaryDto;
 use crate::dto::account::{AccountDto, AccountUsageDto, StartingBalanceRowDto};
 use crate::dto::book::BookSettingsDto;
 use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, PageRequest};
-use crate::dto::commodity::CommodityDto;
+use crate::dto::commodity::{
+    CommodityDto, CreatedSecurityDto, ScaleCheckDto, SecuritiesPageDto, SecurityUpdatedDto,
+    SecurityUsageDto,
+};
 use crate::dto::entry::{ConversionDto, EntryFormDto, EntryFormViewDto};
 use crate::dto::history::{
     ChangePageDto, CompactionDto, EntryHeaderDto, HistoryCountBeforeRequest,
@@ -328,9 +331,13 @@ operations! {
         account_name_free: AccountNameFreeRequest => bool;
         starting_balances: EmptyRequest => Vec<StartingBalanceRowDto>;
         set_starting_balance: SetStartingBalanceRequest => CommittedDto<Option<IdText>>;
-        create_security: CreateSecurityRequest => CommittedDto<CommodityDto>;
+        create_security: CreateSecurityRequest => CommittedDto<CreatedSecurityDto>;
+        update_security: UpdateSecurityRequest => SecurityUpdatedDto;
+        securities_page [list]: SecuritiesPageRequest => SecuritiesPageDto;
+        security_usage: SecurityUsageRequest => SecurityUsageDto;
+        security_scale_check: SecurityScaleCheckRequest => ScaleCheckDto;
         set_commodity_scale: SetCommodityScaleRequest => CommittedDto<CommodityDto>;
-        delete_commodity: IdRequest => CommittedDto<()>;
+        delete_commodity: DeleteCommodityRequest => CommittedDto<()>;
         set_price: SetPriceRequest => CommittedDto<PriceSetDto>;
         edit_price: EditPriceRequest => CommittedDto<PriceSetDto>;
         user_price_on: UserPriceOnRequest => Option<PriceDto>;

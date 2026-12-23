@@ -9,11 +9,13 @@ use kuducash_app::ports::{BookFiles, BookStore};
 use kuducash_app::queries::conversion::ConversionRequest;
 use kuducash_app::queries::entry::EntryForm;
 use kuducash_app::queries::search::SearchCriteria;
+use kuducash_app::queries::securities::SecuritiesQuery;
 use kuducash_app::queries::sidebar::SignMode;
 use kuducash_app::reconcile::{ReconcileQuery, StatementInput};
 use kuducash_app::rewrite::{RewriteDone, RewriteKind};
 use kuducash_app::session::{
-    AccountDraft, BookSession, PriceDraft, PriceEdit, SetUpAccountRow, TransactionDraft,
+    AccountDraft, BookSession, PriceDraft, PriceEdit, SecurityAccountDraft, SetUpAccountRow,
+    TransactionDraft,
 };
 use kuducash_app::templates::template;
 use kuducash_app::{AppError, Origin, strength};
@@ -27,7 +29,10 @@ use crate::dto::account::{
 };
 use crate::dto::book::BookSettingsDto;
 use crate::dto::catalog::{AccountPageDto, BookOverviewDto, CommodityPageDto, PageRequest};
-use crate::dto::commodity::CommodityDto;
+use crate::dto::commodity::{
+    CommodityDto, CreatedSecurityDto, ScaleCheckDto, SecuritiesPageDto, SecurityUpdatedDto,
+    SecurityUsageDto,
+};
 use crate::dto::entry::{ConversionDto, EntryFormDto, EntryFormViewDto};
 use crate::dto::history::{
     ChangePageDto, CompactionDto, EntryHeaderDto, HistoryCountBeforeRequest,
@@ -327,11 +332,55 @@ pub(crate) fn create_security<S: BookStore>(
     s: &Session<S>,
     o: Origin,
     r: CreateSecurityRequest,
-) -> Out<CommodityDto> {
+) -> Out<CreatedSecurityDto> {
+    let account = r.account.map(SecurityAccountDraft::try_from).transpose()?;
     Ok(CommittedDto::map(
-        s.create_security(o, r.draft.into())?,
+        s.add_security(o, r.draft.into(), account)?,
         Into::into,
     ))
+}
+
+pub(crate) fn update_security<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: UpdateSecurityRequest,
+) -> Result<SecurityUpdatedDto, ApiError> {
+    let commodity = id(&r.id, "id", CommodityId::from_uuid)?;
+    let (seq, security) = s.update_security(o, commodity, r.draft.into())?;
+    Ok(SecurityUpdatedDto {
+        seq,
+        security: security.into(),
+    })
+}
+
+pub(crate) fn securities_page<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: SecuritiesPageRequest,
+) -> Result<SecuritiesPageDto, ApiError> {
+    let q = SecuritiesQuery {
+        date: r.date.parse("date")?,
+        language: r.language.code().to_owned(),
+    };
+    Ok(s.securities_page(&q, r.offset, r.limit)?.into())
+}
+
+pub(crate) fn security_usage<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: SecurityUsageRequest,
+) -> Result<SecurityUsageDto, ApiError> {
+    let commodity = id(&r.id, "id", CommodityId::from_uuid)?;
+    Ok(s.security_usage(commodity, r.today.parse("today")?)?.into())
+}
+
+pub(crate) fn security_scale_check<S: BookStore>(
+    s: &Session<S>,
+    _: Origin,
+    r: SecurityScaleCheckRequest,
+) -> Result<ScaleCheckDto, ApiError> {
+    let commodity = id(&r.id, "id", CommodityId::from_uuid)?;
+    Ok(s.security_scale_check(commodity, r.scale)?.into())
 }
 
 pub(crate) fn set_commodity_scale<S: BookStore>(
@@ -346,11 +395,14 @@ pub(crate) fn set_commodity_scale<S: BookStore>(
     ))
 }
 
-pub(crate) fn delete_commodity<S: BookStore>(s: &Session<S>, o: Origin, r: IdRequest) -> Out<()> {
+pub(crate) fn delete_commodity<S: BookStore>(
+    s: &Session<S>,
+    o: Origin,
+    r: DeleteCommodityRequest,
+) -> Out<()> {
     let commodity = id(&r.id, "id", CommodityId::from_uuid)?;
     Ok(CommittedDto::map(
-        // The request can't name a number of prices yet: a security with prices is refused.
-        s.delete_commodity(o, commodity, 0)?,
+        s.delete_commodity(o, commodity, r.prices)?,
         std::convert::identity,
     ))
 }

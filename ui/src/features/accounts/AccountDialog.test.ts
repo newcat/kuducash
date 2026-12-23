@@ -468,7 +468,7 @@ describe('Add / Edit account dialog', () => {
       list_commodities: () => ({ total: commodities.length, offset: 0, rows: commodities }),
       create_security: () => {
         commodities = [...commodities, ACME]
-        return committed(ACME)
+        return committed({ security: ACME, account: null })
       },
     })
     usePrefsStore().set('expert', true)
@@ -485,7 +485,8 @@ describe('Add / Edit account dialog', () => {
     await userEvent.click(within(security).getByRole('button', { name: 'Add security' }))
     await settle()
     expect(client.calls.find((c) => c.name === 'create_security')?.request).toEqual({
-      draft: { namespace: 'NYSE', symbol: 'ACME', name: 'Acme Corp', scale: 0 },
+      draft: { namespace: 'NYSE', isin: null, symbol: 'ACME', name: 'Acme Corp', scale: 0 },
+      account: null,
     })
     expect(screen.queryByRole('dialog', { name: 'Add security' })).toBeNull()
     expect((field('Currency') as HTMLInputElement).value).toContain('ACME')

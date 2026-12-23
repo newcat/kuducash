@@ -36,6 +36,9 @@ fn list_request(name: &str, account: &str, commodity: &str, limit: u32) -> Value
         "price_list" => {
             json!({"commodity": commodity, "user_only": false, "offset": 0, "limit": limit})
         }
+        "securities_page" => {
+            json!({"date": "2026-12-09", "language": "en", "offset": 0, "limit": limit})
+        }
         "list_accounts" | "list_commodities" => json!({"offset": 0, "limit": limit}),
         "description_suggestions" => {
             json!({"account": account, "query": "a", "limit": limit})
@@ -75,7 +78,7 @@ fn nfr_performance_ac3_every_list_operation_takes_a_page_size() {
         )
         .unwrap_or_else(|e| panic!("{}: {e:?}", op.name));
     }
-    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 13);
+    assert_eq!(OPERATIONS.iter().filter(|o| o.list).count(), 14);
 }
 
 #[test]

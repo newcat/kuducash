@@ -67,7 +67,10 @@ async fn web(env: Arc<PriceEnv>, source: &str) -> Web {
         )
         .await;
     assert_eq!(r.status, 200, "{}", r.text());
-    let vwce = r.json()["value"]["id"].as_str().unwrap().to_owned();
+    let vwce = r.json()["value"]["security"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     let r = app
         .call(
             &cookie,

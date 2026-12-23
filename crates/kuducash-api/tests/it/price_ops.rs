@@ -10,7 +10,7 @@ fn security(f: &Fixture) -> String {
         "create_security",
         json!({"draft": {"namespace": "XETRA", "symbol": "VWCE", "name": "Vanguard", "scale": 3}}),
     );
-    r["value"]["id"].as_str().unwrap().to_owned()
+    r["value"]["security"]["id"].as_str().unwrap().to_owned()
 }
 
 fn draft(f: &Fixture, commodity: &str, date: &str, value: &str) -> serde_json::Value {
