@@ -88,6 +88,10 @@ Numbers that come from `json.decode` are already decimals, and they keep their d
 places (`98.4120` stays `98.4120`). KuduCash drops trailing zeros when it saves the price,
 so `98.4120` is saved as `98.412`.
 
+A decimal holds at most 28 digits. If a source sends a number with more, `json.decode`
+gives you its text instead, such as `"2.9292474087426768814781433100"`, so a field you
+don't need never stops the script.
+
 Mixing a decimal with a plain number (`p * 2`) is an error: write `p * decimal("2")`. To
 divide, use `:div` instead of `/`. The divisor may be a whole number (`p:div(100, 4)`).
 Comparing a decimal with a plain number with `==` is always false, so compare with

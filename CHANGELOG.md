@@ -4,6 +4,16 @@ What changes in each KuduCash release, written for the people who use it. The se
 version becomes the notes of its GitHub release (`just release-notes <version>`), so each
 section starts with a heading `## <version>`, and the newest comes first.
 
+## Unreleased
+
+### Fixed
+
+- **Price providers:** a number with more than 28 digits in a source's answer no longer
+  stops the script with "This JSON number is too large or too precise." The script gets
+  such a number as text, so a field it doesn't use can't block the price.
+- **Price providers:** a price returned as text with too many digits is now always
+  refused. Some were rounded instead.
+
 ## 0.2.0
 
 KuduCash can now fetch prices for you, and funds, stocks and other securities have a place

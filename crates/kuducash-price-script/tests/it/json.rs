@@ -18,14 +18,45 @@ fn dom_price_provider_ac11_decode_numbers_as_exact_decimals() {
 }
 
 #[test]
-fn dom_price_provider_ac11_decode_range_errors() {
-    for number in ["1e30", "1e-30", "12345678901234567890123456789"] {
-        assert_eq!(
-            caught(&format!("json.decode('{number}')")),
-            "This JSON number is too large or too precise.",
-            "{number}"
-        );
+fn dom_price_provider_ac11_numbers_beyond_a_decimal_decode_to_their_text() {
+    for number in [
+        "1e30",
+        "1e-30",
+        "12345678901234567890123456789",
+        "-2.9292474087426768814781433100",
+        "1E+999999999999",
+    ] {
+        is(&format!("json.decode('{number}')"), number);
+        is(&format!("type(json.decode('{number}'))"), "string");
     }
+}
+
+#[test]
+fn dom_price_provider_ac11_a_number_beyond_a_decimal_leaves_the_others_exact() {
+    let raw = returned(
+        "function fetch()
+           local q = json.decode('{\"price\":456.8,\"changePercent\":2.9292474087426768814781433100}')
+           return { price = q.price, currency = q.changePercent }
+         end",
+    );
+    assert_eq!(raw.price, RawPrice::Decimal("456.8".parse().unwrap()));
+    assert_eq!(
+        raw.currency.as_deref(),
+        Some("2.9292474087426768814781433100")
+    );
+}
+
+#[test]
+fn a_number_decoded_to_text_is_never_calculated_with_as_a_decimal() {
+    assert_eq!(
+        caught("json.decode('2.9292474087426768814781433100') * decimal('2')"),
+        "Use decimal(...) instead of a number."
+    );
+    // `decimal(text)` refuses what it can't hold exactly; it doesn't round.
+    assert_eq!(
+        caught("decimal(json.decode('12345678901.1234567890123456789012'))"),
+        "'12345678901.1234567890123456789012' is not a decimal."
+    );
 }
 
 #[test]

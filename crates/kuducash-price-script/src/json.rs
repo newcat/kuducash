@@ -1,8 +1,9 @@
 //! `json.decode` and `json.encode` (DOM-PRICE-PROVIDER 5.3, 5.4).
 //!
 //! Decoding reads one level at a time through serde_json's `RawValue`, so that every number
-//! keeps its exact text for `rust_decimal`; the walk counts nesting itself. Encoding writes
-//! decimals as `RawValue`s of their canonical text.
+//! keeps its exact text for `rust_decimal`; a number a decimal can't hold exactly stays
+//! that text. The walk counts nesting itself. Encoding writes decimals as `RawValue`s of
+//! their canonical text.
 
 use std::collections::HashMap;
 
@@ -84,7 +85,9 @@ fn decode_value(lua: &Lua, raw: &RawValue, depth: usize) -> Result<Value> {
             "null" => Ok(null()),
             number => match from_json_number(number) {
                 Some(d) => Ok(Value::UserData(lua.create_userdata(LuaDecimal(d))?)),
-                None => fail("This JSON number is too large or too precise."),
+                // Sources send fields nobody reads with more digits than a decimal holds.
+                // The text keeps such a number exact without failing the whole answer.
+                None => Ok(Value::String(lua.create_string(number)?)),
             },
         },
     }

@@ -279,10 +279,14 @@ decimal("1")` is true).
    indexes from 1, strings as strings, `true` and `false` as booleans, `null` as the
    sentinel `json.null`, and **numbers as `decimal`** (`123.4500` keeps its text
    exactly, scale included). A number with an exponent is converted exactly (`1.5e3` →
-   `1500`, `2.50e-1` → `0.250`). A number that `rust_decimal` can't hold exactly fails
-   with "This JSON number is too large or too precise." That covers more than 28
-   significant digits, magnitudes from 2⁹⁶ (about 7.9 × 10²⁸, so `1e30`), and more than
-   28 decimal places (`1e-30`). Invalid JSON raises an error with its position.
+   `1500`, `2.50e-1` → `0.250`). A number that a `decimal` can't hold exactly is returned
+   as a **string with its text as written** (`2.9292474087426768814781433100` →
+   `"2.9292474087426768814781433100"`), neither rounded nor an error, so that a field the
+   script doesn't use can't fail the whole answer. That covers more than 28 digits
+   (trailing zeros included) and more than 28 decimal places (`1e-30`), after applying
+   the exponent (`1e30`). `+`, `-` and `*` between such a string and a `decimal` raise
+   the error of 5.2, and a price returned as such a string must pass 3.4 like any other
+   text. Invalid JSON raises an error with its position.
 4. **`json.encode(value)`** writes tables, strings, booleans, `json.null` and decimals
    (in canonical text form, as JSON numbers). Luau numbers that are integers within
    ±2⁵³ are written as integers. Other Luau numbers raise "Use decimal(...) for
@@ -426,7 +430,10 @@ Applied with the acceptance of this spec, by the change that implements it.
   made.
 - **DOM-PRICE-PROVIDER-AC11**: Given `json.decode('{"p": 123.4500, "q": 1.5e3}')`, then
   `tostring(p)` is `"123.4500"` and `tostring(q)` is `"1500"`. Given `1e30`, `1e-30` or
-  a 29-digit number, then decoding raises the range error. Given
+  a 29-digit number, then it decodes to a string with the number's text as written.
+  Given `{"price":456.8,"changePercent":2.9292474087426768814781433100}`, then `price`
+  is the decimal `456.8` and `changePercent` the string
+  `"2.9292474087426768814781433100"`. Given
   `decimal("984.12"):div(10, 4)` and `decimal("984.12"):div(decimal("10"), 4)`, then
   both are `98.4120`. Given `decimal("0.125"):round(2)` and `decimal("0.135"):round(2)`,
   then `0.12` and `0.14`. Given `decimal("1.0") == decimal("1")`, then true. Given
@@ -496,3 +503,6 @@ None.
 5. **Private networks.** Blocked, with no opt-in (5.1).
 6. **Deleting a provider.** Commodities keep their (now dangling) reference and read as
    having no provider. No history entry is written (1.4, 2.3).
+7. **JSON numbers beyond a decimal** (2026-12-27). They decode to their text (5.3). As
+   first specified they failed the decode, so an unused field with 29 digits blocked a
+   valid price. Rounding them would break "never rounded".
