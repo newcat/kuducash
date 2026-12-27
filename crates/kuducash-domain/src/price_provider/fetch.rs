@@ -124,7 +124,8 @@ fn validate_price(raw: &RawPrice) -> Result<Decimal, ResultReason> {
     Ok(format_price(value).parse().unwrap_or(value))
 }
 
-/// `^-?(0|[1-9][0-9]*)(\.[0-9]+)?$` with at most 28 decimal places.
+/// `^-?(0|[1-9][0-9]*)(\.[0-9]+)?$` with at most 28 decimal places. Text that a decimal
+/// can't hold exactly, trailing zeros aside, has too many digits: it is never rounded.
 fn parse_decimal_text(text: &str) -> Result<Decimal, ResultReason> {
     let unsigned = text.strip_prefix('-').unwrap_or(text);
     let (int, frac) = match unsigned.split_once('.') {
@@ -141,8 +142,12 @@ fn parse_decimal_text(text: &str) -> Result<Decimal, ResultReason> {
     if frac.is_some_and(|f| f.len() > 28) {
         return Err(ResultReason::TooManyDigits);
     }
-    text.parse::<Decimal>()
-        .map_err(|_| ResultReason::TooManyDigits)
+    let significant = if frac.is_some() {
+        text.trim_end_matches('0').trim_end_matches('.')
+    } else {
+        text
+    };
+    Decimal::from_str_exact(significant).map_err(|_| ResultReason::TooManyDigits)
 }
 
 fn validate_currency(raw: &RawResult, commodity: &Commodity) -> Result<String, ResultReason> {
@@ -267,6 +272,11 @@ mod tests {
                 text("99999999999999999999999999999999"),
                 ResultReason::TooManyDigits,
             ),
+            // Never rounded to the 28 digits that would fit.
+            (
+                text("99999999999.1234567890123456789012"),
+                ResultReason::TooManyDigits,
+            ),
         ];
         for (price, reason) in cases {
             let result = run(&raw(price.clone(), "USD", None), &c);
@@ -279,6 +289,17 @@ mod tests {
         let ok = run(&raw(text("98.4120"), "USD", None), &security()).unwrap();
         assert_eq!(ok.value, dec!(98.412));
         assert_eq!(ok.value.scale(), 3);
+        // 29 digits as written, 27 without the trailing zeros.
+        let long = run(
+            &raw(text("2.9292474087426768814781433100"), "USD", None),
+            &security(),
+        );
+        assert_eq!(long.unwrap().value, dec!(2.92924740874267688147814331));
+        let zeros = run(
+            &raw(text("12.5000000000000000000000000000"), "USD", None),
+            &security(),
+        );
+        assert_eq!(zeros.unwrap().value, dec!(12.5));
         let from_decimal = run(
             &raw(RawPrice::Decimal(dec!(5.500)), "USD", None),
             &security(),

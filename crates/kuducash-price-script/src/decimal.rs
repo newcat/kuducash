@@ -3,7 +3,6 @@
 //! and a result that wouldn't fit exactly in 28 digits is an error, never rounded.
 
 use std::cmp::Ordering;
-use std::str::FromStr;
 
 use mlua::{AnyUserData, Error, Lua, MetaMethod, Result, UserData, UserDataMethods, Value};
 use rust_decimal::{Decimal, RoundingStrategy};
@@ -44,6 +43,7 @@ fn too_many_digits<T>(value: Option<T>) -> Result<T> {
 }
 
 /// The text of `decimal(text)`: `^-?(0|[1-9][0-9]*)(\.[0-9]+)?$` with at most 28 places.
+/// `None` too if a decimal can't hold it exactly: it is never rounded.
 pub(crate) fn parse_text(text: &str) -> Option<Decimal> {
     let unsigned = text.strip_prefix('-').unwrap_or(text);
     let (int, frac) = match unsigned.split_once('.') {
@@ -59,7 +59,7 @@ pub(crate) fn parse_text(text: &str) -> Option<Decimal> {
     if !(int_ok && frac_ok) {
         return None;
     }
-    Decimal::from_str(text).ok()
+    Decimal::from_str_exact(text).ok()
 }
 
 /// A JSON number's exact value, `None` if it needs more than 28 digits or 28 places.
