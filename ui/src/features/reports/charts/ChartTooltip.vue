@@ -3,9 +3,11 @@ import { TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import KIcon from '@/design-system/components/KIcon.vue'
 import type { LineTip } from './lineTypes'
+import { layoutTip } from './tipLayout'
 
 /**
- * The tooltip box of a bucket: a title and lines, a line with `marker` led by the warning icon.
+ * The tooltip box of a bucket: a title, lines with their amounts in a column, a warning icon at the
+ * end of each line with `marker`, and the notes that explain the icons.
  * It sits at `x` unless that would pass the chart's right edge, then it ends at `flipX`.
  */
 const props = defineProps<{
@@ -17,32 +19,58 @@ const props = defineProps<{
   testid: string
 }>()
 
-const box = computed(() => {
-  const chars = Math.max(props.tip.title.length, ...props.tip.lines.map((l) => l.text.length + 3))
-  const w = chars * 7 + 24
-  const h = 20 + (props.tip.lines.length + 1) * 18
-  const left = props.x + w > props.chartWidth - 8 ? props.flipX - w : props.x
-  return { x: Math.max(left, 4), w, h }
+const ICON = 16
+const layout = computed(() => layoutTip(props.tip))
+const left = computed(() => {
+  const { w } = layout.value
+  return Math.max(props.x + w > props.chartWidth - 8 ? props.flipX - w : props.x, 4)
 })
 </script>
 
 <template>
   <g class="k-tip" :data-testid="testid">
     <slot />
-    <rect class="k-tip__box" :x="box.x" :y="y" :width="box.w" :height="box.h" rx="4" />
-    <text :x="box.x + 12" :y="y + 22" class="k-tip__title">{{ tip.title }}</text>
-    <g v-for="(l, i) in tip.lines" :key="i">
+    <rect class="k-tip__box" :x="left" :y="y" :width="layout.w" :height="layout.h" rx="4" />
+    <text :x="left + layout.textX" :y="y + layout.titleY" class="k-tip__title">
+      {{ tip.title }}
+    </text>
+    <g v-for="(r, i) in layout.rows" :key="i">
+      <text
+        :x="left + layout.textX"
+        :y="y + r.y"
+        class="k-tip__line"
+        :class="{ 'k-tip__line--name': r.amount !== null }"
+      >
+        {{ r.text }}
+      </text>
+      <text
+        v-if="r.amount !== null"
+        :x="left + layout.amountX"
+        :y="y + r.y"
+        text-anchor="end"
+        class="k-tip__line"
+      >
+        {{ r.amount }}
+      </text>
       <KIcon
-        v-if="l.marker"
+        v-if="r.marker"
         :icon="TriangleAlert"
         class="k-chart__tip-icon"
-        :x="box.x + 12"
-        :y="y + 22 + (i + 1) * 18 - 12"
+        :x="left + layout.iconX"
+        :y="y + r.y - 12.5"
+        :width="ICON"
+        :height="ICON"
       />
-      <text :x="box.x + (l.marker ? 32 : 12)" :y="y + 22 + (i + 1) * 18" class="k-tip__line">
-        {{ l.text }}
-      </text>
     </g>
+    <text
+      v-for="(n, i) in layout.notes"
+      :key="`note-${String(i)}`"
+      :x="left + layout.textX"
+      :y="y + n.y"
+      class="k-tip__note"
+    >
+      {{ n.text }}
+    </text>
   </g>
 </template>
 
@@ -61,5 +89,12 @@ const box = computed(() => {
   fill: var(--k-color-text);
   font-size: var(--k-text-sm);
   font-variant-numeric: var(--k-font-numeric);
+}
+.k-tip__line--name,
+.k-tip__note {
+  fill: var(--k-color-text-muted);
+}
+.k-tip__note {
+  font-size: var(--k-text-xs);
 }
 </style>

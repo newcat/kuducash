@@ -188,6 +188,7 @@ describe('NetWorthReport', () => {
     await settle()
     expect(document.querySelectorAll('.k-chart__tip-icon')).toHaveLength(1)
     expect(tip()).toContain('The price is from Nov 20, 2026.')
+    expect(tip()).not.toContain('(')
     const user = userEvent.setup()
     await user.click(screen.getByRole('radio', { name: 'Table' }))
     await settle()

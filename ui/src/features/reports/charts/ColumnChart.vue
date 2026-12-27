@@ -232,6 +232,8 @@ const tip = computed(() => {
       :key="w.key"
       :icon="TriangleAlert"
       class="k-chart__warn"
+      :width="ICON"
+      :height="ICON"
       :data-key="w.key"
       :x="w.x - ICON / 2"
       :y="w.y - ICON - 4"

@@ -7,6 +7,7 @@ import KIcon from '@/design-system/components/KIcon.vue'
 import { useFormat } from '@/i18n/context'
 import { shareText } from '../share'
 import ChartTooltip from './ChartTooltip.vue'
+import type { TipLine } from './lineTypes'
 import { linearScale } from './scale'
 
 /**
@@ -29,7 +30,7 @@ const props = defineProps<{
   /** The money text of an amount in the report's currency. */
   format: (amount: string, commodity: string) => string
   /** The tooltip line of bar `i` (its name, amount and any marker text). */
-  tipLine: (index: number) => { text: string; marker: boolean }
+  tipLine: (index: number) => TipLine
   /** From the frame's slot. */
   width: number
   height: number
@@ -115,6 +116,8 @@ const fill = (b: RankedBar) => (b.muted ? 'var(--k-color-text-muted)' : 'var(--k
         v-if="r.incomplete"
         :icon="TriangleAlert"
         class="k-chart__warn"
+        :width="ICON"
+        :height="ICON"
         :x="labelWidth + GAP / 2"
         :y="r.mid - ICON / 2"
       />

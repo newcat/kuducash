@@ -5,6 +5,7 @@ import { useAllAccounts, useAllCommodities } from '@/api/queries'
 import { useFormat } from '@/i18n/context'
 import { commodityView, type CommodityView } from '@/i18n/format/commodity'
 import { formatMoney } from '@/i18n/format/money'
+import type { TipLine } from './charts/lineTypes'
 import { valueMarker } from './markers'
 import { bucketLabel } from './present'
 
@@ -52,12 +53,18 @@ export function useReportFormat(o: {
     return m?.kind === 'incomplete' ? m : null
   }
   /** One tooltip or announcement line: "Income: €3,000.00", with the marker's text if any. */
-  const valueLine = (name: string, v: AggregateValuationDto) => {
+  const valueLine = (name: string, v: AggregateValuationDto): TipLine => {
     const amount = money(v.known.amount, v.known.commodity)
     const m = marker(v)
     return m === null
-      ? { text: t('reports.tip.line', { name, amount }), marker: false }
-      : { text: t('reports.tip.line_marked', { name, amount, marker: m.text }), marker: true }
+      ? { text: t('reports.tip.line', { name, amount }), marker: false, name, amount }
+      : {
+          text: t('reports.tip.line_marked', { name, amount, marker: m.text }),
+          marker: true,
+          name,
+          amount,
+          note: m.text,
+        }
   }
 
   return { ctx, commodity, accountById, money, label, span, marker, incompleteOnly, valueLine }

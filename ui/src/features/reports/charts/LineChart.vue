@@ -135,6 +135,8 @@ const column = computed(() =>
       :key="w.first"
       :icon="TriangleAlert"
       class="k-chart__warn"
+      :width="ICON"
+      :height="ICON"
       :data-first="w.first"
       :x="w.x - ICON / 2"
       :y="w.y - ICON - 6"

@@ -229,12 +229,11 @@ function onKey(e: KeyboardEvent): void {
 .k-chart__svg :deep(.k-chart__pattern) {
   display: none;
 }
-/* The warning icon above an incomplete mark and in tooltips. */
+/* The warning icon above an incomplete mark and in tooltips. Its size comes from its `width` and
+   `height` attributes: browsers ignore CSS `inline-size` on an SVG inside an SVG. */
 .k-chart__svg :deep(.k-chart__warn),
 .k-chart__svg :deep(.k-chart__tip-icon) {
   color: var(--k-color-warning);
-  inline-size: var(--k-icon-sm);
-  block-size: var(--k-icon-sm);
 }
 @media (prefers-reduced-motion: reduce) {
   .k-chart__svg :deep(.k-chart__mark) {

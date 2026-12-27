@@ -13,6 +13,9 @@ section starts with a heading `## <version>`, and the newest comes first.
   such a number as text, so a field it doesn't use can't block the price.
 - **Price providers:** a price returned as text with too many digits is now always
   refused. Some were rounded instead.
+- **Reports:** a chart's tooltip stays readable when prices are old or missing. Warning
+  icons no longer cover the text. In Net worth and Where the money goes, amounts line up
+  in a column, and the explanation stands on its own line.
 
 ## 0.2.0
 
